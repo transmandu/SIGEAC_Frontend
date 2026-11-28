@@ -1,17 +1,17 @@
-'use client'
+"use client";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger
-} from "@/components/ui/dialog"
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
-import CreateBankCardForm from "@/components/forms/ajustes/CreateBankCardForm"
-import { useAuth } from "@/contexts/AuthContext"
+import CreateBankCardForm from "@/components/forms/ajustes/CreateBankCardForm";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function CreateBankCardDialog() {
   const { user } = useAuth();
@@ -19,9 +19,15 @@ export function CreateBankCardDialog() {
 
   // La gestión de tarjetas (incluida su validez por compañía) es
   // exclusiva de ADMINISTRACIÓN (el backend también lo exige).
-  const ALLOWED_ROLES = ["SUPERUSER", "JEFE_ADMINISTRACION", "ANALISTA_ADMINISTRACION"];
+  const ALLOWED_ROLES = [
+    "SUPERUSER",
+    "JEFE_ADMINISTRACION",
+    "ANALISTA_ADMINISTRACION",
+  ];
 
-  const hasAccess = user?.roles?.some((role) => ALLOWED_ROLES.includes(role.name));
+  const hasAccess = user?.roles?.some((role) =>
+    ALLOWED_ROLES.includes(role.name),
+  );
 
   if (!hasAccess) {
     return null;

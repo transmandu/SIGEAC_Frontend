@@ -57,7 +57,8 @@ const KINDS = {
 
 /** El listado trae el departamento como relación; `department_name` es el atajo que añade el servidor. */
 export const departmentNameOf = (doc: Document): string | undefined =>
-  doc.department_name ?? (doc as { department?: { name?: string } }).department?.name;
+  doc.department_name ??
+  (doc as { department?: { name?: string } }).department?.name;
 
 export const fileKindOf = (extension: string): FileKind => {
   if (extension === "pdf") return KINDS.pdf;

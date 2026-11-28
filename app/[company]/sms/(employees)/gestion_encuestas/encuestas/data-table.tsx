@@ -49,7 +49,6 @@ export function DataTable<TData extends RowData>({
 
   const router = useRouter();
 
-
   return (
     <>
       <div className="flex flex-col gap-2 mb-4">
@@ -57,15 +56,16 @@ export function DataTable<TData extends RowData>({
           Encuestas
         </h1>
         <p className="text-sm italic text-muted-foreground text-center">
-          Aquí se pueden visualizar las encuestas realizados hasta
-          el momento.
+          Aquí se pueden visualizar las encuestas realizados hasta el momento.
         </p>
       </div>
 
       <div className="flex items-center py-4">
         <Button
           onClick={() => {
-            router.push(`/${selectedCompany?.slug}/sms/gestion_encuestas/crear`);
+            router.push(
+              `/${selectedCompany?.slug}/sms/gestion_encuestas/crear`,
+            );
           }}
           variant="outline"
           size="sm"
@@ -88,7 +88,7 @@ export function DataTable<TData extends RowData>({
                         ? null
                         : flexRender(
                             header.column.columnDef.header,
-                            header.getContext()
+                            header.getContext(),
                           )}
                     </TableHead>
                   );
@@ -107,7 +107,7 @@ export function DataTable<TData extends RowData>({
                     <TableCell key={cell.id}>
                       {flexRender(
                         cell.column.columnDef.cell,
-                        cell.getContext()
+                        cell.getContext(),
                       )}
                     </TableCell>
                   ))}

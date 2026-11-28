@@ -27,11 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 /** `secondary` = acción que no cierra ni descarta (p. ej. guardar borrador). */
 export type DialogButtonTone =
-  | "cancel"
-  | "secondary"
-  | "primary"
-  | "danger"
-  | "warning";
+  "cancel" | "secondary" | "primary" | "danger" | "warning";
 
 /**
  * Misma familia visual que `ActionTriggerButton` (alto 40 px, `rounded-md`,
@@ -100,8 +96,7 @@ export function inferActionIcon(label: React.ReactNode): React.ReactNode {
   return <Icon />;
 }
 
-export interface DialogButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface DialogButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   tone?: DialogButtonTone;
   /** Muestra el indicador de trabajo en lugar del icono y bloquea el botón. */
   busy?: boolean;

@@ -1,16 +1,16 @@
-'use client'
+"use client";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger
-} from "@/components/ui/dialog"
-import { useActionDialog } from "@/hooks/helpers/use-action-dialog"
-import { CreateCompanyForm } from "@/components/forms/general/CreateCompanyForm"
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
+import { CreateCompanyForm } from "@/components/forms/general/CreateCompanyForm";
 
 export function CreateCompanyDialog() {
   const [open, setOpen] = useActionDialog("crear-empresa");

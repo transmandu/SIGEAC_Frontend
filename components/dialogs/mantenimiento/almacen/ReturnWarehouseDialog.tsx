@@ -22,8 +22,9 @@ interface ReturnWarhouseProps {
 export function ReturnWarehouseDialog({ serial, id }: ReturnWarhouseProps) {
   const { selectedCompany } = useCompanyStore();
   const [open, setOpen] = useState<boolean>(false);
-  const { mutateAsync, isPending, isError } =
-    useReturnToWarehouse(selectedCompany?.slug);
+  const { mutateAsync, isPending, isError } = useReturnToWarehouse(
+    selectedCompany?.slug,
+  );
 
   const handleUpdate = async (article_id: number) => {
     await mutateAsync(article_id);

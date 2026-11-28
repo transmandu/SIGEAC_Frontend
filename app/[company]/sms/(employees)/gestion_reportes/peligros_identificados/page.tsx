@@ -17,17 +17,17 @@ const DangerIdentificationsPage = () => {
   const { selectedCompany } = useCompanyStore();
   const [tab, setTab] = useTabParam(DANGER_TABS, "ros");
   const { data, isLoading, isError } = useGetDangerIdentifications(
-    selectedCompany?.slug
+    selectedCompany?.slug,
   );
 
   const rvpData = useMemo(
     () => data?.filter((d) => d.voluntary_report) ?? [],
-    [data]
+    [data],
   );
 
   const rosData = useMemo(
     () => data?.filter((d) => d.obligatory_report) ?? [],
-    [data]
+    [data],
   );
 
   if (isLoading) {

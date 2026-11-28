@@ -65,7 +65,9 @@ export function DataTable<TData extends RowData>({
       <div className="flex items-center py-4">
         <Button
           onClick={() => {
-            router.push(`/${selectedCompany?.slug}/general/reporte/obligatorio`);
+            router.push(
+              `/${selectedCompany?.slug}/general/reporte/obligatorio`,
+            );
           }}
           variant="outline"
           size="sm"
@@ -88,9 +90,9 @@ export function DataTable<TData extends RowData>({
                       {header.isPlaceholder
                         ? null
                         : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
                     </TableHead>
                   );
                 })}
@@ -108,7 +110,7 @@ export function DataTable<TData extends RowData>({
                     <TableCell key={cell.id}>
                       {flexRender(
                         cell.column.columnDef.cell,
-                        cell.getContext()
+                        cell.getContext(),
                       )}
                     </TableCell>
                   ))}

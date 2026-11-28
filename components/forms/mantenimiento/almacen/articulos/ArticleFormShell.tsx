@@ -82,8 +82,8 @@ export const ArticleFormShell = ({
               "sticky bottom-0 z-10 -mx-4 mt-1 bg-linear-to-t from-slate-50 to-background px-4 py-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:py-4 dark:from-slate-900/40",
           )}
         >
-          {onCancel && (
-            inDialog ? (
+          {onCancel &&
+            (inDialog ? (
               <DialogButton tone="cancel" onClick={onCancel} disabled={busy}>
                 Cancelar
               </DialogButton>
@@ -96,8 +96,7 @@ export const ArticleFormShell = ({
               >
                 Cancelar
               </Button>
-            )
-          )}
+            ))}
           <DialogButton
             type="submit"
             busy={busy}

@@ -1,19 +1,18 @@
-'use client'
+"use client";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger
-} from "@/components/ui/dialog"
-import CreateRoleForm from "@/components/forms/general/CreateRoleForm"
-import { useActionDialog } from "@/hooks/helpers/use-action-dialog"
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import CreateRoleForm from "@/components/forms/general/CreateRoleForm";
+import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
 
 export function CreateRoleDialog() {
-
   const [open, setOpen] = useActionDialog("crear-rol");
 
   return (

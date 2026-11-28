@@ -56,8 +56,8 @@ export function DataTable<TData extends RowData>({
           Medidas de Mitigacion
         </h1>
         <p className="text-sm italic text-muted-foreground text-center">
-          Aquí se pueden visualizar las medidas de mitigacion registrados
-          hasta el momento.
+          Aquí se pueden visualizar las medidas de mitigacion registrados hasta
+          el momento.
         </p>
       </div>
 
@@ -78,7 +78,7 @@ export function DataTable<TData extends RowData>({
                         ? null
                         : flexRender(
                             header.column.columnDef.header,
-                            header.getContext()
+                            header.getContext(),
                           )}
                     </TableHead>
                   );
@@ -97,7 +97,7 @@ export function DataTable<TData extends RowData>({
                     <TableCell key={cell.id}>
                       {flexRender(
                         cell.column.columnDef.cell,
-                        cell.getContext()
+                        cell.getContext(),
                       )}
                     </TableCell>
                   ))}

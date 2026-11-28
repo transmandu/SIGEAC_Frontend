@@ -79,7 +79,10 @@ const ClientDropdownActions = ({ client }: { client: AeronauticalClient }) => {
             </>
           }
           footer={
-            <DialogButton tone="secondary" onClick={() => setOpenDetails(false)}>
+            <DialogButton
+              tone="secondary"
+              onClick={() => setOpenDetails(false)}
+            >
               Cerrar
             </DialogButton>
           }

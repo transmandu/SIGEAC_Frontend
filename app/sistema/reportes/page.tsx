@@ -5,7 +5,10 @@ import { ContentLayout } from "@/components/layout/ContentLayout";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Sheet, FileText, Plus, Upload } from "lucide-react";
-import { useGetErrorReports, ErrorReportFilters as Filters } from "@/hooks/sistema/reportes/useGetErrorReports";
+import {
+  useGetErrorReports,
+  ErrorReportFilters as Filters,
+} from "@/hooks/sistema/reportes/useGetErrorReports";
 import { useExportErrorReports } from "@/hooks/sistema/reportes/useExportErrorReports";
 import { ErrorReport } from "@/types";
 import { getColumns } from "./columns";
@@ -27,7 +30,8 @@ const REPORT_TABS = ["reportes", "importaciones"] as const;
 
 export default function ReportesErrorPage() {
   const { user } = useAuth();
-  const isSuperUser = user?.roles?.some((role) => role.name === "SUPERUSER") ?? false;
+  const isSuperUser =
+    user?.roles?.some((role) => role.name === "SUPERUSER") ?? false;
 
   const [filters, setFilters] = useState<Filters>({
     page: 1,
@@ -36,7 +40,9 @@ export default function ReportesErrorPage() {
   const [tab, setTab] = useTabParam(REPORT_TABS, "reportes");
   const [createOpen, setCreateOpen] = useActionDialog("crear-reporte");
   const [importOpen, setImportOpen] = useActionDialog("importar-whatsapp");
-  const [selectedReport, setSelectedReport] = useState<ErrorReport | null>(null);
+  const [selectedReport, setSelectedReport] = useState<ErrorReport | null>(
+    null,
+  );
   const [diagnosisOpen, setDiagnosisOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
 
@@ -71,7 +77,7 @@ export default function ReportesErrorPage() {
 
   const columns = useMemo(
     () => getColumns(handleViewDiagnosis, isSuperUser),
-    [isSuperUser]
+    [isSuperUser],
   );
 
   const handleFiltersChange = (patch: Partial<Filters>) => {
@@ -83,7 +89,11 @@ export default function ReportesErrorPage() {
   };
 
   const handlePaginationChange = (pageIndex: number, pageSize: number) => {
-    setFilters((prev) => ({ ...prev, page: pageIndex + 1, per_page: pageSize }));
+    setFilters((prev) => ({
+      ...prev,
+      page: pageIndex + 1,
+      per_page: pageSize,
+    }));
   };
 
   const exportFilters = { ...filters };
@@ -115,7 +125,10 @@ export default function ReportesErrorPage() {
           />
         </div>
 
-        <CreateErrorReportDialog open={createOpen} onOpenChange={setCreateOpen} />
+        <CreateErrorReportDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+        />
       </ContentLayout>
     );
   }
@@ -133,7 +146,9 @@ export default function ReportesErrorPage() {
           <h1 className="text-2xl font-bold">Reportes de Error</h1>
           <TabsList>
             <TabsTrigger value="reportes">Reportes</TabsTrigger>
-            <TabsTrigger value="importaciones">Historial de importaciones</TabsTrigger>
+            <TabsTrigger value="importaciones">
+              Historial de importaciones
+            </TabsTrigger>
           </TabsList>
         </div>
 
@@ -144,11 +159,19 @@ export default function ReportesErrorPage() {
           />
 
           <div className="flex items-center justify-end flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => exportErrorReports("excel", exportFilters)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => exportErrorReports("excel", exportFilters)}
+            >
               <Sheet className="mr-2 h-4 w-4" />
               Exportar Excel
             </Button>
-            <Button variant="outline" size="sm" onClick={() => exportErrorReports("pdf", exportFilters)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => exportErrorReports("pdf", exportFilters)}
+            >
               <FileText className="mr-2 h-4 w-4" />
               Exportar PDF
             </Button>
@@ -189,7 +212,11 @@ export default function ReportesErrorPage() {
         </TabsContent>
       </Tabs>
 
-      <CreateErrorReportDialog open={createOpen} onOpenChange={setCreateOpen} showAdvancedFields />
+      <CreateErrorReportDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        showAdvancedFields
+      />
       <ImportHistoryDialog open={importOpen} onOpenChange={setImportOpen} />
 
       {selectedReport && (

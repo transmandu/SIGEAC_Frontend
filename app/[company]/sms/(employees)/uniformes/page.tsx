@@ -217,7 +217,9 @@ const UniformesPage = () => {
 
       <Tabs
         value={tab}
-        onValueChange={(value) => setTab(value as (typeof UNIFORM_TABS)[number])}
+        onValueChange={(value) =>
+          setTab(value as (typeof UNIFORM_TABS)[number])
+        }
         className="w-full"
       >
         <TabsList className="mx-auto grid w-full max-w-2xl grid-cols-4">

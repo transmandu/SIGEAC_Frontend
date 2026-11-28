@@ -46,23 +46,23 @@ export default function CreateVoluntaryReportDialog({
           </Button>
         </DialogTrigger>
 
-          <DialogContent className="flex flex-col max-w-3xl max-h-[calc(100vh-10rem)] m-2 overflow-auto">
-            <DialogHeader>
-              <DialogTitle></DialogTitle>
-              <DialogDescription></DialogDescription>
-            </DialogHeader>
+        <DialogContent className="flex flex-col max-w-3xl max-h-[calc(100vh-10rem)] m-2 overflow-auto">
+          <DialogHeader>
+            <DialogTitle></DialogTitle>
+            <DialogDescription></DialogDescription>
+          </DialogHeader>
 
-            {isEditing && initialData ? (
-              <CreateVoluntaryReportForm
-                isEditing={true}
-                initialData={initialData}
-                onClose={() => setOpen(false)}
-              />
-            ) : (
-              <CreateVoluntaryReportForm onClose={() => setOpen(false)} />
-            )}
-          </DialogContent>
-        </Dialog>
+          {isEditing && initialData ? (
+            <CreateVoluntaryReportForm
+              isEditing={true}
+              initialData={initialData}
+              onClose={() => setOpen(false)}
+            />
+          ) : (
+            <CreateVoluntaryReportForm onClose={() => setOpen(false)} />
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

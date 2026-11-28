@@ -1,13 +1,13 @@
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger
-} from "@/components/ui/dialog"
-import { CreateUserForm } from "@/components/forms/ajustes/CreateUserForm"
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { CreateUserForm } from "@/components/forms/ajustes/CreateUserForm";
 import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
 
 export function CreateUserDialog() {

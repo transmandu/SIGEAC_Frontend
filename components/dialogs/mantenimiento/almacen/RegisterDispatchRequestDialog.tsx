@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
 import {
@@ -7,29 +7,29 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger
-} from "@/components/ui/dialog"
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { useState } from "react"
+} from "@/components/ui/select";
+import { useState } from "react";
 import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
-import { ConsumableDispatchForm } from "@/components/forms/mantenimiento/almacen/ConsumableDispatchRequestForm"
-import { ToolDispatchForm } from "@/components/forms/mantenimiento/almacen/ToolDispatchForm"
-import { ComponentDispatchForm } from "@/components/forms/mantenimiento/almacen/ComponentDispatchForm"
-import { PartDispatchForm } from "@/components/forms/mantenimiento/almacen/PartDispatchForm"
-import { Drill, Package2, PaintBucket, Puzzle } from "lucide-react"
+import { ConsumableDispatchForm } from "@/components/forms/mantenimiento/almacen/ConsumableDispatchRequestForm";
+import { ToolDispatchForm } from "@/components/forms/mantenimiento/almacen/ToolDispatchForm";
+import { ComponentDispatchForm } from "@/components/forms/mantenimiento/almacen/ComponentDispatchForm";
+import { PartDispatchForm } from "@/components/forms/mantenimiento/almacen/PartDispatchForm";
+import { Drill, Package2, PaintBucket, Puzzle } from "lucide-react";
 
 const CATEGORIES = [
   { value: "consumible", label: "Consumible", icon: PaintBucket },
   { value: "componente", label: "Componente", icon: Package2 },
   { value: "parte", label: "Parte", icon: Puzzle },
   { value: "herramienta", label: "Herramienta", icon: Drill },
-]
+];
 
 export function RegisterDispatchRequestDialog() {
   const [open, setOpen] = useActionDialog("registrar-salida");
