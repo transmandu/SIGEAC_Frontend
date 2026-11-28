@@ -17,14 +17,21 @@ interface FormProps {
   title: string;
   initialData?: VoluntaryReport;
   isEditing?: boolean;
+  /** La pantalla de reportes lo controla para abrirlo desde `?accion=`. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export default function CreateVoluntaryReportDialog({
   title,
   isEditing,
   initialData,
+  open: openProp,
+  onOpenChange,
 }: FormProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = openProp ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   return (
     <>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -39,23 +46,23 @@ export default function CreateVoluntaryReportDialog({
           </Button>
         </DialogTrigger>
 
-          <DialogContent className="flex flex-col max-w-3xl max-h-[calc(100vh-10rem)] m-2 overflow-auto">
-            <DialogHeader>
-              <DialogTitle></DialogTitle>
-              <DialogDescription></DialogDescription>
-            </DialogHeader>
+        <DialogContent className="flex flex-col max-w-3xl max-h-[calc(100vh-10rem)] m-2 overflow-auto">
+          <DialogHeader>
+            <DialogTitle></DialogTitle>
+            <DialogDescription></DialogDescription>
+          </DialogHeader>
 
-            {isEditing && initialData ? (
-              <CreateVoluntaryReportForm
-                isEditing={true}
-                initialData={initialData}
-                onClose={() => setOpen(false)}
-              />
-            ) : (
-              <CreateVoluntaryReportForm onClose={() => setOpen(false)} />
-            )}
-          </DialogContent>
-        </Dialog>
+          {isEditing && initialData ? (
+            <CreateVoluntaryReportForm
+              isEditing={true}
+              initialData={initialData}
+              onClose={() => setOpen(false)}
+            />
+          ) : (
+            <CreateVoluntaryReportForm onClose={() => setOpen(false)} />
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

@@ -16,6 +16,13 @@ export type Submenu = {
    */
   requiresTables?: string[];
   allowedCompanySlugs?: string[];
+  /** Sinónimos y siglas con los que el buscador global encuentra la entrada. */
+  keywords?: string[];
+  /**
+   * Ruta con la que se compara la URL para marcar la entrada como activa, si
+   * no es la de `href` (por ejemplo cuando el enlace lleva la fecha de hoy).
+   */
+  match?: string;
 };
 
 export type Menu = {
@@ -35,6 +42,12 @@ export type Menu = {
    */
   requiresTables?: string[];
   allowedCompanySlugs?: string[];
+  /** Ver `Submenu.keywords`. */
+  keywords?: string[];
+  /** Solo acciones rápidas: la pantalla de la que cuelgan en el buscador. */
+  parentHref?: string;
+  /** Solo acciones rápidas: una vista (pestaña, pantalla sin menú) y no una acción. */
+  entryType?: "view";
 };
 
 export type Group = {
@@ -44,6 +57,20 @@ export type Group = {
   requiresTables?: string[];
   menus: Menu[];
 };
+
+/**
+ * Lo que declaran los constructores de cada grupo. `active` de los submenús
+ * no se escribe a mano: `resolveActive` lo deriva de la URL, y el de un menú
+ * solo se declara cuando su sección es más amplia que sus submenús.
+ */
+export type SubmenuDef = Omit<Submenu, "active">;
+
+export type MenuDef = Omit<Menu, "active" | "submenus"> & {
+  active?: boolean;
+  submenus: SubmenuDef[];
+};
+
+export type GroupDef = Omit<Group, "menus"> & { menus: MenuDef[] };
 
 export type MenuContext = {
   pathname: string;

@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
+import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
 import {
   Building2,
   IdCard,
@@ -49,12 +50,12 @@ const AccountPage = () => {
   const { data: employee, isLoading: employeeLoading } = useMyEmployee();
   const { registerTour, unregisterTour } = useTourContext();
 
-  const [resetOpen, setResetOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useActionDialog("cambiar-contrasena");
 
   useEffect(() => {
     if (!user) return;
 
-    registerTour("cuenta", "Mi Cuenta", cuentaSteps);
+    registerTour("cuenta", "Mi Cuenta", cuentaSteps, { onlyVisible: true });
     return () => unregisterTour("cuenta");
   }, [registerTour, unregisterTour, user]);
 
@@ -115,7 +116,7 @@ const AccountPage = () => {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <div {...enter(2)}>
+          <div data-tour="cuenta-account" {...enter(2)}>
             <ProfileSection title="Cuenta" icon={UserRound} className="h-full">
               <div className="divide-y">
                 <ProfileField
@@ -132,7 +133,7 @@ const AccountPage = () => {
             </ProfileSection>
           </div>
 
-          <div {...enter(3)}>
+          <div data-tour="cuenta-employee" {...enter(3)}>
             <ProfileSection
               title="Ficha laboral"
               icon={IdCard}

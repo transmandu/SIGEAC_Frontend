@@ -46,23 +46,23 @@ export function DataTable<TData extends RowData>({
   });
 
   const router = useRouter();
-  
+
   const isFiltered = table.state.columnFilters.length > 0;
 
   return (
     <>
       <div className="flex flex-col gap-2 mb-4">
-        <h1 className="text-5xl font-bold text-center">
+        <h1 className="text-3xl sm:text-5xl wrap-break-word font-bold text-center">
           Controles de Seguimiento
         </h1>
         <p className="text-sm italic text-muted-foreground text-center">
-          Aquí se pueden visualizar los controles de seguimiento registrados hasta
-          el momento.
+          Aquí se pueden visualizar los controles de seguimiento registrados
+          hasta el momento.
         </p>
       </div>
 
       <div className="flex items-center py-4">
-         <CreateFollowUpControlDialog/>
+        <CreateFollowUpControlDialog />
         <DataTableViewOptions table={table} />
       </div>
 
@@ -78,7 +78,7 @@ export function DataTable<TData extends RowData>({
                         ? null
                         : flexRender(
                             header.column.columnDef.header,
-                            header.getContext()
+                            header.getContext(),
                           )}
                     </TableHead>
                   );
@@ -97,7 +97,7 @@ export function DataTable<TData extends RowData>({
                     <TableCell key={cell.id}>
                       {flexRender(
                         cell.column.columnDef.cell,
-                        cell.getContext()
+                        cell.getContext(),
                       )}
                     </TableCell>
                   ))}

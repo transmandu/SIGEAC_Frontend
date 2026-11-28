@@ -1,4 +1,5 @@
-import type { Group, MenuContext } from "@/lib/menus/types";
+import { isPathWithin } from "@/lib/menus/helpers";
+import type { GroupDef, MenuContext } from "@/lib/menus/types";
 import {
   BookCheck,
   ClipboardCheck,
@@ -13,35 +14,39 @@ import {
 export function buildPlanificationGroup({
   pathname,
   currentCompany,
-}: MenuContext): Group {
+}: MenuContext): GroupDef {
+  const base = `/${currentCompany?.slug}/planificacion`;
+
+  const audit = `${base}/auditoria`;
+  const aircrafts = `${base}/aeronaves`;
+  const workOrders = `${base}/ordenes_trabajo`;
+  const flights = `${base}/control_vuelos`;
+  const maintenance = `${base}/control_mantenimiento`;
+  const components = `${base}/control_componentes`;
+  const avionics = `${base}/control_avionica`;
+  const directives = `${base}/control_directivas`;
+
   return {
     groupLabel: "Planificación",
     moduleValue: "planification",
     menus: [
       {
-        href: `/${currentCompany?.slug}/planificacion/auditoria`,
+        href: audit,
         label: "Auditoría",
         requiresTables: ["planification_audit_logs"],
-        active: pathname.includes(
-          `/${currentCompany?.slug}/planificacion/auditoria`,
-        ),
+        active: isPathWithin(pathname, audit),
         icon: ClipboardCheck,
         requiresOmac: true,
-        roles: [
-          "JEFE_CONTROL_CALIDAD",
-          "JEFE_MANTENIMIENTO",
-          "JEFE_PLANIFICACION",
-          "SUPERUSER",
-        ],
+        // Los mismos roles que el middleware de esas rutas (ver
+        // PLANIFICATION_AUDIT_ROLES).
+        roles: ["JEFE_CONTROL_CALIDAD", "JEFE_PLANIFICACION", "SUPERUSER"],
         submenus: [],
       },
       {
-        href: `/${currentCompany?.slug}/planificacion/aeronaves`,
+        href: aircrafts,
         label: "Aeronaves",
         requiresTables: ["aircrafts"],
-        active: pathname.includes(
-          `/${currentCompany?.slug}/planificacion/reportes`,
-        ),
+        active: isPathWithin(pathname, aircrafts),
         icon: Plane,
         roles: [
           "ANALISTA_PLANIFICACION",
@@ -52,20 +57,17 @@ export function buildPlanificationGroup({
         requiresOmac: true,
         submenus: [
           {
-            href: `/${currentCompany?.slug}/planificacion/aeronaves`,
+            href: aircrafts,
             label: "Gestión de Aeronaves",
-            active:
-              pathname === `/${currentCompany?.slug}/planificacion/aeronaves`,
           },
         ],
       },
       {
-        href: `/${currentCompany?.slug}/planificacion/ordenes_trabajo`,
-        label: "Ordenes de Trabajo",
+        href: workOrders,
+        label: "Órdenes de Trabajo",
+        keywords: ["ot", "work order"],
         requiresTables: ["work_orders"],
-        active: pathname.includes(
-          `/${currentCompany?.slug}/planificacion/ordenes_trabajo`,
-        ),
+        active: isPathWithin(pathname, workOrders),
         icon: SquarePen,
         roles: [
           "ANALISTA_PLANIFICACION",
@@ -76,21 +78,18 @@ export function buildPlanificationGroup({
         requiresOmac: true,
         submenus: [
           {
-            href: `/${currentCompany?.slug}/planificacion/ordenes_trabajo/`,
-            label: "Gestionar Ordenes",
-            active:
-              pathname ===
-              `/${currentCompany?.slug}/planificacion/ordenes_trabajo`,
+            href: workOrders,
+            label: "Gestionar Órdenes",
           },
         ],
       },
       {
-        href: `/${currentCompany?.slug}/planificacion/aeronaves`,
+        // El contenedor apunta a su única pantalla; antes apuntaba a la de
+        // aeronaves y las migajas mandaban a otra sección.
+        href: `${flights}/vuelos`,
         label: "Control de Horas Vuelos",
         requiresTables: ["flights"],
-        active: pathname.includes(
-          `/${currentCompany?.slug}/planificacion/control_vuelos`,
-        ),
+        active: isPathWithin(pathname, flights),
         icon: BookCheck,
         requiresOmac: true,
         roles: [
@@ -101,98 +100,72 @@ export function buildPlanificationGroup({
         ],
         submenus: [
           {
-            href: `/${currentCompany?.slug}/planificacion/control_vuelos/vuelos`,
+            href: `${flights}/vuelos`,
             label: "Vuelos",
-            active:
-              pathname ===
-              `/${currentCompany?.slug}/planificacion/control_vuelos/vuelos`,
           },
         ],
       },
       {
-        href: `/${currentCompany?.slug}/planificacion/control_mantenimiento`,
+        href: maintenance,
         label: "Control de Mantenimiento",
         requiresTables: ["maintenance_controls"],
-        active: pathname.includes(
-          `/${currentCompany?.slug}/planificacion/control_mantenimiento`,
-        ),
+        active: isPathWithin(pathname, maintenance),
         icon: Wrench,
         requiresOmac: true,
         roles: ["ANALISTA_PLANIFICACION", "JEFE_PLANIFICACION", "SUPERUSER"],
         submenus: [
           {
-            href: `/${currentCompany?.slug}/planificacion/control_mantenimiento`,
+            href: maintenance,
             label: "Gestionar",
-            active:
-              pathname ===
-              `/${currentCompany?.slug}/planificacion/control_mantenimiento`,
           },
           {
-            href: `/${currentCompany?.slug}/planificacion/control_mantenimiento/historial`,
+            href: `${maintenance}/historial`,
             label: "Histórico",
-            active: pathname.includes(
-              `/${currentCompany?.slug}/planificacion/control_mantenimiento/historial`,
-            ),
           },
         ],
       },
       {
-        href: `/${currentCompany?.slug}/planificacion/control_componentes`,
+        href: components,
         label: "Control de Componentes",
         requiresTables: ["component_controls"],
-        active: pathname.includes(
-          `/${currentCompany?.slug}/planificacion/control_componentes`,
-        ),
+        active: isPathWithin(pathname, components),
         icon: Cog,
         requiresOmac: true,
         roles: ["ANALISTA_PLANIFICACION", "JEFE_PLANIFICACION", "SUPERUSER"],
         submenus: [
           {
-            href: `/${currentCompany?.slug}/planificacion/control_componentes`,
+            href: components,
             label: "Gestionar",
-            active:
-              pathname ===
-              `/${currentCompany?.slug}/planificacion/control_componentes`,
           },
         ],
       },
       {
-        href: `/${currentCompany?.slug}/planificacion/control_avionica`,
+        href: avionics,
         label: "Control de Aviónica",
         requiresTables: ["avionics_controls"],
-        active: pathname.includes(
-          `/${currentCompany?.slug}/planificacion/control_avionica`,
-        ),
+        active: isPathWithin(pathname, avionics),
         icon: Radio,
         requiresOmac: true,
         roles: ["ANALISTA_PLANIFICACION", "JEFE_PLANIFICACION", "SUPERUSER"],
         submenus: [
           {
-            href: `/${currentCompany?.slug}/planificacion/control_avionica`,
+            href: avionics,
             label: "Gestionar",
-            active:
-              pathname ===
-              `/${currentCompany?.slug}/planificacion/control_avionica`,
           },
         ],
       },
       {
-        href: `/${currentCompany?.slug}/planificacion/control_directivas`,
+        href: directives,
         label: "Control de Directivas",
         requiresTables: ["directive_controls"],
-        active: pathname.includes(
-          `/${currentCompany?.slug}/planificacion/control_directivas`,
-        ),
+        active: isPathWithin(pathname, directives),
         icon: ShieldAlert,
         requiresOmac: true,
         roles: ["SUPERUSER"],
         submenus: [
           {
-            href: `/${currentCompany?.slug}/planificacion/control_directivas`,
+            href: directives,
             label: "Gestionar",
-            active:
-              pathname ===
-              `/${currentCompany?.slug}/planificacion/control_directivas`,
           },
         ],
       },
