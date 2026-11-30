@@ -68,8 +68,8 @@ export function AuditMinuteDetail({
   const { deleteAuditMinute } = useDeleteAuditMinute();
   const [openDelete, setOpenDelete] = useState(false);
 
-  const auditDetailPath = minute.audit?.id
-    ? `/${company}/sms/aseguramiento_calidad/auditorias/${minute.audit.id}`
+  const auditDetailPath = minute.audit?.number
+    ? `/${company}/sms/aseguramiento_calidad/auditorias/ver/${encodeURIComponent(minute.audit.number)}`
     : `/${company}/sms/aseguramiento_calidad/auditorias`;
   const actaPath = `/${company}/sms/aseguramiento_calidad/auditorias/acta/${encodeURIComponent(auditNumber)}`;
 

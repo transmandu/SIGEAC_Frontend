@@ -92,7 +92,11 @@ const AuditActions = ({ audit }: { audit: Audit }) => {
 
           <DropdownMenuContent align="center" className="flex gap-2">
             <DropdownMenuItem
-              onClick={() => router.push(`${basePath}/${audit.id}`)}
+              onClick={() =>
+                router.push(
+                  `${basePath}/ver/${encodeURIComponent(audit.number)}`,
+                )
+              }
             >
               <Tooltip>
                 <TooltipTrigger asChild>

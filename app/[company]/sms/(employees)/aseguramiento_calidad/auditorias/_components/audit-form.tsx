@@ -378,7 +378,7 @@ export function AuditForm({ mode, audit }: AuditFormProps) {
       {
         onSuccess: () => {
           router.push(
-            `/${company}/sms/aseguramiento_calidad/auditorias/${audit.id}`,
+            `/${company}/sms/aseguramiento_calidad/auditorias/ver/${encodeURIComponent(audit.number)}`,
           );
         },
       },
