@@ -114,7 +114,6 @@ export function buildSmsGroup({
       {
         href: "",
         label: "Aseguramiento de la Calidad",
-        requiresTables: ["change_requests"],
         active: pathname.includes(
           `/${currentCompany?.slug}/sms/aseguramiento_calidad`,
         ),
@@ -134,6 +133,7 @@ export function buildSmsGroup({
           {
             href: `/${currentCompany?.slug}/sms/aseguramiento_calidad/gestion_de_cambio`,
             label: "Gestión de Cambio",
+            requiresTables: ["change_requests"],
             roles: [
               "SUPERUSER",
               "JEFE_SMS",
@@ -144,6 +144,24 @@ export function buildSmsGroup({
             ],
             active: pathname.includes(
               `/${currentCompany?.slug}/sms/aseguramiento_calidad/gestion_de_cambio`,
+            ),
+          },
+          {
+            href: `/${currentCompany?.slug}/sms/aseguramiento_calidad/auditorias`,
+            label: "Auditorías",
+            requiresTables: ["audits"],
+            // Las auditorías internas de SMS son solo para aerolínea.
+            requiresOmac: false,
+            roles: [
+              "SUPERUSER",
+              "JEFE_SMS",
+              "ANALISTA_SMS",
+              "COORDINADOR_SMS",
+              "GERENTE_SMS",
+              "PRESIDENCIA",
+            ],
+            active: pathname.includes(
+              `/${currentCompany?.slug}/sms/aseguramiento_calidad/auditorias`,
             ),
           },
         ],
