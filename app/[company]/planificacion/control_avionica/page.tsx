@@ -22,7 +22,7 @@ const AvionicsControlPage = () => {
 
   const {
     data: avionicsControls,
-    isLoading,
+    isPending,
     isError,
   } = useGetAvionicsControls(companySlug, view === "retired");
 
@@ -36,7 +36,7 @@ const AvionicsControlPage = () => {
     [avionicsControls, view],
   );
 
-  if (isLoading) return <LoadingPage />;
+  if (isPending) return <LoadingPage />;
 
   return (
     <ContentLayout title="Control de Aviónica">

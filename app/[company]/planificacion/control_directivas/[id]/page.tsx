@@ -62,6 +62,7 @@ import {
 import { cn, formatDate } from "@/lib/utils";
 import { RecordAuditHistory } from "@/components/planificacion/auditoria/RecordAuditHistory";
 import { SectionNav } from "@/components/misc/SectionNav";
+import { ReorderableGroup } from "@/components/planificacion/controles/ReorderItemsPanel";
 import { RetiredControlBanner } from "@/components/planificacion/controles/RetiredControlBanner";
 import { RetiredItemsSection } from "@/components/planificacion/controles/RetiredItemsSection";
 import { RetireRecordButton } from "@/components/planificacion/controles/RetireRecordButton";
@@ -224,7 +225,7 @@ const DirectiveControlDetailPage = () => {
   const isSuperuser = !!user?.roles?.some((r) => r.name === "SUPERUSER");
   const {
     data: control,
-    isLoading,
+    isPending,
     isError,
   } = useGetDirectiveControl(selectedCompany?.slug, id);
 
@@ -264,7 +265,7 @@ const DirectiveControlDetailPage = () => {
     });
   }, [items, authority, status, search]);
 
-  if (isLoading)
+  if (isPending)
     return (
       <ProtectedLayout roles={["SUPERUSER"]}>
         <LoadingPage />
@@ -322,6 +323,18 @@ const DirectiveControlDetailPage = () => {
     });
 
   const fuselageItems = filtered.filter((i) => !i.aircraft_part_id);
+  // El orden se edita sobre el grupo completo, no sobre lo que deja ver el filtro.
+  const orderableItems = (belongs: (item: DirectiveControlItem) => boolean) =>
+    items.flatMap((item) =>
+      item.id && belongs(item)
+        ? [
+            {
+              id: item.id,
+              label: `AD ${item.ad_number}${item.revision ? ` ${item.revision}` : ""} · ${item.description}`,
+            },
+          ]
+        : [],
+    );
 
   const recurrentCount = items.filter(
     (i) => i.compliance_type === "RECURRENT",
@@ -483,79 +496,111 @@ const DirectiveControlDetailPage = () => {
             </Select>
           </div>
 
-          <FormSection
-            icon={Plane}
-            title="Aeronave"
-            collapsible
-            id="dc-aircraft"
-            storageKey="dc:aircraft"
-            hint="Directivas que afectan a la aeronave en su conjunto."
-            action={
-              !controlRetired && (
-                <AddDirectiveControlItemDialog
-                  controlId={control.id}
-                  sectionLabel="Aeronave"
-                  currentHours={aircraftHours}
-                  currentCycles={aircraftCycles}
-                />
-              )
-            }
+          <ReorderableGroup
+            resource="directive-controls"
+            controlId={control.id}
+            items={orderableItems((i) => !i.aircraft_part_id)}
+            disabled={controlRetired}
           >
-            <DirectivesTable
-              items={fuselageItems}
-              emptyLabel="Ninguna directiva de la aeronave coincide con el filtro."
-              company={company}
-              control={control}
-              currentHours={aircraftHours}
-              currentCycles={aircraftCycles}
-              remainingPercentage={remainingPercentage}
-            />
-          </FormSection>
+            {({ button, wrap }) => (
+              <FormSection
+                icon={Plane}
+                title="Aeronave"
+                collapsible
+                id="dc-aircraft"
+                storageKey="dc:aircraft"
+                hint="Directivas que afectan a la aeronave en su conjunto."
+                action={
+                  <div className="flex items-center gap-1">
+                    {button}
+                    {!controlRetired && (
+                      <AddDirectiveControlItemDialog
+                        controlId={control.id}
+                        sectionLabel="Aeronave"
+                        currentHours={aircraftHours}
+                        currentCycles={aircraftCycles}
+                      />
+                    )}
+                  </div>
+                }
+              >
+                {wrap(
+                  <DirectivesTable
+                    items={fuselageItems}
+                    emptyLabel="Ninguna directiva de la aeronave coincide con el filtro."
+                    company={company}
+                    control={control}
+                    currentHours={aircraftHours}
+                    currentCycles={aircraftCycles}
+                    remainingPercentage={remainingPercentage}
+                  />,
+                )}
+              </FormSection>
+            )}
+          </ReorderableGroup>
 
           {parents.map(({ id: partId, part, label, typeLabel }) => (
-            <FormSection
+            <ReorderableGroup
               key={partId}
-              collapsible
-              id={`dc-part-${partId}`}
-              storageKey={`dc:part:${partId}`}
-              icon={Cog}
-              title={
-                <>
-                  {typeLabel}
-                  {part.serial && (
-                    <>
-                      {" "}
-                      <span className="text-muted-foreground">S/N:</span>{" "}
-                      {part.serial}
-                    </>
-                  )}
-                </>
-              }
-              hint={`Directivas medidas contra el TSN/CSN de ${label}.`}
-              action={
-                !controlRetired && (
-                  <AddDirectiveControlItemDialog
-                    controlId={control.id}
-                    aircraftPartId={partId}
-                    sectionLabel={label}
-                    currentHours={Number(part.time_since_new ?? 0)}
-                    currentCycles={Number(part.cycles_since_new ?? 0)}
-                  />
-                )
-              }
+              resource="directive-controls"
+              controlId={control.id}
+              items={orderableItems(
+                (i) => String(i.aircraft_part_id) === partId,
+              )}
+              disabled={controlRetired}
             >
-              <DirectivesTable
-                items={filtered.filter(
-                  (i) => String(i.aircraft_part_id) === partId,
-                )}
-                emptyLabel="Ninguna directiva de este conjunto coincide con el filtro."
-                company={company}
-                control={control}
-                currentHours={Number(part.time_since_new ?? 0)}
-                currentCycles={Number(part.cycles_since_new ?? 0)}
-                remainingPercentage={remainingPercentage}
-              />
-            </FormSection>
+              {({ button, wrap }) => (
+                <FormSection
+                  collapsible
+                  id={`dc-part-${partId}`}
+                  storageKey={`dc:part:${partId}`}
+                  icon={Cog}
+                  title={
+                    <>
+                      {typeLabel}
+                      {part.serial && (
+                        <>
+                          {" "}
+                          <span className="text-muted-foreground">
+                            S/N:
+                          </span>{" "}
+                          {part.serial}
+                        </>
+                      )}
+                    </>
+                  }
+                  hint={`Directivas medidas contra el TSN/CSN de ${label}.`}
+                  action={
+                    <div className="flex items-center gap-1">
+                      {button}
+                      {!controlRetired && (
+                        <AddDirectiveControlItemDialog
+                          controlId={control.id}
+                          aircraftPartId={partId}
+                          sectionLabel={label}
+                          currentHours={Number(part.time_since_new ?? 0)}
+                          currentCycles={Number(part.cycles_since_new ?? 0)}
+                        />
+                      )}
+                    </div>
+                  }
+                >
+                  {wrap(
+                    <DirectivesTable
+                      items={filtered.filter(
+                        (i) => String(i.aircraft_part_id) === partId,
+                      )}
+                      emptyLabel="Ninguna directiva de este conjunto coincide con el filtro."
+                      company={company}
+                      control={control}
+                      currentHours={Number(part.time_since_new ?? 0)}
+                      currentCycles={Number(part.cycles_since_new ?? 0)}
+                      remainingPercentage={remainingPercentage}
+                    />,
+                  )}
+                </FormSection>
+              )}
+            </ReorderableGroup>
           ))}
 
           <RetiredItemsSection

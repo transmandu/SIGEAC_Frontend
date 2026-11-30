@@ -13,6 +13,7 @@ import {
 } from "@/lib/session-snapshot";
 import { initialsOf } from "@/lib/person-name";
 import { setPostLoginRedirect } from "@/lib/postLoginRedirect";
+import { resetSidebarState } from "@/lib/sidebar-state";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { User } from "@/types";
@@ -243,6 +244,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
           // Aquí no pasa por logout(), y lo guardado es de la sesión muerta.
           clearSessionSnapshot();
+          resetSidebarState();
         }
 
         return Promise.reject(error);
@@ -285,6 +287,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Lo guardado puede ser de otra cuenta si la sesión anterior caducó sin
       // cerrarse; el efecto de arriba escribe enseguida lo de esta.
       clearSessionSnapshot();
+      resetSidebarState();
 
       queryClient.setQueryData(AUTH_USER_QUERY_KEY, userData);
       setHasToken(true);

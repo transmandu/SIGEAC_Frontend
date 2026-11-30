@@ -431,7 +431,7 @@ function FolderTree({
               }
               className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted max-md:p-2.5"
             >
-              {isDeptExpanded || (dept.folders.length > 0 && !isLoading) ? (
+              {isDeptExpanded ? (
                 <ChevronDown className="size-4" />
               ) : (
                 <ChevronRight className="size-4" />
@@ -439,7 +439,14 @@ function FolderTree({
             </button>
           )}
           <button
-            onClick={() => onSelect("/", dept.departmentName)}
+            onClick={() => {
+              onSelect("/", dept.departmentName);
+              // Elegir un departamento lo abre, pero solo hasta su raíz: las
+              // carpetas se piden al abrirlo, y sin eso el panel de la derecha
+              // quedaba sin subcarpetas y el árbol sin cambios. Lo que cuelga
+              // de la raíz lo despliega el usuario. Cerrarlo es cosa de la flecha.
+              if (isMultiDept && !isDeptExpanded) toggleDept(dept.departmentId);
+            }}
             type="button"
             className={cn(
               "flex flex-1 items-center gap-2.5 truncate p-1.5 text-left text-sm font-semibold max-md:py-2.5",

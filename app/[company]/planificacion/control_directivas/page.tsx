@@ -23,7 +23,7 @@ const DirectiveControlPage = () => {
 
   const {
     data: directiveControls,
-    isLoading,
+    isPending,
     isError,
   } = useGetDirectiveControls(companySlug, view === "retired");
 
@@ -37,7 +37,7 @@ const DirectiveControlPage = () => {
     [directiveControls, view],
   );
 
-  if (isLoading) return <LoadingPage />;
+  if (isPending) return <LoadingPage />;
 
   return (
     <ProtectedLayout roles={["SUPERUSER"]}>

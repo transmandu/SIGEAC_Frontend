@@ -8,20 +8,21 @@ import {
 } from "@/components/ui/tooltip";
 
 interface MenuBulkControlsProps {
-  onExpandAll: () => void;
-  onCollapseAll: () => void;
+  onExpand: () => void;
+  onCollapse: () => void;
 }
 
 const BUTTON_CLASS =
   "flex size-7 items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors duration-200 hover:border-border/70 hover:bg-muted/40 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/20";
 
 /**
- * Plegar y desplegar todo el menú de una vez. Solo el SUPERUSER, que es quien
- * puede plegar grupos, ve toda la lista y la necesita para orientarse.
+ * Desplegar y plegar el menú de a un nivel por clic: los grupos y, un clic más
+ * adentro, los submenús. Solo el SUPERUSER, que es quien puede plegar grupos,
+ * ve toda la lista y la necesita para orientarse.
  */
 export function MenuBulkControls({
-  onExpandAll,
-  onCollapseAll,
+  onExpand,
+  onCollapse,
 }: MenuBulkControlsProps) {
   return (
     <div className="mx-2 flex h-7 items-center gap-1">
@@ -32,15 +33,15 @@ export function MenuBulkControls({
           <TooltipTrigger asChild>
             <button
               type="button"
-              aria-label="Desplegar todo"
-              onClick={onExpandAll}
+              aria-label="Desplegar un nivel"
+              onClick={onExpand}
               className={BUTTON_CLASS}
             >
               <ChevronsUpDown className="size-3.5" />
             </button>
           </TooltipTrigger>
           <TooltipContent side="bottom" className="rounded-lg">
-            Desplegar todo
+            Desplegar un nivel
           </TooltipContent>
         </Tooltip>
 
@@ -48,15 +49,15 @@ export function MenuBulkControls({
           <TooltipTrigger asChild>
             <button
               type="button"
-              aria-label="Plegar todo"
-              onClick={onCollapseAll}
+              aria-label="Plegar un nivel"
+              onClick={onCollapse}
               className={BUTTON_CLASS}
             >
               <ChevronsDownUp className="size-3.5" />
             </button>
           </TooltipTrigger>
           <TooltipContent side="bottom" className="rounded-lg">
-            Plegar todo
+            Plegar un nivel
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>

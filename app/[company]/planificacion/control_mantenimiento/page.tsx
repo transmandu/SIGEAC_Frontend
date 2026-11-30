@@ -22,7 +22,7 @@ const MaintenanceControlPage = () => {
 
   const {
     data: maintenanceControls,
-    isLoading,
+    isPending,
     isError,
   } = useGetMaintenanceControls(companySlug, view === "retired");
 
@@ -62,7 +62,7 @@ const MaintenanceControlPage = () => {
     [maintenanceControls, view],
   );
 
-  if (isLoading) return <LoadingPage />;
+  if (isPending) return <LoadingPage />;
 
   return (
     <ContentLayout title="Control de Mantenimiento">

@@ -123,6 +123,8 @@ export interface WaitingToLocateQueueArticle extends QueueArticleBase {
 /** Control de calidad · incoming, pendientes por formato y re-inspección. */
 export interface InspectionQueueArticle extends QueueArticleBase {
   zone: string | null;
+  /** Lote del consumible; null en lo que no es consumible. */
+  lot_number: string | null;
   order_number: string | null;
   quantity: number;
   unit: string;
