@@ -1,3 +1,7 @@
+## v4.121.1 — 2026-11-30
+
+- fix: format and scroll in library (#433)
+
 ## v4.121.0 — 2026-11-28
 
 - feat: new add for system (#432)
