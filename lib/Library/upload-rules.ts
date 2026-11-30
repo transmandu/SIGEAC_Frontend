@@ -6,6 +6,8 @@ export const ALLOWED_EXTENSIONS = [
   "docx",
   "xlsx",
   "xls",
+  "ppt",
+  "pptx",
   "odt",
   "ods",
   "odp",
@@ -26,6 +28,8 @@ export const ACCEPTED_MIME_TYPES = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.ms-excel",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "application/vnd.oasis.opendocument.text",
   "application/vnd.oasis.opendocument.spreadsheet",
   "application/vnd.oasis.opendocument.presentation",
@@ -36,14 +40,14 @@ export const ACCEPTED_MIME_TYPES = [
 ];
 
 /** Cómo se nombran los formatos admitidos en pantalla. */
-export const TYPES_LABEL = "PDF, Word, Excel, LibreOffice o imagen";
+export const TYPES_LABEL = "PDF, Office, LibreOffice o imagen";
 
 /** Mensaje de por qué no sirve el archivo, o `null` si es válido. */
 export function fileProblem(file: File): string | null {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
 
   if (!ALLOWED_EXTENSIONS.includes(ext)) {
-    return "Solo se permiten archivos PDF, Word, Excel, LibreOffice o imágenes (JPG, PNG, WEBP o GIF).";
+    return "Solo se permiten archivos PDF, Office (Word, Excel o PowerPoint), LibreOffice o imágenes (JPG, PNG, WEBP o GIF).";
   }
 
   if (file.size > MAX_FILE_BYTES) {
