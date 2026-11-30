@@ -15,7 +15,9 @@ const EditMaintenanceControlPage = () => {
   const { id } = useParams<{ id: string }>();
   const { selectedCompany } = useCompanyStore();
   const { data, isPending, isError, isFetchedAfterMount } =
-    useGetMaintenanceControl(selectedCompany?.slug, id);
+    useGetMaintenanceControl(selectedCompany?.slug, id, {
+      refetchOnMount: "always",
+    });
 
   return (
     <ContentLayout title="Editar Control de Mantenimiento">

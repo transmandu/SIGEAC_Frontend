@@ -15,7 +15,9 @@ const EditAvionicsControlPage = () => {
   const { id } = useParams<{ id: string }>();
   const { selectedCompany } = useCompanyStore();
   const { data, isPending, isError, isFetchedAfterMount } =
-    useGetAvionicsControl(selectedCompany?.slug, id);
+    useGetAvionicsControl(selectedCompany?.slug, id, {
+      refetchOnMount: "always",
+    });
 
   return (
     <ContentLayout title="Editar Control de Aviónica">

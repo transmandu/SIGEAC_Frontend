@@ -789,7 +789,7 @@ function MaintenanceItemRows({
             <ItemRow
               key={row.id}
               control={control}
-              namePrefix={`.${row.index}`}
+              namePrefix={`${name}.${row.index}`}
               category={category}
               onRemove={() => remove(row.index)}
             />

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useCompanyStore } from "@/stores/CompanyStore";
+import { useAfterDelay } from "@/hooks/helpers/use-after-delay";
 import {
   CriticalAlertSourceKey,
   useCriticalAlertSources,
@@ -48,6 +49,9 @@ const CONTROL_CONFIG: Record<
   avionics: { source: "avionics_control", route: "control_avionica" },
   directive: { source: "directive_control", route: "control_directivas" },
 };
+
+/** Espera antes de pedir los listados de los controles (ver `useAfterDelay`). */
+const CONTROL_LISTS_DELAY_MS = 2500;
 
 const HREF_LABEL: Record<ControlAlertType, string> = {
   maintenance: "Ver control de mantenimiento",
@@ -201,25 +205,31 @@ export const useControlAlerts = () => {
     [hasSource],
   );
 
+  // Estos cuatro listados son los más pesados de la app (todos los ítems de
+  // todas las aeronaves, con su estado y su estimación) y esto se monta en el
+  // encabezado de CADA pantalla: pedirlos al instante competía con lo que la
+  // pantalla necesita para pintarse. Se piden pasado un momento.
+  const ready = useAfterDelay(CONTROL_LISTS_DELAY_MS);
+
   // Los listados omiten la fecha estimada salvo que se pida (cuesta una
   // consulta de vuelos por control), y la tarjeta la muestra.
   const maintenance = useGetMaintenanceControls(
-    canSee.maintenance ? companySlug : undefined,
+    ready && canSee.maintenance ? companySlug : undefined,
     false,
     true,
   );
   const component = useGetComponentControls(
-    canSee.component ? companySlug : undefined,
+    ready && canSee.component ? companySlug : undefined,
     false,
     true,
   );
   const avionics = useGetAvionicsControls(
-    canSee.avionics ? companySlug : undefined,
+    ready && canSee.avionics ? companySlug : undefined,
     false,
     true,
   );
   const directive = useGetDirectiveControls(
-    canSee.directive ? companySlug : undefined,
+    ready && canSee.directive ? companySlug : undefined,
     false,
     true,
   );
@@ -327,6 +337,8 @@ export const useControlAlerts = () => {
   return {
     alerts,
     isLoading:
+      // Mientras esperan, siguen "cargando": no es "sin alertas".
+      (!ready && Object.values(canSee).some(Boolean)) ||
       (canSee.maintenance && maintenance.isLoading) ||
       (canSee.component && component.isLoading) ||
       (canSee.avionics && avionics.isLoading) ||

@@ -15,7 +15,9 @@ const EditComponentControlPage = () => {
   const { id } = useParams<{ id: string }>();
   const { selectedCompany } = useCompanyStore();
   const { data, isPending, isError, isFetchedAfterMount } =
-    useGetComponentControl(selectedCompany?.slug, id);
+    useGetComponentControl(selectedCompany?.slug, id, {
+      refetchOnMount: "always",
+    });
 
   return (
     <ContentLayout title="Editar Control de Componentes">
