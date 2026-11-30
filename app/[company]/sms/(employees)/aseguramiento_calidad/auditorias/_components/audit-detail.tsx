@@ -67,6 +67,7 @@ function groupFindings(audit: Audit) {
 export function AuditDetail({ audit }: { audit: Audit }) {
   const { selectedCompany } = useCompanyStore();
   const company = selectedCompany?.slug;
+  const basePath = `/${company}/sms/aseguramiento_calidad/auditorias/${audit.id}`;
   const groups = groupAnswers(audit.answers ?? []);
   const findings = groupFindings(audit);
 
@@ -118,12 +119,19 @@ export function AuditDetail({ audit }: { audit: Audit }) {
             </Button>
           ) : null}
 
-          <Button size="sm" asChild>
+          <Button variant="outline" size="sm" asChild>
             <Link
-              href={`/${company}/sms/aseguramiento_calidad/auditorias/${audit.id}/editar`}
+              href={
+                audit.minute ? `${basePath}/acta` : `${basePath}/acta/crear`
+              }
             >
-              Editar
+              <ClipboardCheck className="mr-2 size-4" />
+              {audit.minute ? "Ver acta" : "Crear acta"}
             </Link>
+          </Button>
+
+          <Button size="sm" asChild>
+            <Link href={`${basePath}/editar`}>Editar</Link>
           </Button>
         </div>
       </div>
@@ -201,6 +209,50 @@ export function AuditDetail({ audit }: { audit: Audit }) {
               {audit.evaluation_criterion}
             </span>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-border/60 shadow-xs">
+        <CardHeader className="border-b border-border/60 pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <FileText className="size-4 text-muted-foreground" />
+            Acta de Auditoría
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-4">
+          {audit.minute ? (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-medium">
+                  {audit.minute.control_number}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {audit.minute.elaboration_date
+                    ? dateFormat(audit.minute.elaboration_date, "PPP")
+                    : "Acta registrada"}
+                  {audit.minute.place ? ` — ${audit.minute.place}` : ""}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`${basePath}/acta`}>Ver acta</Link>
+                </Button>
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`${basePath}/acta/editar`}>Editar acta</Link>
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted-foreground">
+                Esta auditoría aún no tiene un acta registrada.
+              </p>
+              <Button size="sm" asChild>
+                <Link href={`${basePath}/acta/crear`}>Crear acta</Link>
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 

@@ -1,5 +1,7 @@
 /** Auditorías internas de SMS de aerolínea. */
 
+import type { AuditMinuteSummary } from "@/types/sms/audit-minute";
+
 /** Por ahora solo existe la auditoría interna. */
 export type AuditType = "INTERNA";
 
@@ -64,6 +66,8 @@ export interface Audit {
   updated_by: string | null;
   answers: AuditAnswer[];
   findings: AuditFinding[];
+  /** Acta formal de la auditoría, si ya fue emitida. */
+  minute?: AuditMinuteSummary | null;
   created_at?: string;
   updated_at?: string;
 }

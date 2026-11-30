@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ClipboardCheck,
   Download,
   EyeIcon,
   Loader2,
@@ -111,6 +112,25 @@ const AuditActions = ({ audit }: { audit: Audit }) => {
               </Tooltip>
             </DropdownMenuItem>
 
+            <DropdownMenuItem
+              onClick={() =>
+                router.push(
+                  audit.minute
+                    ? `${basePath}/${audit.id}/acta`
+                    : `${basePath}/${audit.id}/acta/crear`,
+                )
+              }
+            >
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <ClipboardCheck className="size-4" />
+                </TooltipTrigger>
+                <TooltipContent>
+                  {audit.minute ? "Ver acta" : "Crear acta"}
+                </TooltipContent>
+              </Tooltip>
+            </DropdownMenuItem>
+
             {audit.library_document_id ? (
               <DropdownMenuItem
                 onClick={handleDownload}
@@ -161,8 +181,8 @@ const AuditActions = ({ audit }: { audit: Audit }) => {
 
           <DialogDescription className="text-sm text-muted-foreground">
             Esta acción es irreversible y eliminará la auditoría junto con sus
-            respuestas y hallazgos. Si tiene un documento adjunto, también se
-            eliminará de la Librería.
+            respuestas, hallazgos y su acta si existe. Si tiene un documento
+            adjunto, también se eliminará de la Librería.
           </DialogDescription>
 
           <DialogFooter className="flex flex-col-reverse gap-2 md:gap-0">

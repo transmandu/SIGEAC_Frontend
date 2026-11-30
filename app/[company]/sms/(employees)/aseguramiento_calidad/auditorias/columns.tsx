@@ -115,6 +115,38 @@ export const columns: AppColumnDef<Audit>[] = [
     },
   },
   {
+    id: "minute",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Acta" />
+    ),
+    meta: { title: "Acta" },
+    cell: ({ row }) => {
+      const minute = row.original.minute;
+
+      return (
+        <div className="flex flex-col items-center gap-1">
+          {minute ? (
+            <>
+              <Badge
+                variant="outline"
+                className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-400"
+              >
+                Con acta
+              </Badge>
+              <span className="text-[11px] text-muted-foreground">
+                {minute.control_number}
+              </span>
+            </>
+          ) : (
+            <Badge variant="outline" className="text-muted-foreground">
+              Sin acta
+            </Badge>
+          )}
+        </div>
+      );
+    },
+  },
+  {
     id: "actions",
     cell: ({ row }) => <AuditActions audit={row.original} />,
   },

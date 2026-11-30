@@ -48,6 +48,11 @@ interface PersonSelectProps<T extends FieldValues> {
   employees: Employee[];
   authorizedEmployees: ExternalEmployee[];
   required?: boolean;
+  /**
+   * Orígenes permitidos. Por defecto los tres. Con un solo origen se oculta
+   * el selector y se muestra directamente el campo correspondiente.
+   */
+  modes?: DrillPersonMode[];
 }
 
 /**
@@ -62,11 +67,20 @@ export function PersonSelect<T extends FieldValues>({
   employees,
   authorizedEmployees,
   required = true,
+  modes,
 }: PersonSelectProps<T>) {
-  const mode = useWatch({
+  const allowedModes: DrillPersonMode[] =
+    modes && modes.length > 0 ? modes : ["INTERNO", "AUTORIZADO", "EXTERNO"];
+
+  const watchedMode = useWatch({
     control: form.control,
     name: `${basePath}.mode` as Path<T>,
   }) as DrillPersonMode | undefined;
+
+  const mode =
+    watchedMode && allowedModes.includes(watchedMode)
+      ? watchedMode
+      : allowedModes[0];
 
   const employeeOptions = employees.map((employee) => ({
     value: String(employee.id),
@@ -100,34 +114,48 @@ export function PersonSelect<T extends FieldValues>({
         {label}
       </p>
 
-      <FormField
-        control={form.control}
-        name={`${basePath}.mode` as Path<T>}
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel className="text-xs">Origen</FormLabel>
-            <Select
-              value={(field.value as string) || "INTERNO"}
-              onValueChange={(value) => {
-                field.onChange(value);
-                clearOthers(value as DrillPersonMode);
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Seleccionar origen" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="INTERNO">Empleado de la empresa</SelectItem>
-                <SelectItem value="AUTORIZADO">
-                  Empleado autorizado de otra empresa
-                </SelectItem>
-                <SelectItem value="EXTERNO">Persona externa</SelectItem>
-              </SelectContent>
-            </Select>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      {allowedModes.length > 1 ? (
+        <FormField
+          control={form.control}
+          name={`${basePath}.mode` as Path<T>}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-xs">Origen</FormLabel>
+              <Select
+                value={
+                  allowedModes.includes(field.value as DrillPersonMode)
+                    ? (field.value as string)
+                    : allowedModes[0]
+                }
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  clearOthers(value as DrillPersonMode);
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Seleccionar origen" />
+                </SelectTrigger>
+                <SelectContent>
+                  {allowedModes.includes("INTERNO") ? (
+                    <SelectItem value="INTERNO">
+                      Empleado de la empresa
+                    </SelectItem>
+                  ) : null}
+                  {allowedModes.includes("AUTORIZADO") ? (
+                    <SelectItem value="AUTORIZADO">
+                      Empleado autorizado de otra empresa
+                    </SelectItem>
+                  ) : null}
+                  {allowedModes.includes("EXTERNO") ? (
+                    <SelectItem value="EXTERNO">Persona externa</SelectItem>
+                  ) : null}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      ) : null}
 
       {mode === "AUTORIZADO" ? (
         <ComboboxField

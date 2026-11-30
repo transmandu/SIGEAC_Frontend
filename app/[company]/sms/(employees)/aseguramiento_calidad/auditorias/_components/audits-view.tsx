@@ -14,6 +14,7 @@ function getSearchText(audit: Audit) {
     audit.evaluated_area,
     audit.auditor_name,
     audit.audit_type,
+    audit.minute?.control_number,
   ]
     .filter(Boolean)
     .join(" ");
