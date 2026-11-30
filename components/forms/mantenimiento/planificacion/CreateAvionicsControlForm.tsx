@@ -77,6 +77,7 @@ import {
   labelClass,
   selectTriggerClass,
 } from "./_theme";
+import { SortableList } from "./_sortable";
 import {
   AircraftSelect,
   CatalogManualField,
@@ -995,7 +996,10 @@ export default function CreateAvionicsControlForm({
   const controlPercentage = useWatch({ control, name: "remaining_percentage" });
 
   useSuggestedControlTitle(form, "Aviónica");
-  const { fields, append, remove } = useFieldArray({ control, name: "items" });
+  const { fields, append, remove, move } = useFieldArray({
+    control,
+    name: "items",
+  });
 
   const onSubmit = async (values: FormValues) => {
     const payload = {
@@ -1234,14 +1238,19 @@ export default function CreateAvionicsControlForm({
             hint='La mayoría va "por condición" (solo se lista y verifica); los que tienen plazo llevan sus tareas con fecha e intervalos.'
           >
             <div className="space-y-4">
-              {fields.map((field, index) => (
-                <DeviceCard
-                  key={field.id}
-                  control={control}
-                  index={index}
-                  onRemove={() => remove(index)}
-                />
-              ))}
+              <SortableList
+                rows={fields.map((field, index) => ({ id: field.id, index }))}
+                enabled={!isEditing}
+                onMove={move}
+                renderRow={(row) => (
+                  <DeviceCard
+                    key={row.id}
+                    control={control}
+                    index={row.index}
+                    onRemove={() => remove(row.index)}
+                  />
+                )}
+              />
               {fields.length === 0 && (
                 <p className={cn(hintClass, "italic")}>
                   Agregue los equipos de aviónica instalados en esta aeronave.

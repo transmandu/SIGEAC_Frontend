@@ -77,6 +77,7 @@ import {
   DIRECTIVE_AUTHORITY_LABELS,
   DIRECTIVE_COMPLIANCE_TYPE_LABELS,
 } from "@/lib/directiveControlLabels";
+import { SortableList } from "./_sortable";
 import {
   FormSection,
   fieldClass,
@@ -863,9 +864,15 @@ function DirectiveCard({
   );
 }
 
-function DirectivePartsSection({ control }: { control: Control<any> }) {
+function DirectivePartsSection({
+  control,
+  reorderable,
+}: {
+  control: Control<any>;
+  reorderable: boolean;
+}) {
   const { setValue } = useFormContext<FormValues>();
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove, replace, move } = useFieldArray({
     control,
     name: "part_items",
   });
@@ -984,16 +991,21 @@ function DirectivePartsSection({ control }: { control: Control<any> }) {
           return (
             <FormSection key={part.id} icon={Cog} title={part.label}>
               <div className="space-y-4">
-                {rows.map((row, position) => (
-                  <DirectiveCard
-                    key={row.id}
-                    control={control}
-                    arrayName="part_items"
-                    index={row.index}
-                    position={position}
-                    onRemove={() => remove(row.index)}
-                  />
-                ))}
+                <SortableList
+                  rows={rows}
+                  enabled={reorderable}
+                  onMove={move}
+                  renderRow={(row, position) => (
+                    <DirectiveCard
+                      key={row.id}
+                      control={control}
+                      arrayName="part_items"
+                      index={row.index}
+                      position={position}
+                      onRemove={() => remove(row.index)}
+                    />
+                  )}
+                />
                 {!rows.length && (
                   <p className={cn(hintClass, "italic")}>
                     Agregue al menos una AD para este conjunto.
@@ -1137,7 +1149,10 @@ export default function CreateDirectiveControlForm({
   const aircraftId = useWatch({ control, name: "aircraft_id" });
 
   useSuggestedControlTitle(form, "Directivas");
-  const { fields, append, remove } = useFieldArray({ control, name: "items" });
+  const { fields, append, remove, move } = useFieldArray({
+    control,
+    name: "items",
+  });
 
   const onSubmit = async (values: FormValues) => {
     // El backend recibe una sola lista; el conjunto afectado sale de en qué
@@ -1379,16 +1394,21 @@ export default function CreateDirectiveControlForm({
               hint="AD que afectan a la aeronave en su conjunto; las descartadas quedan con su motivo."
             >
               <div className="space-y-4">
-                {fields.map((field, index) => (
-                  <DirectiveCard
-                    key={field.id}
-                    control={control}
-                    arrayName="items"
-                    index={index}
-                    position={index}
-                    onRemove={() => remove(index)}
-                  />
-                ))}
+                <SortableList
+                  rows={fields.map((field, index) => ({ id: field.id, index }))}
+                  enabled={!isEditing}
+                  onMove={move}
+                  renderRow={(row) => (
+                    <DirectiveCard
+                      key={row.id}
+                      control={control}
+                      arrayName="items"
+                      index={row.index}
+                      position={row.index}
+                      onRemove={() => remove(row.index)}
+                    />
+                  )}
+                />
                 {fields.length === 0 && (
                   <p className={cn(hintClass, "italic")}>
                     Agregue las AD evaluadas para esta aeronave.
@@ -1412,7 +1432,10 @@ export default function CreateDirectiveControlForm({
               title="Partes de la Aeronave"
               hint="Motores, turbinas y hélices con AD propias; se miden contra el contador de esa parte."
             >
-              <DirectivePartsSection control={control} />
+              <DirectivePartsSection
+                control={control}
+                reorderable={!isEditing}
+              />
             </FormSection>
           </>
         ) : (

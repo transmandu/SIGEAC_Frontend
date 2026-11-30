@@ -19,6 +19,8 @@ import { useCompanyStore } from "@/stores/CompanyStore";
 import { useMenuInputs } from "@/hooks/helpers/use-session-snapshot";
 import { getMenuList } from "@/lib/menu-list";
 import {
+  collapsedGroupsKey,
+  getGroupOpen,
   getSidebarScroll,
   setGroupOpen,
   setSidebarScroll,
@@ -47,7 +49,7 @@ export function Menu({ isOpen, scrollKey = "sidebar" }: MenuProps) {
   const pathname = usePathname();
   const { selectedCompany } = useCompanyStore();
   const storageKey = useMemo(
-    () => `sidebar-collapsed-groups-${selectedCompany?.slug ?? "default"}`,
+    () => collapsedGroupsKey(selectedCompany?.slug),
     [selectedCompany?.slug],
   );
 
@@ -98,24 +100,51 @@ export function Menu({ isOpen, scrollKey = "sidebar" }: MenuProps) {
     open: boolean;
   } | null>(null);
 
-  const setAllOpen = (open: boolean) => {
+  // Qué submenús (los que cuelgan de una opción) hay en la lista. Con
+  // `visibleOnly` se descartan los de un grupo plegado, que no se ven.
+  const submenuKeys = (visibleOnly: boolean) =>
+    menuList.flatMap(({ groupLabel, menus }) => {
+      if (visibleOnly && groupLabel && collapsedGroups[groupLabel]) return [];
+
+      return menus
+        .filter((menu) => menu.submenus.length > 0)
+        .map((menu) => `${storageKey}:${groupLabel}:${menu.label}`);
+    });
+
+  const setGroupsCollapsed = (collapsed: boolean) => {
     const next = { ...collapsedGroups };
 
-    for (const { groupLabel, menus } of menuList) {
-      if (!groupLabel) continue;
-
-      next[groupLabel] = !open;
-
-      for (const menu of menus) {
-        if (menu.submenus.length > 0) {
-          setGroupOpen(`${storageKey}:${groupLabel}:${menu.label}`, open);
-        }
-      }
+    for (const { groupLabel } of menuList) {
+      if (groupLabel) next[groupLabel] = collapsed;
     }
 
     localStorage.setItem(storageKey, JSON.stringify(next));
     setCollapsedGroups(next);
+  };
+
+  const setSubmenusOpen = (open: boolean) => {
+    for (const key of submenuKeys(false)) setGroupOpen(key, open);
+
     setBulkCommand((prev) => ({ id: (prev?.id ?? 0) + 1, open }));
+  };
+
+  // Por niveles, de afuera hacia adentro: primero se abren los grupos y, con
+  // otro clic, los submenús de sus opciones. Plegar es el camino inverso:
+  // primero se cierran los submenús y, con otro clic, los grupos.
+  const expandOneLevel = () => {
+    const someGroupFolded = menuList.some(
+      ({ groupLabel }) => groupLabel && collapsedGroups[groupLabel],
+    );
+
+    if (someGroupFolded) setGroupsCollapsed(false);
+    else setSubmenusOpen(true);
+  };
+
+  const collapseOneLevel = () => {
+    const someSubmenuOpen = submenuKeys(true).some((key) => getGroupOpen(key));
+
+    if (someSubmenuOpen) setSubmenusOpen(false);
+    else setGroupsCollapsed(true);
   };
 
   // La posición del scroll se recuerda aparte del componente: si el menú se
@@ -169,6 +198,9 @@ export function Menu({ isOpen, scrollKey = "sidebar" }: MenuProps) {
     // se recalcula en JS y el menú bajaba a tirones. El nativo hereda la
     // inercia y el suavizado del sistema.
     <div
+      // Con otra empresa el menú se monta de cero: sin esto conservaría la
+      // posición del scroll y los submenús abiertos de la anterior.
+      key={storageKey}
       ref={scrollRef}
       onScroll={handleScroll}
       onWheel={markUserScroll}
@@ -180,8 +212,8 @@ export function Menu({ isOpen, scrollKey = "sidebar" }: MenuProps) {
       <nav className="mt-6 w-full" aria-label="Navegación principal">
         {isSuperUser && isOpen !== false && (
           <MenuBulkControls
-            onExpandAll={() => setAllOpen(true)}
-            onCollapseAll={() => setAllOpen(false)}
+            onExpand={expandOneLevel}
+            onCollapse={collapseOneLevel}
           />
         )}
         <ul className="flex flex-col items-start gap-2 px-1 pb-4">

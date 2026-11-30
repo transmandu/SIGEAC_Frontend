@@ -19,10 +19,23 @@ import { GenerateReceptionFormButton } from "./_components/GenerateReceptionForm
 import { IssuedFormatsDialog } from "./_components/IssuedFormatsDialog";
 import { form_columns } from "./form_columns";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { toAltPartNumbers } from "@/lib/utils";
 
 // Referencia fija para las colas aún sin datos: un `[]` nuevo en cada render
 // cambia la identidad de `data` y re-dispara lo que depende de ella.
 const NO_ARTICLES: IncomingArticle[] = [];
+
+// Las tres colas buscan por lo mismo: número de parte (y alternativos),
+// descripción (nombre del renglón) y serial o lote.
+const searchText = (article: IncomingArticle) => [
+  article.part_number,
+  ...toAltPartNumbers(article.alternative_part_number),
+  article.batch?.name,
+  article.serial,
+  article.lot_number,
+];
+const SEARCH_PLACEHOLDER =
+  "Buscar por nro. de parte, descripción o serial/lote";
 
 const IncomingControlPage = () => {
   const [selectedForForm, setSelectedForForm] = useState<IncomingArticle[]>([]);
@@ -94,7 +107,12 @@ const IncomingControlPage = () => {
               isError={incomingQueue.isError}
               onRetry={() => incomingQueue.refetch()}
             >
-              <QueueDataTable columns={columns} data={incomingArticles} />
+              <QueueDataTable
+                columns={columns}
+                data={incomingArticles}
+                searchText={searchText}
+                searchPlaceholder={SEARCH_PLACEHOLDER}
+              />
             </QueuePanel>
           </TabsContent>
 
@@ -107,6 +125,8 @@ const IncomingControlPage = () => {
               <QueueDataTable
                 columns={columns}
                 data={pendingReinspectionArticles}
+                searchText={searchText}
+                searchPlaceholder={SEARCH_PLACEHOLDER}
               />
             </QueuePanel>
           </TabsContent>
@@ -120,6 +140,8 @@ const IncomingControlPage = () => {
               <QueueDataTable
                 columns={form_columns}
                 data={waitingForFormArticles}
+                searchText={searchText}
+                searchPlaceholder={SEARCH_PLACEHOLDER}
                 getRowId={(row) => String(row.id)}
                 onSelectionChange={setSelectedForForm}
                 toolbar={

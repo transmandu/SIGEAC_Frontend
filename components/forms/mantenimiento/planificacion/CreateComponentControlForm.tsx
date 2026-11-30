@@ -74,6 +74,7 @@ import {
   COMPONENT_ACTION_LABELS,
   COMPONENT_LIMIT_KIND_LABELS,
 } from "@/lib/componentControlLabels";
+import { SortableList } from "./_sortable";
 import {
   FormSection,
   fieldClass,
@@ -783,9 +784,15 @@ function ComponentCard({
   );
 }
 
-function ComponentPartsSection({ control }: { control: Control<any> }) {
+function ComponentPartsSection({
+  control,
+  reorderable,
+}: {
+  control: Control<any>;
+  reorderable: boolean;
+}) {
   const { setValue } = useFormContext<FormValues>();
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove, replace, move } = useFieldArray({
     control,
     name: "part_items",
   });
@@ -905,16 +912,21 @@ function ComponentPartsSection({ control }: { control: Control<any> }) {
           return (
             <FormSection key={part.id} icon={Cog} title={part.label}>
               <div className="space-y-4">
-                {rows.map((row, position) => (
-                  <ComponentCard
-                    key={row.id}
-                    control={control}
-                    arrayName="part_items"
-                    index={row.index}
-                    position={position}
-                    onRemove={() => remove(row.index)}
-                  />
-                ))}
+                <SortableList
+                  rows={rows}
+                  enabled={reorderable}
+                  onMove={move}
+                  renderRow={(row, position) => (
+                    <ComponentCard
+                      key={row.id}
+                      control={control}
+                      arrayName="part_items"
+                      index={row.index}
+                      position={position}
+                      onRemove={() => remove(row.index)}
+                    />
+                  )}
+                />
                 {!rows.length && (
                   <p className={cn(hintClass, "italic")}>
                     Agregue al menos un componente para esta parte.
@@ -1066,7 +1078,10 @@ export default function CreateComponentControlForm({
   const controlPercentage = useWatch({ control, name: "remaining_percentage" });
 
   useSuggestedControlTitle(form, "Componentes");
-  const { fields, append, remove } = useFieldArray({ control, name: "items" });
+  const { fields, append, remove, move } = useFieldArray({
+    control,
+    name: "items",
+  });
 
   const onSubmit = async (values: FormValues) => {
     // El backend recibe una sola lista; el conjunto al que pertenece cada
@@ -1312,16 +1327,21 @@ export default function CreateComponentControlForm({
               hint="Componentes medidos contra las horas/ciclos de la aeronave."
             >
               <div className="space-y-4">
-                {fields.map((field, index) => (
-                  <ComponentCard
-                    key={field.id}
-                    control={control}
-                    arrayName="items"
-                    index={index}
-                    position={index}
-                    onRemove={() => remove(index)}
-                  />
-                ))}
+                <SortableList
+                  rows={fields.map((field, index) => ({ id: field.id, index }))}
+                  enabled={!isEditing}
+                  onMove={move}
+                  renderRow={(row) => (
+                    <ComponentCard
+                      key={row.id}
+                      control={control}
+                      arrayName="items"
+                      index={row.index}
+                      position={row.index}
+                      onRemove={() => remove(row.index)}
+                    />
+                  )}
+                />
                 {fields.length === 0 && (
                   <p className={cn(hintClass, "italic")}>
                     Agregue los componentes de la aeronave.
@@ -1345,7 +1365,10 @@ export default function CreateComponentControlForm({
               title="Partes de la Aeronave"
               hint="Motores, turbinas y hélices con componentes propios; se miden contra el contador de esa parte."
             >
-              <ComponentPartsSection control={control} />
+              <ComponentPartsSection
+                control={control}
+                reorderable={!isEditing}
+              />
             </FormSection>
           </>
         ) : (

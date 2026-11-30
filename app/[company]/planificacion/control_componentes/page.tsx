@@ -22,7 +22,7 @@ const ComponentControlPage = () => {
 
   const {
     data: componentControls,
-    isLoading,
+    isPending,
     isError,
   } = useGetComponentControls(companySlug, view === "retired");
 
@@ -36,7 +36,7 @@ const ComponentControlPage = () => {
     [componentControls, view],
   );
 
-  if (isLoading) return <LoadingPage />;
+  if (isPending) return <LoadingPage />;
 
   return (
     <ContentLayout title="Control de Componentes">

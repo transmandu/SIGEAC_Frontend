@@ -1,6 +1,7 @@
 import { Company } from "@/types";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { resetSidebarState } from "@/lib/sidebar-state";
 
 interface CompanyState {
   selectedCompany: Company | null;
@@ -25,11 +26,18 @@ export const useCompanyStore = create<CompanyState>()(
        * IMPORTANTE:
        * cambiar empresa invalida cualquier estación previa
        */
-      setSelectedCompany: (company) =>
+      setSelectedCompany: (company) => {
+        // El menú recuerda cómo lo dejó el usuario en una empresa; en otra
+        // empieza de cero. Elegir la misma empresa no lo toca.
+        if (company?.slug !== get().selectedCompany?.slug) {
+          resetSidebarState();
+        }
+
         set({
           selectedCompany: company,
           selectedStation: "",
-        }),
+        });
+      },
 
       /**
        * estación independiente, pero normalmente viene del bootstrap
@@ -42,11 +50,14 @@ export const useCompanyStore = create<CompanyState>()(
       /**
        * reset total consistente
        */
-      reset: () =>
+      reset: () => {
+        resetSidebarState();
+
         set({
           selectedCompany: null,
           selectedStation: "",
-        }),
+        });
+      },
     }),
     {
       name: "company-storage",
