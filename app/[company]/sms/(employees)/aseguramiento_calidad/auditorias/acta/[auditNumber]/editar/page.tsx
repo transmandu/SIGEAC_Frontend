@@ -6,21 +6,21 @@ import { Loader2 } from "lucide-react";
 
 import { ContentLayout } from "@/components/layout/ContentLayout";
 import { Button } from "@/components/ui/button";
+import { AuditMinuteForm } from "@/app/[company]/sms/(employees)/aseguramiento_calidad/auditorias/acta/_components/audit-minute-form";
 import { useGetAuditMinute } from "@/hooks/sms/audit_minutes/useGetAuditMinute";
 import { useCompanyStore } from "@/stores/CompanyStore";
-import { AuditMinuteForm } from "@/app/[company]/sms/(employees)/aseguramiento_calidad/auditorias/[id]/acta/_components/audit-minute-form";
 
 const EditarActaAuditoriaPage = () => {
   const params = useParams();
   const { selectedCompany } = useCompanyStore();
   const company = selectedCompany?.slug;
-  const auditId = Number(params.id);
+  const auditNumber = params.auditNumber as string;
 
   const {
     data: minute,
     isLoading,
     isError,
-  } = useGetAuditMinute(company, auditId);
+  } = useGetAuditMinute(company, auditNumber);
 
   if (isLoading) {
     return (
@@ -41,7 +41,7 @@ const EditarActaAuditoriaPage = () => {
           </p>
           <Button asChild>
             <Link
-              href={`/${company}/sms/aseguramiento_calidad/auditorias/${auditId}/acta/crear`}
+              href={`/${company}/sms/aseguramiento_calidad/auditorias/acta/${encodeURIComponent(auditNumber)}/crear`}
             >
               Crear acta
             </Link>
@@ -53,7 +53,7 @@ const EditarActaAuditoriaPage = () => {
 
   return (
     <ContentLayout title="Editar Acta de Auditoría">
-      <AuditMinuteForm mode="edit" auditId={auditId} minute={minute} />
+      <AuditMinuteForm mode="edit" auditNumber={auditNumber} minute={minute} />
     </ContentLayout>
   );
 };

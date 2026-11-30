@@ -10,32 +10,32 @@ import { toast } from "sonner";
 
 interface CreateAuditMinuteData {
   company: string;
-  auditId: number;
+  auditNumber: string;
   data: StoreAuditMinutePayload;
 }
 
 interface UpdateAuditMinuteData {
   company: string;
-  auditId: number;
+  auditNumber: string;
   data: UpdateAuditMinutePayload;
 }
 
 interface DeleteAuditMinuteData {
   company: string;
-  auditId: number;
+  auditNumber: string;
 }
 
 function invalidateAuditMinute(
   queryClient: ReturnType<typeof useQueryClient>,
   company: string,
-  auditId: number,
+  auditNumber: string,
 ) {
   queryClient.invalidateQueries({ queryKey: ["audits", company] });
+  // Cubre la ficha por id y la ficha por correlativo.
+  queryClient.invalidateQueries({ queryKey: ["audit", company] });
+  queryClient.invalidateQueries({ queryKey: ["audit-by-number", company] });
   queryClient.invalidateQueries({
-    queryKey: ["audit", company, String(auditId)],
-  });
-  queryClient.invalidateQueries({
-    queryKey: ["audit-minute", company, String(auditId)],
+    queryKey: ["audit-minute", company, auditNumber],
   });
   queryClient.invalidateQueries({ queryKey: ["next-audit-minute-number"] });
 }
@@ -46,18 +46,22 @@ export const useCreateAuditMinute = () => {
   const mutation = useMutation({
     mutationFn: async ({
       company,
-      auditId,
+      auditNumber,
       data,
     }: CreateAuditMinuteData): Promise<AuditMinute> => {
       const response = await axiosInstance.post(
-        `/${company}/sms/audits/${auditId}/minute`,
+        `/${company}/sms/audits/${encodeURIComponent(auditNumber)}/minute`,
         data,
       );
 
       return response.data.data;
     },
     onSuccess: (_data, variables) => {
-      invalidateAuditMinute(queryClient, variables.company, variables.auditId);
+      invalidateAuditMinute(
+        queryClient,
+        variables.company,
+        variables.auditNumber,
+      );
       toast.success("¡Acta creada!", {
         description: "El acta de auditoría se ha registrado correctamente.",
       });
@@ -76,18 +80,22 @@ export const useUpdateAuditMinute = () => {
   const mutation = useMutation({
     mutationFn: async ({
       company,
-      auditId,
+      auditNumber,
       data,
     }: UpdateAuditMinuteData): Promise<AuditMinute> => {
       const response = await axiosInstance.patch(
-        `/${company}/sms/audits/${auditId}/minute`,
+        `/${company}/sms/audits/${encodeURIComponent(auditNumber)}/minute`,
         data,
       );
 
       return response.data.data;
     },
     onSuccess: (_data, variables) => {
-      invalidateAuditMinute(queryClient, variables.company, variables.auditId);
+      invalidateAuditMinute(
+        queryClient,
+        variables.company,
+        variables.auditNumber,
+      );
       toast.success("¡Acta actualizada!", {
         description: "Los cambios del acta se han guardado correctamente.",
       });
@@ -106,12 +114,18 @@ export const useDeleteAuditMinute = () => {
   const mutation = useMutation({
     mutationFn: async ({
       company,
-      auditId,
+      auditNumber,
     }: DeleteAuditMinuteData): Promise<void> => {
-      await axiosInstance.delete(`/${company}/sms/audits/${auditId}/minute`);
+      await axiosInstance.delete(
+        `/${company}/sms/audits/${encodeURIComponent(auditNumber)}/minute`,
+      );
     },
     onSuccess: (_data, variables) => {
-      invalidateAuditMinute(queryClient, variables.company, variables.auditId);
+      invalidateAuditMinute(
+        queryClient,
+        variables.company,
+        variables.auditNumber,
+      );
       toast.success("¡Acta eliminada!", {
         description: "El acta de auditoría se ha eliminado correctamente.",
       });

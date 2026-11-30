@@ -48,6 +48,7 @@ const AuditActions = ({ audit }: { audit: Audit }) => {
   const [isDownloading, setIsDownloading] = useState(false);
 
   const basePath = `/${selectedCompany?.slug}/sms/aseguramiento_calidad/auditorias`;
+  const actaBasePath = `${basePath}/acta/${encodeURIComponent(audit.number)}`;
 
   const handleDelete = async () => {
     if (!selectedCompany) return;
@@ -115,9 +116,7 @@ const AuditActions = ({ audit }: { audit: Audit }) => {
             <DropdownMenuItem
               onClick={() =>
                 router.push(
-                  audit.minute
-                    ? `${basePath}/${audit.id}/acta`
-                    : `${basePath}/${audit.id}/acta/crear`,
+                  audit.minute ? actaBasePath : `${actaBasePath}/crear`,
                 )
               }
             >

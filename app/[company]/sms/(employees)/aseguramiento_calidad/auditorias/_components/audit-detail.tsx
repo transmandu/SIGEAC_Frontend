@@ -68,6 +68,7 @@ export function AuditDetail({ audit }: { audit: Audit }) {
   const { selectedCompany } = useCompanyStore();
   const company = selectedCompany?.slug;
   const basePath = `/${company}/sms/aseguramiento_calidad/auditorias/${audit.id}`;
+  const actaBasePath = `/${company}/sms/aseguramiento_calidad/auditorias/acta/${encodeURIComponent(audit.number)}`;
   const groups = groupAnswers(audit.answers ?? []);
   const findings = groupFindings(audit);
 
@@ -120,11 +121,7 @@ export function AuditDetail({ audit }: { audit: Audit }) {
           ) : null}
 
           <Button variant="outline" size="sm" asChild>
-            <Link
-              href={
-                audit.minute ? `${basePath}/acta` : `${basePath}/acta/crear`
-              }
-            >
+            <Link href={audit.minute ? actaBasePath : `${actaBasePath}/crear`}>
               <ClipboardCheck className="mr-2 size-4" />
               {audit.minute ? "Ver acta" : "Crear acta"}
             </Link>
@@ -236,10 +233,10 @@ export function AuditDetail({ audit }: { audit: Audit }) {
 
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm" asChild>
-                  <Link href={`${basePath}/acta`}>Ver acta</Link>
+                  <Link href={actaBasePath}>Ver acta</Link>
                 </Button>
                 <Button variant="outline" size="sm" asChild>
-                  <Link href={`${basePath}/acta/editar`}>Editar acta</Link>
+                  <Link href={`${actaBasePath}/editar`}>Editar acta</Link>
                 </Button>
               </div>
             </div>
@@ -249,7 +246,7 @@ export function AuditDetail({ audit }: { audit: Audit }) {
                 Esta auditoría aún no tiene un acta registrada.
               </p>
               <Button size="sm" asChild>
-                <Link href={`${basePath}/acta/crear`}>Crear acta</Link>
+                <Link href={`${actaBasePath}/crear`}>Crear acta</Link>
               </Button>
             </div>
           )}

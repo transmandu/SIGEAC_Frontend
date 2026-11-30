@@ -57,10 +57,10 @@ function membersByRole(minute: AuditMinute, roles: AuditMinuteMemberRole[]) {
 
 export function AuditMinuteDetail({
   minute,
-  auditId,
+  auditNumber,
 }: {
   minute: AuditMinute;
-  auditId: number;
+  auditNumber: string;
 }) {
   const router = useRouter();
   const { selectedCompany } = useCompanyStore();
@@ -68,14 +68,17 @@ export function AuditMinuteDetail({
   const { deleteAuditMinute } = useDeleteAuditMinute();
   const [openDelete, setOpenDelete] = useState(false);
 
-  const basePath = `/${company}/sms/aseguramiento_calidad/auditorias/${auditId}`;
+  const auditDetailPath = minute.audit?.id
+    ? `/${company}/sms/aseguramiento_calidad/auditorias/${minute.audit.id}`
+    : `/${company}/sms/aseguramiento_calidad/auditorias`;
+  const actaPath = `/${company}/sms/aseguramiento_calidad/auditorias/acta/${encodeURIComponent(auditNumber)}`;
 
   const handleDelete = async () => {
     if (!company) return;
 
-    await deleteAuditMinute.mutateAsync({ company, auditId });
+    await deleteAuditMinute.mutateAsync({ company, auditNumber });
     setOpenDelete(false);
-    router.push(basePath);
+    router.push(auditDetailPath);
   };
 
   const leadAuditor = membersByRole(minute, ["LEAD_AUDITOR"]);
@@ -97,14 +100,14 @@ export function AuditMinuteDetail({
 
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" asChild>
-            <Link href={basePath}>
+            <Link href={auditDetailPath}>
               <ArrowLeft className="mr-2 size-4" />
               Volver
             </Link>
           </Button>
 
           <Button variant="outline" size="sm" asChild>
-            <Link href={`${basePath}/acta/editar`}>
+            <Link href={`${actaPath}/editar`}>
               <Pencil className="mr-2 size-4" />
               Editar
             </Link>

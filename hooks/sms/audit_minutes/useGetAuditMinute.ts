@@ -4,24 +4,24 @@ import { useQuery } from "@tanstack/react-query";
 
 const fetchAuditMinute = async (
   company?: string,
-  auditId?: string | number,
+  auditNumber?: string,
 ): Promise<AuditMinute> => {
   const { data } = await axiosInstance.get(
-    `/${company}/sms/audits/${auditId}/minute`,
+    `/${company}/sms/audits/${encodeURIComponent(auditNumber ?? "")}/minute`,
   );
   return data;
 };
 
 export const useGetAuditMinute = (
   company?: string,
-  auditId?: string | number,
+  auditNumber?: string,
   enabled = true,
 ) => {
   return useQuery<AuditMinute>({
-    queryKey: ["audit-minute", company, String(auditId ?? "")],
-    queryFn: () => fetchAuditMinute(company, auditId),
+    queryKey: ["audit-minute", company, auditNumber],
+    queryFn: () => fetchAuditMinute(company, auditNumber),
     staleTime: 1000 * 60 * 5,
-    enabled: !!company && auditId !== undefined && auditId !== "" && enabled,
+    enabled: !!company && !!auditNumber && enabled,
     retry: false,
   });
 };

@@ -6,24 +6,24 @@ import { Loader2 } from "lucide-react";
 
 import { ContentLayout } from "@/components/layout/ContentLayout";
 import { Button } from "@/components/ui/button";
-import { useGetAudit } from "@/hooks/sms/audits/useGetAudit";
+import { AuditMinuteForm } from "@/app/[company]/sms/(employees)/aseguramiento_calidad/auditorias/acta/_components/audit-minute-form";
+import { useGetAuditByNumber } from "@/hooks/sms/audits/useGetAuditByNumber";
 import { useGetAuditMinute } from "@/hooks/sms/audit_minutes/useGetAuditMinute";
 import { useCompanyStore } from "@/stores/CompanyStore";
-import { AuditMinuteForm } from "@/app/[company]/sms/(employees)/aseguramiento_calidad/auditorias/[id]/acta/_components/audit-minute-form";
 
 const CrearActaAuditoriaPage = () => {
   const params = useParams();
   const { selectedCompany } = useCompanyStore();
   const company = selectedCompany?.slug;
-  const auditId = Number(params.id);
+  const auditNumber = params.auditNumber as string;
 
-  const { data: audit, isLoading: isLoadingAudit } = useGetAudit(
+  const { data: audit, isLoading: isLoadingAudit } = useGetAuditByNumber(
     company,
-    auditId,
+    auditNumber,
   );
   const { data: minute, isLoading: isLoadingMinute } = useGetAuditMinute(
     company,
-    auditId,
+    auditNumber,
   );
 
   if (isLoadingAudit || isLoadingMinute) {
@@ -62,7 +62,7 @@ const CrearActaAuditoriaPage = () => {
           </p>
           <Button asChild>
             <Link
-              href={`/${company}/sms/aseguramiento_calidad/auditorias/${auditId}/acta`}
+              href={`/${company}/sms/aseguramiento_calidad/auditorias/acta/${encodeURIComponent(auditNumber)}`}
             >
               Ver acta
             </Link>
@@ -74,7 +74,7 @@ const CrearActaAuditoriaPage = () => {
 
   return (
     <ContentLayout title="Nueva Acta de Auditoría">
-      <AuditMinuteForm mode="create" auditId={auditId} audit={audit} />
+      <AuditMinuteForm mode="create" auditNumber={auditNumber} audit={audit} />
     </ContentLayout>
   );
 };

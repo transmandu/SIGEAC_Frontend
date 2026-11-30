@@ -265,14 +265,14 @@ function initialValues(
 
 interface AuditMinuteFormProps {
   mode: "create" | "edit";
-  auditId: number;
+  auditNumber: string;
   audit?: Audit;
   minute?: AuditMinute;
 }
 
 export function AuditMinuteForm({
   mode,
-  auditId,
+  auditNumber,
   audit,
   minute,
 }: AuditMinuteFormProps) {
@@ -338,7 +338,7 @@ export function AuditMinuteForm({
 
   const { data: nextNumber } = useGetNextAuditMinuteNumber(
     company,
-    auditId,
+    auditNumber,
     auditDate,
     mode === "create",
   );
@@ -410,7 +410,7 @@ export function AuditMinuteForm({
     ({ member }) => member.role === "TECHNICAL_EXPERT",
   );
 
-  const auditNumber = audit?.number ?? minute?.audit?.number ?? "";
+  const auditNumberLabel = audit?.number ?? minute?.audit?.number ?? "";
 
   const handleNext = async () => {
     let fieldsToValidate: Array<keyof AuditMinuteFormValues> = [];
@@ -480,11 +480,11 @@ export function AuditMinuteForm({
       })),
     };
 
-    const target = `/${company}/sms/aseguramiento_calidad/auditorias/${auditId}/acta`;
+    const target = `/${company}/sms/aseguramiento_calidad/auditorias/acta/${encodeURIComponent(auditNumber)}`;
 
     if (mode === "create") {
       createAuditMinute.mutate(
-        { company, auditId, data: payload },
+        { company, auditNumber, data: payload },
         { onSuccess: () => router.push(target) },
       );
 
@@ -492,7 +492,7 @@ export function AuditMinuteForm({
     }
 
     updateAuditMinute.mutate(
-      { company, auditId, data: payload },
+      { company, auditNumber, data: payload },
       { onSuccess: () => router.push(target) },
     );
   };
@@ -548,7 +548,7 @@ export function AuditMinuteForm({
                   <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Auditoría
                   </span>
-                  <Input value={auditNumber} disabled />
+                  <Input value={auditNumberLabel} disabled />
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
