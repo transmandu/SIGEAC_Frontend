@@ -1,3 +1,7 @@
+## v4.123.0 — 2026-11-30
+
+- feat: add refetchOnMount option to control hooks for fresh data on edit (#435)
+
 ## v4.122.0 — 2026-11-30
 
 - feat: implement sortable lists for maintenance control forms and reor… (#434)
