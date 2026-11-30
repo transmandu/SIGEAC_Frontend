@@ -1,12 +1,23 @@
 /**
- * El visor de la biblioteca solo sabe mostrar PDF. La biblioteca también guarda
- * Excel, que se descarga pero no se previsualiza: mandarlo al visor terminaba en
+ * El visor de la biblioteca sabe mostrar PDF e imágenes. La biblioteca también
+ * guarda documentos de Office y LibreOffice, que se descargan pero no se
+ * previsualizan: mandarlos al visor terminaba en
  * «No se pudo leer el documento».
  */
-const NO_PREVIEW_EXTENSIONS = ["xls", "xlsx"];
+const NO_PREVIEW_EXTENSIONS = [
+  "doc",
+  "docx",
+  "xls",
+  "xlsx",
+  "ppt",
+  "pptx",
+  "odt",
+  "ods",
+  "odp",
+];
 
 export const NO_PREVIEW_MESSAGE =
-  "Los archivos de Excel no tienen vista previa. Descárgalo para abrirlo.";
+  "Los documentos de Office y LibreOffice no tienen vista previa. Descárgalo para abrirlo.";
 
 export const extensionOf = (path?: string | null): string =>
   String(path ?? "")

@@ -52,7 +52,7 @@ export const bibliotecaPageSteps: StepType[] = [
   {
     selector: '[data-tour="biblioteca-subir-btn"]',
     content:
-      "Suba un documento (PDF o Excel, hasta 10 MB). También puede arrastrar el archivo desde su escritorio sobre la carpeta abierta.",
+      "Suba un documento (PDF, Office, LibreOffice o imagen, hasta 10 MB). También puede arrastrar el archivo desde su escritorio sobre la carpeta abierta.",
     position: "bottom",
   },
   {

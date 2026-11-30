@@ -1626,7 +1626,13 @@ const BibliotecaPage = () => {
                           )}
                         </div>
                       ) : (
-                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60">
+                        <div
+                          // shrink-0: en una columna flex, un hijo con
+                          // overflow-hidden puede encogerse hasta caber, y con
+                          // muchos documentos la tabla se recortaba en vez de
+                          // desbordar y activar el scroll de este panel.
+                          className="shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60"
+                        >
                           <DocumentTable
                             onMove={handleMoveDocument}
                             onCopy={handleCopyDocument}

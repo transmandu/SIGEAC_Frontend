@@ -4,6 +4,7 @@ import {
   FileSpreadsheet,
   FileText,
   FileType2,
+  Presentation,
   type LucideIcon,
 } from "lucide-react";
 import type { Document } from "@/lib/libraryService";
@@ -43,6 +44,28 @@ const KINDS = {
     icon: FileType2,
     iconClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
   },
+  powerpoint: {
+    label: "PowerPoint",
+    icon: Presentation,
+    iconClass: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+  },
+  // LibreOffice: se rotulan con el nombre de su aplicación, para no llamar
+  // "Excel" a una hoja de Calc.
+  writer: {
+    label: "Writer",
+    icon: FileType2,
+    iconClass: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+  },
+  calc: {
+    label: "Calc",
+    icon: FileSpreadsheet,
+    iconClass: "bg-teal-500/10 text-teal-600 dark:text-teal-400",
+  },
+  impress: {
+    label: "Impress",
+    icon: Presentation,
+    iconClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  },
   image: {
     label: "Imagen",
     icon: FileImage,
@@ -64,6 +87,10 @@ export const fileKindOf = (extension: string): FileKind => {
   if (extension === "pdf") return KINDS.pdf;
   if (["xls", "xlsx", "csv"].includes(extension)) return KINDS.excel;
   if (["doc", "docx"].includes(extension)) return KINDS.word;
+  if (["ppt", "pptx"].includes(extension)) return KINDS.powerpoint;
+  if (extension === "odt") return KINDS.writer;
+  if (extension === "ods") return KINDS.calc;
+  if (extension === "odp") return KINDS.impress;
   if (["png", "jpg", "jpeg", "webp", "gif"].includes(extension))
     return KINDS.image;
   return KINDS.other;

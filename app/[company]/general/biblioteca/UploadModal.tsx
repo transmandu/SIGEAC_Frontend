@@ -14,7 +14,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import axiosInstance from "@/lib/axios";
 import libraryService, { FolderNode } from "@/lib/libraryService";
 import { notifyError } from "@/lib/notify-error";
-import { ALLOWED_EXTENSIONS, MAX_FILE_BYTES } from "@/lib/Library/upload-rules";
+import {
+  ACCEPTED_MIME_TYPES,
+  ALLOWED_EXTENSIONS,
+  MAX_FILE_BYTES,
+  TYPES_LABEL,
+} from "@/lib/Library/upload-rules";
 import { useTourContext } from "@/components/tour/TourProvider";
 import { bibliotecaUploadSteps } from "@/components/tour/steps/general/biblioteca/biblioteca-upload";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
@@ -44,13 +49,6 @@ interface UploadModalProps {
   /** Archivo soltado sobre el panel: el formulario se abre ya con él elegido. */
   initialFile?: File | null;
 }
-
-// Lo que admite la biblioteca al subir; el servidor aplica las mismas reglas.
-const ACCEPTED_TYPES = [
-  "application/pdf",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-];
 
 const ROOT = "/";
 
@@ -281,9 +279,9 @@ function UploadForm({
           <FilePickerField
             file={file}
             onChange={setFile}
-            acceptedTypes={ACCEPTED_TYPES}
+            acceptedTypes={ACCEPTED_MIME_TYPES}
             acceptedExtensions={ALLOWED_EXTENSIONS}
-            typesLabel="PDF o Excel"
+            typesLabel={TYPES_LABEL}
             maxBytes={MAX_FILE_BYTES}
             emptyLabel="Seleccionar archivo"
           />
