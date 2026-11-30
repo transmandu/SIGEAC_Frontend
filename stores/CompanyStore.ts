@@ -69,6 +69,6 @@ export const useCompanyStore = create<CompanyState>()(
         selectedCompany: state.selectedCompany,
         selectedStation: state.selectedStation,
       }),
-    }
-  )
+    },
+  ),
 );
