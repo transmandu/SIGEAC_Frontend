@@ -16,7 +16,9 @@ const EditDirectiveControlPage = () => {
   const { id } = useParams<{ id: string }>();
   const { selectedCompany } = useCompanyStore();
   const { data, isPending, isError, isFetchedAfterMount } =
-    useGetDirectiveControl(selectedCompany?.slug, id);
+    useGetDirectiveControl(selectedCompany?.slug, id, {
+      refetchOnMount: "always",
+    });
 
   return (
     <ProtectedLayout roles={["SUPERUSER"]}>
