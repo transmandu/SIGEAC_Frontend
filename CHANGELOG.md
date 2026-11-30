@@ -1,3 +1,7 @@
+## v4.122.0 — 2026-11-30
+
+- feat: implement sortable lists for maintenance control forms and reor… (#434)
+
 ## v4.121.1 — 2026-11-30
 
 - fix: format and scroll in library (#433)
