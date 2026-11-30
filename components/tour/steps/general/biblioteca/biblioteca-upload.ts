@@ -10,7 +10,7 @@ export const bibliotecaUploadSteps: StepType[] = [
   {
     selector: '[data-tour="biblioteca-upload-dropzone"]',
     content:
-      "Seleccione el archivo o arrástrelo aquí. Se aceptan PDF y Excel de hasta 10 MB.",
+      "Seleccione el archivo o arrástrelo aquí. Se aceptan PDF, Word, Excel, LibreOffice e imágenes (JPG, PNG, WEBP o GIF) de hasta 10 MB.",
     position: "bottom",
   },
   {

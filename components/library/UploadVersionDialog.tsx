@@ -23,7 +23,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import axiosInstance from "@/lib/axios";
 import { notifyError } from "@/lib/notify-error";
-import { ALLOWED_EXTENSIONS, MAX_FILE_BYTES } from "@/lib/Library/upload-rules";
+import {
+  ACCEPTED_MIME_TYPES,
+  ALLOWED_EXTENSIONS,
+  MAX_FILE_BYTES,
+  TYPES_LABEL,
+} from "@/lib/Library/upload-rules";
 
 interface UploadVersionDialogProps {
   isOpen: boolean;
@@ -32,13 +37,6 @@ interface UploadVersionDialogProps {
   company: string;
   onSuccess?: () => Promise<void> | void;
 }
-
-// Lo que admite la biblioteca al subir; el servidor aplica las mismas reglas.
-const ACCEPTED_TYPES = [
-  "application/pdf",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-];
 
 export const UploadVersionDialog = ({
   isOpen,
@@ -156,9 +154,9 @@ function UploadVersionForm({
           <FilePickerField
             file={file}
             onChange={setFile}
-            acceptedTypes={ACCEPTED_TYPES}
+            acceptedTypes={ACCEPTED_MIME_TYPES}
             acceptedExtensions={ALLOWED_EXTENSIONS}
-            typesLabel="PDF o Excel"
+            typesLabel={TYPES_LABEL}
             maxBytes={MAX_FILE_BYTES}
             emptyLabel="Seleccionar el archivo nuevo"
           />
