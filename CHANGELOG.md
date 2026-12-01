@@ -1,3 +1,7 @@
+## v4.123.1 — 2026-12-01
+
+- chore: update dependencies in package.json and pnpm-lock.yaml (#442)
+
 ## v4.123.0 — 2026-11-30
 
 - feat: add refetchOnMount option to control hooks for fresh data on edit (#435)
