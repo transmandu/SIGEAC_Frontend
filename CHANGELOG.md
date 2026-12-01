@@ -1,3 +1,7 @@
+## v4.124.0 — 2026-12-01
+
+- feat: update compliance date handling and alerting logic (#444)
+
 ## v4.123.1 — 2026-12-01
 
 - chore: update dependencies in package.json and pnpm-lock.yaml (#442)
