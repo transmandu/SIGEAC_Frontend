@@ -24,7 +24,7 @@ const MaintenanceControlPage = () => {
     data: maintenanceControls,
     isPending,
     isError,
-  } = useGetMaintenanceControls(companySlug, view === "retired");
+  } = useGetMaintenanceControls(companySlug, view === "retired", true);
 
   // Opciones de los filtros de Aeronave y Manual de Referencia: solo las que
   // de verdad aparecen en la tabla, no el catálogo completo de la compañía.

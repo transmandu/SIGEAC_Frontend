@@ -92,6 +92,9 @@ import {
   RemainingPercentageField,
   useParentOptions,
   useSuggestedControlTitle,
+  APPLIED_DATE_OPTIONAL_HINT,
+  APPLIED_DATE_REQUIRED_MESSAGE,
+  requiresAppliedDate,
   dirtyAt,
   notifyInvalidForm,
   withoutUnchangedApplication,
@@ -217,10 +220,12 @@ const formSchema = z
           });
         }
 
-        if (!item.applied_date) {
+        // La fecha solo es obligatoria con un límite en días; en horas o
+        // ciclos manda la lectura (ver requiresAppliedDate).
+        if (requiresAppliedDate(item.intervals) && !item.applied_date) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: "Seleccione una fecha",
+            message: APPLIED_DATE_REQUIRED_MESSAGE,
             path: [basePath, index, "applied_date"],
           });
         }
@@ -716,13 +721,13 @@ function ComponentCard({
         />
         <FormItem className="min-w-0 space-y-1">
           <FieldLabel
-            tooltip={
+            tooltip={`${
               neverPerformed
                 ? "Fecha desde la que se empieza a contar el límite: el trabajo aún no se ha realizado."
                 : "Fecha del último trabajo hecho a este componente (la instalación que está cargando, si es nueva). Desde ahí se cuenta el próximo vencimiento."
-            }
+            } ${APPLIED_DATE_OPTIONAL_HINT}`}
           >
-            {neverPerformed ? "Fecha de inicio" : "Último cump."}
+            {`${neverPerformed ? "Fecha de inicio" : "Último cump."}${requiresAppliedDate(intervals) ? " *" : ""}`}
           </FieldLabel>
           <CompactDateField
             control={control}

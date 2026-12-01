@@ -8,6 +8,7 @@ import { notifyError } from "@/lib/notify-error";
 type UpdateCompanySettingsPayload = {
   quarantine_legal_days?: number;
   timezone?: string;
+  alert_advance_months?: number;
 };
 
 export const useUpdateCompanySettings = () => {
@@ -42,6 +43,12 @@ export const useUpdateCompanySettings = () => {
       // La zona reescribe CUALQUIER fecha en pantalla, no solo un módulo: se
       // refresca todo para que no queden vistas cacheadas con la zona vieja.
       if (variables.timezone) {
+        queryClient.invalidateQueries();
+      }
+
+      // La anticipación decide qué ítems de Planificación alertan: las tarjetas
+      // de alerta y los listados de los controles se calculan en el backend.
+      if (variables.alert_advance_months !== undefined) {
         queryClient.invalidateQueries();
       }
 

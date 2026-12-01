@@ -54,6 +54,9 @@ import {
 import {
   NumericInput,
   ProviderSelect,
+  APPLIED_DATE_OPTIONAL_HINT,
+  APPLIED_DATE_REQUIRED_MESSAGE,
+  requiresAppliedDate,
 } from "@/components/forms/mantenimiento/planificacion/_shared";
 import { AVIONICS_ACTION_LABELS } from "@/lib/avionicsControlLabels";
 
@@ -105,10 +108,12 @@ const taskSchema = z
   .superRefine((vals, ctx) => {
     if (vals.is_on_condition) return;
 
-    if (!vals.applied_date) {
+    // La fecha solo es obligatoria con un límite en días; en horas o ciclos
+    // manda la lectura (ver requiresAppliedDate).
+    if (requiresAppliedDate(vals.intervals) && !vals.applied_date) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Indique la fecha del último evento",
+        message: APPLIED_DATE_REQUIRED_MESSAGE,
         path: ["applied_date"],
       });
     }
@@ -385,7 +390,12 @@ function TaskRow({
                     value={field.value}
                     setValue={(date) => field.onChange(date ?? undefined)}
                     maxDate={new Date()}
-                    required
+                    markRequired={requiresAppliedDate(intervals)}
+                    description={
+                      requiresAppliedDate(intervals)
+                        ? undefined
+                        : APPLIED_DATE_OPTIONAL_HINT
+                    }
                   />
                   <FormMessage />
                 </FormItem>

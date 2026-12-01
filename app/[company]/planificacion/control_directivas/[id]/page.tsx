@@ -703,7 +703,7 @@ function DirectivesTable({
               <TableRow
                 key={item.id}
                 className={cn(
-                  meta?.row,
+                  !computed?.far && meta?.row,
                   "transition-colors hover:bg-primary/3",
                 )}
               >
@@ -774,6 +774,8 @@ function DirectivesTable({
                         value={computed.remaining}
                         textClass={meta!.text}
                         dotClass={meta!.dot}
+                        ringClass={meta!.ring}
+                        far={computed.far}
                         ownPercentage={item.remaining_percentage}
                         ownPercentageHint={
                           <>

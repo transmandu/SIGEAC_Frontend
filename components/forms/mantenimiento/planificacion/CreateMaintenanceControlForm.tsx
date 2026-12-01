@@ -90,6 +90,8 @@ import {
   NumericInput,
   ProviderSelect,
   useSuggestedControlTitle,
+  APPLIED_DATE_REQUIRED_MESSAGE,
+  requiresAppliedDate,
   dirtyAt,
   notifyInvalidForm,
   withoutUnchangedApplication,
@@ -219,10 +221,12 @@ const formSchema = z
         const existing = item.id !== undefined;
         if (existing && !item.applied_date) return;
 
-        if (!item.applied_date) {
+        // La fecha solo es obligatoria con un límite en días; en horas o
+        // ciclos manda la lectura (ver requiresAppliedDate).
+        if (requiresAppliedDate(item.intervals) && !item.applied_date) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: "Seleccione una fecha",
+            message: APPLIED_DATE_REQUIRED_MESSAGE,
             path: [...basePath, index, "applied_date"],
           });
         }
@@ -595,10 +599,12 @@ function ItemRow({
           showLabels
         />
 
+        {/* El asterisco marca cuándo la fecha es obligatoria (límite en días):
+            en horas o ciclos es opcional y el cálculo parte de la lectura. */}
         <CompactDateField
           control={control}
           name={`${namePrefix}.applied_date`}
-          label={neverPerformed ? "Fecha de inicio" : "1ra fecha"}
+          label={`${neverPerformed ? "Fecha de inicio" : "1ra fecha"}${requiresAppliedDate(intervals) ? " *" : ""}`}
         />
 
         <FormField

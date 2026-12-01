@@ -24,7 +24,7 @@ const ComponentControlPage = () => {
     data: componentControls,
     isPending,
     isError,
-  } = useGetComponentControls(companySlug, view === "retired");
+  } = useGetComponentControls(companySlug, view === "retired", true);
 
   const columns = useMemo(() => getColumns(companySlug), [companySlug]);
 

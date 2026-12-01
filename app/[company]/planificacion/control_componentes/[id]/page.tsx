@@ -48,6 +48,7 @@ import { useCompanyStore } from "@/stores/CompanyStore";
 import {
   computeMaintenanceItem,
   fmtNumber,
+  isAlerting,
   ItemStatus,
   STATUS_META,
   UNIT_SHORT,
@@ -70,6 +71,8 @@ import { RetiredControlBanner } from "@/components/planificacion/controles/Retir
 import { RetiredItemsSection } from "@/components/planificacion/controles/RetiredItemsSection";
 import { RetireRecordButton } from "@/components/planificacion/controles/RetireRecordButton";
 import { useLinkComponentPendingWorkOrder } from "@/actions/mantenimiento/planificacion/control_componentes/actions";
+import { EstimateValue } from "@/components/planificacion/controles/EstimateValue";
+import { FarLegendItem } from "@/components/planificacion/controles/FarLegendItem";
 import { RemainingValue } from "@/components/planificacion/controles/RemainingValue";
 import { WorkOrderCell } from "@/components/planificacion/controles/WorkOrderCell";
 import { AddToQueueButton } from "@/components/planificacion/cola/AddToQueueButton";
@@ -182,6 +185,7 @@ function StatusLegend({
               </div>
             </div>
           ))}
+          <FarLegendItem />
         </div>
       </PopoverContent>
     </Popover>
@@ -387,7 +391,10 @@ function ComponentsTable({
             return (
               <TableRow
                 key={item.id}
-                className={cn(meta.row, "transition-colors hover:bg-primary/3")}
+                className={cn(
+                  !computed.far && meta.row,
+                  "transition-colors hover:bg-primary/3",
+                )}
               >
                 <TableCell className="font-medium">
                   <span className="block wrap-anywhere text-[15px] font-semibold">
@@ -460,6 +467,8 @@ function ComponentsTable({
                     value={computed.remaining}
                     textClass={meta.text}
                     dotClass={meta.dot}
+                    ringClass={meta.ring}
+                    far={computed.far}
                     ownPercentage={item.remaining_percentage}
                     ownPercentageHint={
                       <>
@@ -483,7 +492,13 @@ function ComponentsTable({
                   ))}
                 </TableCell>
                 <TableCell className={COL.estimate}>
-                  <TruncatedText>{computed.estimate}</TruncatedText>
+                  <EstimateValue
+                    estimate={computed.estimate}
+                    estimateIn={computed.estimateIn}
+                    far={computed.far}
+                    alerting={isAlerting(computed)}
+                    hasExtras={computed.extras.length > 0}
+                  />
                   {computed.extras.map((extra, i) => (
                     <span
                       key={i}

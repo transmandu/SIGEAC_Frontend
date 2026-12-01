@@ -51,6 +51,9 @@ import {
 import {
   NumericInput,
   ProviderSelect,
+  APPLIED_DATE_OPTIONAL_HINT,
+  APPLIED_DATE_REQUIRED_MESSAGE,
+  requiresAppliedDate,
 } from "@/components/forms/mantenimiento/planificacion/_shared";
 import {
   DIRECTIVE_AUTHORITY_LABELS,
@@ -100,33 +103,21 @@ const formSchema = z
     intervals: z.array(intervalSchema).default([]),
   })
   .superRefine((vals, ctx) => {
-    if (vals.compliance_type === "RECURRENT") {
-      if (!vals.applied_date) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message:
-            "Una AD recurrente necesita la fecha de su último cumplimiento",
-          path: ["applied_date"],
-        });
-      }
-      if (!vals.intervals.length) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message:
-            "Una AD recurrente necesita al menos un límite de recurrencia",
-          path: ["intervals"],
-        });
-      }
-    }
-
-    if (
-      vals.compliance_type === "ONE_TIME" &&
-      vals.intervals.length &&
-      !vals.applied_date
-    ) {
+    if (vals.compliance_type === "RECURRENT" && !vals.intervals.length) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Indique la fecha desde la que corre el límite de la AD",
+        message: "Una AD recurrente necesita al menos un límite de recurrencia",
+        path: ["intervals"],
+      });
+    }
+
+    // La fecha solo es obligatoria con un límite en días (recurrente, o de
+    // única vez que corre desde el último cumplimiento o la efectividad); en
+    // horas o ciclos manda la lectura (ver requiresAppliedDate).
+    if (requiresAppliedDate(vals.intervals) && !vals.applied_date) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: APPLIED_DATE_REQUIRED_MESSAGE,
         path: ["applied_date"],
       });
     }
@@ -574,7 +565,12 @@ export function AddDirectiveControlItemDialog({
                       value={field.value}
                       setValue={(date) => field.onChange(date ?? undefined)}
                       maxDate={new Date()}
-                      required={isRecurrent}
+                      markRequired={requiresAppliedDate(intervals)}
+                      description={
+                        requiresAppliedDate(intervals)
+                          ? undefined
+                          : APPLIED_DATE_OPTIONAL_HINT
+                      }
                     />
                     <FormMessage />
                   </FormItem>

@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, Loader2, ShieldAlert, TriangleAlert } from "lucide-react";
+import {
+  BellRing,
+  Clock,
+  Loader2,
+  ShieldAlert,
+  TriangleAlert,
+} from "lucide-react";
 
 import { useUpdateCompanySettings } from "@/actions/sistema/company_settings/actions";
 import {
@@ -19,7 +25,12 @@ import { EmptyState } from "@/components/misc/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCompanySettings } from "@/hooks/general/useCompanySettings";
+import {
+  DEFAULT_ALERT_ADVANCE_MONTHS,
+  MAX_ALERT_ADVANCE_MONTHS,
+  MIN_ALERT_ADVANCE_MONTHS,
+  useCompanySettings,
+} from "@/hooks/general/useCompanySettings";
 import { useNow } from "@/hooks/useNow";
 import { DEFAULT_TIMEZONE, formatInstant } from "@/lib/date";
 import { DEFAULT_QUARANTINE_LEGAL_DAYS } from "@/lib/warehouse/quarantine";
@@ -125,6 +136,33 @@ const CompanyParametersPage = () => {
   // guardado, que llega de forma asíncrona.
   const [daysEdit, setDaysEdit] = useState<string | null>(null);
   const [timezoneEdit, setTimezoneEdit] = useState<string | null>(null);
+  const [advanceEdit, setAdvanceEdit] = useState<string | null>(null);
+
+  const storedAdvance = Number(
+    settings?.alert_advance_months ?? DEFAULT_ALERT_ADVANCE_MONTHS,
+  );
+  const advance = advanceEdit ?? String(storedAdvance);
+  const parsedAdvance = Number(advance);
+  const advanceValid =
+    advance !== "" &&
+    Number.isInteger(parsedAdvance) &&
+    parsedAdvance >= MIN_ALERT_ADVANCE_MONTHS &&
+    parsedAdvance <= MAX_ALERT_ADVANCE_MONTHS;
+  const advanceDirty =
+    advanceEdit !== null && advanceValid && parsedAdvance !== storedAdvance;
+
+  const saveAdvance = async () => {
+    if (!advanceDirty) return;
+
+    try {
+      await updateCompanySettings.mutateAsync({
+        alert_advance_months: parsedAdvance,
+      });
+      setAdvanceEdit(null);
+    } catch {
+      // El aviso lo muestra la mutación; el valor escrito se conserva.
+    }
+  };
 
   const storedDays = Number(
     settings?.quarantine_legal_days ?? DEFAULT_QUARANTINE_LEGAL_DAYS,
@@ -177,7 +215,7 @@ const CompanyParametersPage = () => {
       <SettingsListPage
         title="Parámetros de la empresa"
         heading="Parámetros de la empresa"
-        description="Reglas que rigen el cálculo y las alertas de todo el sistema, como el plazo de cuarentena y la zona horaria. Solo un superusuario puede cambiarlas."
+        description="Reglas que rigen el cálculo y las alertas de todo el sistema, como el plazo de cuarentena, la anticipación de las alertas de planificación y la zona horaria. Solo un superusuario puede cambiarlas."
       >
         {isError ? (
           <PanelSection
@@ -199,6 +237,7 @@ const CompanyParametersPage = () => {
           </PanelSection>
         ) : isLoading ? (
           <div className="grid gap-4 lg:grid-cols-2">
+            <Skeleton className="h-64 rounded-xl" />
             <Skeleton className="h-64 rounded-xl" />
             <Skeleton className="h-64 rounded-xl" />
           </div>
@@ -260,6 +299,72 @@ const CompanyParametersPage = () => {
                     dirty={daysDirty}
                     saving={saving}
                     onDiscard={() => setDaysEdit(null)}
+                  />
+                </div>
+              </PanelSection>
+            </form>
+
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void saveAdvance();
+              }}
+            >
+              <PanelSection
+                icon={BellRing}
+                title="Anticipación de las alertas de planificación"
+                hint="Con cuánta anticipación al vencimiento estimado empiezan a alertar los ítems medidos en horas o ciclos."
+              >
+                <div className="space-y-4">
+                  <div>
+                    <PanelStaticLabel>
+                      Meses antes del vencimiento
+                    </PanelStaticLabel>
+                    <div className="relative max-w-48">
+                      <Input
+                        aria-label="Meses antes del vencimiento"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        maxLength={2}
+                        value={advance}
+                        disabled={saving}
+                        aria-invalid={
+                          advance !== "" && !advanceValid ? true : undefined
+                        }
+                        onChange={(event) =>
+                          setAdvanceEdit(event.target.value.replace(/\D/g, ""))
+                        }
+                        className={cn(fieldClass, "pr-16 tabular-nums")}
+                      />
+                      <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">
+                        meses
+                      </span>
+                    </div>
+                    {advance !== "" && !advanceValid ? (
+                      <p className="mt-1.5 text-xs text-destructive">
+                        Debe ser un número entero entre{" "}
+                        {MIN_ALERT_ADVANCE_MONTHS} y {MAX_ALERT_ADVANCE_MONTHS}.
+                      </p>
+                    ) : (
+                      <p className={cn(hintClass, "mt-1.5")}>
+                        Valor guardado:{" "}
+                        <span className="font-medium text-foreground">
+                          {storedAdvance}{" "}
+                          {storedAdvance === 1 ? "mes" : "meses"}
+                        </span>
+                        . Un ítem en horas o ciclos alerta cuando su remanente
+                        está bajo el umbral y la fecha estimada de vencimiento
+                        cae dentro de este plazo (según el uso de los últimos 30
+                        días). Los vencidos y los límites en días no dependen de
+                        esto.
+                      </p>
+                    )}
+                  </div>
+
+                  <SaveRow
+                    dirty={advanceDirty}
+                    saving={saving}
+                    onDiscard={() => setAdvanceEdit(null)}
                   />
                 </div>
               </PanelSection>

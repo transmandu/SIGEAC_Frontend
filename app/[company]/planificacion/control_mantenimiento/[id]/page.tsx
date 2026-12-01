@@ -39,6 +39,7 @@ import { useCompanyStore } from "@/stores/CompanyStore";
 import {
   computeMaintenanceItem,
   fmtNumber,
+  isAlerting,
   ItemStatus,
   STATUS_META,
 } from "@/lib/maintenanceControlCalc";
@@ -53,6 +54,8 @@ import { RetiredControlBanner } from "@/components/planificacion/controles/Retir
 import { RetiredItemsSection } from "@/components/planificacion/controles/RetiredItemsSection";
 import { RetireRecordButton } from "@/components/planificacion/controles/RetireRecordButton";
 import { useLinkPendingWorkOrder } from "@/actions/mantenimiento/planificacion/control_mantenimiento/actions";
+import { EstimateValue } from "@/components/planificacion/controles/EstimateValue";
+import { FarLegendItem } from "@/components/planificacion/controles/FarLegendItem";
 import { RemainingValue } from "@/components/planificacion/controles/RemainingValue";
 import { WorkOrderCell } from "@/components/planificacion/controles/WorkOrderCell";
 import { AddToQueueButton } from "@/components/planificacion/cola/AddToQueueButton";
@@ -168,6 +171,7 @@ function StatusLegend({
               </div>
             </div>
           ))}
+          <FarLegendItem />
         </div>
       </PopoverContent>
     </Popover>
@@ -371,7 +375,7 @@ function MaintenanceItemsTable({
                 <TableRow
                   key={item.id}
                   className={cn(
-                    meta.row,
+                    !computed.far && meta.row,
                     "transition-colors hover:bg-primary/3",
                   )}
                 >
@@ -450,6 +454,8 @@ function MaintenanceItemsTable({
                       value={computed.remaining}
                       textClass={meta.text}
                       dotClass={meta.dot}
+                      ringClass={meta.ring}
+                      far={computed.far}
                       ownPercentage={item.remaining_percentage}
                       ownPercentageHint={
                         <>
@@ -471,7 +477,13 @@ function MaintenanceItemsTable({
                     ))}
                   </TableCell>
                   <TableCell className={COL.estimate}>
-                    <TruncatedText>{computed.estimate}</TruncatedText>
+                    <EstimateValue
+                      estimate={computed.estimate}
+                      estimateIn={computed.estimateIn}
+                      far={computed.far}
+                      alerting={isAlerting(computed)}
+                      hasExtras={computed.extras.length > 0}
+                    />
                     {computed.extras.map((extra, i) => (
                       <span
                         key={i}

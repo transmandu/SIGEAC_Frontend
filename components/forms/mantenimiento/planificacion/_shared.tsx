@@ -202,6 +202,24 @@ export function NumericInput({
 export const itemLabelClass =
   "block truncate text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70";
 
+/**
+ * La fecha del último cumplimiento solo es obligatoria con un límite en días
+ * (es el único dato de ese cálculo). En horas o ciclos el reloj parte de la
+ * lectura con que arrancó el período y la fecha es informativa: se carga si se
+ * conoce y si no se deja vacía. Mismo criterio que AppliedDateRule en el backend.
+ */
+export function requiresAppliedDate(
+  intervals: { counting_method?: string }[] | undefined,
+): boolean {
+  return (intervals ?? []).some((i) => i.counting_method === "DAYS");
+}
+
+export const APPLIED_DATE_REQUIRED_MESSAGE =
+  "Un límite en días corre desde la fecha del último cumplimiento: indíquela";
+
+export const APPLIED_DATE_OPTIONAL_HINT =
+  "Opcional: con límites en horas o ciclos el cálculo parte de la lectura. Con un límite en días la fecha es obligatoria.";
+
 export function CompactDateField({
   control,
   name,

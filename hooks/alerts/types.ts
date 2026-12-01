@@ -57,6 +57,10 @@ export type MaintenanceWarningMeta = {
    * sin estimación (ya vencido, o sin vuelos recientes con qué proyectar).
    */
   estimate: string | null;
+  /** La misma fecha en ISO (yyyy-MM-dd), para ordenar: lo que antes vence va primero. */
+  estimateIso: string | null;
+  /** Porcentaje del límite que le queda (negativo = excedido): desempata a igual fecha estimada. */
+  remainingPercent: number;
   /** 0 a 1, para el anillo: cuánto del intervalo ya se consumió. */
   progress: number;
   aircraftAcronym: string;
