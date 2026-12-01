@@ -7,7 +7,14 @@ export type CompanySettings = {
   quarantine_legal_days?: string | number;
   /** Zona con que se MUESTRAN las fechas; el guardado siempre es UTC. */
   timezone?: string;
+  /** Meses de anticipación al vencimiento estimado con que alertan los ítems de Planificación en horas o ciclos. */
+  alert_advance_months?: string | number;
 };
+
+/** Lo que responde el backend cuando la compañía no ha fijado la anticipación. */
+export const DEFAULT_ALERT_ADVANCE_MONTHS = 4;
+export const MIN_ALERT_ADVANCE_MONTHS = 1;
+export const MAX_ALERT_ADVANCE_MONTHS = 24;
 
 const fetchCompanySettings = async (company?: string): Promise<CompanySettings> => {
   const { data } = await axiosInstance.get(`/${company}/company-settings`);

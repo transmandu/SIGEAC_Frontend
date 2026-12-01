@@ -243,13 +243,15 @@ const HistorialCumplimientosPage = () => {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          {format(
-                            parseISO(compliance.applied_date),
-                            "dd/MM/yyyy",
-                            {
-                              locale: es,
-                            },
-                          )}
+                          {compliance.applied_date
+                            ? format(
+                                parseISO(compliance.applied_date),
+                                "dd/MM/yyyy",
+                                {
+                                  locale: es,
+                                },
+                              )
+                            : "—"}
                         </TableCell>
                         <TableCell>
                           {compliance.completed_date ? (

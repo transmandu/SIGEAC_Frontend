@@ -106,7 +106,7 @@ interface CloseComplianceDialogProps {
   aircraftId: number | string;
   units: MaintenanceCountingMethod[];
   /** Fecha de inicio del cumplimiento que se cierra (yyyy-MM-dd). */
-  appliedDate: string;
+  appliedDate: string | null;
   /** Contador actual del conjunto (aeronave o parte). */
   defaultHours?: number;
   defaultCycles?: number;
@@ -252,6 +252,7 @@ export function CloseComplianceDialog({
           <DialogDescription>
             {subjectName}
             {step === "close" &&
+              appliedDate &&
               ` · vigente desde ${format(parseISO(appliedDate), "dd/MM/yyyy")}`}
           </DialogDescription>
         </DialogHeader>

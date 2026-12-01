@@ -1,5 +1,6 @@
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
+import { calendarDayNumber, companyNow } from "@/lib/date";
 import { formatNumber } from "@/lib/formatNumber";
 import {
   ComputedMaintenanceInterval,
@@ -21,39 +22,54 @@ export const NEVER_PERFORMED_LABEL = "A realizar";
  */
 export const STATUS_META: Record<
   ItemStatus,
-  { label: string; dot: string; text: string; row: string }
+  {
+    label: string;
+    dot: string;
+    /** Borde del mismo color: el punto hueco de un ítem en alerta pero aún lejano. */
+    ring: string;
+    text: string;
+    row: string;
+  }
 > = {
   OK: {
     label: "Vigente",
     dot: "bg-emerald-500",
+    ring: "border-emerald-500",
     text: "text-emerald-700 dark:text-emerald-400",
     row: "",
   },
   WARNING: {
     label: "Alerta temprana",
     dot: "bg-amber-500",
+    ring: "border-amber-500",
     text: "text-amber-700 dark:text-amber-400",
     row: "bg-amber-500/[0.04]",
   },
   CRITICAL: {
     label: "Crítico",
     dot: "bg-orange-500",
+    ring: "border-orange-500",
     text: "text-orange-700 dark:text-orange-400",
     row: "bg-orange-500/[0.04]",
   },
   OVERDUE: {
     label: "Vencido",
     dot: "bg-red-600",
+    ring: "border-red-600",
     text: "text-red-700 dark:text-red-400",
     row: "bg-red-600/[0.04]",
   },
   NONE: {
     label: "Sin cumplimiento vigente",
     dot: "bg-slate-400",
+    ring: "border-slate-400",
     text: "text-muted-foreground",
     row: "",
   },
 };
+
+/** Cómo se llama «en alerta pero con el vencimiento aún lejos», para leyendas y tooltips. */
+export const FAR_LABEL = "lejano";
 
 export interface SingleLimitResult {
   frequency: string;
@@ -77,7 +93,18 @@ export interface ComputedMaintenanceItem {
   next: string;
   remaining: string;
   estimate: string;
+  /**
+   * "en 69 días" hasta el vencimiento estimado de un límite en horas o ciclos;
+   * null sin estimación, ya vencido o en días (ahí el remanente ya son días).
+   */
+  estimateIn: string | null;
   status: ItemStatus;
+  /**
+   * En alerta (alerta temprana o crítico por remanente) pero con el vencimiento
+   * estimado más allá de la anticipación de la compañía: todavía no hay que
+   * actuar. El color no cambia; se dibuja con el punto hueco.
+   */
+  far: boolean;
   providerName: string;
   /** Nunca realizado ("A realizar"): `providerName` es la etiqueta, no una entidad. */
   neverPerformed?: boolean;
@@ -204,7 +231,9 @@ export function computeMaintenanceItem(
       next: "—",
       remaining: "Sin cumplimiento vigente",
       estimate: "—",
+      estimateIn: null,
       status: "NONE",
+      far: false,
       providerName:
         current?.maintenance_provider?.name ??
         item.maintenance_provider?.name ??
@@ -217,7 +246,11 @@ export function computeMaintenanceItem(
   const primary = formatInterval(primaryInterval);
   const extras = extraIntervals.map(formatInterval);
 
-  const appliedDate = fmtDate(parseISO(computed.applied_date));
+  // Sin fecha de inicio conocida (ítem por horas o ciclos) solo hay lectura.
+  const appliedDate = computed.applied_date
+    ? fmtDate(parseISO(computed.applied_date))
+    : "—";
+  const hasAppliedDate = computed.applied_date !== null;
   const appliedReading =
     computed.applied_value !== null && computed.applied_unit
       ? `${fmtNumber(computed.applied_value)} ${UNIT_SHORT[computed.applied_unit]}`
@@ -228,12 +261,40 @@ export function computeMaintenanceItem(
     applied: appliedDate,
     appliedSub: appliedReading,
     appliedPrimary: appliedReading ?? appliedDate,
-    appliedSecondary: appliedReading ? appliedDate : undefined,
+    appliedSecondary:
+      appliedReading && hasAppliedDate ? appliedDate : undefined,
     providerName: computed.never_performed
       ? NEVER_PERFORMED_LABEL
       : (computed.provider_name ?? "—"),
     neverPerformed: computed.never_performed ?? false,
     status: computed.status,
+    estimateIn:
+      primaryInterval.counting_method !== "DAYS" &&
+      primaryInterval.estimate_date
+        ? daysUntilLabel(primaryInterval.estimate_date)
+        : null,
+    far:
+      (computed.status === "WARNING" || computed.status === "CRITICAL") &&
+      computed.alert_status === "OK",
     extras,
   };
+}
+
+/** Alerta ahora: en alerta temprana, crítico o vencido, y no «lejano». */
+export const isAlerting = (
+  item: Pick<ComputedMaintenanceItem, "status" | "far">,
+) =>
+  !item.far &&
+  (item.status === "WARNING" ||
+    item.status === "CRITICAL" ||
+    item.status === "OVERDUE");
+
+/** "en 69 días" desde hoy (en la zona de la compañía) hasta un día "yyyy-MM-dd". */
+function daysUntilLabel(day: string): string {
+  const days =
+    calendarDayNumber(day) -
+    calendarDayNumber(format(companyNow(), "yyyy-MM-dd"));
+
+  if (days <= 0) return "hoy";
+  return days === 1 ? "en 1 día" : `en ${fmtNumber(days)} días`;
 }

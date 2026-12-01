@@ -95,6 +95,9 @@ import {
   RemainingPercentageField,
   useParentOptions,
   useSuggestedControlTitle,
+  APPLIED_DATE_OPTIONAL_HINT,
+  APPLIED_DATE_REQUIRED_MESSAGE,
+  requiresAppliedDate,
   dirtyAt,
   notifyInvalidForm,
   withoutUnchangedApplication,
@@ -210,13 +213,6 @@ const formSchema = z
         const existing = item.id !== undefined;
 
         const isRecurrent = item.compliance_type === "RECURRENT";
-        if (!unchanged && isRecurrent && !item.applied_date) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: "Indique la fecha del último cumplimiento",
-            path: [...path, "applied_date"],
-          });
-        }
         if (isRecurrent && item.intervals.length === 0) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
@@ -224,16 +220,17 @@ const formSchema = z
             path: [...path, "intervals"],
           });
         }
+        // La fecha solo es obligatoria con un límite en días (recurrente, o de
+        // única vez que corre desde el último cumplimiento o la efectividad);
+        // en horas o ciclos manda la lectura (ver requiresAppliedDate).
         if (
           !unchanged &&
-          !isRecurrent &&
-          item.intervals.length > 0 &&
+          requiresAppliedDate(item.intervals) &&
           !item.applied_date
         ) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message:
-              "Indique la fecha del último cumplimiento desde la que corre el límite",
+            message: APPLIED_DATE_REQUIRED_MESSAGE,
             path: [...path, "applied_date"],
           });
         }
@@ -774,16 +771,20 @@ function DirectiveCard({
         </FormItem>
         <FormItem className="min-w-0 space-y-1">
           <FormLabel className={cn(labelClass, "flex items-center gap-1")}>
-            <span className="truncate">Último cump.</span>
+            <span className="truncate">
+              {`Último cump.${requiresAppliedDate(intervals) ? " *" : ""}`}
+            </span>
             <TooltipProvider disableHoverableContent>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <HelpCircle className="size-3 shrink-0 text-muted-foreground/60" />
                 </TooltipTrigger>
                 <TooltipContent className="max-w-56">
-                  {isRecurrent
-                    ? "Fecha en que se cumplió esta AD por última vez (el cumplimiento que está cargando, si es nuevo). Desde ahí se cuenta el próximo vencimiento."
-                    : "Fecha en que se cumplió esta AD. Si todavía no se cumplió, use la de efectividad: desde ahí corre su límite."}
+                  {`${
+                    isRecurrent
+                      ? "Fecha en que se cumplió esta AD por última vez (el cumplimiento que está cargando, si es nuevo). Desde ahí se cuenta el próximo vencimiento."
+                      : "Fecha en que se cumplió esta AD. Si todavía no se cumplió, use la de efectividad: desde ahí corre su límite."
+                  } ${APPLIED_DATE_OPTIONAL_HINT}`}
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

@@ -532,7 +532,8 @@ export type ControlComplianceBase = {
   never_performed?: boolean;
   maintenance_provider_id?: number | string | null;
   maintenance_provider?: MaintenanceProvider | null;
-  applied_date: string;
+  /** Null en un período por horas o ciclos cuya fecha de inicio no se conoce: el reloj parte de la lectura. */
+  applied_date: string | null;
   applied_hours?: number | string | null;
   applied_cycles?: number | string | null;
   completed_date?: string | null;
@@ -588,6 +589,13 @@ export type ComputedMaintenanceInterval = {
   estimate_date: string | null;
   /** null = no calculable (falta la lectura inicial): no aporta al estado del ítem. */
   status: MaintenanceItemStatus | null;
+  /**
+   * El estado que cuenta para ALERTAR, aparte del color (`status`): un intervalo
+   * en horas o ciclos bajo el umbral pero con la fecha estimada más allá de la
+   * anticipación de la compañía (4 meses por defecto) no alerta y viene "OK".
+   * Ausente en datos viejos.
+   */
+  alert_status?: MaintenanceItemStatus | null;
 };
 
 /**
@@ -597,12 +605,15 @@ export type ComputedMaintenanceInterval = {
  * estos números/fechas, ver lib/maintenanceControlCalc.ts.
  */
 export type MaintenanceControlItemComputed = {
-  applied_date: string;
+  /** Null cuando la fecha de inicio del período no se conoce (solo posible sin límites en días). */
+  applied_date: string | null;
   applied_value: number | null;
   applied_unit: MaintenanceCountingMethod | null;
   provider_name: string | null;
   never_performed?: boolean;
   status: MaintenanceItemStatus;
+  /** El peor `alert_status` de sus intervalos: lo que usan las alertas; el color sigue a `status`. */
+  alert_status?: MaintenanceItemStatus;
   intervals: ComputedMaintenanceInterval[];
 };
 

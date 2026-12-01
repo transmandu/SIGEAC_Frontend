@@ -51,6 +51,9 @@ import {
 import {
   NumericInput,
   ProviderSelect,
+  APPLIED_DATE_OPTIONAL_HINT,
+  APPLIED_DATE_REQUIRED_MESSAGE,
+  requiresAppliedDate,
 } from "@/components/forms/mantenimiento/planificacion/_shared";
 
 const ALL_COUNTING_METHODS = ["HOURS", "CYCLES", "DAYS"] as const;
@@ -84,7 +87,7 @@ const formSchema = z
   .object({
     description: z.string().min(1, "Requerido"),
     declared_description: z.string().optional(),
-    applied_date: z.date({ error: "Seleccione una fecha" }),
+    applied_date: z.date().optional(),
     remaining_percentage: optionalPercentage,
     maintenance_provider_id: z.string().optional(),
     // "A realizar": nunca se ha realizado; sin entidad; la fecha es el punto desde el que corre el límite.
@@ -92,6 +95,16 @@ const formSchema = z
     intervals: z.array(intervalSchema).min(1, "Agregue al menos un intervalo"),
   })
   .superRefine((vals, ctx) => {
+    // La fecha solo es obligatoria con un límite en días; en horas o ciclos
+    // manda la lectura inicial (ver requiresAppliedDate).
+    if (requiresAppliedDate(vals.intervals) && !vals.applied_date) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: APPLIED_DATE_REQUIRED_MESSAGE,
+        path: ["applied_date"],
+      });
+    }
+
     const seenMethods = new Set<string>();
     vals.intervals.forEach((interval, index) => {
       if (
@@ -311,7 +324,9 @@ export function AddMaintenanceControlItemDialog({
         aircraft_part_id: aircraftPartId ? Number(aircraftPartId) : undefined,
         description: values.description,
         declared_description: values.declared_description?.trim() || undefined,
-        applied_date: format(values.applied_date, "yyyy-MM-dd"),
+        applied_date: values.applied_date
+          ? format(values.applied_date, "yyyy-MM-dd")
+          : undefined,
         remaining_percentage: values.remaining_percentage ?? null,
         maintenance_provider_id: values.maintenance_provider_id || undefined,
         never_performed: values.never_performed ?? false,
@@ -415,7 +430,12 @@ export function AddMaintenanceControlItemDialog({
                       value={field.value}
                       setValue={(date) => field.onChange(date ?? undefined)}
                       maxDate={new Date()}
-                      required
+                      markRequired={requiresAppliedDate(intervals)}
+                      description={
+                        requiresAppliedDate(intervals)
+                          ? undefined
+                          : APPLIED_DATE_OPTIONAL_HINT
+                      }
                     />
                     <FormMessage />
                   </FormItem>

@@ -543,7 +543,7 @@ const AvionicsControlDetailPage = () => {
                                 <TableRow
                                   key={task.id ?? t}
                                   className={cn(
-                                    meta?.row,
+                                    !computed?.far && meta?.row,
                                     "transition-colors hover:bg-primary/3",
                                   )}
                                 >
@@ -632,6 +632,8 @@ const AvionicsControlDetailPage = () => {
                                           value={computed.remaining}
                                           textClass={meta!.text}
                                           dotClass={meta!.dot}
+                                          ringClass={meta!.ring}
+                                          far={computed.far}
                                           ownPercentage={
                                             task.remaining_percentage
                                           }
