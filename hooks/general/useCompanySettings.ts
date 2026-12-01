@@ -16,7 +16,9 @@ export const DEFAULT_ALERT_ADVANCE_MONTHS = 4;
 export const MIN_ALERT_ADVANCE_MONTHS = 1;
 export const MAX_ALERT_ADVANCE_MONTHS = 24;
 
-const fetchCompanySettings = async (company?: string): Promise<CompanySettings> => {
+const fetchCompanySettings = async (
+  company?: string,
+): Promise<CompanySettings> => {
   const { data } = await axiosInstance.get(`/${company}/company-settings`);
   return data;
 };
@@ -42,5 +44,7 @@ export const useQuarantineLegalDays = () => {
 
   const parsed = Number(data?.quarantine_legal_days);
 
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_QUARANTINE_LEGAL_DAYS;
+  return Number.isFinite(parsed) && parsed > 0
+    ? parsed
+    : DEFAULT_QUARANTINE_LEGAL_DAYS;
 };
