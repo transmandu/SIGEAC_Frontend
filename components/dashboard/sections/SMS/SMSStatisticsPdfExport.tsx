@@ -146,6 +146,9 @@ export default function SMSStatisticsPdfExport({
   const [range, setRange] = useState(defaultRange);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [selectedFixed, setSelectedFixed] = useState<string[]>(() =>
+    FIXED_STATISTICS.map((stat) => stat.id),
+  );
   const [selectedOptionals, setSelectedOptionals] = useState<string[]>([]);
   const previewRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -283,6 +286,12 @@ export default function SMSStatisticsPdfExport({
           { name: "Ejecutados", value: courseStatsData.closed },
         ]
       : [];
+
+  const toggleFixed = (id: string) => {
+    setSelectedFixed((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
 
   const toggleOptional = (id: string) => {
     setSelectedOptionals((prev) =>
@@ -465,16 +474,18 @@ export default function SMSStatisticsPdfExport({
     cards.map((card) => [card.id, card]),
   ) as Record<string, ChartCardConfig>;
 
+  const selectedCards = cards.filter((card) => selectedFixed.includes(card.id));
   const anyLoading =
-    cards.some((card) => card.isLoading) ||
+    selectedCards.some((card) => card.isLoading) ||
     (coursesSelected && isLoadingCourseStats) ||
     (surveysSelected && isLoadingSurveyStats);
   const anyError =
-    cards.some((card) => card.isError) ||
+    selectedCards.some((card) => card.isError) ||
     (coursesSelected && isErrorCourseStats) ||
     (surveysSelected && isErrorSurveyStats);
+  const hasSelection = selectedFixed.length > 0 || selectedOptionals.length > 0;
   const canOpen = !anyLoading && !anyError && !isGenerating;
-  const canDownload = !anyLoading && !anyError && !isGenerating;
+  const canDownload = !anyLoading && !anyError && !isGenerating && hasSelection;
 
   const handleDateChange = (dateRange?: { from: Date; to: Date }) => {
     if (!dateRange?.from || !dateRange?.to) return;
@@ -493,6 +504,7 @@ export default function SMSStatisticsPdfExport({
     try {
       const charts: PdfStatisticsChart[] = [];
       for (const stat of FIXED_STATISTICS) {
+        if (!selectedFixed.includes(stat.id)) continue;
         const element = previewRefs.current[stat.id];
         if (!element) continue;
         const captured = await captureElementAsPng(element);
@@ -679,9 +691,9 @@ export default function SMSStatisticsPdfExport({
               Reporte estadístico SMS
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Incluye las {FIXED_STATISTICS.length} estadísticas del módulo en
-              un único PDF para el periodo {periodText}. Podés agregar
-              estadísticas opcionales al final desde el diálogo.
+              Elegí qué estadísticas incluir en un único PDF para el periodo{" "}
+              {periodText}. Las estadísticas opcionales se agregan al final
+              desde el diálogo.
             </p>
           </div>
         </div>
@@ -720,9 +732,35 @@ export default function SMSStatisticsPdfExport({
 
           <div className="space-y-5 py-4 max-h-[420px] overflow-y-auto pr-1">
             <section className="space-y-2">
-              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Estadísticas del reporte
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Estadísticas del reporte
+                </span>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() =>
+                      setSelectedFixed(FIXED_STATISTICS.map((stat) => stat.id))
+                    }
+                    disabled={isGenerating}
+                  >
+                    Todas
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => setSelectedFixed([])}
+                    disabled={isGenerating}
+                  >
+                    Ninguna
+                  </Button>
+                </div>
+              </div>
               <div className="border border-border/40 rounded-lg divide-y divide-border/30">
                 {FIXED_STATISTICS.map((stat) => (
                   <div
@@ -730,15 +768,21 @@ export default function SMSStatisticsPdfExport({
                     className="flex items-center gap-3 px-3 py-2.5"
                   >
                     <Checkbox
-                      checked
-                      disabled
+                      checked={selectedFixed.includes(stat.id)}
+                      onCheckedChange={() => toggleFixed(stat.id)}
+                      disabled={isGenerating}
                       aria-label={stat.label}
-                      className="disabled:opacity-60"
                     />
                     <span className="text-sm">{stat.label}</span>
                   </div>
                 ))}
               </div>
+              {selectedFixed.length === 0 && (
+                <p className="text-xs text-muted-foreground px-1">
+                  No hay estadísticas fijas seleccionadas. El PDF incluirá solo
+                  las estadísticas opcionales que marques.
+                </p>
+              )}
             </section>
 
             <section className="space-y-2">
