@@ -31,6 +31,7 @@ import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import {
   ChevronDown,
+  FilePenLine,
   GitMerge,
   Loader2,
   NotebookPen,
@@ -102,6 +103,11 @@ const EVENT_META = {
     icon: PackageOpen,
     label: "Recepción parcial",
     tone: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300",
+  },
+  DATA_CORRECTION: {
+    icon: FilePenLine,
+    label: "Datos corregidos",
+    tone: "border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-800/60 dark:bg-violet-950/40 dark:text-violet-300",
   },
 } as const;
 

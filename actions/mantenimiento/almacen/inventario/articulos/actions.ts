@@ -1351,3 +1351,92 @@ export const useDetermineArticleDestination = () => {
 
   return { determineDestination: mutation };
 };
+
+/** Solo viajan los campos que cambiaron; `reason` es obligatorio. */
+export interface IncomingCorrectionPayload {
+  id: number | string;
+  reason: string;
+  part_number?: string;
+  serial?: string | null;
+  lot_number?: string | null;
+  manufacturer_id?: number;
+  condition_id?: number;
+  description?: string;
+}
+
+export interface IncomingCorrectionResult {
+  id: number;
+  /**
+   * Artículo al que quedó unido tras corregirlo: coincidió con otra llegada de
+   * su misma compra que esperaba en Incoming. Su ficha ya no es inspeccionable;
+   * la que sigue es la de este.
+   */
+  merged_into: number | null;
+}
+
+/**
+ * Corrección de datos de un artículo que espera la inspección de calidad
+ * (jefe de Control de Calidad). Va aparte de `useEditArticle`: no arrastra el
+ * formulario completo, y la descripción mueve el artículo de renglón en vez de
+ * renombrarlo.
+ */
+export const useCorrectIncomingData = () => {
+  const { selectedCompany } = useCompanyStore();
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation<
+    IncomingCorrectionResult,
+    Error,
+    IncomingCorrectionPayload
+  >({
+    mutationKey: ["incoming-correction"],
+
+    mutationFn: async ({ id, ...body }) => {
+      if (!selectedCompany?.slug) {
+        throw new Error("Company no seleccionada");
+      }
+
+      const { data } = await axiosInstance.patch<IncomingCorrectionResult>(
+        `/${selectedCompany.slug}/articles/${id}/incoming-correction`,
+        body,
+      );
+
+      return data;
+    },
+
+    onSuccess: (result) => {
+      const merged = !!result?.merged_into;
+
+      // La ficha abierta se refresca ya, salvo que el artículo se haya unido a
+      // otro: pedirla de nuevo mostraría un instante "ya no está pendiente"
+      // antes de que la pantalla vaya a la ficha del que sigue.
+      queryClient.invalidateQueries({
+        queryKey: ["article"],
+        refetchType: merged ? "none" : "active",
+      });
+      queryClient.invalidateQueries({ queryKey: ["articles"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-articles"] });
+      queryClient.invalidateQueries({ queryKey: ["incoming-articles"] });
+      // La corrección deja un movimiento nuevo en la cronología.
+      queryClient.invalidateQueries({ queryKey: ["article-status-history"] });
+
+      if (merged) {
+        toast.info("¡Datos corregidos y artículo unido!", {
+          description:
+            "Ahora coincide con otra llegada de su misma compra: se inspeccionan juntas, una sola vez y con la cantidad total.",
+        });
+        return;
+      }
+
+      toast.success("¡Datos corregidos!", {
+        description: "La corrección quedó registrada en el historial.",
+      });
+    },
+
+    onError: (error) => {
+      notifyError(error, { action: "corregir los datos del artículo" });
+    },
+  });
+
+  return { correctIncomingData: mutation };
+};
