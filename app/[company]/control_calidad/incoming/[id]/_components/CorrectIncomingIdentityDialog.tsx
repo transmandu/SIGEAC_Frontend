@@ -10,7 +10,6 @@ import {
 } from "@/components/forms/mantenimiento/almacen/_components/form-feedback";
 import {
   fieldClass,
-  hintClass,
   selectTriggerClass,
   textareaClass,
 } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
@@ -37,7 +36,7 @@ import { useGetConditions } from "@/hooks/general/condiciones/useGetConditions";
 import { useGetManufacturers } from "@/hooks/general/fabricantes/useGetManufacturers";
 import { zodResolver } from "@/lib/zod-resolver";
 import { useCompanyStore } from "@/stores/CompanyStore";
-import { FilePenLine, Hash, Layers, MessageSquare } from "lucide-react";
+import { FilePenLine, Hash, MessageSquare } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -50,7 +49,6 @@ const schema = z.object({
   lot_number: z.string().trim().max(255),
   manufacturer_id: z.string(),
   condition_id: z.string(),
-  description: z.string().trim().max(255),
   reason: z
     .string()
     .trim()
@@ -66,14 +64,8 @@ const FIELD_LABELS = {
   lot_number: "Lote",
   manufacturer_id: "Fabricante",
   condition_id: "Condición",
-  description: "Descripción",
   reason: "Motivo",
 };
-
-// Igual que el servidor: sin espacios de más y en mayúsculas.
-const sameName = (a: string, b: string) =>
-  a.replace(/\s+/g, " ").trim().toUpperCase() ===
-  b.replace(/\s+/g, " ").trim().toUpperCase();
 
 const sameCode = (a: string, b: string) =>
   a.trim().toUpperCase() === b.trim().toUpperCase();
@@ -93,7 +85,7 @@ const samePartNumber = (a: string, b: string) =>
  * No es el formulario completo de edición: solo lo que el inspector ve en la
  * ficha, con un motivo que queda en el historial del artículo.
  */
-export function CorrectIncomingDataDialog({
+export function CorrectIncomingIdentityDialog({
   article,
   open,
   onOpenChange,
@@ -107,12 +99,12 @@ export function CorrectIncomingDataDialog({
       <FormDialogContent
         icon={FilePenLine}
         tone="amber"
-        title="Corregir datos del artículo"
-        description="Quedará registrado en el historial junto con el motivo."
+        title="Corregir identificación"
+        description="Lo que se confronta con la etiqueta de la pieza. Quedará registrado en el historial junto con el motivo."
         className="sm:max-w-xl"
       >
         {open && (
-          <CorrectIncomingDataForm
+          <CorrectIncomingIdentityForm
             article={article}
             onClose={() => onOpenChange(false)}
           />
@@ -122,7 +114,7 @@ export function CorrectIncomingDataDialog({
   );
 }
 
-function CorrectIncomingDataForm({
+function CorrectIncomingIdentityForm({
   article,
   onClose,
 }: {
@@ -151,7 +143,6 @@ function CorrectIncomingDataForm({
       ? String(article.manufacturer.id)
       : "",
     condition_id: article?.condition?.id ? String(article.condition.id) : "",
-    description: article?.batch?.name ?? "",
     reason: "",
   }));
 
@@ -163,18 +154,10 @@ function CorrectIncomingDataForm({
   const busy = correctIncomingData.isPending;
 
   const onSubmit = async (values: Values) => {
-    // Un dato que el artículo ya tiene no se puede dejar en blanco; uno que no
-    // tiene (fabricante, condición, número de parte) no obliga a llenarlo para
-    // corregir otro.
-    const cleared = (["part_number", "description"] as const).filter(
-      (key) => initial[key].trim() && !values[key].trim(),
-    );
-    if (cleared.length > 0) {
-      cleared.forEach((key) =>
-        form.setError(key, {
-          message: `Indique ${FIELD_LABELS[key].toLowerCase()}.`,
-        }),
-      );
+    // El número de parte que el artículo ya tiene no se puede dejar en blanco; el
+    // fabricante y la condición que no tiene no obligan a llenarse para corregir otro.
+    if (initial.part_number.trim() && !values.part_number.trim()) {
+      form.setError("part_number", { message: "Indique el número de parte." });
       return;
     }
 
@@ -198,9 +181,6 @@ function CorrectIncomingDataForm({
     }
     if (values.condition_id && values.condition_id !== initial.condition_id) {
       changes.condition_id = Number(values.condition_id);
-    }
-    if (!sameName(values.description, initial.description)) {
-      changes.description = values.description;
     }
 
     if (Object.keys(changes).length === 0) {
@@ -388,38 +368,6 @@ function CorrectIncomingDataForm({
               )}
             />
           </div>
-        </PanelSection>
-
-        <PanelSection icon={Layers} title="Descripción">
-          <FormField
-            control={form.control}
-            name="description"
-            render={({ field, fieldState }) => (
-              <FormItem>
-                <PanelFieldLabel>
-                  Descripción del artículo
-                  {initial.description && (
-                    <RequiredIndicator invalid={!!fieldState.error} />
-                  )}
-                </PanelFieldLabel>
-                <FormControl>
-                  <Input
-                    autoComplete="off"
-                    maxLength={255}
-                    disabled={busy}
-                    className={`${fieldClass} uppercase`}
-                    {...field}
-                  />
-                </FormControl>
-                <p className={hintClass}>
-                  Se aplica a este artículo y a las llegadas de la misma compra
-                  que ya se unieron a él. Los demás artículos conservan su
-                  descripción.
-                </p>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
         </PanelSection>
 
         <PanelSection icon={MessageSquare} title="Motivo de la corrección">
