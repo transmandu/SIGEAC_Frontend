@@ -1,3 +1,7 @@
+## v4.125.0 — 2026-12-02
+
+- feat(sms): add survey responses PDF downloads (#445)
+
 ## v4.124.0 — 2026-12-01
 
 - feat: update compliance date handling and alerting logic (#444)
