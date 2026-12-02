@@ -19,17 +19,25 @@ const SurveyListPage = () => {
   }
   return (
     <ContentLayout title="Respuestas a la encuesta">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <PageHeader />
-        <DownloadSurveyResponsesPdfButton
-          company={company}
-          surveyNumber={survey_number}
-          label="Descargar PDF general"
-        />
-      </div>
+      <PageHeader className="mb-6" />
 
       <div className="flex flex-col gap-y-2">
-        {data && <DataTable columns={columns} data={data} />}
+        {data && (
+          <DataTable
+            columns={columns}
+            data={data}
+            toolbarActions={
+              <DownloadSurveyResponsesPdfButton
+                company={company}
+                surveyNumber={survey_number}
+                label="Descargar PDF general"
+                variant="outline"
+                size="sm"
+                className="h-8"
+              />
+            }
+          />
+        )}
         {isError && (
           <p className="text-sm text-muted-foreground">
             Ha ocurrido un error al cargar las respuestas...
