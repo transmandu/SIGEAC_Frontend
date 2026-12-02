@@ -18,4 +18,5 @@ const QualityControlLayout = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
+
 export default QualityControlLayout;
