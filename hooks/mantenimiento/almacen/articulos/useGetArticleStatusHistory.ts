@@ -21,10 +21,12 @@ export interface ArticleStatusTimelineEntry {
 /**
  * Algo que le pasó al artículo sin cambiar su estado: otra llegada de su compra
  * que se le unió (`MERGE`), una recepción parcial (`PARTIAL_RECEPTION`) o una
- * corrección de datos de Control de Calidad (`DATA_CORRECTION`).
+ * corrección de datos o de cantidad de Control de Calidad (`DATA_CORRECTION`,
+ * `QUANTITY_CORRECTION`).
  */
 export interface ArticleHistoryEvent {
-  type: "MERGE" | "PARTIAL_RECEPTION" | "DATA_CORRECTION";
+  type:
+    "MERGE" | "PARTIAL_RECEPTION" | "DATA_CORRECTION" | "QUANTITY_CORRECTION";
   /** ISO 8601. */
   at: string;
   text: string | null;

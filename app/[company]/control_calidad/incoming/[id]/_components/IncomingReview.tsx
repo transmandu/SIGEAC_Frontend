@@ -80,7 +80,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { type ChecklistValue } from "@/app/[company]/control_calidad/incoming/IncomingTypes";
-import { CorrectIncomingDataDialog } from "./CorrectIncomingDataDialog";
+import { CorrectIncomingDetailsDialog } from "./CorrectIncomingDetailsDialog";
+import { CorrectIncomingIdentityDialog } from "./CorrectIncomingIdentityDialog";
 import { ManageIncomingDocumentsDialog } from "./ManageIncomingDocumentsDialog";
 import { ReturnEvidenceSection } from "./ReturnEvidenceSection";
 import { StatusBadge } from "./StatusBadge";
@@ -488,29 +489,53 @@ export function IncomingReview({ article }: { article: any }) {
   const { sendToQuarantine } = useSendToQuarantine();
   const { user } = useAuth();
 
-  // Corregir datos y gestionar documentos es del jefe de calidad. Solo el primero
-  // lo exige también el servidor; los endpoints de documentos piden pertenecer a la sede.
+  // Identificación, descripción y documentos son del jefe de calidad. La cantidad
+  // la cuenta quien tiene la pieza delante, así que también el inspector, y solo
+  // en consumibles. Solo la corrección de datos exige el rol en el servidor; los
+  // endpoints de documentos piden pertenecer a la sede.
   const canCorrect =
     user?.roles?.some((role) =>
       ["JEFE_CONTROL_CALIDAD", "SUPERUSER"].includes(role.name),
     ) ?? false;
-  const [correctOpen, setCorrectOpen] = useState(false);
+  const canCorrectQuantity =
+    (user?.roles?.some((role) =>
+      ["JEFE_CONTROL_CALIDAD", "INSPECTOR", "SUPERUSER"].includes(role.name),
+    ) ??
+      false) &&
+    !!article?.consumable;
+  const canCorrectDetails = canCorrect || canCorrectQuantity;
 
+  const [identityOpen, setIdentityOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [documentsOpen, setDocumentsOpen] = useState(false);
 
   const headerButtonClass =
     "h-7 gap-1.5 px-2.5 text-xs max-sm:h-10 max-sm:px-3.5 max-sm:text-sm";
 
-  const correctButton = canCorrect ? (
+  // Un botón por sección: cada uno abre el diálogo de lo que esa sección muestra.
+  const identityButton = canCorrect ? (
     <Button
       type="button"
       variant="outline"
       size="sm"
       className={headerButtonClass}
-      onClick={() => setCorrectOpen(true)}
+      onClick={() => setIdentityOpen(true)}
     >
       <FilePenLine className="h-3.5 w-3.5" />
-      Corregir datos
+      Corregir identificación
+    </Button>
+  ) : null;
+
+  const detailsButton = canCorrectDetails ? (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className={headerButtonClass}
+      onClick={() => setDetailsOpen(true)}
+    >
+      <FilePenLine className="h-3.5 w-3.5" />
+      Corregir detalles
     </Button>
   ) : null;
 
@@ -810,7 +835,7 @@ export function IncomingReview({ article }: { article: any }) {
                 <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
                   Identificación
                 </p>
-                {correctButton}
+                {identityButton}
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <InfoField
@@ -844,7 +869,7 @@ export function IncomingReview({ article }: { article: any }) {
                 <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
                   Descripción y detalles
                 </p>
-                {correctButton}
+                {detailsButton}
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <InfoField
@@ -1341,10 +1366,20 @@ export function IncomingReview({ article }: { article: any }) {
       </Dialog>
 
       {canCorrect && (
-        <CorrectIncomingDataDialog
+        <CorrectIncomingIdentityDialog
           article={article}
-          open={correctOpen}
-          onOpenChange={setCorrectOpen}
+          open={identityOpen}
+          onOpenChange={setIdentityOpen}
+        />
+      )}
+
+      {canCorrectDetails && (
+        <CorrectIncomingDetailsDialog
+          article={article}
+          open={detailsOpen}
+          onOpenChange={setDetailsOpen}
+          canEditDescription={canCorrect}
+          canEditQuantity={canCorrectQuantity}
         />
       )}
 
