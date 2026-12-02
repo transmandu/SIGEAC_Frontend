@@ -1,3 +1,7 @@
+## v4.127.0 — 2026-12-02
+
+- feat(sms): include survey statistics in dashboard PDF report (#447)
+
 ## v4.126.0 — 2026-12-02
 
 - feat: implement data correction functionality for incoming articles a… (#446)
