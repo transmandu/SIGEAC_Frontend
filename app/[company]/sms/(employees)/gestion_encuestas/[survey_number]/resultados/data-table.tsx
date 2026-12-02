@@ -21,16 +21,18 @@ import {
 } from "@tanstack/react-table";
 import { appTableFeatures, type AppColumnDef } from "@/lib/table";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 interface DataTableProps<TData extends RowData> {
   columns: AppColumnDef<TData>[];
   data: TData[];
+  toolbarActions?: ReactNode;
 }
 
 export function DataTable<TData extends RowData>({
   columns,
   data,
+  toolbarActions,
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -61,7 +63,10 @@ export function DataTable<TData extends RowData>({
       </div>
 
       <div className="flex items-center py-4">
-        <DataTableViewOptions table={table} />
+        <div className="ml-auto flex items-center gap-2">
+          {toolbarActions}
+          <DataTableViewOptions table={table} />
+        </div>
       </div>
 
       <div className="rounded-md border mb-4">
