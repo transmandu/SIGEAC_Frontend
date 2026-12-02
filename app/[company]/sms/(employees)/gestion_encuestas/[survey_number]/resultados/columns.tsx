@@ -5,6 +5,7 @@ import { type AppColumnDef } from "@/lib/table";
 import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
 
 import { CompanyLink } from "@/components/misc/CompanyLink";
+import { DownloadSurveyResponsesPdfButton } from "@/components/misc/DownloadSurveyResponsesPdfButton";
 import { Badge } from "@/components/ui/badge";
 import { ResponsesBySurvey } from "@/hooks/sms/survey/useGetResponsesBySurvey";
 
@@ -93,10 +94,22 @@ export const columns: AppColumnDef<ResponsesBySurvey>[] = [
   {
     id: "actions",
     cell: ({ row }) => {
-      // const surveyData = row.original;
-      // return (
-      //   <SurveyDropdownActions surveyData={surveyData}></SurveyDropdownActions>
-      // );
+      const { email, user, survey_number } = row.original;
+
+      if (!email && !user) return null;
+
+      return (
+        <div className="flex justify-center">
+          <DownloadSurveyResponsesPdfButton
+            surveyNumber={survey_number}
+            {...(email ? { email } : { user: user as string })}
+            label="Descargar PDF del usuario"
+            variant="ghost"
+            size="icon"
+            iconOnly
+          />
+        </div>
+      );
     },
   },
 ];
