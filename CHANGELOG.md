@@ -1,3 +1,7 @@
+## v4.128.0 — 2026-12-02
+
+- feat(sms): make PDF report statistics selectable (#448)
+
 ## v4.127.0 — 2026-12-02
 
 - feat(sms): include survey statistics in dashboard PDF report (#447)
