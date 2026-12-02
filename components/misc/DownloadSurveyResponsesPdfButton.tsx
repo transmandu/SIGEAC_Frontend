@@ -6,6 +6,10 @@ import { toast } from "sonner";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { useDownloadSurveyResponsesPdf } from "@/hooks/sms/survey/useDownloadSurveyResponsesPdf";
 import { notifyError } from "@/lib/notify-error";
+import {
+  saveBlobAsFile,
+  surveyResponsesPdfFileName,
+} from "@/lib/survey-responses-pdf";
 import { useCompanyStore } from "@/stores/CompanyStore";
 
 type DownloadSurveyResponsesPdfButtonProps = {
@@ -19,8 +23,6 @@ type DownloadSurveyResponsesPdfButtonProps = {
   size?: ButtonProps["size"];
   iconOnly?: boolean;
 };
-
-const safeFileName = (value: string) => value.replace(/[^a-zA-Z0-9._-]+/g, "_");
 
 export const DownloadSurveyResponsesPdfButton = ({
   company,
@@ -50,20 +52,10 @@ export const DownloadSurveyResponsesPdfButton = ({
         ...(user ? { user } : {}),
       });
 
-      const identifier = email ?? user;
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = safeFileName(
-        `respuestas_${surveyNumber}${identifier ? `_${identifier}` : ""}`,
-      ).concat(".pdf");
-
-      // Firefox ignora el click sobre un ancla que no está en el documento.
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      // Revocar en el mismo tick puede cancelar la descarga en algunos navegadores.
-      setTimeout(() => URL.revokeObjectURL(url), 100);
+      saveBlobAsFile(
+        blob,
+        surveyResponsesPdfFileName(surveyNumber, email ?? user),
+      );
 
       toast.success("PDF generado", {
         description: "El reporte de respuestas se descargó correctamente.",
