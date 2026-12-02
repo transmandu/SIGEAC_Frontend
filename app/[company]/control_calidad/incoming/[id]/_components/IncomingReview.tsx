@@ -55,6 +55,8 @@ import {
   Eye,
   Factory,
   FileDown,
+  FilePenLine,
+  FolderOpen,
   Flame,
   Hash,
   Layers,
@@ -78,6 +80,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { type ChecklistValue } from "@/app/[company]/control_calidad/incoming/IncomingTypes";
+import { CorrectIncomingDataDialog } from "./CorrectIncomingDataDialog";
+import { ManageIncomingDocumentsDialog } from "./ManageIncomingDocumentsDialog";
 import { ReturnEvidenceSection } from "./ReturnEvidenceSection";
 import { StatusBadge } from "./StatusBadge";
 import { notifyError } from "@/lib/notify-error";
@@ -484,6 +488,45 @@ export function IncomingReview({ article }: { article: any }) {
   const { sendToQuarantine } = useSendToQuarantine();
   const { user } = useAuth();
 
+  // Corregir datos y gestionar documentos es del jefe de calidad. Solo el primero
+  // lo exige también el servidor; los endpoints de documentos piden pertenecer a la sede.
+  const canCorrect =
+    user?.roles?.some((role) =>
+      ["JEFE_CONTROL_CALIDAD", "SUPERUSER"].includes(role.name),
+    ) ?? false;
+  const [correctOpen, setCorrectOpen] = useState(false);
+
+  const [documentsOpen, setDocumentsOpen] = useState(false);
+
+  const headerButtonClass =
+    "h-7 gap-1.5 px-2.5 text-xs max-sm:h-10 max-sm:px-3.5 max-sm:text-sm";
+
+  const correctButton = canCorrect ? (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className={headerButtonClass}
+      onClick={() => setCorrectOpen(true)}
+    >
+      <FilePenLine className="h-3.5 w-3.5" />
+      Corregir datos
+    </Button>
+  ) : null;
+
+  const documentsButton = canCorrect ? (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className={headerButtonClass}
+      onClick={() => setDocumentsOpen(true)}
+    >
+      <FolderOpen className="h-3.5 w-3.5" />
+      Gestionar documentos
+    </Button>
+  ) : null;
+
   /* ── Derived article data ── */
   const hasDocs = !!article?.has_documentation;
   const documentRequirements: ArticleDocumentRequirementSummary[] =
@@ -763,9 +806,12 @@ export function IncomingReview({ article }: { article: any }) {
 
             {/* ── Identification ── */}
             <section className="rounded-xl border border-border/80 bg-background p-5">
-              <p className="mb-4 text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
-                Identificación
-              </p>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
+                  Identificación
+                </p>
+                {correctButton}
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <InfoField
                   icon={<Hash className="h-4 w-4" />}
@@ -794,9 +840,12 @@ export function IncomingReview({ article }: { article: any }) {
 
             {/* ── Batch & Storage ── */}
             <section className="rounded-xl border border-border/80 bg-background p-5">
-              <p className="mb-4 text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
-                Descripción y detalles
-              </p>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
+                  Descripción y detalles
+                </p>
+                {correctButton}
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <InfoField
                   icon={<Layers className="h-4 w-4" />}
@@ -830,9 +879,12 @@ export function IncomingReview({ article }: { article: any }) {
             {/* ── Documents ── */}
 
             <section className="rounded-xl border border-border/80 bg-background p-5">
-              <p className="mb-4 text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
-                Documentos
-              </p>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
+                  Documentos
+                </p>
+                {documentsButton}
+              </div>
 
               {documentRequirements.length > 0 ? (
                 <div className="space-y-2">
@@ -1287,6 +1339,22 @@ export function IncomingReview({ article }: { article: any }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {canCorrect && (
+        <CorrectIncomingDataDialog
+          article={article}
+          open={correctOpen}
+          onOpenChange={setCorrectOpen}
+        />
+      )}
+
+      {canCorrect && (
+        <ManageIncomingDocumentsDialog
+          article={article}
+          open={documentsOpen}
+          onOpenChange={setDocumentsOpen}
+        />
+      )}
 
       {previewDoc && (
         <SecureFileViewer
