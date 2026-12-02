@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useGetCourseStats } from "@/hooks/curso/useGetCourseStats";
+import { useGetSurveyStatisticsByDateRange } from "@/hooks/sms/survey/useGetSurveyStatisticsByDateRange";
 import { useGetTotalDangerIdentificationsCountedByType } from "@/hooks/sms/useGetTotalDangerIdentificationsCountedByType";
 import { useGetTotalIdentificationStatsBySourceName } from "@/hooks/sms/useGetTotalIdentificationStatsBySoruceName";
 import { useGetTotalIdentificationStatsBySourceType } from "@/hooks/sms/useGetTotalIdentificationStatsBySoruceType";
@@ -74,6 +75,10 @@ const OPTIONAL_STATISTICS: { id: string; label: string }[] = [
     id: "cursos",
     label: "Estadísticas de Cursos (Planificados vs Ejecutados)",
   },
+  {
+    id: "encuestas",
+    label: "Estadísticas de Encuestas (respuestas del periodo)",
+  },
 ];
 
 const CAPTURE_WIDTH = 640;
@@ -110,6 +115,12 @@ const toPieLegend = (data?: pieChartData[]): PieLegendRow[] | undefined =>
         };
       })
     : undefined;
+
+const toQuestionChartData = (answers: Record<string, number>): pieChartData[] =>
+  Object.entries(answers).map(([name, value]) => ({
+    name,
+    value: Number(value) || 0,
+  }));
 
 const downloadBlob = (blob: Blob, fileName: string) => {
   const url = URL.createObjectURL(blob);
@@ -203,6 +214,20 @@ export default function SMSStatisticsPdfExport({
     isLoading: isLoadingCourseStats,
     isError: isErrorCourseStats,
   } = useGetCourseStats(range.from, range.to, locationId, companySlug);
+
+  const surveysSelected = selectedOptionals.includes("encuestas");
+  const {
+    data: surveyStatsData,
+    isLoading: isLoadingSurveyStats,
+    isError: isErrorSurveyStats,
+  } = useGetSurveyStatisticsByDateRange({
+    company: companySlug,
+    locationId,
+    from: range.from,
+    to: range.to,
+    enabled: surveysSelected,
+  });
+  const surveyStats = surveyStatsData?.surveys ?? [];
 
   const generalStatsEmpty = (data?: GeneralStats) =>
     !!data && !data.open && !data.closed;
@@ -442,10 +467,12 @@ export default function SMSStatisticsPdfExport({
 
   const anyLoading =
     cards.some((card) => card.isLoading) ||
-    (coursesSelected && isLoadingCourseStats);
+    (coursesSelected && isLoadingCourseStats) ||
+    (surveysSelected && isLoadingSurveyStats);
   const anyError =
     cards.some((card) => card.isError) ||
-    (coursesSelected && isErrorCourseStats);
+    (coursesSelected && isErrorCourseStats) ||
+    (surveysSelected && isErrorSurveyStats);
   const canOpen = !anyLoading && !anyError && !isGenerating;
   const canDownload = !anyLoading && !anyError && !isGenerating;
 
@@ -522,6 +549,81 @@ export default function SMSStatisticsPdfExport({
               },
               legend: toPieLegend(coursePieData),
             });
+          }
+        }
+      }
+
+      if (surveysSelected) {
+        for (const survey of surveyStats) {
+          const surveyLabel = `${survey.survey_number} · ${survey.title}`;
+
+          charts.push({
+            id: `survey-${survey.id}-summary`,
+            label: `${surveyLabel} (${
+              survey.type === "QUIZ" ? "Trivia" : "Encuesta"
+            })`,
+            summaryRows: [
+              {
+                label: "Personas que respondieron",
+                value: survey.total_respondents,
+              },
+              {
+                label: "Respuestas registradas",
+                value: survey.total_answers,
+              },
+              {
+                label: "Preguntas de selección incluidas",
+                value: survey.selection_questions,
+              },
+            ],
+            showPercent: false,
+          });
+
+          for (const [questionIndex, question] of survey.statistics.entries()) {
+            const chartData = toQuestionChartData(question.answers);
+            const questionLabel = `${survey.survey_number} · Pregunta ${
+              questionIndex + 1
+            }: ${question.question}`;
+
+            const barElement =
+              previewRefs.current[
+                `survey-${survey.id}-q${question.question_id}-bar`
+              ];
+            if (barElement) {
+              const captured = await captureElementAsPng(barElement);
+              charts.push({
+                id: `survey-${survey.id}-q${question.question_id}-bar`,
+                label: questionLabel,
+                image: captured.dataUrl,
+                imageSize: {
+                  width: captured.width,
+                  height: captured.height,
+                },
+                statsRows: chartData.map((item) => ({
+                  label: String(item.name),
+                  value: Number(item.value) || 0,
+                })),
+                total: question.total_responses,
+              });
+            }
+
+            const pieElement =
+              previewRefs.current[
+                `survey-${survey.id}-q${question.question_id}-pie`
+              ];
+            if (pieElement) {
+              const captured = await captureElementAsPng(pieElement);
+              charts.push({
+                id: `survey-${survey.id}-q${question.question_id}-pie`,
+                label: `${questionLabel} (%)`,
+                image: captured.dataUrl,
+                imageSize: {
+                  width: captured.width,
+                  height: captured.height,
+                },
+                legend: toPieLegend(chartData),
+              });
+            }
           }
         }
       }
@@ -659,6 +761,45 @@ export default function SMSStatisticsPdfExport({
                   </div>
                 ))}
               </div>
+
+              {surveysSelected && (
+                <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5 text-xs">
+                  {isLoadingSurveyStats ? (
+                    <span className="flex items-center gap-2 text-muted-foreground">
+                      <Loader2 className="size-3.5 animate-spin" />
+                      Buscando encuestas del periodo...
+                    </span>
+                  ) : isErrorSurveyStats ? (
+                    <span className="text-muted-foreground">
+                      No se pudieron cargar las encuestas del periodo.
+                    </span>
+                  ) : surveyStats.length === 0 ? (
+                    <span className="text-muted-foreground">
+                      No hay encuestas con respuestas en este periodo.
+                    </span>
+                  ) : (
+                    <>
+                      <p className="font-medium">
+                        {surveyStats.length} encuesta(s) con respuestas en el
+                        periodo:
+                      </p>
+                      <ul className="mt-1 space-y-0.5 text-muted-foreground">
+                        {surveyStats.map((survey) => (
+                          <li key={survey.id}>
+                            {survey.survey_number} · {survey.title} (
+                            {survey.total_respondents} respondientes)
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-1 text-muted-foreground">
+                        Cada encuesta agrega un resumen y dos páginas por
+                        pregunta de selección.
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
+
               <p className="text-xs text-muted-foreground px-1">
                 Al seleccionar una estadística opcional, las páginas respectivas
                 se agregan al final del PDF.
@@ -773,6 +914,49 @@ export default function SMSStatisticsPdfExport({
               </div>
             </>
           )}
+
+          {surveysSelected &&
+            !isLoadingSurveyStats &&
+            !isErrorSurveyStats &&
+            surveyStats.map((survey) => (
+              <div key={survey.id}>
+                {survey.statistics.map((question) => {
+                  const chartData = toQuestionChartData(question.answers);
+
+                  return (
+                    <div key={question.question_id}>
+                      <div
+                        ref={(element) => {
+                          previewRefs.current[
+                            `survey-${survey.id}-q${question.question_id}-bar`
+                          ] = element;
+                        }}
+                        className="bg-white"
+                      >
+                        <MultipleBarChartComponent
+                          data={chartData}
+                          title={question.question}
+                          forceLight
+                        />
+                      </div>
+                      <div
+                        ref={(element) => {
+                          previewRefs.current[
+                            `survey-${survey.id}-q${question.question_id}-pie`
+                          ] = element;
+                        }}
+                        className="bg-white"
+                      >
+                        <PieChartComponent
+                          data={chartData}
+                          title={question.question}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
         </div>
       </div>
     </div>

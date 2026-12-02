@@ -24,10 +24,14 @@ export interface StatsRow {
 export interface PdfStatisticsChart {
   id: string;
   label: string;
-  image: string;
-  imageSize: { width: number; height: number };
+  /** Opcional: las páginas de resumen no llevan imagen. */
+  image?: string;
+  imageSize?: { width: number; height: number };
   stats?: GeneralStats;
   statsRows?: StatsRow[];
+  /** Filas de resumen que no necesitan columna de porcentaje. */
+  summaryRows?: StatsRow[];
+  showPercent?: boolean;
   total?: number;
   legend?: PieLegendRow[];
 }
@@ -124,6 +128,12 @@ const styles = StyleSheet.create({
   colPct: {
     width: "24%",
   },
+  colConceptWide: {
+    width: "70%",
+  },
+  colNumWide: {
+    width: "30%",
+  },
   swatch: {
     width: 9,
     height: 9,
@@ -155,10 +165,12 @@ const StatsTable = ({
   stats,
   rows,
   total,
+  showPercent = true,
 }: {
   stats?: GeneralStats;
   rows?: StatsRow[];
   total?: number;
+  showPercent?: boolean;
 }) => {
   const defaultRows: StatsRow[] = stats
     ? [
@@ -169,6 +181,8 @@ const StatsTable = ({
     : [];
   const data = rows && rows.length > 0 ? rows : defaultRows;
   const denominator = total ?? stats?.total ?? 0;
+  const conceptStyle = showPercent ? styles.colConcept : styles.colConceptWide;
+  const numStyle = showPercent ? styles.colNum : styles.colNumWide;
   return (
     <View style={styles.table}>
       <View
@@ -177,19 +191,23 @@ const StatsTable = ({
           { borderBottomWidth: 1, borderBottomColor: "#cbd5e1" },
         ]}
       >
-        <Text style={[styles.colConcept, styles.th]}>Concepto</Text>
-        <Text style={[styles.colNum, styles.th, styles.num]}>Total</Text>
-        <Text style={[styles.colPct, styles.th, styles.num]}>%</Text>
+        <Text style={[conceptStyle, styles.th]}>Concepto</Text>
+        <Text style={[numStyle, styles.th, styles.num]}>Total</Text>
+        {showPercent && (
+          <Text style={[styles.colPct, styles.th, styles.num]}>%</Text>
+        )}
       </View>
       {data.map((row) => (
         <View key={row.label} style={styles.tr}>
-          <Text style={[styles.colConcept, styles.td]}>{row.label}</Text>
-          <Text style={[styles.colNum, styles.td, styles.num]}>
+          <Text style={[conceptStyle, styles.td]}>{row.label}</Text>
+          <Text style={[numStyle, styles.td, styles.num]}>
             {row.value.toLocaleString("es-ES")}
           </Text>
-          <Text style={[styles.colPct, styles.td, styles.num]}>
-            {percent(row.value, denominator)}%
-          </Text>
+          {showPercent && (
+            <Text style={[styles.colPct, styles.td, styles.num]}>
+              {percent(row.value, denominator)}%
+            </Text>
+          )}
         </View>
       ))}
     </View>
@@ -268,25 +286,32 @@ const StatisticsReportPdf = ({
   return (
     <Document>
       {charts.map((chart, index) => {
-        const imageHeight = Math.min(
-          MAX_IMAGE_HEIGHT,
-          CONTENT_WIDTH * (chart.imageSize.height / chart.imageSize.width),
-        );
+        const imageHeight =
+          chart.image && chart.imageSize
+            ? Math.min(
+                MAX_IMAGE_HEIGHT,
+                CONTENT_WIDTH *
+                  (chart.imageSize.height / chart.imageSize.width),
+              )
+            : 0;
+        const tableRows = chart.summaryRows ?? chart.statsRows;
         return (
           <Page key={`${chart.id}-${index}`} size="LETTER" style={styles.page}>
             <Header company={company} from={from} to={to} />
 
             <Text style={styles.sectionTitle}>{chart.label}</Text>
-            <PDFImage
-              src={chart.image}
-              style={[styles.chartImage, { height: imageHeight }]}
-            />
-            {(chart.stats ||
-              (chart.statsRows && chart.statsRows.length > 0)) && (
+            {chart.image && (
+              <PDFImage
+                src={chart.image}
+                style={[styles.chartImage, { height: imageHeight }]}
+              />
+            )}
+            {(chart.stats || (tableRows && tableRows.length > 0)) && (
               <StatsTable
                 stats={chart.stats}
-                rows={chart.statsRows}
+                rows={tableRows}
                 total={chart.total}
+                showPercent={chart.showPercent ?? true}
               />
             )}
             {chart.legend && <LegendTable rows={chart.legend} />}
