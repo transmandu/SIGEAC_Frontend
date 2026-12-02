@@ -1,3 +1,7 @@
+## v4.126.0 — 2026-12-02
+
+- feat: implement data correction functionality for incoming articles a… (#446)
+
 ## v4.125.0 — 2026-12-02
 
 - feat(sms): add survey responses PDF downloads (#445)
