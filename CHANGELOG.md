@@ -1,3 +1,7 @@
+## v4.129.0 — 2026-12-02
+
+- feat: add quantity correction functionality and dialogs for incoming … (#449)
+
 ## v4.128.0 — 2026-12-02
 
 - feat(sms): make PDF report statistics selectable (#448)
