@@ -1,3 +1,7 @@
+## v4.129.1 — 2026-12-03
+
+- fix(sms): count dashboard open/closed reports by status (#450)
+
 ## v4.129.0 — 2026-12-02
 
 - feat: add quantity correction functionality and dialogs for incoming … (#449)
