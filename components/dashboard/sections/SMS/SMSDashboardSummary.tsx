@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/card";
 import { useGetReportsNumberByMonth } from "@/hooks/sms/useGetReportsByMonth";
 import { useGetSMSTraining } from "@/hooks/sms/useGetSMSTraining";
-import { useGetTotalReportsStatsByYear } from "@/hooks/sms/useGetTotalReportsStatsByYear";
+import { useGetReportStatusStatsByYear } from "@/hooks/sms/useGetReportStatusStatsByYear";
 import { dateFormat } from "@/lib/utils";
 import { format, startOfYear } from "date-fns";
 import { BarChart3, Loader2, Users } from "lucide-react";
@@ -70,12 +70,12 @@ export default function DashboardSummary({
     isError: isErrorReportsNumberByMonth,
   } = useGetReportsNumberByMonth(companySlug, from, to);
 
-  // Reportes abiertos vs cerrados del año en curso
+  // Reportes abiertos vs cerrados del año en curso (según su estado real)
   const {
     data: barChartData,
     isLoading: isLoadingBarChart,
     isError: isErrorBarChart,
-  } = useGetTotalReportsStatsByYear(from, to, companySlug);
+  } = useGetReportStatusStatsByYear(from, to, companySlug);
 
   const totalReports = reportsNumberByMonth?.reduce(
     (acc, item) => acc + Number(item.value ?? 0),
