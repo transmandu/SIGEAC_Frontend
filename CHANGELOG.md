@@ -1,3 +1,7 @@
+## v4.129.2 — 2026-12-04
+
+- fix(roles): add ENGINEERING role to warehouse roles
+
 ## v4.129.1 — 2026-12-03
 
 - fix(sms): count dashboard open/closed reports by status (#450)
