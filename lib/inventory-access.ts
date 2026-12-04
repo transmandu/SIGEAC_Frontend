@@ -11,6 +11,7 @@ export const WAREHOUSE_ROLES = [
   "JEFE_ALMACEN",
   "JEFE_MANTENIMIENTO",
   "SUPERUSER",
+  "ENGINEERING",
 ] as const;
 
 /** Roles que, en la consulta de `general`, ven también el inventario aeronáutico. */
