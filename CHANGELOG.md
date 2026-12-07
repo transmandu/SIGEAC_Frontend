@@ -1,3 +1,7 @@
+## v4.130.0 — 2026-12-07
+
+- feat(requisitions): enhance requisition handling for external agreeme… (#453)
+
 ## v4.129.3 — 2026-12-07
 
 - fix(roles): add SOPORTE_TECNICO role to general and quick action menus (#452)

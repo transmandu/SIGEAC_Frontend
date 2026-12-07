@@ -1,6 +1,6 @@
 {
   "name": "sigec_frontend",
-  "version": "4.129.3",
+  "version": "4.130.0",
   "packageManager": "pnpm@12.16.1",
   "private": true,
   "engines": {
