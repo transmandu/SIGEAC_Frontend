@@ -65,8 +65,7 @@ export const useGetMyRequisitions = () => {
 
   const enabled = !!selectedCompany && !!selectedStation;
   const isExternalTab = typeFilter === "EXTERNAL";
-  const type =
-    typeFilter === "ALL" || isExternalTab ? undefined : typeFilter;
+  const type = typeFilter === "ALL" || isExternalTab ? undefined : typeFilter;
   const status = statusFilter === "ALL" ? undefined : statusFilter;
   const searchParam = debouncedSearch || undefined;
 

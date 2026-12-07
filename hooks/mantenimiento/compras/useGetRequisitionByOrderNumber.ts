@@ -1,6 +1,6 @@
-import axios from '@/lib/axios';
-import { useQuery } from '@tanstack/react-query';
-import type { RequisitionByOrderNumber } from '@/types/purchase';
+import axios from "@/lib/axios";
+import { useQuery } from "@tanstack/react-query";
+import type { RequisitionByOrderNumber } from "@/types/purchase";
 
 export interface RequisitionDetailResult extends RequisitionByOrderNumber {
   is_external_agreement?: boolean;

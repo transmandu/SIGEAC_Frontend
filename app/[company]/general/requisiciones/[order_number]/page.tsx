@@ -706,7 +706,9 @@ const RequisitionPage = () => {
               <div>
                 <p className="font-semibold">
                   Solicitud registrada en{" "}
-                  {data?.source_company?.name ?? sourceCompany ?? "otra empresa"}{" "}
+                  {data?.source_company?.name ??
+                    sourceCompany ??
+                    "otra empresa"}{" "}
                   (Empresa vinculada)
                 </p>
                 <p className="text-xs text-blue-800/80 dark:text-blue-200/80">

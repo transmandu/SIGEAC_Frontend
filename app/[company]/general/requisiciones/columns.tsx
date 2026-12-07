@@ -277,7 +277,10 @@ export const getColumns = (
       }
 
       return (
-        <div className="flex justify-center" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="flex justify-center"
+          onClick={(e) => e.stopPropagation()}
+        >
           <RequisitionsDropdownActions req={row.original} />
         </div>
       );

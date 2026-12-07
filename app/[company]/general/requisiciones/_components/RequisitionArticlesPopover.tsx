@@ -175,8 +175,8 @@ export default function RequisitionArticlesPopover({ requisition }: Props) {
 
                 const isAeronauticalItem = Boolean(
                   batch.name ||
-                    article.article_part_number ||
-                    article.article_alt_part_number,
+                  article.article_part_number ||
+                  article.article_alt_part_number,
                 );
 
                 const fields: FieldProps[] = isAeronauticalItem
@@ -208,7 +208,8 @@ export default function RequisitionArticlesPopover({ requisition }: Props) {
                     unit={
                       isUnitaryCategory(batch.category)
                         ? UNITARY_UNIT_LABEL
-                        : (article.unit?.label ?? (isAeronauticalItem ? "N/A" : "UND"))
+                        : (article.unit?.label ??
+                          (isAeronauticalItem ? "N/A" : "UND"))
                     }
                     lifecycleStage={article.lifecycle_stage}
                     transitArticleId={article.transit_article_id}
