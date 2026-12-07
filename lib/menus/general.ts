@@ -136,6 +136,7 @@ export function buildGeneralGroup({
           "ANALISTA_ALMACEN",
           "JEFE_MANTENIMIENTO",
           "ENGINEERING",
+          "SOPORTE_TECNICO",
         ],
         submenus: [],
       },

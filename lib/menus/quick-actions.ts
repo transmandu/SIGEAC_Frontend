@@ -544,6 +544,7 @@ export function buildQuickActionGroups({
             "ANALISTA_ALMACEN",
             "JEFE_MANTENIMIENTO",
             "ENGINEERING",
+            "SOPORTE_TECNICO",
           ],
           submenus: [],
         },
