@@ -34,21 +34,31 @@ function transformApiData(apiData: any) {
     tax: "0",
     requested_by: apiData.requested_by,
 
-    articles: apiData.batch.map((batch: any) => ({
-      batch: batch.id.toString(),
-      batch_name: batch.name,
+    articles: (apiData.batch ?? []).map((batch: any) => {
+      const batchArticles = Array.isArray(batch?.batch_articles)
+        ? batch.batch_articles
+        : batch?.batch_articles
+          ? [batch.batch_articles]
+          : [];
 
-      batch_articles: batch.batch_articles.map((article: any) => ({
-        part_number:
-          article.article_part_number ||
-          article.article_alt_part_number ||
-          article.pma,
+      return {
+        batch: batch?.id != null ? batch.id.toString() : "",
+        batch_name: batch?.name ?? "",
 
-        unit: article.unit,
-        quantity: parseFloat(article.quantity),
-        image: article.image || null,
-      })),
-    })),
+        batch_articles: batchArticles.map((article: any) => ({
+          part_number:
+            article.article_part_number ||
+            article.article_alt_part_number ||
+            article.pma ||
+            article.description ||
+            "",
+
+          unit: article.unit,
+          quantity: parseFloat(article.quantity),
+          image: article.image || null,
+        })),
+      };
+    }),
   };
 }
 

@@ -6,7 +6,7 @@ import {
 } from "@/lib/purchases/requisition-measure";
 import { useState } from "react";
 import Image from "next/image";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   Loader2,
   Trash2,
@@ -16,6 +16,7 @@ import {
   Plane,
   FileBadge,
   AlertTriangle,
+  Building2,
 } from "lucide-react";
 
 import { useDeleteRequisition } from "@/actions/mantenimiento/compras/requisiciones/actions";
@@ -130,13 +131,20 @@ interface RequiredDocumentsPopoverProps {
   }[];
 }
 
+const getBatchArticles = (batch: any): any[] => {
+  if (Array.isArray(batch?.batch_articles)) return batch.batch_articles;
+  return batch?.batch_articles ? [batch.batch_articles] : [];
+};
+
 const RequiredDocumentsPopover = ({
   batches,
 }: RequiredDocumentsPopoverProps) => {
   const items = batches
-    .flatMap((batch) => batch.batch_articles ?? [])
+    .flatMap((batch) => getBatchArticles(batch))
     .filter((article) => (article.document_types?.length ?? 0) > 0)
-    .sort((a, b) => a.article_part_number.localeCompare(b.article_part_number));
+    .sort((a, b) =>
+      (a.article_part_number ?? "").localeCompare(b.article_part_number ?? ""),
+    );
 
   const hasItems = items.length > 0;
 
@@ -267,10 +275,12 @@ const BatchArticleCard = ({
   article,
   requisitionId,
   category,
+  showJourney = true,
 }: {
   article: any;
   requisitionId?: number;
   category?: string;
+  showJourney?: boolean;
 }) => {
   const isPending = article.status === "PENDING";
   const showExtra = !isPending;
@@ -291,13 +301,20 @@ const BatchArticleCard = ({
         <div className="space-y-2">
           {/* BADGE P/N + TITLE (BADGE ANTES) */}
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground border">
-              P/N
-            </span>
-
-            <h3 className="font-semibold text-base leading-tight">
-              {article.article_part_number || "N/A"}
-            </h3>
+            {article.article_part_number ? (
+              <>
+                <span className="text-[10px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground border">
+                  P/N
+                </span>
+                <h3 className="font-semibold text-base leading-tight">
+                  {article.article_part_number}
+                </h3>
+              </>
+            ) : (
+              <h3 className="font-semibold text-base leading-tight">
+                {article.description || "N/A"}
+              </h3>
+            )}
           </div>
 
           {/* PRIORIDAD + ESTADO */}
@@ -372,12 +389,14 @@ const BatchArticleCard = ({
           <ArticleJustificationStrip justification={article.justification} />
         )}
 
-        <ArticleJourney
-          requisitionId={requisitionId}
-          lineId={article.id}
-          kind="article"
-          className="mt-2"
-        />
+        {showJourney && (
+          <ArticleJourney
+            requisitionId={requisitionId}
+            lineId={article.id}
+            kind="article"
+            className="mt-2"
+          />
+        )}
       </div>
 
       {/* ---------------- IMAGEN CENTRADA EN LA TARJETA ---------------- */}
@@ -408,9 +427,11 @@ const BatchArticleCard = ({
 const GeneralArticleCard = ({
   article,
   requisitionId,
+  showJourney = true,
 }: {
   article: any;
   requisitionId?: number;
+  showJourney?: boolean;
 }) => {
   const isPending = article.status === "PENDING";
   const showExtra = !isPending;
@@ -538,12 +559,14 @@ const GeneralArticleCard = ({
             <ArticleJustificationStrip justification={article.justification} />
           )}
 
-          <ArticleJourney
-            requisitionId={requisitionId}
-            lineId={article.id}
-            kind="general"
-            className="mt-2"
-          />
+          {showJourney && (
+            <ArticleJourney
+              requisitionId={requisitionId}
+              lineId={article.id}
+              kind="general"
+              className="mt-2"
+            />
+          )}
         </div>
       </div>
 
@@ -581,11 +604,18 @@ const RequisitionPage = () => {
   const timeZone = useCompanyTimezone();
   const router = useRouter();
   const { order_number } = useParams<{ order_number: string }>();
+  const searchParams = useSearchParams();
+  const sourceCompany = searchParams.get("source");
 
   const { data, isLoading } = useGetRequisitionByOrderNumber({
     company: selectedCompany?.slug,
     order_number,
+    sourceCompany,
   });
+
+  const isExternalReadOnly = Boolean(
+    data?.read_only || data?.is_external_agreement || sourceCompany,
+  );
 
   const { deleteRequisition } = useDeleteRequisition();
 
@@ -593,7 +623,7 @@ const RequisitionPage = () => {
 
   const batchArticleCount =
     data?.batch?.reduce(
-      (acc, batch) => acc + (batch.batch_articles?.length ?? 0),
+      (acc, batch) => acc + getBatchArticles(batch).length,
       0,
     ) ?? 0;
   const generalArticleCount = data?.general_articles?.length ?? 0;
@@ -670,6 +700,24 @@ const RequisitionPage = () => {
         </CardHeader>
 
         <CardContent className="flex flex-col gap-6">
+          {isExternalReadOnly && (
+            <div className="mx-auto flex w-full max-w-4xl items-start gap-3 rounded-lg border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-sm text-blue-900 dark:text-blue-100">
+              <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
+              <div>
+                <p className="font-semibold">
+                  Solicitud registrada en{" "}
+                  {data?.source_company?.name ?? sourceCompany ?? "otra empresa"}{" "}
+                  (Empresa vinculada)
+                </p>
+                <p className="text-xs text-blue-800/80 dark:text-blue-200/80">
+                  Esta solicitud pertenece a otra empresa asociada donde figuras
+                  como solicitante. Vista únicamente de consulta; no puedes
+                  editarla ni eliminarla desde aquí.
+                </p>
+              </div>
+            </div>
+          )}
+
           {data && (
             <PriorityChangeNotice
               requisition={data}
@@ -677,7 +725,7 @@ const RequisitionPage = () => {
             />
           )}
 
-          {data && (
+          {data && !isExternalReadOnly && (
             <RequisitionCycle
               requisitionId={data.id}
               variant="card"
@@ -797,31 +845,41 @@ const RequisitionPage = () => {
           {/* ---------------- BATCH ---------------- */}
           {data?.batch?.length ? (
             <div className="flex flex-wrap justify-center gap-3">
-              {data.batch.map((batch) => (
-                <Card key={batch.id} className="w-full max-w-xl">
-                  <CardHeader className="py-2">
-                    <CardTitle className="text-lg text-center">
-                      {batch.name}
-                    </CardTitle>
-                  </CardHeader>
+              {data.batch.map((batch, batchIndex) => {
+                const batchArticles = getBatchArticles(batch);
 
-                  <CardContent className="space-y-3">
-                    {batch.batch_articles.map((article, index) => (
-                      <div key={index}>
-                        <BatchArticleCard
-                          article={article}
-                          requisitionId={data.id}
-                          category={batch.category}
-                        />
+                return (
+                  <Card
+                    key={batch.id ?? `batch-${batchIndex}`}
+                    className="w-full max-w-xl"
+                  >
+                    {batch.name && (
+                      <CardHeader className="py-2">
+                        <CardTitle className="text-lg text-center">
+                          {batch.name}
+                        </CardTitle>
+                      </CardHeader>
+                    )}
 
-                        {index < batch.batch_articles.length - 1 && (
-                          <Separator className="my-3" />
-                        )}
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              ))}
+                    <CardContent className="space-y-3">
+                      {batchArticles.map((article, index) => (
+                        <div key={article.id ?? index}>
+                          <BatchArticleCard
+                            article={article}
+                            requisitionId={data.id}
+                            category={batch.category}
+                            showJourney={!isExternalReadOnly}
+                          />
+
+                          {index < batchArticles.length - 1 && (
+                            <Separator className="my-3" />
+                          )}
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           ) : null}
 
@@ -850,6 +908,7 @@ const RequisitionPage = () => {
                       <GeneralArticleCard
                         article={article}
                         requisitionId={data.id}
+                        showJourney={!isExternalReadOnly}
                       />
                     </CardContent>
                   </Card>
@@ -859,12 +918,14 @@ const RequisitionPage = () => {
           ) : null}
         </CardContent>
 
-        <CardFooter className="flex justify-end">
-          <Button onClick={() => setOpenDelete(true)} variant="destructive">
-            <Trash2 className="w-4 h-4 mr-2" />
-            Eliminar
-          </Button>
-        </CardFooter>
+        {!isExternalReadOnly && (
+          <CardFooter className="flex justify-end">
+            <Button onClick={() => setOpenDelete(true)} variant="destructive">
+              <Trash2 className="w-4 h-4 mr-2" />
+              Eliminar
+            </Button>
+          </CardFooter>
+        )}
       </Card>
 
       <AlertDialog

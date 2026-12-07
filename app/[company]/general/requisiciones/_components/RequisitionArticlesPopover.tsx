@@ -117,12 +117,17 @@ const ArticleRow = ({
   </div>
 );
 
+const getBatchArticles = (batch: any): any[] => {
+  if (Array.isArray(batch?.batch_articles)) return batch.batch_articles;
+  return batch?.batch_articles ? [batch.batch_articles] : [];
+};
+
 export default function RequisitionArticlesPopover({ requisition }: Props) {
   const batches = requisition.batch ?? [];
   const generalArticles = requisition.general_articles ?? [];
 
   const hasArticles =
-    batches.some((batch: any) => batch.batch_articles?.length) ||
+    batches.some((batch: any) => getBatchArticles(batch).length > 0) ||
     generalArticles.length > 0;
 
   return (
@@ -161,20 +166,31 @@ export default function RequisitionArticlesPopover({ requisition }: Props) {
 
         <div className="flex flex-col items-center gap-2">
           {batches.flatMap((batch: any, batchIndex: number) =>
-            (batch.batch_articles ?? []).map(
+            getBatchArticles(batch).map(
               (article: any, articleIndex: number) => {
                 const acronym =
                   typeof article.aircraft === "string"
                     ? article.aircraft
                     : article.aircraft?.acronym;
 
-                const fields: FieldProps[] = [
-                  { label: "P/N", value: article.article_part_number ?? "N/A" },
-                  {
-                    label: "Alt. P/N",
-                    value: article.article_alt_part_number ?? "N/A",
-                  },
-                ];
+                const isAeronauticalItem = Boolean(
+                  batch.name ||
+                    article.article_part_number ||
+                    article.article_alt_part_number,
+                );
+
+                const fields: FieldProps[] = isAeronauticalItem
+                  ? [
+                      {
+                        label: "P/N",
+                        value: article.article_part_number ?? "N/A",
+                      },
+                      {
+                        label: "Alt. P/N",
+                        value: article.article_alt_part_number ?? "N/A",
+                      },
+                    ]
+                  : [];
 
                 if (acronym) {
                   fields.push({ label: "Aeronave", value: acronym });
@@ -185,14 +201,14 @@ export default function RequisitionArticlesPopover({ requisition }: Props) {
                     key={`batch-${batchIndex}-${articleIndex}`}
                     icon={acronym ? Plane : Layers}
                     iconClassName="bg-sky-500/10 text-sky-600 dark:text-sky-400"
-                    title={batch.name}
+                    title={batch.name ?? article.description ?? "Artículo"}
                     subtitle={batch.category}
                     fields={fields}
                     quantity={article.quantity ?? "-"}
                     unit={
                       isUnitaryCategory(batch.category)
                         ? UNITARY_UNIT_LABEL
-                        : (article.unit?.label ?? "N/A")
+                        : (article.unit?.label ?? (isAeronauticalItem ? "N/A" : "UND"))
                     }
                     lifecycleStage={article.lifecycle_stage}
                     transitArticleId={article.transit_article_id}

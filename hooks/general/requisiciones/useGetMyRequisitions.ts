@@ -16,9 +16,10 @@ export interface MyRequisitionCounts {
   all: number;
   aeronautical: number;
   general: number;
+  external?: number;
 }
 
-export type MyRequisitionTypeFilter = "ALL" | RequisitionType;
+export type MyRequisitionTypeFilter = "ALL" | RequisitionType | "EXTERNAL";
 
 export type MyRequisitionStatusFilter =
   | "ALL"
@@ -33,6 +34,7 @@ const EMPTY_COUNTS: MyRequisitionCounts = {
   all: 0,
   aeronautical: 0,
   general: 0,
+  external: 0,
 };
 
 /**
@@ -62,7 +64,9 @@ export const useGetMyRequisitions = () => {
   const resetPaging = () => setCursorStack([null]);
 
   const enabled = !!selectedCompany && !!selectedStation;
-  const type = typeFilter === "ALL" ? undefined : typeFilter;
+  const isExternalTab = typeFilter === "EXTERNAL";
+  const type =
+    typeFilter === "ALL" || isExternalTab ? undefined : typeFilter;
   const status = statusFilter === "ALL" ? undefined : statusFilter;
   const searchParam = debouncedSearch || undefined;
 
@@ -79,18 +83,24 @@ export const useGetMyRequisitions = () => {
       pageSize,
     ],
     queryFn: async () => {
-      const { data } = await axios.get(
-        `/${selectedCompany?.slug}/${selectedStation}/my-requisition-orders`,
-        {
-          params: {
-            type,
-            status,
-            cursor: cursor ?? undefined,
-            search: searchParam,
-            per_page: pageSize,
-          },
-        },
-      );
+      const endpoint = isExternalTab
+        ? `/${selectedCompany?.slug}/${selectedStation}/my-requisition-orders/external`
+        : `/${selectedCompany?.slug}/${selectedStation}/my-requisition-orders`;
+
+      const { data } = await axios.get(endpoint, {
+        params: isExternalTab
+          ? {
+              status,
+              search: searchParam,
+            }
+          : {
+              type,
+              status,
+              cursor: cursor ?? undefined,
+              search: searchParam,
+              per_page: pageSize,
+            },
+      });
       return data;
     },
     enabled,
