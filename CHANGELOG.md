@@ -1,3 +1,7 @@
+## v4.129.3 — 2026-12-07
+
+- fix(roles): add SOPORTE_TECNICO role to general and quick action menus (#452)
+
 ## v4.129.2 — 2026-12-04
 
 - fix(roles): add ENGINEERING role to warehouse roles
