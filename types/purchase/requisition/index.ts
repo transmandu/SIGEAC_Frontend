@@ -248,6 +248,12 @@ export interface MyRequisition {
   batch?: RequisitionBatch[];
   general_articles?: RequisitionGeneralArticle[];
   purchase_order_summary?: RequisitionPurchaseOrderSummary | null;
+  is_external_agreement?: boolean;
+  read_only?: boolean;
+  source_company?: {
+    slug: string;
+    name: string;
+  };
 }
 
 // ── General Sales Report ─────────────────────────────────────────────────

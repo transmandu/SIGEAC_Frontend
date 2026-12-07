@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { Building2 } from "lucide-react";
 import { useMemo } from "react";
 
 import { ContentLayout } from "@/components/layout/ContentLayout";
@@ -65,6 +66,11 @@ const RequisitionsPage = () => {
           count: counts.aeronautical,
         },
         { value: "GENERAL", label: "General", count: counts.general },
+        {
+          value: "EXTERNAL",
+          label: "En otras empresas",
+          count: counts.external ?? 0,
+        },
       ] as { value: MyRequisitionTypeFilter; label: string; count: number }[],
     [counts],
   );
@@ -175,6 +181,16 @@ const RequisitionsPage = () => {
             })}
           </div>
         </div>
+
+        {typeFilter === "EXTERNAL" && (
+          <div className="mx-auto flex w-full max-w-3xl items-center justify-center gap-2 rounded-lg border border-blue-500/25 bg-blue-500/8 px-3.5 py-2 text-xs text-blue-800 dark:text-blue-200">
+            <Building2 className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
+            <span>
+              Solicitudes realizadas en otras empresas vinculadas donde figuras
+              como solicitante. Vista únicamente de consulta.
+            </span>
+          </div>
+        )}
 
         <DataTable
           columns={columns}
