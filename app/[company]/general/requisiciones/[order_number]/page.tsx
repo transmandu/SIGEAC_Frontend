@@ -131,7 +131,9 @@ interface RequiredDocumentsPopoverProps {
   }[];
 }
 
-const getBatchArticles = (batch: any): any[] => {
+const getBatchArticles = <T,>(
+  batch: { batch_articles?: T[] | T | null } | null | undefined,
+): T[] => {
   if (Array.isArray(batch?.batch_articles)) return batch.batch_articles;
   return batch?.batch_articles ? [batch.batch_articles] : [];
 };
