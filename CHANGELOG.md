@@ -1,3 +1,7 @@
+## v4.133.0 — 2026-12-08
+
+- feat: implement library admin user management and update related comp… (#456)
+
 ## v4.132.1 — 2026-12-08
 
 - fix(SecureFileViewer): improve body style restoration logic for modal dialogs
