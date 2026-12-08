@@ -1,8 +1,9 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
 
-import { cn, formatDate } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/utils";
 import {
   Analysis,
   MitigationMeasure,
@@ -13,44 +14,6 @@ import {
 import { getProbabilityLabel } from "./evaluation-workflow-helpers";
 import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
 import { formatInstant } from "@/lib/date";
-
-export const StepBadge = ({
-  step,
-  title,
-  completed,
-}: {
-  step: number;
-  title: string;
-  completed: boolean;
-}) => (
-  <div
-    className={cn(
-      "flex min-w-0 items-center gap-3 rounded-lg border px-4 py-3",
-      completed
-        ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900/60 dark:bg-emerald-950/40"
-        : "border-border bg-muted/30",
-    )}
-  >
-    <div
-      className={cn(
-        "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
-        completed
-          ? "bg-emerald-600 text-white dark:bg-emerald-500"
-          : "bg-muted text-muted-foreground",
-      )}
-    >
-      {completed ? <CheckCircle2 className="h-4 w-4" /> : step}
-    </div>
-    <div className="min-w-0">
-      <p className="wrap-break-word text-sm font-medium leading-tight">
-        {title}
-      </p>
-      <p className="wrap-break-word text-xs text-muted-foreground">
-        {completed ? "Completado o en edición" : "Pendiente"}
-      </p>
-    </div>
-  </div>
-);
 
 export function SummaryField({
   label,
@@ -71,10 +34,45 @@ export function SummaryField({
   );
 }
 
-export function EmptyWorkflowState({ message }: { message: string }) {
+export function EmptyWorkflowState({
+  message,
+  children,
+}: {
+  message: string;
+  children?: React.ReactNode;
+}) {
   return (
-    <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
-      {message}
+    <div className="rounded-lg border border-dashed border-border/70 bg-muted/20 p-5 text-sm text-muted-foreground">
+      <p>{message}</p>
+      {children}
+    </div>
+  );
+}
+
+export function WorkflowLockedState({
+  message,
+  actionLabel,
+  onAction,
+}: {
+  message: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-border/70 bg-muted/20 p-5">
+      <div className="flex items-start gap-2.5">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <Lock className="size-4" />
+        </span>
+        <div>
+          <p className="text-sm font-medium">Este paso está bloqueado</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{message}</p>
+        </div>
+      </div>
+      <Button type="button" size="sm" variant="outline" onClick={onAction}>
+        {actionLabel}
+        <ArrowRight className="ml-2 size-4" />
+      </Button>
     </div>
   );
 }

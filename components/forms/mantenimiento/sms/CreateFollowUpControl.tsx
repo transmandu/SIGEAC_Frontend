@@ -121,7 +121,7 @@ export default function CreateFollowUpControl({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-        <FormSection title="Seguimiento">
+        <FormSection>
           <FormField
             control={form.control}
             name="description"

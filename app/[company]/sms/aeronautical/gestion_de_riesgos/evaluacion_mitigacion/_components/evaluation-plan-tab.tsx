@@ -1,19 +1,13 @@
 "use client";
 
-import { PencilLine, Plus } from "lucide-react";
+import { useState } from "react";
+import { PencilLine, Plus, Sparkles } from "lucide-react";
 
 import CreateMitigationPlanAnalysis from "@/components/forms/mantenimiento/sms/CreateMitigationPlanAnalysis";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { TabsContent } from "@/components/ui/tabs";
+import { cn, getResult } from "@/lib/utils";
 import {
   Analysis,
   HazardNotification,
@@ -23,6 +17,7 @@ import {
 
 import { RiskAssessmentForm } from "./risk-assessment-form";
 import {
+  EmptyWorkflowState,
   PlanSummary,
   RiskAssessmentSummary,
 } from "./evaluation-workflow-shared";
@@ -44,6 +39,46 @@ type EvaluationPlanTabProps = {
   onAssessmentSaved: (assessment: RiskAssessment | null) => void;
 };
 
+const RISK_LEVEL_CLASSES: Record<string, string> = {
+  INTOLERABLE:
+    "border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300",
+  TOLERABLE:
+    "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300",
+  ACEPTABLE:
+    "border-green-200 bg-green-50 text-green-700 dark:border-green-900/60 dark:bg-green-950/40 dark:text-green-300",
+};
+
+function InitialRiskSummary({ analysis }: { analysis: Analysis | null }) {
+  if (!analysis) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        El riesgo inicial se calcula con la probabilidad y la severidad que
+        registres en el plan.
+      </p>
+    );
+  }
+
+  const result = `${analysis.probability}${analysis.severity}`.toUpperCase();
+  const level = getResult(result);
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-2xl font-semibold leading-none tabular-nums">
+        {result}
+      </span>
+      <Badge
+        variant="outline"
+        className={level ? RISK_LEVEL_CLASSES[level] : undefined}
+      >
+        {level ?? "Sin clasificar"}
+      </Badge>
+      <span className="text-xs text-muted-foreground">
+        Probabilidad {analysis.probability} · Severidad {analysis.severity}
+      </span>
+    </div>
+  );
+}
+
 export function EvaluationPlanTab({
   company,
   selectedNotification,
@@ -58,148 +93,160 @@ export function EvaluationPlanTab({
   setIsPlanFormOpen,
   onAssessmentSaved,
 }: EvaluationPlanTabProps) {
+  const [showAssessmentDetail, setShowAssessmentDetail] = useState(false);
+  const assessmentAnalysis: Analysis | null = currentRiskAssessment?.severity
+    ? {
+        id: currentRiskAssessment.id,
+        probability: String(currentRiskAssessment.probability),
+        severity: currentRiskAssessment.severity,
+        result:
+          currentRiskAssessment.result ??
+          `${currentRiskAssessment.probability}${currentRiskAssessment.severity}`,
+        type: "assessment",
+      }
+    : null;
+  const initialRiskAnalysis = currentPlanAnalysis ?? assessmentAnalysis;
+
   return (
-    <TabsContent value="plan" className="mt-0 space-y-4">
-      <Card>
-        <CardHeader className="pb-4">
-          <CardTitle className="text-base">Plan y análisis</CardTitle>
-          <CardDescription>
-            Primero estime el riesgo; después documente el plan de mitigación.
-          </CardDescription>
-        </CardHeader>
+    <div className="space-y-5">
+      <section className="space-y-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 sm:flex-1">
+            <p className="text-sm font-medium">Riesgo inicial</p>
+            <p className="text-xs text-muted-foreground">
+              Estimación de referencia antes de aplicar las medidas.
+            </p>
+          </div>
 
-        <CardContent className="space-y-5">
-          <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-medium">Estimación de riesgo</p>
-                {hasRiskAssessment ? (
-                  <Badge
-                    variant="outline"
-                    className="border-emerald-200 text-emerald-700 dark:border-emerald-900/60 dark:text-emerald-300"
-                  >
-                    Listo
-                  </Badge>
-                ) : null}
-              </div>
+          <Button
+            type="button"
+            size="sm"
+            variant={isRiskAssessmentFormOpen ? "ghost" : "outline"}
+            className="w-full shrink-0 sm:w-auto"
+            onClick={() => {
+              if (!isRiskAssessmentFormOpen) setShowAssessmentDetail(false);
+              setIsRiskAssessmentFormOpen((value) => !value);
+            }}
+          >
+            <Sparkles className="mr-2 size-4" />
+            {isRiskAssessmentFormOpen
+              ? "Cerrar cuestionario"
+              : hasRiskAssessment
+                ? "Editar cuestionario"
+                : "Usar cuestionario"}
+          </Button>
+        </div>
 
-              <Button
-                type="button"
-                size="sm"
-                variant={isRiskAssessmentFormOpen ? "ghost" : "outline"}
-                onClick={() => setIsRiskAssessmentFormOpen((value) => !value)}
-              >
-                {isRiskAssessmentFormOpen ? (
-                  <>Cerrar</>
-                ) : hasRiskAssessment ? (
-                  <>
-                    <PencilLine className="mr-2 h-4 w-4" />
-                    Editar
-                  </>
-                ) : (
-                  <>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Estimar
-                  </>
-                )}
-              </Button>
-            </div>
+        <InitialRiskSummary analysis={initialRiskAnalysis} />
 
-            {isRiskAssessmentFormOpen ? (
-              <div className="border-t pt-4">
-                <RiskAssessmentForm
-                  company={company}
-                  selectedNotification={selectedNotification}
-                  currentAssessment={currentRiskAssessment}
-                  onSaved={(assessment) => {
-                    onAssessmentSaved(assessment);
-                    setIsRiskAssessmentFormOpen(false);
-                  }}
-                />
-              </div>
-            ) : hasRiskAssessment ? (
-              <RiskAssessmentSummary assessment={currentRiskAssessment} />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Aún no hay una estimación de riesgo registrada.
-              </p>
-            )}
-          </section>
+        {hasRiskAssessment && !isRiskAssessmentFormOpen ? (
+          <button
+            type="button"
+            onClick={() => setShowAssessmentDetail((value) => !value)}
+            className="text-xs font-medium text-primary underline underline-offset-4"
+          >
+            {showAssessmentDetail
+              ? "Ocultar detalle del cuestionario"
+              : "Ver detalle del cuestionario"}
+          </button>
+        ) : null}
 
-          <Separator />
+        {hasRiskAssessment &&
+        showAssessmentDetail &&
+        !isRiskAssessmentFormOpen ? (
+          <div className="rounded-lg bg-muted/30 p-4">
+            <RiskAssessmentSummary assessment={currentRiskAssessment} />
+          </div>
+        ) : null}
 
-          <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-medium">Plan de mitigación</p>
-                {hasPlanAndAnalysis ? (
-                  <Badge
-                    variant="outline"
-                    className="border-emerald-200 text-emerald-700 dark:border-emerald-900/60 dark:text-emerald-300"
-                  >
-                    Listo
-                  </Badge>
-                ) : null}
-              </div>
+        {isRiskAssessmentFormOpen ? (
+          <div className="rounded-lg bg-muted/20 p-4">
+            <RiskAssessmentForm
+              company={company}
+              selectedNotification={selectedNotification}
+              currentAssessment={currentRiskAssessment}
+              onSaved={(assessment) => {
+                onAssessmentSaved(assessment);
+                setIsRiskAssessmentFormOpen(false);
+              }}
+            />
+          </div>
+        ) : null}
+      </section>
 
-              <Button
-                type="button"
-                size="sm"
-                variant={hasPlanAndAnalysis ? "ghost" : "default"}
-                onClick={() => setIsPlanFormOpen((value) => !value)}
-              >
-                {isPlanFormOpen ? (
-                  <>Cerrar</>
-                ) : hasPlanAndAnalysis ? (
-                  <>
-                    <PencilLine className="mr-2 h-4 w-4" />
-                    Editar
-                  </>
-                ) : (
-                  <>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Completar
-                  </>
-                )}
-              </Button>
-            </div>
+      <Separator />
 
+      <section className="space-y-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 sm:flex-1">
+            <p className="text-sm font-medium">Plan de mitigación</p>
+            <p className="text-xs text-muted-foreground">
+              Documenta el enfoque, las consecuencias y la valoración del
+              riesgo.
+            </p>
+          </div>
+
+          <Button
+            type="button"
+            size="sm"
+            className="w-full shrink-0 sm:w-auto"
+            variant={
+              isPlanFormOpen
+                ? "ghost"
+                : hasPlanAndAnalysis
+                  ? "outline"
+                  : "default"
+            }
+            onClick={() => setIsPlanFormOpen((value) => !value)}
+          >
             {isPlanFormOpen ? (
-              <div className="border-t pt-4">
-                <CreateMitigationPlanAnalysis
-                  key={`plan-${selectedNotification.id}-${currentMitigationPlan?.id || "new"}-${currentPlanAnalysis?.id || "new"}`}
-                  hazardNotification={selectedNotification}
-                  initialData={{
-                    mitigationPlan: currentMitigationPlan,
-                    analysis: currentPlanAnalysis,
-                  }}
-                  suggestedAnalysis={
-                    currentRiskAssessment?.severity
-                      ? {
-                          probability: String(
-                            currentRiskAssessment.probability,
-                          ),
-                          severity: currentRiskAssessment.severity,
-                        }
-                      : null
-                  }
-                  onSuccess={() => setIsPlanFormOpen(false)}
-                  onCancel={() => setIsPlanFormOpen(false)}
-                />
-              </div>
+              "Cerrar"
             ) : hasPlanAndAnalysis ? (
-              <PlanSummary
-                mitigationPlan={currentMitigationPlan}
-                analysis={currentPlanAnalysis}
-              />
+              <>
+                <PencilLine className="mr-2 size-4" />
+                Editar plan
+              </>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Aún no hay un plan de mitigación registrado.
-              </p>
+              <>
+                <Plus className="mr-2 size-4" />
+                Registrar plan
+              </>
             )}
-          </section>
-        </CardContent>
-      </Card>
-    </TabsContent>
+          </Button>
+        </div>
+
+        {isPlanFormOpen ? (
+          <div className="rounded-lg bg-muted/20 p-4">
+            <CreateMitigationPlanAnalysis
+              key={`plan-${selectedNotification.id}-${currentMitigationPlan?.id || "new"}-${currentPlanAnalysis?.id || "new"}`}
+              hazardNotification={selectedNotification}
+              initialData={{
+                mitigationPlan: currentMitigationPlan,
+                analysis: currentPlanAnalysis,
+              }}
+              suggestedAnalysis={
+                currentRiskAssessment?.severity
+                  ? {
+                      probability: String(currentRiskAssessment.probability),
+                      severity: currentRiskAssessment.severity,
+                    }
+                  : null
+              }
+              onSuccess={() => setIsPlanFormOpen(false)}
+              onCancel={() => setIsPlanFormOpen(false)}
+            />
+          </div>
+        ) : hasPlanAndAnalysis ? (
+          <div className="rounded-lg bg-muted/20 p-4">
+            <PlanSummary
+              mitigationPlan={currentMitigationPlan}
+              analysis={currentPlanAnalysis}
+            />
+          </div>
+        ) : (
+          <EmptyWorkflowState message="Todavía no hay un plan de mitigación registrado. Regístralo para continuar con las medidas." />
+        )}
+      </section>
+    </div>
   );
 }
