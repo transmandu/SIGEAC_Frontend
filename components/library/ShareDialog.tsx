@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { addDays } from "date-fns";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowLeft,
   Ban,
+  CalendarPlus,
   Check,
   Clock,
-  Copy,
-  Download,
   Eye,
   Link2,
   List,
@@ -17,13 +16,13 @@ import {
   QrCode,
   Send,
   Share2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/dialogs/shared/ConfirmDeleteDialog";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
 import {
   fieldClass,
-  onlyInteger,
   selectTriggerClass,
   textareaClass,
 } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
@@ -33,6 +32,8 @@ import {
   SwitchRow,
 } from "@/components/forms/PanelSection";
 import { LibraryDialogActions } from "@/components/library/LibraryDialogActions";
+import { ShareLinkResult } from "@/components/library/ShareLinkResult";
+import { DateField } from "@/components/misc/DateField";
 import { EmptyState } from "@/components/misc/EmptyState";
 import FormattedInstant from "@/components/misc/FormattedInstant";
 import {
@@ -56,7 +57,14 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useGetDocumentVersions } from "@/hooks/general/archivos/useGetDocumentVersions";
+import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
 import axiosInstance from "@/lib/axios";
+import {
+  companyNow,
+  formatInstant,
+  parseCalendarDate,
+  toCalendarPayload,
+} from "@/lib/date";
 import libraryService from "@/lib/libraryService";
 import { notifyError } from "@/lib/notify-error";
 
@@ -71,14 +79,6 @@ interface ShareDialogProps {
 type Tab = "form" | "active";
 
 const NO_SHARES: any[] = [];
-
-const DURATIONS = [
-  { value: "24", label: "24 horas" },
-  { value: "48", label: "48 horas" },
-  { value: "72", label: "72 horas" },
-  { value: "168", label: "1 semana" },
-  { value: "custom", label: "Personalizado" },
-];
 
 export default function ShareDialog({
   isOpen,
@@ -116,71 +116,6 @@ export default function ShareDialog({
   );
 }
 
-function QrBlock({
-  url,
-  title,
-  onCopy,
-}: {
-  url: string;
-  title: string;
-  onCopy: (url: string) => void;
-}) {
-  const downloadQRCode = () => {
-    const svg = document.getElementById("qr-gen");
-    if (!svg) return;
-    const svgData = new XMLSerializer().serializeToString(svg);
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    const img = new Image();
-    img.onload = () => {
-      canvas.width = img.width + 40;
-      canvas.height = img.height + 40;
-      if (ctx) {
-        ctx.fillStyle = "white";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 20, 20);
-        const link = document.createElement("a");
-        link.download = `QR_${title || "documento"}.png`;
-        link.href = canvas.toDataURL("image/png");
-        link.click();
-      }
-    };
-    img.src = "data:image/svg+xml;base64," + btoa(svgData);
-  };
-
-  return (
-    <div className="flex flex-col items-center gap-5">
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <QRCodeSVG id="qr-gen" value={url} size={180} />
-      </div>
-
-      <div className="flex w-full items-center gap-2">
-        <Input
-          readOnly
-          value={url}
-          aria-label="Enlace"
-          className={fieldClass}
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label="Copiar enlace"
-          onClick={() => onCopy(url)}
-          className="size-10 shrink-0"
-        >
-          <Copy className="size-4" />
-        </Button>
-      </div>
-
-      <Button type="button" onClick={downloadQRCode} className="w-full">
-        <Download className="size-4" /> Descargar QR
-      </Button>
-    </div>
-  );
-}
-
 function ShareBody({
   onClose,
   doc,
@@ -188,14 +123,21 @@ function ShareBody({
   isDipDirector,
 }: Omit<ShareDialogProps, "isOpen">) {
   const queryClient = useQueryClient();
+  const timeZone = useCompanyTimezone();
   const [activeTab, setActiveTab] = useState<Tab>("form");
+
+  const todayIso = useMemo(() => toCalendarPayload(companyNow()) ?? "", []);
+  const defaultEndIso = useMemo(
+    () => toCalendarPayload(addDays(companyNow(), 1)) ?? todayIso,
+    [todayIso],
+  );
 
   // La versión elegida; si no eligió ninguna, la más reciente.
   const [versionChoice, setVersionId] = useState("");
   const [sharedWithName, setSharedWithName] = useState("");
   const [reason, setReason] = useState("");
-  const [duration, setDuration] = useState("24");
-  const [customHours, setCustomHours] = useState("");
+  const [startsAt, setStartsAt] = useState(todayIso);
+  const [expiresAt, setExpiresAt] = useState(defaultEndIso);
   const [readOnly, setReadOnly] = useState(true);
   const [loading, setLoading] = useState(false);
 
@@ -205,18 +147,61 @@ function ShareBody({
 
   const [selectedShareUrl, setSelectedShareUrl] = useState<string | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<any | null>(null);
+  const [extendingId, setExtendingId] = useState<number | null>(null);
+  const [extendDate, setExtendDate] = useState("");
+  const [extendingBusy, setExtendingBusy] = useState(false);
 
-  const showCustomDuration = duration === "custom";
-  const durationValue = parseInt(
-    showCustomDuration ? customHours : duration,
-    10,
+  const minExtendIsoOf = (share: any) => {
+    const currentIso = formatInstant(
+      share.expires_at,
+      timeZone,
+      "yyyy-MM-dd",
+      "",
+    );
+    const base = parseCalendarDate(currentIso) ?? companyNow();
+    const nextDay = toCalendarPayload(addDays(base, 1)) ?? todayIso;
+    return nextDay > todayIso ? nextDay : todayIso;
+  };
+
+  const handleExtendShare = async (share: any) => {
+    const minDate = minExtendIsoOf(share);
+    if (!extendDate || extendDate < minDate) return;
+
+    setExtendingBusy(true);
+    try {
+      await libraryService.extendSharedLink(company, share.id, extendDate);
+      toast.success("Vigencia del enlace extendida");
+      setExtendingId(null);
+      setExtendDate("");
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["library-active-shares", company, doc?.id],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["library-document-shares", company],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["library-share-requests", company],
+        }),
+      ]);
+    } catch (error) {
+      notifyError(error, { action: "extender la vigencia del enlace" });
+    } finally {
+      setExtendingBusy(false);
+    }
+  };
+
+  const handleStartsAtChange = (next: string) => {
+    setStartsAt(next);
+    if (next && (!expiresAt || expiresAt < next)) {
+      setExpiresAt(next);
+    }
+  };
+
+  const datesValid = Boolean(
+    startsAt && expiresAt && startsAt >= todayIso && expiresAt >= startsAt,
   );
-  const durationValid =
-    !showCustomDuration ||
-    (!Number.isNaN(durationValue) &&
-      durationValue >= 24 &&
-      durationValue <= 168);
-  const canSubmit = reason.trim().length >= 10 && durationValid;
+  const canSubmit = reason.trim().length > 0 && datesValid;
 
   const { versions } = useGetDocumentVersions({
     company,
@@ -254,7 +239,8 @@ function ShareBody({
       version_id: versionId || undefined,
       shared_with_name: sharedWithName.trim() || undefined,
       reason: reason.trim(),
-      expires_at: durationValue,
+      starts_at: startsAt,
+      expires_at: expiresAt,
       read_only: readOnly,
     };
 
@@ -267,9 +253,12 @@ function ShareBody({
         );
         setGeneratedUrl(response.data.share_url);
         toast.success("Acceso generado");
-        // Con un acceso nuevo la pestaña «Accesos activos» debe aparecer ya.
+        // Con un acceso nuevo la pestaña «Accesos activos» y el listado general deben actualizarse.
         void queryClient.invalidateQueries({
           queryKey: ["library-active-shares", company, doc?.id],
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ["library-document-shares", company],
         });
       } else {
         await axiosInstance.post(`/${company}/library/share-requests`, {
@@ -356,9 +345,11 @@ function ShareBody({
             >
               <ArrowLeft className="size-4" /> Volver al listado
             </Button>
-            <QrBlock
+            <ShareLinkResult
               url={selectedShareUrl}
               title={doc.title}
+              kind="documento"
+              copied={copied}
               onCopy={copyToClipboard}
             />
           </div>
@@ -374,62 +365,149 @@ function ShareBody({
           />
         ) : (
           <div className="divide-y divide-border/60 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700/60">
-            {activeShares.map((share) => (
-              <div
-                key={share.id}
-                className="flex items-center justify-between gap-3 px-4 py-3"
-              >
-                <div className="min-w-0 space-y-1.5">
-                  <p className="text-sm font-semibold text-slate-700 wrap-anywhere dark:text-slate-200">
-                    {share.shared_with_name || "Sin destinatario"}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <TagBadge tone="blue">
-                      {share.version?.version_label ||
-                        share.version?.version_number ||
-                        "Actual"}
-                    </TagBadge>
-                    <span className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-                      <Clock className="size-3.5" />
-                      Vence{" "}
-                      <FormattedInstant
-                        value={share.expires_at}
-                        format="dd/MM HH:mm"
-                        fallback="--/--"
-                      />
-                    </span>
-                  </div>
-                </div>
+            {activeShares.map((share) => {
+              const minExtendDate = minExtendIsoOf(share);
+              const isExtending = extendingId === share.id;
 
-                <div className="flex shrink-0 items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedShareUrl(share.share_url)}
-                    className="gap-1.5 max-sm:h-10"
-                  >
-                    <Eye className="size-4" /> Ver
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setRevokeTarget(share)}
-                    className="gap-1.5 text-red-600 hover:text-red-600 max-sm:h-10 dark:text-red-400"
-                  >
-                    <Ban className="size-4" /> Deshabilitar
-                  </Button>
+              return (
+                <div key={share.id} className="space-y-3 px-4 py-3.5">
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="text-sm font-semibold text-slate-700 wrap-anywhere dark:text-slate-200">
+                      {share.shared_with_name || "Sin destinatario"}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <TagBadge tone="blue">
+                        {share.version?.version_label ||
+                          share.version?.version_number ||
+                          "Actual"}
+                      </TagBadge>
+                      {share.is_scheduled && (
+                        <TagBadge tone="amber">Programado</TagBadge>
+                      )}
+                      <span className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                        <Clock className="size-3.5" />
+                        {share.starts_at ? (
+                          <>
+                            <FormattedInstant
+                              value={share.starts_at}
+                              format="date"
+                              fallback="--/--"
+                            />
+                            {" – "}
+                            <FormattedInstant
+                              value={share.expires_at}
+                              format="date"
+                              fallback="--/--"
+                            />
+                          </>
+                        ) : (
+                          <>
+                            Vence{" "}
+                            <FormattedInstant
+                              value={share.expires_at}
+                              format="dd/MM HH:mm"
+                              fallback="--/--"
+                            />
+                          </>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border/50 pt-2.5">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelectedShareUrl(share.share_url)}
+                      className="gap-1.5 max-sm:h-10"
+                    >
+                      <Eye className="size-4" /> Ver
+                    </Button>
+                    {isDipDirector && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          if (isExtending) {
+                            setExtendingId(null);
+                            setExtendDate("");
+                          } else {
+                            setExtendingId(share.id);
+                            setExtendDate(minExtendDate);
+                          }
+                        }}
+                        className="gap-1.5 max-sm:h-10"
+                      >
+                        <CalendarPlus className="size-4" /> Extender
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setRevokeTarget(share)}
+                      className="gap-1.5 text-red-600 hover:text-red-600 max-sm:h-10 dark:text-red-400"
+                    >
+                      <Ban className="size-4" /> Deshabilitar
+                    </Button>
+                  </div>
+
+                  {isDipDirector && isExtending && (
+                    <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border/50 pt-2.5">
+                      <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                        Extender hasta
+                      </span>
+                      <DateField
+                        value={extendDate}
+                        onChange={setExtendDate}
+                        min={minExtendDate}
+                        clearable={false}
+                        aria-label="Nueva fecha de vencimiento"
+                        className="w-40"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={
+                          !extendDate ||
+                          extendDate < minExtendDate ||
+                          extendingBusy
+                        }
+                        onClick={() => handleExtendShare(share)}
+                        className="max-sm:h-10"
+                      >
+                        {extendingBusy ? "Guardando..." : "Guardar"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        disabled={extendingBusy}
+                        onClick={() => {
+                          setExtendingId(null);
+                          setExtendDate("");
+                        }}
+                        aria-label="Cancelar"
+                        className="size-8 max-sm:size-10"
+                      >
+                        <X className="size-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )
       ) : generatedUrl ? (
         <>
-          <QrBlock
+          <ShareLinkResult
             url={generatedUrl}
             title={doc.title}
+            kind="documento"
+            copied={copied}
             onCopy={copyToClipboard}
           />
           {copied && (
@@ -467,69 +545,56 @@ function ShareBody({
         <>
           <PanelSection icon={Link2} title="Enlace" compact>
             <div className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div data-tour="biblioteca-share-version">
-                  <PanelStaticLabel>Versión</PanelStaticLabel>
-                  {versions.length <= 1 ? (
-                    <div className="flex h-10 items-center rounded-lg border border-slate-400/60 px-3 text-sm dark:border-slate-600/60">
-                      {versions[0]?.version_label ||
-                        versions[0]?.version_number ||
-                        "Última versión"}
-                    </div>
-                  ) : (
-                    <Select value={versionId} onValueChange={setVersionId}>
-                      <SelectTrigger
-                        className={selectTriggerClass}
-                        aria-label="Versión"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {versions.map((v) => (
-                          <SelectItem key={v.id} value={String(v.id)}>
-                            {v.version_label || v.version_number}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
-
-                <div data-tour="biblioteca-share-duracion">
-                  <PanelStaticLabel>Duración</PanelStaticLabel>
-                  <Select
-                    value={duration}
-                    onValueChange={(value) => {
-                      setDuration(value);
-                      if (value === "custom") setCustomHours("");
-                    }}
-                  >
+              <div data-tour="biblioteca-share-version">
+                <PanelStaticLabel>Versión</PanelStaticLabel>
+                {versions.length <= 1 ? (
+                  <div className="flex h-10 items-center rounded-lg border border-slate-400/60 px-3 text-sm dark:border-slate-600/60">
+                    {versions[0]?.version_label ||
+                      versions[0]?.version_number ||
+                      "Última versión"}
+                  </div>
+                ) : (
+                  <Select value={versionId} onValueChange={setVersionId}>
                     <SelectTrigger
                       className={selectTriggerClass}
-                      aria-label="Duración"
+                      aria-label="Versión"
                     >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {DURATIONS.map((d) => (
-                        <SelectItem key={d.value} value={d.value}>
-                          {d.label}
+                      {versions.map((v) => (
+                        <SelectItem key={v.id} value={String(v.id)}>
+                          {v.version_label || v.version_number}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  {showCustomDuration && (
-                    <Input
-                      inputMode="numeric"
-                      placeholder="Horas (24 a 168)"
-                      aria-label="Horas de duración"
-                      value={customHours}
-                      onChange={(event) =>
-                        setCustomHours(onlyInteger(event.target.value))
-                      }
-                      className={`${fieldClass} mt-2`}
-                    />
-                  )}
+                )}
+              </div>
+
+              <div
+                className="grid gap-4 sm:grid-cols-2"
+                data-tour="biblioteca-share-duracion"
+              >
+                <div>
+                  <PanelStaticLabel>Desde *</PanelStaticLabel>
+                  <DateField
+                    value={startsAt}
+                    onChange={handleStartsAtChange}
+                    min={todayIso}
+                    clearable={false}
+                    aria-label="Válido desde"
+                  />
+                </div>
+                <div>
+                  <PanelStaticLabel>Hasta *</PanelStaticLabel>
+                  <DateField
+                    value={expiresAt}
+                    onChange={setExpiresAt}
+                    min={startsAt || todayIso}
+                    clearable={false}
+                    aria-label="Válido hasta"
+                  />
                 </div>
               </div>
 
@@ -549,7 +614,7 @@ function ShareBody({
                 <Textarea
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
-                  placeholder="¿Por qué necesita compartir este documento? (mínimo 10 caracteres)"
+                  placeholder="¿Por qué necesita compartir este documento?"
                   rows={3}
                   maxLength={500}
                   className={textareaClass}
@@ -596,11 +661,20 @@ function ShareBody({
             await libraryService.revokeSharedLink(company, revokeTarget.id);
             toast.success("Enlace deshabilitado");
             setSelectedShareUrl(null);
+            if (extendingId === revokeTarget.id) {
+              setExtendingId(null);
+              setExtendDate("");
+            }
             // Sin accesos vigentes la pestaña desaparece: se vuelve al formulario.
             if (activeShares.length <= 1) setActiveTab("form");
-            await queryClient.invalidateQueries({
-              queryKey: ["library-active-shares", company, doc?.id],
-            });
+            await Promise.all([
+              queryClient.invalidateQueries({
+                queryKey: ["library-active-shares", company, doc?.id],
+              }),
+              queryClient.invalidateQueries({
+                queryKey: ["library-document-shares", company],
+              }),
+            ]);
           } catch (error) {
             notifyError(error, { action: "deshabilitar el enlace" });
             throw error;

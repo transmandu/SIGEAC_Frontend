@@ -64,6 +64,28 @@ export interface FolderAccessCandidate {
   department: string | null;
 }
 
+export interface DocumentShare {
+  id: number;
+  document_id: number;
+  document_title: string;
+  department_name: string | null;
+  version_label: string;
+  created_by_name: string | null;
+  shared_with_name: string | null;
+  reason: string | null;
+  starts_at: string | null;
+  expires_at: string | null;
+  revoked_at: string | null;
+  read_only: boolean;
+  access_count: number;
+  created_at: string;
+  is_active: boolean;
+  is_scheduled: boolean;
+  is_expired: boolean;
+  is_revoked: boolean;
+  share_url: string | null;
+}
+
 export interface FolderShare {
   id: number;
   department_id: number;
@@ -74,6 +96,7 @@ export interface FolderShare {
   requested_by_name: string;
   shared_with_name: string | null;
   reason: string;
+  starts_at?: string | null;
   expires_in_hours: number;
   read_only: boolean;
   status: "pending" | "approved" | "rejected";
@@ -83,6 +106,7 @@ export interface FolderShare {
   access_count: number;
   created_at: string;
   is_active: boolean;
+  is_scheduled?: boolean;
   is_expired: boolean;
   share_url: string | null;
 }
@@ -447,10 +471,31 @@ const libraryService = {
     return response.data as { status: string; title: string };
   },
 
+  /** Listado unificado de enlaces compartidos de documentos. */
+  getSharedLinks: async (company: string): Promise<DocumentShare[]> => {
+    const response = await axiosInstance.get(
+      `/${company}/library/shared-links`,
+    );
+    return response.data;
+  },
+
   /** Vence en el acto un enlace compartido de documento. */
   revokeSharedLink: async (company: string, linkId: number) => {
     const response = await axiosInstance.patch(
       `/${company}/library/shared-links/${linkId}/revoke`,
+    );
+    return response.data;
+  },
+
+  /** Extiende la fecha de vencimiento de un enlace compartido de documento. */
+  extendSharedLink: async (
+    company: string,
+    linkId: number,
+    expiresAt: string,
+  ) => {
+    const response = await axiosInstance.patch(
+      `/${company}/library/shared-links/${linkId}/extend`,
+      { expires_at: expiresAt },
     );
     return response.data;
   },
@@ -469,7 +514,8 @@ const libraryService = {
       folder_id: string;
       shared_with_name?: string;
       reason: string;
-      expires_at: number;
+      starts_at: string;
+      expires_at: string;
       read_only: boolean;
     },
   ): Promise<{ message: string; data: FolderShare }> => {
@@ -493,6 +539,19 @@ const libraryService = {
     return response.data;
   },
 
+  /** Extiende la fecha de vencimiento de un enlace compartido de carpeta. */
+  extendFolderShare: async (
+    company: string,
+    shareId: number,
+    expiresAt: string,
+  ) => {
+    const response = await axiosInstance.patch(
+      `/${company}/library/folder-shares/${shareId}/extend`,
+      { expires_at: expiresAt },
+    );
+    return response.data;
+  },
+
   /** Rutas públicas de una carpeta compartida: el token es la autorización. */
   getSharedFolderContent: async (
     company: string,
@@ -504,10 +563,20 @@ const libraryService = {
       `${baseUrl}/${company}/library/shared-folder/${encodeURIComponent(token)}/content`,
     );
     if (!response.ok) {
+      let serverMessage: string | null = null;
+      try {
+        const body = await response.json();
+        if (typeof body?.message === "string" && body.message.trim()) {
+          serverMessage = body.message;
+        }
+      } catch {
+        // respuesta no JSON
+      }
       throw new Error(
-        response.status === 403
-          ? "Este enlace expiró."
-          : "El enlace no es válido o la carpeta ya no existe.",
+        serverMessage ??
+          (response.status === 403
+            ? "Este enlace expiró."
+            : "El enlace no es válido o la carpeta ya no existe."),
       );
     }
     return response.json();
@@ -648,7 +717,8 @@ const libraryService = {
       version_id?: number;
       shared_with_name?: string;
       reason: string;
-      expires_at: number;
+      starts_at: string;
+      expires_at: string;
       read_only?: boolean;
     },
   ) => {

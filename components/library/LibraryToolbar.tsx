@@ -411,7 +411,7 @@ function LibraryToolbar({
             {canManage && (
               <ToolButton
                 icon={Link2}
-                label="Enlaces de carpetas"
+                label="Enlaces compartidos"
                 onClick={onFolderShares}
                 count={pendingFolderShareCount}
               />

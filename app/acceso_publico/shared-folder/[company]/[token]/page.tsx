@@ -2,18 +2,28 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
+import { useTheme } from "next-themes";
 import {
   ArrowLeft,
   Download,
+  FileSpreadsheet,
   FileText,
   Folder,
   Frown,
+  Image as ImageIcon,
   Loader2,
   Lock,
   ShieldCheck,
 } from "lucide-react";
+import { toast } from "sonner";
 import { SecurePdfViewer } from "@/components/library/SecurePdfViewer";
 import { Button } from "@/components/ui/button";
+import {
+  buildDownloadName,
+  canPreviewInBrowser,
+  isImageExtension,
+  normalizeExtension,
+} from "@/lib/Library/preview";
 import libraryService, {
   FolderNode,
   SharedFolderContent,
@@ -32,8 +42,10 @@ function findNode(nodes: FolderNode[], path: string): FolderNode | null {
 /** Carpeta compartida por enlace: se recorre y se leen sus documentos, sin cuenta. */
 export default function PublicSharedFolderPage() {
   const params = useParams();
+  const { resolvedTheme } = useTheme();
   const company = params.company as string;
   const token = params.token as string;
+  const pdfTheme = resolvedTheme === "dark" ? "dark" : "light";
 
   const [content, setContent] = useState<SharedFolderContent | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +54,7 @@ export default function PublicSharedFolderPage() {
   const [viewing, setViewing] = useState<{
     id: number;
     title: string;
+    fileType: string | null;
     url: string;
   } | null>(null);
   const [opening, setOpening] = useState<number | null>(null);
@@ -104,7 +117,54 @@ export default function PublicSharedFolderPage() {
     );
   };
 
-  const openDocument = async (id: number, title: string) => {
+  const triggerDownload = async (
+    id: number,
+    title: string,
+    fileType: string | null,
+  ) => {
+    const url = await libraryService.getSharedFolderDocumentBlob(
+      company,
+      token,
+      id,
+      true,
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = buildDownloadName(title, fileType);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const openDocument = async (
+    id: number,
+    title: string,
+    fileType: string | null,
+  ) => {
+    const ext = normalizeExtension(fileType);
+
+    // Archivos de Office / no previsualizables: nunca se envían al visor PDF.
+    if (!canPreviewInBrowser(ext)) {
+      if (content?.read_only) {
+        toast.info(
+          `Los archivos .${ext.toUpperCase()} no tienen vista previa en el navegador y este enlace es de solo lectura.`,
+        );
+        return;
+      }
+
+      setOpening(id);
+      try {
+        await triggerDownload(id, title, fileType);
+        toast.success("Descargando archivo...");
+      } catch (err) {
+        notifyError(err, { action: "descargar el documento" });
+      } finally {
+        setOpening(null);
+      }
+      return;
+    }
+
     setOpening(id);
     try {
       const url = await libraryService.getSharedFolderDocumentBlob(
@@ -114,7 +174,7 @@ export default function PublicSharedFolderPage() {
       );
       if (activeUrl.current) URL.revokeObjectURL(activeUrl.current);
       activeUrl.current = url;
-      setViewing({ id, title, url });
+      setViewing({ id, title, fileType, url });
     } catch (err) {
       notifyError(err, { action: "abrir el documento" });
     } finally {
@@ -125,17 +185,7 @@ export default function PublicSharedFolderPage() {
   const download = async () => {
     if (!viewing) return;
     try {
-      const url = await libraryService.getSharedFolderDocumentBlob(
-        company,
-        token,
-        viewing.id,
-        true,
-      );
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${viewing.title}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await triggerDownload(viewing.id, viewing.title, viewing.fileType);
     } catch (err) {
       notifyError(err, { action: "descargar el documento" });
     }
@@ -149,97 +199,128 @@ export default function PublicSharedFolderPage() {
           .replace(/^ › /, "")
       : "";
 
+  const docIconFor = (ext?: string | null) => {
+    const clean = normalizeExtension(ext);
+    if (isImageExtension(clean)) return ImageIcon;
+    if (clean === "xls" || clean === "xlsx" || clean === "ods")
+      return FileSpreadsheet;
+    return FileText;
+  };
+
   return (
     <div
-      className="h-screen w-screen flex flex-col bg-[#111214] text-white overflow-hidden select-text"
+      className="flex h-[calc(100dvh-3.5rem)] w-full flex-col overflow-hidden bg-background text-foreground select-text"
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-gray-800 bg-[#1a1c1e] px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10">
-            <ShieldCheck className="size-5 text-emerald-500" />
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/10 sm:size-10">
+            <ShieldCheck className="size-5 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold leading-tight text-white">
-              {content?.title ?? "Carpeta compartida"}
+            <h3 className="truncate text-sm font-semibold leading-tight text-foreground">
+              {viewing
+                ? viewing.title
+                : (content?.title ?? "Carpeta compartida")}
             </h3>
-            <p className="text-xs text-gray-500">
-              Transmisión protegida por SIGEAC
+            <p className="truncate text-xs text-muted-foreground">
+              {viewing && content?.title
+                ? content.title
+                : "Transmisión protegida por SIGEAC"}
             </p>
           </div>
         </div>
 
         {viewing && (
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {!content?.read_only && (
               <Button
                 type="button"
+                size="sm"
                 onClick={download}
-                className="gap-2 max-sm:h-10"
+                aria-label="Descargar documento"
+                className="gap-1.5 max-sm:h-9 max-sm:px-2.5"
               >
-                <Download className="size-4" /> Descargar
+                <Download className="size-4" />
+                <span className="max-sm:hidden">Descargar</span>
               </Button>
             )}
             <Button
               type="button"
               variant="ghost"
+              size="sm"
               onClick={() => setViewing(null)}
-              className="gap-2 text-gray-300 hover:bg-white/10 hover:text-white max-sm:h-10"
+              aria-label="Volver a la carpeta"
+              className="gap-1.5 max-sm:h-9 max-sm:px-2.5"
             >
-              <ArrowLeft className="size-4" /> Volver
+              <ArrowLeft className="size-4" />
+              <span>Volver</span>
             </Button>
           </div>
         )}
-      </div>
+      </header>
 
-      <div className="flex-1 relative overflow-hidden bg-[#141517]">
+      <main className="relative flex-1 overflow-hidden bg-muted/30">
         {loading ? (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <Loader2 className="size-8 animate-spin text-emerald-500" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+            <Loader2 className="size-8 animate-spin text-emerald-600 dark:text-emerald-400" />
+            <p className="text-sm text-muted-foreground">Cargando carpeta...</p>
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center justify-center h-full p-8 text-center">
+          <div className="flex h-full flex-col items-center justify-center p-6 text-center sm:p-8">
             <div className="mb-5 grid size-14 place-items-center rounded-2xl bg-amber-500/10">
-              <Frown className="size-7 text-amber-500" />
+              <Frown className="size-7 text-amber-600 dark:text-amber-400" />
             </div>
-            <h2 className="mb-2 text-lg font-semibold">
+            <h2 className="mb-2 text-lg font-semibold text-foreground">
               No se pudo abrir la carpeta
             </h2>
-            <p className="max-w-md text-sm text-gray-400">{error}</p>
+            <p className="max-w-md text-sm text-muted-foreground">{error}</p>
           </div>
         ) : viewing ? (
-          <div className="h-full w-full">
-            <SecurePdfViewer fileUrl={viewing.url} theme="dark" />
-          </div>
+          isImageExtension(viewing.fileType) ? (
+            <div className="flex h-full w-full items-center justify-center overflow-auto p-3 sm:p-6">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={viewing.url}
+                alt={viewing.title}
+                className="max-h-full max-w-full rounded-lg border border-border object-contain shadow-md"
+              />
+            </div>
+          ) : (
+            <div className="h-full w-full">
+              <SecurePdfViewer fileUrl={viewing.url} theme={pdfTheme} />
+            </div>
+          )
         ) : (
-          <div className="h-full overflow-y-auto p-4 sm:p-6">
-            <div className="mx-auto max-w-4xl space-y-6">
-              <div className="flex items-center gap-3">
+          <div className="h-full overflow-y-auto overscroll-contain p-3 sm:p-6">
+            <div className="mx-auto max-w-4xl space-y-5">
+              <div className="flex items-center gap-2.5">
                 {content && currentPath !== content.root_path && (
                   <button
                     type="button"
                     onClick={goUp}
                     aria-label="Subir un nivel"
-                    className="grid size-9 place-items-center rounded-lg hover:bg-white/10"
+                    className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-accent"
                   >
                     <ArrowLeft className="size-4" />
                   </button>
                 )}
-                <p className="text-sm text-gray-400 wrap-anywhere">
+                <p className="min-w-0 text-xs text-muted-foreground wrap-anywhere sm:text-sm">
                   {breadcrumb}
                 </p>
               </div>
 
               {subfolders.length > 0 && (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
                   {subfolders.map((folder) => (
                     <button
                       key={folder.id}
+                      type="button"
                       onClick={() => setCurrentPath(folder.path)}
-                      className="flex items-center gap-3 rounded-xl border border-gray-800 bg-[#1a1c1e] px-3 py-3 text-left transition-colors hover:border-emerald-500/50"
+                      className="flex min-h-12 items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3 text-left shadow-xs transition-colors hover:border-emerald-500/50 hover:bg-accent/50 active:bg-accent"
                     >
-                      <Folder className="size-5 shrink-0 text-emerald-500" />
-                      <span className="truncate text-sm font-semibold">
+                      <Folder className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="truncate text-sm font-semibold text-foreground">
                         {folder.name}
                       </span>
                     </button>
@@ -248,32 +329,58 @@ export default function PublicSharedFolderPage() {
               )}
 
               {documents.length > 0 ? (
-                <div className="rounded-xl border border-gray-800 divide-y divide-gray-800 bg-[#1a1c1e]">
-                  {documents.map((doc) => (
-                    <button
-                      key={doc.id}
-                      onClick={() => openDocument(doc.id, doc.title)}
-                      disabled={opening === doc.id}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-white/5 disabled:opacity-60"
-                    >
-                      <FileText className="size-5 shrink-0 text-gray-400" />
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                        {doc.title}
-                      </span>
-                      {doc.version && (
-                        <span className="text-xs tabular-nums text-gray-500">
-                          {doc.version}
-                        </span>
-                      )}
-                      {opening === doc.id && (
-                        <Loader2 className="size-4 animate-spin" />
-                      )}
-                    </button>
-                  ))}
+                <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+                  {documents.map((doc) => {
+                    const ext = normalizeExtension(doc.file_type);
+                    const previewable = canPreviewInBrowser(ext);
+                    const Icon = docIconFor(ext);
+
+                    return (
+                      <button
+                        key={doc.id}
+                        type="button"
+                        onClick={() =>
+                          openDocument(doc.id, doc.title, doc.file_type)
+                        }
+                        disabled={opening === doc.id}
+                        className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-accent/50 active:bg-accent disabled:opacity-60 sm:px-4"
+                      >
+                        <Icon className="size-5 shrink-0 text-muted-foreground" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {doc.title}
+                          </p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                            {ext && (
+                              <span className="rounded bg-muted px-1.5 py-0.5 font-medium uppercase tracking-wide text-foreground/80">
+                                {ext}
+                              </span>
+                            )}
+                            {doc.version && (
+                              <span className="tabular-nums text-muted-foreground">
+                                {doc.version}
+                              </span>
+                            )}
+                            {!previewable && !content?.read_only && (
+                              <span className="text-emerald-600 dark:text-emerald-400">
+                                Toca para descargar
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {opening === doc.id ? (
+                          <Loader2 className="size-4 shrink-0 animate-spin text-emerald-600 dark:text-emerald-400" />
+                        ) : !previewable && !content?.read_only ? (
+                          <Download className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        ) : null}
+                      </button>
+                    );
+                  })}
                 </div>
               ) : (
                 subfolders.length === 0 && (
-                  <p className="py-16 text-center text-sm text-gray-500">
+                  <p className="py-16 text-center text-sm text-muted-foreground">
                     No hay documentos en esta carpeta
                   </p>
                 )
@@ -281,13 +388,13 @@ export default function PublicSharedFolderPage() {
             </div>
           </div>
         )}
-      </div>
+      </main>
 
-      <div className="flex items-center justify-center border-t border-gray-800 bg-[#1a1c1e] px-3 py-2.5">
-        <div className="flex items-center gap-2 text-xs text-gray-500">
+      <footer className="flex shrink-0 items-center justify-center border-t border-border bg-card px-3 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Lock className="size-3" />© SIGEAC Digital Library - 2026
         </div>
-      </div>
+      </footer>
     </div>
   );
 }
