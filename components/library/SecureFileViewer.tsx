@@ -118,8 +118,22 @@ export default function SecureFileViewer({
       hidden.forEach((el) => {
         el.style.display = "";
       });
-      document.body.style.overflow = previousOverflow;
-      document.body.style.pointerEvents = previousPointerEvents;
+      document.body.style.removeProperty("overflow");
+      document.body.style.removeProperty("pointer-events");
+
+      // Solo restaurar el bloqueo del body si sigue abierto un Dialog modal debajo.
+      // Cuando el visor se abre desde un DropdownMenu o ContextMenu de Radix, ese menú
+      // aún tenía `pointer-events: none` en el body al montarse el visor y ya cerró al
+      // salir; restaurar `previousPointerEvents` dejaría toda la app inclickeable.
+      const hasOpenModalDialog = !!document.querySelector(
+        '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]',
+      );
+      if (hasOpenModalDialog) {
+        if (previousOverflow) document.body.style.overflow = previousOverflow;
+        if (previousPointerEvents) {
+          document.body.style.pointerEvents = previousPointerEvents;
+        }
+      }
     };
   }, [isOpen]);
 
