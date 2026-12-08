@@ -1,3 +1,7 @@
+## v4.131.0 — 2026-12-08
+
+- feat(sms): enhance aeronautical activities and meeting minutes (#454)
+
 ## v4.130.0 — 2026-12-07
 
 - feat(requisitions): enhance requisition handling for external agreeme… (#453)
