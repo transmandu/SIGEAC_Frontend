@@ -3,6 +3,7 @@
 import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
 import MeetingMinuteDropDownActions from "@/components/dropdowns/sms/aeronautical/MeetingMinuteDropDownActions";
 import { TagBadge } from "@/components/misc/TagBadge";
+import { locationShortLabel } from "@/lib/locations";
 import { dateFormat } from "@/lib/utils";
 import type { AeronauticalMeetingMinute } from "@/types/sms/aeronautical/meeting-minute";
 import { type AppColumnDef } from "@/lib/table";
@@ -32,6 +33,20 @@ export const aeronauticalColumns: AppColumnDef<AeronauticalMeetingMinute>[] = [
     cell: ({ row }) => (
       <div className="flex justify-center text-center">
         {row.original.place}
+      </div>
+    ),
+  },
+  {
+    id: "location",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Base" />
+    ),
+    meta: { title: "Base" },
+    cell: ({ row }) => (
+      <div className="flex justify-center text-center">
+        {row.original.location
+          ? locationShortLabel(row.original.location)
+          : "—"}
       </div>
     ),
   },
@@ -92,9 +107,9 @@ export const aeronauticalColumns: AppColumnDef<AeronauticalMeetingMinute>[] = [
   {
     accessorKey: "objective",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Objetivo" />
+      <DataTableColumnHeader column={column} title="Motivo de la reunión" />
     ),
-    meta: { title: "Objetivo" },
+    meta: { title: "Motivo de la reunión" },
     cell: ({ row }) => (
       <div className="flex justify-center text-center">
         {row.original.objective}
