@@ -68,14 +68,22 @@ export const useLibraryAdminUserIds = (): number[] => {
  * rol `SUPERUSER` o incluido en `company_settings.library_admin_user_ids`.
  */
 export const isUserLibraryAdmin = (
-  user: { id?: number | string; roles?: { name: string }[] } | null | undefined,
+  user:
+    | {
+        id?: number | string;
+        is_superuser?: boolean;
+        roles?: { name: string }[];
+      }
+    | null
+    | undefined,
   libraryAdminUserIds: number[],
 ): boolean => {
   if (!user) return false;
 
   const isSuperUser =
-    user.roles?.some((role) => role.name.toUpperCase() === "SUPERUSER") ??
-    false;
+    Boolean(user.is_superuser) ||
+    (user.roles?.some((role) => role.name.toUpperCase() === "SUPERUSER") ??
+      false);
 
   if (isSuperUser) return true;
 

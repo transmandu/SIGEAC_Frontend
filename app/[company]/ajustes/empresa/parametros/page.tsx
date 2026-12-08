@@ -250,17 +250,24 @@ const CompanyParametersPage = () => {
         department: string | null;
       }
     >();
+    const inactiveEmployeeUserIds = new Set<number>();
 
     for (const emp of employees as any[]) {
       const uid = Number(emp.user_id ?? emp.user?.id);
-      if (!Number.isFinite(uid) || uid <= 0 || employeeByUserId.has(uid)) {
+      if (!Number.isFinite(uid) || uid <= 0) continue;
+
+      if (emp.isActive === false) {
+        inactiveEmployeeUserIds.add(uid);
         continue;
       }
-      employeeByUserId.set(uid, {
-        name: fullName(emp) || "Sin nombre",
-        jobTitle: emp.job_title?.name ?? null,
-        department: emp.department?.name ?? null,
-      });
+
+      if (!employeeByUserId.has(uid)) {
+        employeeByUserId.set(uid, {
+          name: fullName(emp) || "Sin nombre",
+          jobTitle: emp.job_title?.name ?? null,
+          department: emp.department?.name ?? null,
+        });
+      }
     }
 
     const seen = new Set<number>();
@@ -275,8 +282,12 @@ const CompanyParametersPage = () => {
     }[] = [];
 
     for (const u of users as any[]) {
+      if (u.isActive !== true) continue;
       const uid = Number(u.id);
       if (!Number.isFinite(uid) || uid <= 0 || seen.has(uid)) continue;
+      if (inactiveEmployeeUserIds.has(uid) && !employeeByUserId.has(uid)) {
+        continue;
+      }
       seen.add(uid);
 
       const empInfo = employeeByUserId.get(uid);
@@ -294,21 +305,7 @@ const CompanyParametersPage = () => {
       });
     }
 
-    // Si algún empleado de la compañía no vino en /users, incluirlo igual.
-    for (const [uid, empInfo] of employeeByUserId.entries()) {
-      if (seen.has(uid)) continue;
-      list.push({
-        userId: uid,
-        name: empInfo.name,
-        username: null,
-        email: null,
-        jobTitle: empInfo.jobTitle,
-        department: empInfo.department,
-        isCompanyEmployee: true,
-      });
-    }
-
-    // Prioriza primero los empleados de esta compañía y luego el resto de usuarios.
+    // Prioriza primero los empleados activos de esta compañía y luego el resto de usuarios activos.
     return list.sort((a, b) => {
       if (a.isCompanyEmployee !== b.isCompanyEmployee) {
         return a.isCompanyEmployee ? -1 : 1;
