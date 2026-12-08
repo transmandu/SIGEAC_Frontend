@@ -1,3 +1,7 @@
+## v4.135.0 — 2026-12-08
+
+- feat: improve employee filtering logic and enhance user role checks
+
 ## v4.134.0 — 2026-12-08
 
 - feat: enhance user management by integrating user data and improving … (#457)
