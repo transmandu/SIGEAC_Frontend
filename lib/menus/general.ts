@@ -177,7 +177,6 @@ export function buildGeneralGroup({
         icon: BookCheck,
         roles: [],
         submenus: [],
-        requiresOmac: false,
       },
     ],
   };
