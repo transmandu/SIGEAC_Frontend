@@ -1,3 +1,7 @@
+## v4.134.0 — 2026-12-08
+
+- feat: enhance user management by integrating user data and improving … (#457)
+
 ## v4.133.0 — 2026-12-08
 
 - feat: implement library admin user management and update related comp… (#456)
