@@ -14,11 +14,13 @@ import {
   Link2,
   Loader2,
   QrCode,
+  Share2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
 import { fieldClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { ShareAppsStrip } from "@/components/library/ShareAppsStrip";
 import { ShareLinkResult } from "@/components/library/ShareLinkResult";
 import { DateField } from "@/components/misc/DateField";
 import { DialogButton } from "@/components/misc/DialogButton";
@@ -124,6 +126,7 @@ function UnifiedSharesView({
   } | null>(null);
 
   const [extendingKey, setExtendingKey] = useState<string | null>(null);
+  const [sharingKey, setSharingKey] = useState<string | null>(null);
   const [extendDate, setExtendDate] = useState("");
   const [rejecting, setRejecting] = useState<number | null>(null);
   const [rejectReason, setRejectReason] = useState("");
@@ -297,6 +300,7 @@ function UnifiedSharesView({
           onValueChange={(value) => {
             setKindTab(value as KindTab);
             setExtendingKey(null);
+            setSharingKey(null);
             setExtendDate("");
             setRejecting(null);
             setRejectReason("");
@@ -384,6 +388,7 @@ function UnifiedSharesView({
               const status = documentStatusOf(share);
               const itemKey = `doc-${share.id}`;
               const isExtending = extendingKey === itemKey;
+              const isSharing = sharingKey === itemKey;
               const minDate = minExtendIsoOf(share.expires_at);
               const canOperate =
                 (share.is_active || share.is_scheduled) && !!share.share_url;
@@ -435,7 +440,38 @@ function UnifiedSharesView({
 
                   {canOperate && (
                     <div className="space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border/50 pt-2.5">
+                      <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-border/50 pt-2.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => copy(share.share_url!)}
+                          className="gap-1.5 max-sm:h-10"
+                        >
+                          {copiedUrl === share.share_url ? (
+                            <Check className="size-4 text-emerald-600 dark:text-emerald-400" />
+                          ) : (
+                            <Copy className="size-4" />
+                          )}
+                          {copiedUrl === share.share_url ? "Copiado" : "Copiar"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            if (isSharing) {
+                              setSharingKey(null);
+                            } else {
+                              setSharingKey(itemKey);
+                              setExtendingKey(null);
+                              setExtendDate("");
+                            }
+                          }}
+                          className={`gap-1.5 max-sm:h-10 ${isSharing ? "bg-accent text-accent-foreground" : ""}`}
+                        >
+                          <Share2 className="size-4" /> Compartir
+                        </Button>
                         <Button
                           type="button"
                           variant="ghost"
@@ -449,23 +485,7 @@ function UnifiedSharesView({
                           }
                           className="gap-1.5 max-sm:h-10"
                         >
-                          <QrCode className="size-4" /> Ver QR
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => copy(share.share_url!)}
-                          className="gap-1.5 max-sm:h-10"
-                        >
-                          {copiedUrl === share.share_url ? (
-                            <Check className="size-4 text-emerald-600 dark:text-emerald-400" />
-                          ) : (
-                            <Copy className="size-4" />
-                          )}
-                          {copiedUrl === share.share_url
-                            ? "Copiado"
-                            : "Copiar enlace"}
+                          <QrCode className="size-4" /> QR
                         </Button>
                         {canReview && (
                           <Button
@@ -478,10 +498,11 @@ function UnifiedSharesView({
                                 setExtendDate("");
                               } else {
                                 setExtendingKey(itemKey);
+                                setSharingKey(null);
                                 setExtendDate(minDate);
                               }
                             }}
-                            className="gap-1.5 max-sm:h-10"
+                            className={`gap-1.5 max-sm:h-10 ${isExtending ? "bg-accent text-accent-foreground" : ""}`}
                           >
                             <CalendarPlus className="size-4" /> Extender
                           </Button>
@@ -497,6 +518,14 @@ function UnifiedSharesView({
                           <Ban className="size-4" /> Deshabilitar
                         </Button>
                       </div>
+
+                      {isSharing && (
+                        <ShareAppsStrip
+                          url={share.share_url!}
+                          title={share.document_title}
+                          kind="documento"
+                        />
+                      )}
 
                       {canReview && isExtending && (
                         <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border/50 pt-2.5">
@@ -585,6 +614,7 @@ function UnifiedSharesView({
             const status = folderStatusOf(share);
             const itemKey = `folder-${share.id}`;
             const isExtending = extendingKey === itemKey;
+            const isSharing = sharingKey === itemKey;
             const minDate = minExtendIsoOf(share.expires_at);
 
             return (
@@ -635,7 +665,38 @@ function UnifiedSharesView({
                       {share.access_count === 1 ? "acceso" : "accesos"}
                     </p>
 
-                    <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border/50 pt-2.5">
+                    <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-border/50 pt-2.5">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => copy(share.share_url!)}
+                        className="gap-1.5 max-sm:h-10"
+                      >
+                        {copiedUrl === share.share_url ? (
+                          <Check className="size-4 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <Copy className="size-4" />
+                        )}
+                        {copiedUrl === share.share_url ? "Copiado" : "Copiar"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          if (isSharing) {
+                            setSharingKey(null);
+                          } else {
+                            setSharingKey(itemKey);
+                            setExtendingKey(null);
+                            setExtendDate("");
+                          }
+                        }}
+                        className={`gap-1.5 max-sm:h-10 ${isSharing ? "bg-accent text-accent-foreground" : ""}`}
+                      >
+                        <Share2 className="size-4" /> Compartir
+                      </Button>
                       <Button
                         type="button"
                         variant="ghost"
@@ -649,23 +710,7 @@ function UnifiedSharesView({
                         }
                         className="gap-1.5 max-sm:h-10"
                       >
-                        <QrCode className="size-4" /> Ver QR
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => copy(share.share_url!)}
-                        className="gap-1.5 max-sm:h-10"
-                      >
-                        {copiedUrl === share.share_url ? (
-                          <Check className="size-4 text-emerald-600 dark:text-emerald-400" />
-                        ) : (
-                          <Copy className="size-4" />
-                        )}
-                        {copiedUrl === share.share_url
-                          ? "Copiado"
-                          : "Copiar enlace"}
+                        <QrCode className="size-4" /> QR
                       </Button>
                       {canReview && (
                         <Button
@@ -678,10 +723,11 @@ function UnifiedSharesView({
                               setExtendDate("");
                             } else {
                               setExtendingKey(itemKey);
+                              setSharingKey(null);
                               setExtendDate(minDate);
                             }
                           }}
-                          className="gap-1.5 max-sm:h-10"
+                          className={`gap-1.5 max-sm:h-10 ${isExtending ? "bg-accent text-accent-foreground" : ""}`}
                         >
                           <CalendarPlus className="size-4" /> Extender
                         </Button>
@@ -699,6 +745,14 @@ function UnifiedSharesView({
                         <Ban className="size-4" /> Revocar
                       </Button>
                     </div>
+
+                    {isSharing && (
+                      <ShareAppsStrip
+                        url={share.share_url!}
+                        title={share.folder_name}
+                        kind="carpeta"
+                      />
+                    )}
 
                     {canReview && isExtending && (
                       <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border/50 pt-2.5">
