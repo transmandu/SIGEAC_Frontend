@@ -9,6 +9,7 @@ type UpdateCompanySettingsPayload = {
   quarantine_legal_days?: number;
   timezone?: string;
   alert_advance_months?: number;
+  library_admin_user_ids?: number[];
 };
 
 export const useUpdateCompanySettings = () => {
@@ -50,6 +51,15 @@ export const useUpdateCompanySettings = () => {
       // de alerta y los listados de los controles se calculan en el backend.
       if (variables.alert_advance_months !== undefined) {
         queryClient.invalidateQueries();
+      }
+
+      if (variables.library_admin_user_ids !== undefined) {
+        queryClient.invalidateQueries({ queryKey: ["library-documents"] });
+        queryClient.invalidateQueries({
+          queryKey: ["library-document-shares"],
+        });
+        queryClient.invalidateQueries({ queryKey: ["library-folder-shares"] });
+        queryClient.invalidateQueries({ queryKey: ["library-share-requests"] });
       }
 
       toast.success("¡Parámetros actualizados!", {

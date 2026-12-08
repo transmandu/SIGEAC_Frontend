@@ -46,6 +46,10 @@ import {
   X,
 } from "lucide-react";
 import { useGetDepartments } from "@/hooks/ajustes/departamento/useGetDepartment";
+import {
+  isUserLibraryAdmin,
+  useLibraryAdminUserIds,
+} from "@/hooks/general/useCompanySettings";
 import DocumentTable from "./DocumentTable";
 import UploadModal from "./UploadModal";
 import DocumentViewer from "@/components/library/SecureVisualizer";
@@ -219,48 +223,19 @@ const BibliotecaPage = () => {
     departmentName: string;
   } | null>(null);
 
-  const canManage = useMemo(() => {
-    if (!user) return false;
-    const isSuperUser = user.roles?.some((role) =>
-      ["SUPERUSER", "ADMIN", "ADMINISTRADOR"].includes(role.name.toUpperCase()),
-    );
-    const isDirector = user.employee?.some((emp: any) => {
-      const cargoNombre = emp.job_title?.name || "";
-      return cargoNombre.toUpperCase().includes("DIRECTOR");
-    });
-    return !!(isSuperUser || isDirector);
-  }, [user]);
-
-  // La papelera es de quien gestiona: la URL no salta ese permiso.
-  const trashOpen = section === "papelera" && canManage;
-  const quickAccess: QuickAccess | null =
-    section === "favoritos"
-      ? "favorites"
-      : section === "recientes"
-        ? "recents"
-        : null;
+  const libraryAdminUserIds = useLibraryAdminUserIds();
 
   const isSuperUser = useMemo(() => {
     return (
-      user?.roles?.some((role) =>
-        ["SUPERUSER", "ADMIN", "ADMINISTRADOR"].includes(
-          role.name.toUpperCase(),
-        ),
-      ) ?? false
+      user?.roles?.some((role) => role.name.toUpperCase() === "SUPERUSER") ??
+      false
     );
   }, [user]);
 
-  const isDipDirector = useMemo(() => {
-    if (isSuperUser) return true;
-    if (!user) return false;
-    return (
-      user.employee?.some((emp: any) => {
-        const isDIP = emp.department?.acronym?.toUpperCase() === "DIP";
-        const isDir = emp.job_title?.name?.toUpperCase().includes("DIRECTOR");
-        return isDIP && isDir;
-      }) ?? false
-    );
-  }, [isSuperUser, user]);
+  const isDipDirector = useMemo(
+    () => isUserLibraryAdmin(user, libraryAdminUserIds),
+    [user, libraryAdminUserIds],
+  );
 
   const isDirector = useMemo(() => {
     if (isSuperUser) return true;
@@ -272,7 +247,21 @@ const BibliotecaPage = () => {
     );
   }, [isSuperUser, user]);
 
-  const canViewDashboard = isSuperUser || isDirector;
+  const canManage = useMemo(() => {
+    if (!user) return false;
+    return !!(isSuperUser || isDirector || isDipDirector);
+  }, [user, isSuperUser, isDirector, isDipDirector]);
+
+  // La papelera es de quien gestiona: la URL no salta ese permiso.
+  const trashOpen = section === "papelera" && canManage;
+  const quickAccess: QuickAccess | null =
+    section === "favoritos"
+      ? "favorites"
+      : section === "recientes"
+        ? "recents"
+        : null;
+
+  const canViewDashboard = isSuperUser || isDirector || isDipDirector;
 
   const accessibleDepartmentIds = useMemo<number[]>(() => {
     if (!user) return [];

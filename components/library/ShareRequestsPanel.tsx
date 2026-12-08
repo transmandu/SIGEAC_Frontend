@@ -4,6 +4,10 @@ import { useState, useEffect, useMemo } from "react";
 import libraryService from "@/lib/libraryService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
+import {
+  isUserLibraryAdmin,
+  useLibraryAdminUserIds,
+} from "@/hooks/general/useCompanySettings";
 import { formatInstant } from "@/lib/date";
 import {
   X,
@@ -77,6 +81,7 @@ export default function ShareRequestsPanel({
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const timeZone = useCompanyTimezone();
+  const libraryAdminUserIds = useLibraryAdminUserIds();
   const {
     data: requests = NO_REQUESTS,
     isLoading: loading,
@@ -129,25 +134,11 @@ export default function ShareRequestsPanel({
     return () => unregisterTour("biblioteca-solicitudes");
   }, [registerTour, unregisterTour, steps]);
 
-  // Solo el Director DIP aprueba o rechaza; con cualquier DIRECTOR se pintaban
-  // botones que el backend rechazaba después con 403.
-  const isDipDirector = useMemo(() => {
-    if (!user) return false;
-
-    const isSuperUser = user.roles?.some((role: any) =>
-      ["SUPERUSER", "ADMIN", "ADMINISTRADOR"].includes(role.name.toUpperCase()),
-    );
-
-    if (isSuperUser) return true;
-
-    return (
-      user.employee?.some((emp: any) => {
-        const isDIP = emp.department?.acronym?.toUpperCase() === "DIP";
-        const isDir = emp.job_title?.name?.toUpperCase().includes("DIRECTOR");
-        return isDIP && isDir;
-      }) ?? false
-    );
-  }, [user]);
+  // Solo SUPERUSER o un Administrador de Biblioteca aprueba o rechaza.
+  const isDipDirector = useMemo(
+    () => isUserLibraryAdmin(user, libraryAdminUserIds),
+    [user, libraryAdminUserIds],
+  );
 
   const counts = useMemo(
     () => ({

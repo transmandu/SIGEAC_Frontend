@@ -1,7 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Mail, MessageCircle, Send, Share2, Users } from "lucide-react";
+
+const noopSubscribe = () => () => {};
+const getClientNativeShare = () =>
+  typeof navigator !== "undefined" && typeof navigator.share === "function";
+const getServerNativeShare = () => false;
 
 interface ShareAppsStripProps {
   url: string;
@@ -19,13 +24,11 @@ export function ShareAppsStrip({
   title,
   kind = "documento",
 }: ShareAppsStripProps) {
-  const [canNativeShare, setCanNativeShare] = useState(false);
-
-  useEffect(() => {
-    setCanNativeShare(
-      typeof navigator !== "undefined" && typeof navigator.share === "function",
-    );
-  }, []);
+  const canNativeShare = useSyncExternalStore(
+    noopSubscribe,
+    getClientNativeShare,
+    getServerNativeShare,
+  );
 
   const label = title?.trim() ? `«${title.trim()}»` : `este ${kind}`;
   const text = `Hola, te comparto el enlace de ${kind === "carpeta" ? "la carpeta" : "el documento"} ${label}:`;
