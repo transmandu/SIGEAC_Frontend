@@ -11,6 +11,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import {
+  isUserLibraryAdmin,
+  useLibraryAdminUserIds,
+} from "@/hooks/general/useCompanySettings";
 import axiosInstance from "@/lib/axios";
 import libraryService, { FolderNode } from "@/lib/libraryService";
 import { notifyError } from "@/lib/notify-error";
@@ -136,17 +140,14 @@ function UploadForm({
   const [expirationDate, setExpirationDate] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const { isSuperUser, userDepartmentId } = useMemo(() => {
-    const roles = user?.roles ?? [];
+  const libraryAdminUserIds = useLibraryAdminUserIds();
+
+  const { isLibraryAdmin, userDepartmentId } = useMemo(() => {
     return {
-      isSuperUser: roles.some((role) =>
-        ["SUPERUSER", "ADMIN", "ADMINISTRADOR"].includes(
-          role.name.toUpperCase(),
-        ),
-      ),
+      isLibraryAdmin: isUserLibraryAdmin(user, libraryAdminUserIds),
       userDepartmentId: user?.employee?.[0]?.department?.id ?? null,
     };
-  }, [user]);
+  }, [user, libraryAdminUserIds]);
 
   const departmentsQuery = useQuery({
     queryKey: ["library-departments-list", company],
@@ -174,10 +175,10 @@ function UploadForm({
 
   const departments = useMemo(() => {
     const all = departmentsQuery.data ?? [];
-    return !isSuperUser && userDepartmentId
+    return !isLibraryAdmin && userDepartmentId
       ? all.filter((d) => Number(d.id) === Number(userDepartmentId))
       : all;
-  }, [departmentsQuery.data, isSuperUser, userDepartmentId]);
+  }, [departmentsQuery.data, isLibraryAdmin, userDepartmentId]);
 
   // Sin elegir nada, el departamento abierto en la biblioteca o el único posible.
   const defaultDepartmentId = departments.some(

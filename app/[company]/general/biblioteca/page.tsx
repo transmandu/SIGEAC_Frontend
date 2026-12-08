@@ -923,10 +923,13 @@ const BibliotecaPage = () => {
     () =>
       departments
         .filter(
-          (d) => isSuperUser || accessibleDepartmentIds.includes(Number(d.id)),
+          (d) =>
+            isSuperUser ||
+            isDipDirector ||
+            accessibleDepartmentIds.includes(Number(d.id)),
         )
         .map((d) => ({ id: Number(d.id), name: d.name as string })),
-    [departments, isSuperUser, accessibleDepartmentIds],
+    [departments, isSuperUser, isDipDirector, accessibleDepartmentIds],
   );
 
   const currentDeptForDialog = useMemo(() => {
@@ -1688,7 +1691,7 @@ const BibliotecaPage = () => {
         departments={departments}
         folders={detached ? [] : currentFoldersForDialog}
         selectedFolderPath={detached ? null : selectedFolderPath}
-        isSuperUser={isSuperUser}
+        isSuperUser={isDipDirector}
         onSuccess={(deptId) => handleFolderRefresh(deptId)}
       />
 
