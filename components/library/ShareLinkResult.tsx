@@ -34,13 +34,7 @@ const loadImage = (src: string): Promise<HTMLImageElement> =>
     img.src = src;
   });
 
-const svgRect = (
-  x: number,
-  y: number,
-  size: number,
-  fill: string,
-  rx = 0,
-) => {
+const svgRect = (x: number, y: number, size: number, fill: string, rx = 0) => {
   const rect = document.createElementNS(SVG_NS, "rect");
   rect.setAttribute("x", String(x));
   rect.setAttribute("y", String(y));

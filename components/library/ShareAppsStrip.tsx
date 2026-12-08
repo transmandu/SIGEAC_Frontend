@@ -113,7 +113,11 @@ export function ShareAppsStrip({
         })}
 
         {canNativeShare && (
-          <button type="button" onClick={handleNativeShare} className={tileClass}>
+          <button
+            type="button"
+            onClick={handleNativeShare}
+            className={tileClass}
+          >
             <span className="grid size-7 place-items-center rounded-lg bg-primary/10 transition-colors group-hover:bg-primary/15 sm:size-8">
               <Share2 className="size-3.5 text-primary sm:size-4" />
             </span>

@@ -106,7 +106,9 @@ export default function PublicNativeViewerPage() {
       const info = await libraryService.getSharedInfo(company, token);
 
       if (!info?.found) {
-        setError("El enlace no es válido o el documento ya no está disponible.");
+        setError(
+          "El enlace no es válido o el documento ya no está disponible.",
+        );
         return;
       }
 
@@ -237,7 +239,9 @@ export default function PublicNativeViewerPage() {
             <h2 className="mb-2 text-lg font-semibold text-foreground">
               No se pudo cargar el documento
             </h2>
-            <p className="mb-8 max-w-md text-sm text-muted-foreground">{error}</p>
+            <p className="mb-8 max-w-md text-sm text-muted-foreground">
+              {error}
+            </p>
             <Button
               type="button"
               onClick={loadFile}

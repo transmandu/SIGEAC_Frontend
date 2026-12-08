@@ -178,7 +178,8 @@ function UnifiedSharesView({
         }),
       ]);
     },
-    onError: (error) => notifyError(error, { action: "deshabilitar el enlace" }),
+    onError: (error) =>
+      notifyError(error, { action: "deshabilitar el enlace" }),
   });
 
   const extendDocument = useMutation({
@@ -738,7 +739,10 @@ function UnifiedSharesView({
                         size="sm"
                         disabled={reviewFolder.isPending}
                         onClick={() =>
-                          reviewFolder.mutate({ id: share.id, action: "revoke" })
+                          reviewFolder.mutate({
+                            id: share.id,
+                            action: "revoke",
+                          })
                         }
                         className="gap-1.5 text-red-600 hover:text-red-600 max-sm:h-10 dark:text-red-400"
                       >

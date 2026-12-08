@@ -104,7 +104,9 @@ export function SecurePdfViewerContent({
   // Mínimo 2× de densidad interna (hasta 3× en pantallas HiDPI, acotado a 2× en
   // zoom alto para no agotar memoria de canvas): evita texto borroso en 1× y móviles.
   const baseDpr =
-    typeof window === "undefined" ? 2 : Math.max(window.devicePixelRatio || 1, 2);
+    typeof window === "undefined"
+      ? 2
+      : Math.max(window.devicePixelRatio || 1, 2);
   const renderDpr = Math.min(baseDpr, scale > 1.75 ? 2 : 3);
 
   return (

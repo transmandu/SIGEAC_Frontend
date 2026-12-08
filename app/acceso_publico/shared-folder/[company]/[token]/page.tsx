@@ -219,7 +219,9 @@ export default function PublicSharedFolderPage() {
           </div>
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold leading-tight text-foreground">
-              {viewing ? viewing.title : (content?.title ?? "Carpeta compartida")}
+              {viewing
+                ? viewing.title
+                : (content?.title ?? "Carpeta compartida")}
             </h3>
             <p className="truncate text-xs text-muted-foreground">
               {viewing && content?.title
