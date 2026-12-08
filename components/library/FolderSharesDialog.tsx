@@ -58,6 +58,9 @@ interface FolderSharesDialogProps {
 type KindTab = "documents" | "folders";
 type StatusFilter = "active" | "all";
 
+const NO_DOCS: DocumentShare[] = [];
+const NO_FOLDERS: FolderShare[] = [];
+
 /** Enlaces externos de documentos y carpetas en un solo diálogo. */
 export default function FolderSharesDialog({
   open,
@@ -235,8 +238,8 @@ function UnifiedSharesView({
       notifyError(error, { action: "extender la vigencia del enlace" }),
   });
 
-  const allDocs = docQuery.data ?? [];
-  const allFolders = folderQuery.data ?? [];
+  const allDocs = docQuery.data ?? NO_DOCS;
+  const allFolders = folderQuery.data ?? NO_FOLDERS;
 
   const activeDocCount = useMemo(
     () => allDocs.filter((s) => s.is_active || s.is_scheduled).length,

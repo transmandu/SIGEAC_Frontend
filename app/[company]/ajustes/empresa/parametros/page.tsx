@@ -37,6 +37,7 @@ import {
 } from "@/hooks/general/useCompanySettings";
 import { useNow } from "@/hooks/useNow";
 import { DEFAULT_TIMEZONE, formatInstant } from "@/lib/date";
+import { fullName } from "@/lib/person-name";
 import { DEFAULT_QUARANTINE_LEGAL_DAYS } from "@/lib/warehouse/quarantine";
 import { cn } from "@/lib/utils";
 import { useCompanyStore } from "@/stores/CompanyStore";
@@ -217,15 +218,16 @@ const CompanyParametersPage = () => {
     }
   };
 
+  const rawLibraryAdmins = settings?.library_admin_user_ids;
   const storedLibraryAdmins = useMemo(
     () =>
-      Array.isArray(settings?.library_admin_user_ids)
-        ? settings.library_admin_user_ids
+      Array.isArray(rawLibraryAdmins)
+        ? rawLibraryAdmins
             .map((id) => Number(id))
             .filter((id) => Number.isFinite(id) && id > 0)
             .sort((a, b) => a - b)
         : [],
-    [settings?.library_admin_user_ids],
+    [rawLibraryAdmins],
   );
 
   const libraryAdmins = libraryAdminsEdit ?? storedLibraryAdmins;
@@ -247,9 +249,7 @@ const CompanyParametersPage = () => {
       })
       .map((emp: any) => ({
         userId: Number(emp.user_id ?? emp.user?.id),
-        name:
-          `${emp.first_name ?? ""} ${emp.last_name ?? ""}`.trim() ||
-          "Sin nombre",
+        name: fullName(emp) || "Sin nombre",
         jobTitle: emp.job_title?.name ?? null,
         department: emp.department?.name ?? null,
       }))
