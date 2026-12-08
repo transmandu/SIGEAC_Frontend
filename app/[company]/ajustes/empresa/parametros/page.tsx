@@ -29,6 +29,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetEmployeesByCompany } from "@/hooks/ajustes/empleados/useGetEmployees";
+import { useGetUsers } from "@/hooks/sistema/usuario/useGetUsers";
 import {
   DEFAULT_ALERT_ADVANCE_MONTHS,
   MAX_ALERT_ADVANCE_MONTHS,
@@ -138,6 +139,8 @@ const CompanyParametersPage = () => {
   const { data: settings, isLoading, isError, refetch } = useCompanySettings();
   const { data: employees = [], isLoading: loadingEmployees } =
     useGetEmployeesByCompany(selectedCompany?.slug);
+  const { data: users = [], isLoading: loadingUsers } = useGetUsers();
+  const loadingCandidates = loadingEmployees || loadingUsers;
   const { updateCompanySettings } = useUpdateCompanySettings();
   const saving = updateCompanySettings.isPending;
 
@@ -239,28 +242,86 @@ const CompanyParametersPage = () => {
   }, [libraryAdminsEdit, storedLibraryAdmins]);
 
   const adminCandidates = useMemo(() => {
-    const seen = new Set<number>();
-    return employees
-      .filter((emp: any) => {
-        const uid = Number(emp.user_id ?? emp.user?.id);
-        if (!Number.isFinite(uid) || uid <= 0 || seen.has(uid)) return false;
-        seen.add(uid);
-        return true;
-      })
-      .map((emp: any) => ({
-        userId: Number(emp.user_id ?? emp.user?.id),
+    const employeeByUserId = new Map<
+      number,
+      {
+        name: string;
+        jobTitle: string | null;
+        department: string | null;
+      }
+    >();
+
+    for (const emp of employees as any[]) {
+      const uid = Number(emp.user_id ?? emp.user?.id);
+      if (!Number.isFinite(uid) || uid <= 0 || employeeByUserId.has(uid)) {
+        continue;
+      }
+      employeeByUserId.set(uid, {
         name: fullName(emp) || "Sin nombre",
         jobTitle: emp.job_title?.name ?? null,
         department: emp.department?.name ?? null,
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name, "es"));
-  }, [employees]);
+      });
+    }
+
+    const seen = new Set<number>();
+    const list: {
+      userId: number;
+      name: string;
+      username: string | null;
+      email: string | null;
+      jobTitle: string | null;
+      department: string | null;
+      isCompanyEmployee: boolean;
+    }[] = [];
+
+    for (const u of users as any[]) {
+      const uid = Number(u.id);
+      if (!Number.isFinite(uid) || uid <= 0 || seen.has(uid)) continue;
+      seen.add(uid);
+
+      const empInfo = employeeByUserId.get(uid);
+      const userDisplayName =
+        fullName(u) || u.username || u.email || `Usuario #${uid}`;
+
+      list.push({
+        userId: uid,
+        name: empInfo?.name || userDisplayName,
+        username: u.username ?? null,
+        email: u.email ?? null,
+        jobTitle: empInfo?.jobTitle ?? null,
+        department: empInfo?.department ?? null,
+        isCompanyEmployee: Boolean(empInfo),
+      });
+    }
+
+    // Si algún empleado de la compañía no vino en /users, incluirlo igual.
+    for (const [uid, empInfo] of employeeByUserId.entries()) {
+      if (seen.has(uid)) continue;
+      list.push({
+        userId: uid,
+        name: empInfo.name,
+        username: null,
+        email: null,
+        jobTitle: empInfo.jobTitle,
+        department: empInfo.department,
+        isCompanyEmployee: true,
+      });
+    }
+
+    // Prioriza primero los empleados de esta compañía y luego el resto de usuarios.
+    return list.sort((a, b) => {
+      if (a.isCompanyEmployee !== b.isCompanyEmployee) {
+        return a.isCompanyEmployee ? -1 : 1;
+      }
+      return a.name.localeCompare(b.name, "es");
+    });
+  }, [employees, users]);
 
   const visibleAdminCandidates = useMemo(() => {
     const q = adminSearch.trim().toLowerCase();
     if (!q) return adminCandidates;
     return adminCandidates.filter((c) =>
-      [c.name, c.jobTitle, c.department].some((part) =>
+      [c.name, c.username, c.email, c.jobTitle, c.department].some((part) =>
         part?.toLowerCase().includes(q),
       ),
     );
@@ -518,50 +579,74 @@ const CompanyParametersPage = () => {
                       <Input
                         value={adminSearch}
                         onChange={(event) => setAdminSearch(event.target.value)}
-                        placeholder="Buscar por nombre, cargo o departamento"
+                        placeholder="Buscar por nombre, usuario, correo, cargo o departamento"
                         aria-label="Buscar usuarios"
-                        disabled={saving || loadingEmployees}
+                        disabled={saving || loadingCandidates}
                         className={cn(fieldClass, "pl-8")}
                       />
                     </div>
 
                     <div className="max-h-56 divide-y divide-border/60 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 dark:border-slate-700/60">
-                      {loadingEmployees ? (
+                      {loadingCandidates ? (
                         <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
                           <Loader2 className="size-4 animate-spin" /> Cargando
-                          empleados...
+                          usuarios...
                         </div>
                       ) : visibleAdminCandidates.length === 0 ? (
                         <p className="px-3 py-6 text-center text-sm text-muted-foreground">
                           {adminCandidates.length === 0
-                            ? "No hay empleados con usuario activo en esta compañía."
+                            ? "No hay usuarios disponibles."
                             : "Sin resultados."}
                         </p>
                       ) : (
-                        visibleAdminCandidates.map((candidate) => (
-                          <label
-                            key={candidate.userId}
-                            className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-muted/40"
-                          >
-                            <Checkbox
-                              checked={libraryAdmins.includes(candidate.userId)}
-                              onCheckedChange={() =>
-                                toggleLibraryAdmin(candidate.userId)
-                              }
-                              disabled={saving}
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                {candidate.name}
+                        visibleAdminCandidates.map((candidate) => {
+                          const subtitle = candidate.isCompanyEmployee
+                            ? [
+                                candidate.jobTitle,
+                                candidate.department,
+                                candidate.username
+                                  ? `@${candidate.username}`
+                                  : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")
+                            : [
+                                candidate.username
+                                  ? `@${candidate.username}`
+                                  : null,
+                                candidate.email,
+                                "Sin empleado en esta compañía",
+                              ]
+                                .filter(Boolean)
+                                .join(" · ");
+
+                          return (
+                            <label
+                              key={candidate.userId}
+                              className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-muted/40"
+                            >
+                              <Checkbox
+                                checked={libraryAdmins.includes(
+                                  candidate.userId,
+                                )}
+                                onCheckedChange={() =>
+                                  toggleLibraryAdmin(candidate.userId)
+                                }
+                                disabled={saving}
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                  {candidate.name}
+                                </span>
+                                {subtitle && (
+                                  <span className="block truncate text-xs text-slate-600 dark:text-slate-400">
+                                    {subtitle}
+                                  </span>
+                                )}
                               </span>
-                              <span className="block truncate text-xs text-slate-600 dark:text-slate-400">
-                                {[candidate.jobTitle, candidate.department]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </span>
-                            </span>
-                          </label>
-                        ))
+                            </label>
+                          );
+                        })
                       )}
                     </div>
 
