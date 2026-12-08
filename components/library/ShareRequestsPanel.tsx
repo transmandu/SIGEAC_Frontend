@@ -41,7 +41,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useTourContext } from "@/components/tour/TourProvider";
 import { bibliotecaSolicitudesSteps } from "@/components/tour/steps/general/biblioteca/biblioteca-solicitudes";
 import { notifyError } from "@/lib/notify-error";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import FormattedInstant from "@/components/misc/FormattedInstant";
 
 const NO_REQUESTS: any[] = [];
@@ -75,6 +75,7 @@ export default function ShareRequestsPanel({
   onRefresh,
 }: ShareRequestsPanelProps) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const timeZone = useCompanyTimezone();
   const {
     data: requests = NO_REQUESTS,
@@ -166,7 +167,15 @@ export default function ShareRequestsPanel({
       if (res.share_url) {
         setShowQrForRequest(id);
       }
-      await fetchRequests();
+      await Promise.all([
+        fetchRequests(),
+        queryClient.invalidateQueries({
+          queryKey: ["library-document-shares", company],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["library-active-shares", company],
+        }),
+      ]);
       onRefresh?.();
     } catch (error: any) {
       notifyError(error, { action: "aprobar" });
@@ -184,7 +193,15 @@ export default function ShareRequestsPanel({
       toast.success("Solicitud rechazada");
       setRejectingId(null);
       setRejectReason("");
-      await fetchRequests();
+      await Promise.all([
+        fetchRequests(),
+        queryClient.invalidateQueries({
+          queryKey: ["library-document-shares", company],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["library-active-shares", company],
+        }),
+      ]);
       onRefresh?.();
     } catch (error: any) {
       notifyError(error, { action: "rechazar" });
@@ -422,10 +439,10 @@ export default function ShareRequestsPanel({
                           <p className="mb-2 text-[13px] font-semibold text-primary">
                             Enlace generado
                           </p>
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-wrap gap-1.5">
                             <Button
                               type="button"
-                              variant="outline"
+                              variant="ghost"
                               size="sm"
                               onClick={async () => {
                                 try {
@@ -438,10 +455,10 @@ export default function ShareRequestsPanel({
                                   toast.error("No se pudo copiar el enlace");
                                 }
                               }}
-                              className="max-sm:h-10"
+                              className="gap-1.5 max-sm:h-10"
                             >
                               {copiedUrl === req.share_url ? (
-                                <Check className="size-3.5" />
+                                <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                               ) : (
                                 <Copy className="size-3.5" />
                               )}
@@ -451,7 +468,7 @@ export default function ShareRequestsPanel({
                             </Button>
                             <Button
                               type="button"
-                              variant="outline"
+                              variant="ghost"
                               size="sm"
                               onClick={() =>
                                 downloadQRCode(
@@ -459,7 +476,7 @@ export default function ShareRequestsPanel({
                                   req.document?.title || "documento",
                                 )
                               }
-                              className="max-sm:h-10"
+                              className="gap-1.5 max-sm:h-10"
                             >
                               <Download className="size-3.5" /> Descargar QR
                             </Button>
@@ -636,12 +653,29 @@ export default function ShareRequestsPanel({
                         fallback="N/A"
                       />,
                     ],
+                    ...(selectedDetails.calculated_starts_at
+                      ? [
+                          [
+                            "Válido desde",
+                            <FormattedInstant
+                              key="starts"
+                              value={selectedDetails.calculated_starts_at}
+                              format="date"
+                              fallback="N/A"
+                            />,
+                          ] as [string, React.ReactNode],
+                        ]
+                      : []),
                     [
                       "Válido hasta",
                       <FormattedInstant
                         key="expires"
                         value={selectedDetails.calculated_expires_at}
-                        format="dateTime"
+                        format={
+                          selectedDetails.calculated_starts_at
+                            ? "date"
+                            : "dateTime"
+                        }
                         fallback="Pendiente de aprobación"
                       />,
                     ],

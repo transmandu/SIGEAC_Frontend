@@ -16,8 +16,16 @@ const NO_PREVIEW_EXTENSIONS = [
   "odp",
 ];
 
+const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);
+
 export const NO_PREVIEW_MESSAGE =
   "Los documentos de Office y LibreOffice no tienen vista previa. Descárgalo para abrirlo.";
+
+export const normalizeExtension = (ext?: string | null): string =>
+  String(ext ?? "")
+    .trim()
+    .replace(/^\./, "")
+    .toLowerCase();
 
 export const extensionOf = (path?: string | null): string =>
   String(path ?? "")
@@ -26,4 +34,31 @@ export const extensionOf = (path?: string | null): string =>
     ?.toLowerCase() ?? "";
 
 export const hasNoPreview = (extension?: string | null): boolean =>
-  NO_PREVIEW_EXTENSIONS.includes(String(extension ?? "").toLowerCase());
+  NO_PREVIEW_EXTENSIONS.includes(normalizeExtension(extension));
+
+export const isPdfExtension = (extension?: string | null): boolean =>
+  normalizeExtension(extension) === "pdf";
+
+export const isImageExtension = (extension?: string | null): boolean =>
+  IMAGE_EXTENSIONS.has(normalizeExtension(extension));
+
+/**
+ * Indica si el archivo se puede mostrar en el visor del navegador (PDF o imagen).
+ * Sin extensión conocida se intenta como PDF por compatibilidad con enlaces heredados.
+ */
+export const canPreviewInBrowser = (extension?: string | null): boolean => {
+  const clean = normalizeExtension(extension);
+  return !clean || isPdfExtension(clean) || isImageExtension(clean);
+};
+
+export const buildDownloadName = (
+  title: string,
+  extension?: string | null,
+): string => {
+  const clean = normalizeExtension(extension);
+  const safeTitle = title.trim() || "documento";
+  if (!clean) return safeTitle;
+  return safeTitle.toLowerCase().endsWith(`.${clean}`)
+    ? safeTitle
+    : `${safeTitle}.${clean}`;
+};

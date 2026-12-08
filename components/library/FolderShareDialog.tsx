@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { addDays } from "date-fns";
 import { Check, Copy, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
@@ -14,14 +15,15 @@ import {
   PanelStaticLabel,
   SwitchRow,
 } from "@/components/forms/PanelSection";
+import { DateField } from "@/components/misc/DateField";
 import { DialogButton } from "@/components/misc/DialogButton";
-import { Button } from "@/components/ui/button";
+import { ShareAppsStrip } from "@/components/library/ShareAppsStrip";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { companyNow, toCalendarPayload } from "@/lib/date";
 import libraryService from "@/lib/libraryService";
 import { notifyError } from "@/lib/notify-error";
-import { cn } from "@/lib/utils";
 
 interface FolderShareDialogProps {
   open: boolean;
@@ -33,12 +35,6 @@ interface FolderShareDialogProps {
   /** Quien es DIP o administrador recibe el enlace al instante; el resto, una solicitud. */
   onDone?: () => void;
 }
-
-const DURATIONS = [
-  { hours: 24, label: "24 horas" },
-  { hours: 72, label: "3 días" },
-  { hours: 168, label: "7 días" },
-];
 
 /** Pide (o genera, si es DIP) un enlace externo de solo lectura a una carpeta y a lo que contiene. */
 export default function FolderShareDialog({
@@ -65,20 +61,38 @@ function FolderShareForm({
   onClose,
   company,
   folderId,
+  folderName,
   departmentId,
   onDone,
 }: Omit<FolderShareDialogProps, "open" | "folderName"> & {
   folderName?: string;
 }) {
+  const todayIso = useMemo(() => toCalendarPayload(companyNow()) ?? "", []);
+  const defaultEndIso = useMemo(
+    () => toCalendarPayload(addDays(companyNow(), 3)) ?? todayIso,
+    [todayIso],
+  );
+
   const [sharedWith, setSharedWith] = useState("");
   const [reason, setReason] = useState("");
-  const [hours, setHours] = useState(72);
+  const [startsAt, setStartsAt] = useState(todayIso);
+  const [expiresAt, setExpiresAt] = useState(defaultEndIso);
   const [readOnly, setReadOnly] = useState(true);
   const [saving, setSaving] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const canSave = reason.trim().length >= 10;
+  const handleStartsAtChange = (next: string) => {
+    setStartsAt(next);
+    if (next && (!expiresAt || expiresAt < next)) {
+      setExpiresAt(next);
+    }
+  };
+
+  const datesValid = Boolean(
+    startsAt && expiresAt && startsAt >= todayIso && expiresAt >= startsAt,
+  );
+  const canSave = reason.trim().length > 0 && datesValid;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -91,7 +105,8 @@ function FolderShareForm({
         folder_id: folderId,
         shared_with_name: sharedWith.trim() || undefined,
         reason: reason.trim(),
-        expires_at: hours,
+        starts_at: startsAt,
+        expires_at: expiresAt,
         read_only: readOnly,
       });
       onDone?.();
@@ -136,21 +151,22 @@ function FolderShareForm({
                 className={fieldClass}
                 onFocus={(event) => event.currentTarget.select()}
               />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
+              <DialogButton
+                tone="secondary"
                 onClick={copy}
                 aria-label="Copiar enlace"
-                className="size-10 shrink-0"
-              >
-                {copied ? (
-                  <Check className="size-4 text-emerald-600" />
-                ) : (
-                  <Copy className="size-4" />
-                )}
-              </Button>
+                icon={
+                  copied ? (
+                    <Check className="text-emerald-600 dark:text-emerald-400" />
+                  ) : (
+                    <Copy />
+                  )
+                }
+                className="size-10 shrink-0 px-0"
+              />
             </div>
+
+            <ShareAppsStrip url={link} title={folderName} kind="carpeta" />
           </div>
         </PanelSection>
 
@@ -197,31 +213,31 @@ function FolderShareForm({
               onChange={(event) => setReason(event.target.value)}
               maxLength={500}
               rows={3}
-              placeholder="Mínimo 10 caracteres"
+              placeholder="¿Por qué necesita compartir esta carpeta?"
               className={textareaClass}
             />
           </div>
 
-          <div>
-            <PanelStaticLabel>Vigencia</PanelStaticLabel>
-            <div role="radiogroup" className="grid grid-cols-3 gap-2">
-              {DURATIONS.map((duration) => (
-                <button
-                  key={duration.hours}
-                  type="button"
-                  role="radio"
-                  aria-checked={hours === duration.hours}
-                  onClick={() => setHours(duration.hours)}
-                  className={cn(
-                    "h-10 rounded-lg border text-sm font-medium outline-hidden motion-safe:transition-colors focus-visible:ring-2 focus-visible:ring-primary/40",
-                    hours === duration.hours
-                      ? "border-primary/60 bg-primary/5 text-primary"
-                      : "border-slate-300/70 text-slate-600 hover:bg-muted/50 dark:border-slate-600/60 dark:text-slate-300",
-                  )}
-                >
-                  {duration.label}
-                </button>
-              ))}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <PanelStaticLabel>Desde *</PanelStaticLabel>
+              <DateField
+                value={startsAt}
+                onChange={handleStartsAtChange}
+                min={todayIso}
+                clearable={false}
+                aria-label="Válido desde"
+              />
+            </div>
+            <div>
+              <PanelStaticLabel>Hasta *</PanelStaticLabel>
+              <DateField
+                value={expiresAt}
+                onChange={setExpiresAt}
+                min={startsAt || todayIso}
+                clearable={false}
+                aria-label="Válido hasta"
+              />
             </div>
           </div>
 
