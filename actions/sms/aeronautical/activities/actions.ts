@@ -25,6 +25,10 @@ function buildActivityFormData({
 
   formData.append("activity_name", data.activity_name ?? "");
   formData.append("activity_number", data.activity_number ?? "");
+  formData.append("activity_date", data.activity_date ?? "");
+  formData.append("instructor", data.instructor ?? "");
+  if (data.location_id)
+    formData.append("location_id", String(data.location_id));
   formData.append("place", data.place ?? "");
   formData.append("description", data.description ?? "");
 
@@ -33,6 +37,8 @@ function buildActivityFormData({
   (data.categories ?? []).forEach((categoryId) =>
     formData.append("categories[]", categoryId),
   );
+
+  (data.attendees ?? []).forEach((dni) => formData.append("attendees[]", dni));
 
   if (image) formData.append("image", image);
   if (document) formData.append("document", document);
