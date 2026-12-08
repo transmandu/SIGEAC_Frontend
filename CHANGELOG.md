@@ -1,3 +1,7 @@
+## v4.132.0 — 2026-12-08
+
+- feat: add share apps strip component for sharing links via various apps (#455)
+
 ## v4.131.0 — 2026-12-08
 
 - feat(sms): enhance aeronautical activities and meeting minutes (#454)
