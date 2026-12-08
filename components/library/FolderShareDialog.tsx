@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { addDays } from "date-fns";
-import { Check, Copy, Link2 } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
 import {
@@ -15,9 +15,9 @@ import {
   PanelStaticLabel,
   SwitchRow,
 } from "@/components/forms/PanelSection";
+import { ShareLinkResult } from "@/components/library/ShareLinkResult";
 import { DateField } from "@/components/misc/DateField";
 import { DialogButton } from "@/components/misc/DialogButton";
-import { ShareAppsStrip } from "@/components/library/ShareAppsStrip";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -123,10 +123,9 @@ function FolderShareForm({
     }
   };
 
-  const copy = async () => {
-    if (!link) return;
+  const copy = async (url: string) => {
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(url);
       setCopied(true);
       toast.success("Enlace copiado");
     } catch (error) {
@@ -137,38 +136,18 @@ function FolderShareForm({
   if (link) {
     return (
       <div className="flex flex-col gap-5">
-        <PanelSection icon={Link2} title="Enlace generado" compact>
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              El enlace da acceso a la carpeta y a sus subcarpetas (menos las
-              restringidas).
-            </p>
-            <div className="flex items-center gap-2">
-              <Input
-                readOnly
-                value={link}
-                aria-label="Enlace"
-                className={fieldClass}
-                onFocus={(event) => event.currentTarget.select()}
-              />
-              <DialogButton
-                tone="secondary"
-                onClick={copy}
-                aria-label="Copiar enlace"
-                icon={
-                  copied ? (
-                    <Check className="text-emerald-600 dark:text-emerald-400" />
-                  ) : (
-                    <Copy />
-                  )
-                }
-                className="size-10 shrink-0 px-0"
-              />
-            </div>
+        <p className="text-center text-sm text-muted-foreground">
+          El enlace da acceso a la carpeta y a sus subcarpetas (menos las
+          restringidas).
+        </p>
 
-            <ShareAppsStrip url={link} title={folderName} kind="carpeta" />
-          </div>
-        </PanelSection>
+        <ShareLinkResult
+          url={link}
+          title={folderName}
+          kind="carpeta"
+          copied={copied}
+          onCopy={copy}
+        />
 
         <div className="sticky bottom-0 z-10 -mx-4 flex justify-end border-t bg-linear-to-t from-slate-50 to-background px-4 py-3 sm:-mx-6 sm:px-6 sm:py-4 dark:from-slate-900/40 max-sm:[&>button]:w-full">
           <DialogButton tone="secondary" onClick={onClose} className="min-w-35">

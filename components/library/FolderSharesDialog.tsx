@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { addDays } from "date-fns";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowLeft,
   Ban,
   CalendarPlus,
   Check,
@@ -12,11 +13,13 @@ import {
   Folder,
   Link2,
   Loader2,
+  QrCode,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
 import { fieldClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { ShareLinkResult } from "@/components/library/ShareLinkResult";
 import { DateField } from "@/components/misc/DateField";
 import { DialogButton } from "@/components/misc/DialogButton";
 import { EmptyState } from "@/components/misc/EmptyState";
@@ -114,6 +117,11 @@ function UnifiedSharesView({
   const [kindTab, setKindTab] = useState<KindTab>("documents");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+  const [qrPreview, setQrPreview] = useState<{
+    url: string;
+    title: string;
+    kind: "documento" | "carpeta";
+  } | null>(null);
 
   const [extendingKey, setExtendingKey] = useState<string | null>(null);
   const [extendDate, setExtendDate] = useState("");
@@ -257,6 +265,29 @@ function UnifiedSharesView({
   );
 
   const activeQuery = kindTab === "documents" ? docQuery : folderQuery;
+
+  if (qrPreview) {
+    return (
+      <div className="space-y-4">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => setQrPreview(null)}
+          className="-ml-2 gap-1.5"
+        >
+          <ArrowLeft className="size-4" /> Volver al listado
+        </Button>
+        <ShareLinkResult
+          url={qrPreview.url}
+          title={qrPreview.title}
+          kind={qrPreview.kind}
+          copied={copiedUrl === qrPreview.url}
+          onCopy={copy}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -405,6 +436,21 @@ function UnifiedSharesView({
                   {canOperate && (
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border/50 pt-2.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setQrPreview({
+                              url: share.share_url!,
+                              title: share.document_title,
+                              kind: "documento",
+                            })
+                          }
+                          className="gap-1.5 max-sm:h-10"
+                        >
+                          <QrCode className="size-4" /> Ver QR
+                        </Button>
                         <Button
                           type="button"
                           variant="ghost"
@@ -590,6 +636,21 @@ function UnifiedSharesView({
                     </p>
 
                     <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border/50 pt-2.5">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setQrPreview({
+                            url: share.share_url!,
+                            title: share.folder_name,
+                            kind: "carpeta",
+                          })
+                        }
+                        className="gap-1.5 max-sm:h-10"
+                      >
+                        <QrCode className="size-4" /> Ver QR
+                      </Button>
                       <Button
                         type="button"
                         variant="ghost"

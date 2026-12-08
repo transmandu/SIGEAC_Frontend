@@ -3,15 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { addDays } from "date-fns";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowLeft,
   Ban,
   CalendarPlus,
   Check,
   Clock,
-  Copy,
-  Download,
   Eye,
   Link2,
   List,
@@ -35,7 +32,7 @@ import {
   SwitchRow,
 } from "@/components/forms/PanelSection";
 import { LibraryDialogActions } from "@/components/library/LibraryDialogActions";
-import { ShareAppsStrip } from "@/components/library/ShareAppsStrip";
+import { ShareLinkResult } from "@/components/library/ShareLinkResult";
 import { DateField } from "@/components/misc/DateField";
 import { EmptyState } from "@/components/misc/EmptyState";
 import FormattedInstant from "@/components/misc/FormattedInstant";
@@ -116,83 +113,6 @@ export default function ShareDialog({
         <ShareBody onClose={onClose} {...rest} />
       </FormDialogContent>
     </Dialog>
-  );
-}
-
-function QrBlock({
-  url,
-  title,
-  copied,
-  onCopy,
-}: {
-  url: string;
-  title: string;
-  copied?: boolean;
-  onCopy: (url: string) => void;
-}) {
-  const downloadQRCode = () => {
-    const svg = document.getElementById("qr-gen");
-    if (!svg) return;
-    const svgData = new XMLSerializer().serializeToString(svg);
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    const img = new Image();
-    img.onload = () => {
-      canvas.width = img.width + 40;
-      canvas.height = img.height + 40;
-      if (ctx) {
-        ctx.fillStyle = "white";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 20, 20);
-        const link = document.createElement("a");
-        link.download = `QR_${title || "documento"}.png`;
-        link.href = canvas.toDataURL("image/png");
-        link.click();
-      }
-    };
-    img.src = "data:image/svg+xml;base64," + btoa(svgData);
-  };
-
-  return (
-    <div className="flex flex-col items-center gap-5">
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <QRCodeSVG id="qr-gen" value={url} size={180} />
-      </div>
-
-      <div className="flex w-full items-center gap-2">
-        <Input
-          readOnly
-          value={url}
-          aria-label="Enlace"
-          className={fieldClass}
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        <DialogButton
-          tone="secondary"
-          aria-label="Copiar enlace"
-          onClick={() => onCopy(url)}
-          icon={
-            copied ? (
-              <Check className="text-emerald-600 dark:text-emerald-400" />
-            ) : (
-              <Copy />
-            )
-          }
-          className="size-10 shrink-0 px-0"
-        />
-      </div>
-
-      <DialogButton
-        tone="primary"
-        icon={<Download />}
-        onClick={downloadQRCode}
-        className="w-full"
-      >
-        Descargar QR
-      </DialogButton>
-
-      <ShareAppsStrip url={url} title={title} kind="documento" />
-    </div>
   );
 }
 
@@ -425,9 +345,10 @@ function ShareBody({
             >
               <ArrowLeft className="size-4" /> Volver al listado
             </Button>
-            <QrBlock
+            <ShareLinkResult
               url={selectedShareUrl}
               title={doc.title}
+              kind="documento"
               copied={copied}
               onCopy={copyToClipboard}
             />
@@ -582,9 +503,10 @@ function ShareBody({
         )
       ) : generatedUrl ? (
         <>
-          <QrBlock
+          <ShareLinkResult
             url={generatedUrl}
             title={doc.title}
+            kind="documento"
             copied={copied}
             onCopy={copyToClipboard}
           />
