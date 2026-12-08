@@ -1,3 +1,7 @@
+## v4.132.1 — 2026-12-08
+
+- fix(SecureFileViewer): improve body style restoration logic for modal dialogs
+
 ## v4.132.0 — 2026-12-08
 
 - feat: add share apps strip component for sharing links via various apps (#455)
