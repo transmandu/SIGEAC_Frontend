@@ -5,9 +5,17 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/zod-resolver";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
-import { FileText, Image as ImageIcon, Loader2, X } from "lucide-react";
+import { FileText, Image as ImageIcon, Loader2, Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Form,
   FormControl,
@@ -26,14 +34,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MultiSelectCombobox } from "@/components/ui/MultiSelectCombobox";
+import { DatePickerField } from "@/components/ui/DatePickerField";
 import FolderSelect from "@/components/library/FolderSelect";
 import { RequiredIndicator } from "@/components/misc/RequiredIndicator";
 import { useGetActivityCategories } from "@/hooks/sms/useGetActivityCategories";
 import { useGetNextAeronauticalActivityNumber } from "@/hooks/sms/aeronautical/useGetNextAeronauticalActivityNumber";
+import { useGetLocationsByCompany } from "@/hooks/sistema/useGetLocationsByCompany";
+import { useGetEmployeesByCompany } from "@/hooks/ajustes/empleados/useGetEmployees";
+import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
+import { useCreateActivityCategory } from "@/actions/sms/activity_categories/actions";
 import {
   useCreateAeronauticalActivity,
   useUpdateAeronauticalActivity,
 } from "@/actions/sms/aeronautical/activities/actions";
+import { instantToCalendarDay, toCalendarPayload } from "@/lib/date";
+import { locationShortLabel } from "@/lib/locations";
+import { fullName } from "@/lib/person-name";
 import {
   AERONAUTICAL_ACTIVITY_STATUSES,
   AeronauticalActivity,
@@ -43,13 +59,20 @@ const FormSchema = z.object({
   activity_name: z
     .string()
     .trim()
-    .min(1, "El nombre de la actividad es obligatorio.")
-    .max(255, "El nombre no puede superar los 255 caracteres."),
+    .min(1, "El tema de la actividad es obligatorio.")
+    .max(255, "El tema no puede superar los 255 caracteres."),
   activity_number: z
     .string()
     .trim()
     .min(1, "El número de actividad es obligatorio.")
     .max(255, "El número no puede superar los 255 caracteres."),
+  activity_date: z.string().min(1, "La fecha de la actividad es obligatoria."),
+  instructor: z
+    .string()
+    .trim()
+    .max(255, "El instructor no puede superar los 255 caracteres.")
+    .optional(),
+  location_id: z.string().min(1, "Seleccione la base de la actividad."),
   place: z
     .string()
     .trim()
@@ -62,6 +85,7 @@ const FormSchema = z.object({
     .max(400, "La descripción no puede superar los 400 caracteres."),
   categories: z.array(z.string()).min(1, "Seleccione al menos una categoría."),
   status: z.enum(AERONAUTICAL_ACTIVITY_STATUSES).optional(),
+  attendees: z.array(z.string()).optional(),
 });
 
 type FormSchemaType = z.infer<typeof FormSchema>;
@@ -81,6 +105,10 @@ function RequiredLabel({ children }: { children: React.ReactNode }) {
       <RequiredIndicator show />
     </FormLabel>
   );
+}
+
+function todayIso(timeZone: string): string {
+  return instantToCalendarDay(new Date(), timeZone) ?? "";
 }
 
 function FilePicker({
@@ -149,20 +177,30 @@ export function CreateAeronauticalActivityForm({
   onCancel,
 }: FormProps) {
   const router = useRouter();
+  const timeZone = useCompanyTimezone();
   const [image, setImage] = useState<File | null>(null);
   const [document, setDocument] = useState<File | null>(null);
   const [libraryFolders, setLibraryFolders] = useState<string[]>(
     initialData?.library_folder_paths ?? [],
   );
 
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+
   const { data: categories, isLoading: isCategoriesLoading } =
     useGetActivityCategories();
+  const { data: locations, isLoading: isLocationsLoading } =
+    useGetLocationsByCompany(company);
+  const { data: employees } = useGetEmployeesByCompany(
+    isEditing ? undefined : company,
+  );
   const { data: nextNumber } = useGetNextAeronauticalActivityNumber(
     isEditing ? null : company,
   );
 
   const { createAeronauticalActivity } = useCreateAeronauticalActivity();
   const { updateAeronauticalActivity } = useUpdateAeronauticalActivity();
+  const { createActivityCategory } = useCreateActivityCategory();
 
   const isPending =
     createAeronauticalActivity.isPending ||
@@ -173,12 +211,19 @@ export function CreateAeronauticalActivityForm({
     defaultValues: {
       activity_name: initialData?.activity_name ?? "",
       activity_number: initialData?.activity_number ?? "",
+      activity_date:
+        initialData?.activity_date?.slice(0, 10) ?? todayIso(timeZone),
+      instructor: initialData?.instructor ?? "",
+      location_id: initialData?.location_id
+        ? String(initialData.location_id)
+        : "",
       place: initialData?.place ?? "",
       description: initialData?.description ?? "",
       categories: (initialData?.categories ?? []).map((category) =>
         String(category.id),
       ),
       status: (initialData?.status as FormSchemaType["status"]) ?? undefined,
+      attendees: [],
     },
   });
 
@@ -190,9 +235,40 @@ export function CreateAeronauticalActivityForm({
     }
   }, [form, isEditing, nextNumber?.next_number]);
 
+  const handleCreateCategory = async () => {
+    const name = newCategoryName.trim();
+
+    if (name.length < 2) {
+      return;
+    }
+
+    try {
+      const response = await createActivityCategory.mutateAsync({
+        company,
+        data: { name },
+      });
+
+      const created = response?.data;
+
+      if (created?.id) {
+        const current = form.getValues("categories");
+        form.setValue("categories", [...current, String(created.id)], {
+          shouldValidate: true,
+        });
+      }
+
+      setNewCategoryName("");
+      setCategoryDialogOpen(false);
+    } catch (error) {
+      console.error("Error al crear la categoría", error);
+    }
+  };
+
   const handleSubmit = async (data: FormSchemaType) => {
     const payload = {
       ...data,
+      instructor: data.instructor?.trim() || undefined,
+      location_id: Number(data.location_id),
       status: isEditing ? (data.status ?? undefined) : undefined,
     };
 
@@ -268,12 +344,83 @@ export function CreateAeronauticalActivityForm({
             name="activity_name"
             render={({ field }) => (
               <FormItem>
-                <RequiredLabel>Nombre de la actividad</RequiredLabel>
+                <RequiredLabel>Tema</RequiredLabel>
                 <FormControl>
                   <Input
                     {...field}
                     placeholder="Charla de seguridad operacional"
                   />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="activity_date"
+            render={({ field }) => (
+              <FormItem>
+                <DatePickerField
+                  label="Fecha"
+                  markRequired
+                  value={
+                    field.value
+                      ? new Date(`${field.value}T00:00:00`)
+                      : undefined
+                  }
+                  setValue={(date) =>
+                    field.onChange(toCalendarPayload(date) ?? "")
+                  }
+                />
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="location_id"
+            render={({ field }) => (
+              <FormItem>
+                <RequiredLabel>Base</RequiredLabel>
+                <Select
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={isLocationsLoading}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue
+                        placeholder={
+                          isLocationsLoading
+                            ? "Cargando bases..."
+                            : "Seleccionar base..."
+                        }
+                      />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {(locations ?? []).map((location) => (
+                      <SelectItem key={location.id} value={String(location.id)}>
+                        {locationShortLabel(location)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="instructor"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Instructor (opcional)</FormLabel>
+                <FormControl>
+                  <Input {...field} placeholder="Nombre del instructor" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -327,7 +474,19 @@ export function CreateAeronauticalActivityForm({
           name="categories"
           render={({ field }) => (
             <FormItem>
-              <RequiredLabel>Categorías</RequiredLabel>
+              <div className="flex items-center justify-between gap-2">
+                <RequiredLabel>Categoría</RequiredLabel>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-xs"
+                  onClick={() => setCategoryDialogOpen(true)}
+                >
+                  <Plus className="mr-1 size-3.5" />
+                  Nueva categoría
+                </Button>
+              </div>
               <FormControl>
                 <MultiSelectCombobox
                   options={(categories ?? []).map((category) => ({
@@ -349,6 +508,36 @@ export function CreateAeronauticalActivityForm({
             </FormItem>
           )}
         />
+
+        {!isEditing && (
+          <FormField
+            control={form.control}
+            name="attendees"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Inscritos (opcional)</FormLabel>
+                <FormControl>
+                  <MultiSelectCombobox
+                    options={(employees ?? []).map((employee) => ({
+                      value: employee.dni,
+                      label: fullName(employee),
+                    }))}
+                    value={field.value ?? []}
+                    onChange={field.onChange}
+                    placeholder="Inscribir empleados ahora (opcional)..."
+                    searchPlaceholder="Buscar por nombre o DNI..."
+                    emptyText="No hay empleados activos."
+                  />
+                </FormControl>
+                <p className="text-xs text-muted-foreground">
+                  Quedan inscritos en la actividad. La asistencia se registra
+                  después con la acción &quot;Asistencia&quot;.
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
 
         <FormField
           control={form.control}
@@ -432,6 +621,62 @@ export function CreateAeronauticalActivityForm({
           </Button>
         </div>
       </form>
+
+      <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Nueva categoría</DialogTitle>
+            <DialogDescription>
+              La categoría quedará seleccionada en esta actividad.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            <p className="text-sm font-medium leading-none">
+              Nombre de la categoría
+            </p>
+            <Input
+              value={newCategoryName}
+              onChange={(event) => setNewCategoryName(event.target.value)}
+              placeholder="Ej.: Charlas de seguridad"
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  handleCreateCategory();
+                }
+              }}
+            />
+          </div>
+
+          <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCategoryDialogOpen(false)}
+              disabled={createActivityCategory.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={handleCreateCategory}
+              disabled={
+                createActivityCategory.isPending ||
+                newCategoryName.trim().length < 2
+              }
+            >
+              {createActivityCategory.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <>
+                  <Plus className="mr-1 size-4" />
+                  Crear categoría
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Form>
   );
 }

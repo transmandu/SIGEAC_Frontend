@@ -84,18 +84,26 @@ export default function ChangeRequestEvaluationPage() {
 
   return (
     <ContentLayout title="Evaluación de peligros del cambio">
-      <div className="flex flex-col gap-5 max-w-6xl mx-auto w-full pb-10">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" onClick={() => router.back()}>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-10">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => router.back()}
+              aria-label="Volver"
+            >
               <ArrowLeft className="size-4" />
             </Button>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-lg font-semibold">
                 Evaluación de peligros del cambio
               </h1>
               <p className="text-xs text-muted-foreground">
-                {changeRequest.request_number}
+                {changeRequest.request_number} ·{" "}
+                {hazards.length === 1
+                  ? "1 peligro"
+                  : `${hazards.length} peligros`}
               </p>
             </div>
           </div>
@@ -108,7 +116,7 @@ export default function ChangeRequestEvaluationPage() {
             }
             onValueChange={(value) => setSelectedHazardId(Number(value))}
           >
-            <SelectTrigger className="w-72">
+            <SelectTrigger className="w-full sm:w-72">
               <SelectValue placeholder="Seleccionar peligro" />
             </SelectTrigger>
             <SelectContent>
@@ -129,7 +137,6 @@ export default function ChangeRequestEvaluationPage() {
           currentPlanAnalysis={planAnalysis}
           currentPostMitigationAnalysis={postMitigationAnalysis}
           currentMeasures={measures}
-          onChangeNotification={() => undefined}
         />
       </div>
     </ContentLayout>

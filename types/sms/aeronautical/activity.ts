@@ -18,6 +18,15 @@ export interface AeronauticalActivity {
   id: number;
   activity_name: string;
   activity_number: string;
+  activity_date?: string | null;
+  instructor?: string | null;
+  location_id?: number | null;
+  location?: {
+    id: number;
+    name?: string | null;
+    address?: string | null;
+    cod_iata?: string | null;
+  } | null;
   place: string;
   description: string;
   image?: string | null;
@@ -36,10 +45,15 @@ export interface AeronauticalActivity {
 export interface StoreAeronauticalActivityPayload {
   activity_name: string;
   activity_number: string;
+  activity_date: string;
+  instructor?: string;
+  location_id: number;
   place: string;
   description: string;
   categories: string[];
   status?: string;
+  /** DNIs de los empleados que se inscriben al crear la actividad (opcional). */
+  attendees?: string[];
 }
 
 export interface UpdateAeronauticalActivityPayload extends Partial<StoreAeronauticalActivityPayload> {}

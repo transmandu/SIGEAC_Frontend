@@ -23,6 +23,7 @@ import Image from "next/image";
 import { useParams } from "next/navigation";
 import { fullName } from "@/lib/person-name";
 import { formatCalendarDate } from "@/lib/date";
+import { locationShortLabel } from "@/lib/locations";
 
 const EmployeeDetail = ({
   employee,
@@ -191,13 +192,23 @@ const ShowAeronauticalMeetingMinute = () => {
           </TabsList>
 
           <TabsContent value="informacion" className="space-y-5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <div className="rounded-lg border border-border/60 p-3">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Fecha
                 </p>
                 <p className="mt-1 text-sm font-medium">
                   {dateLabel(meeting.date)}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border/60 p-3">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Base
+                </p>
+                <p className="mt-1 text-sm">
+                  {meeting.location
+                    ? locationShortLabel(meeting.location)
+                    : "N/A"}
                 </p>
               </div>
               <div className="rounded-lg border border-border/60 p-3">
@@ -242,7 +253,7 @@ const ShowAeronauticalMeetingMinute = () => {
             {meeting.objective && (
               <section className="rounded-lg border border-border/60 p-4">
                 <h2 className="pb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Objetivo
+                  Motivo de la reunión
                 </h2>
                 <div className="border-t border-border/60 pt-3">
                   <p className="whitespace-pre-line text-sm text-muted-foreground">
@@ -259,7 +270,7 @@ const ShowAeronauticalMeetingMinute = () => {
                 return (
                   <section className="rounded-lg border border-border/60 p-4">
                     <h2 className="pb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Temas Abordados
+                      Agenda
                     </h2>
                     <div className="border-t border-border/60 pt-2">
                       <div className="divide-y divide-border/30 border border-border/40">

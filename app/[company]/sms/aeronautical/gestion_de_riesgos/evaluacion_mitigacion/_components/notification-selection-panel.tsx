@@ -116,9 +116,8 @@ export function NotificationSelectionPanel({
       )}
       <CardContent className={cn("space-y-4", contentClassName)}>
         <div className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-          El proceso se construye por etapas: primero plan y análisis, luego
-          medidas de mitigación y finalmente controles de seguimiento por cada
-          medida.
+          El proceso avanza en cuatro pasos: plan y análisis, medidas de
+          mitigación, controles de seguimiento y evaluación del riesgo residual.
         </div>
 
         {isLoading ? (

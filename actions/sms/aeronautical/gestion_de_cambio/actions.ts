@@ -132,7 +132,8 @@ export const useCreateChangeRequest = () => {
         { headers: { "Content-Type": "multipart/form-data" } },
       );
 
-      const id = response.data?.data?.id as number | undefined;
+      const created = response.data?.data ?? response.data;
+      const id = created?.id as number | undefined;
 
       if (id) {
         await uploadPhotos(company, id, "before", beforeImages);

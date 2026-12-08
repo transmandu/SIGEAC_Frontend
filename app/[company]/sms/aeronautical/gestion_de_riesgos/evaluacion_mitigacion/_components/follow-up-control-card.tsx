@@ -14,6 +14,7 @@ import { FollowUpControlPreview } from "./follow-up-control-preview";
 type FollowUpControlCardProps = {
   company: string;
   control: FollowUpControl;
+  index: number;
   measureId: number;
   isExpanded: boolean;
   isEditing: boolean;
@@ -25,6 +26,7 @@ type FollowUpControlCardProps = {
 export function FollowUpControlCard({
   company,
   control,
+  index,
   measureId,
   isExpanded,
   isEditing,
@@ -33,35 +35,35 @@ export function FollowUpControlCard({
   onCloseEdit,
 }: FollowUpControlCardProps) {
   return (
-    <div className="rounded-lg border">
+    <div className="py-3 first:pt-0 last:pb-0">
       <button
         type="button"
         onClick={onToggleExpand}
         aria-expanded={isExpanded}
-        className="flex w-full items-start justify-between gap-3 p-3 text-left transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+        className="flex w-full items-start justify-between gap-3 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
       >
-        <div className="min-w-0 space-y-1.5">
+        <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline">Control #{control.id}</Badge>
+            <Badge variant="outline" className="font-normal">
+              Control #{index + 1}
+            </Badge>
             <span className="text-xs text-muted-foreground">
               {formatDate(control.date)}
             </span>
           </div>
-          <p className="line-clamp-2 text-sm text-muted-foreground">
-            {control.description}
-          </p>
+          <p className="line-clamp-2 text-sm">{control.description}</p>
         </div>
 
         {isExpanded ? (
-          <ChevronUp className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
+          <ChevronUp className="mt-1 size-4 shrink-0 text-muted-foreground" />
         ) : (
-          <ChevronDown className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
+          <ChevronDown className="mt-1 size-4 shrink-0 text-muted-foreground" />
         )}
       </button>
 
       {isExpanded ? (
-        <div className="space-y-3 border-t p-3">
-          <div className="grid gap-3 md:grid-cols-2">
+        <div className="mt-3 space-y-3 rounded-lg bg-muted/30 p-3.5">
+          <div className="grid gap-3 sm:grid-cols-2">
             <SummaryField
               label="Descripción completa"
               value={control.description}
@@ -83,7 +85,7 @@ export function FollowUpControlCard({
                 <FollowUpControlPreview
                   company={company}
                   path={control.image}
-                  title={`Imagen del control #${control.id}`}
+                  title={`Imagen del control #${index + 1}`}
                   description="Revise la evidencia visual del control antes de abrirla o descargarla."
                   triggerLabel="Abrir imagen"
                 />
@@ -93,7 +95,7 @@ export function FollowUpControlCard({
                 <FollowUpControlPreview
                   company={company}
                   path={control.document}
-                  title={`Documento del control #${control.id}`}
+                  title={`Documento del control #${index + 1}`}
                   description="Revise el documento adjunto del control antes de abrirlo o descargarlo."
                   triggerLabel="Abrir documento"
                 />
@@ -102,7 +104,7 @@ export function FollowUpControlCard({
           ) : null}
 
           {isEditing ? (
-            <div className="border-t pt-3">
+            <div className="border-t border-border/60 pt-3">
               <CreateFollowUpControl
                 mitigationMeasureId={measureId}
                 initialData={control}
@@ -118,7 +120,7 @@ export function FollowUpControlCard({
                 size="sm"
                 onClick={onToggleEdit}
               >
-                <PencilLine className="mr-2 h-4 w-4" />
+                <PencilLine className="mr-2 size-4" />
                 Editar control
               </Button>
             </div>
