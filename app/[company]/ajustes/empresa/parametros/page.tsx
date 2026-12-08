@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   BellRing,
+  BookOpen,
   Clock,
   Loader2,
+  Search,
   ShieldAlert,
   TriangleAlert,
 } from "lucide-react";
@@ -23,8 +25,10 @@ import { SettingsListPage } from "@/components/layout/SettingsListPage";
 import ProtectedLayout from "@/components/layout/ProtectedLayout";
 import { EmptyState } from "@/components/misc/EmptyState";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useGetEmployeesByCompany } from "@/hooks/ajustes/empleados/useGetEmployees";
 import {
   DEFAULT_ALERT_ADVANCE_MONTHS,
   MAX_ALERT_ADVANCE_MONTHS,
@@ -35,6 +39,7 @@ import { useNow } from "@/hooks/useNow";
 import { DEFAULT_TIMEZONE, formatInstant } from "@/lib/date";
 import { DEFAULT_QUARANTINE_LEGAL_DAYS } from "@/lib/warehouse/quarantine";
 import { cn } from "@/lib/utils";
+import { useCompanyStore } from "@/stores/CompanyStore";
 
 const MIN_DAYS = 1;
 const MAX_DAYS = 365;
@@ -128,7 +133,10 @@ function SaveRow({
 }
 
 const CompanyParametersPage = () => {
+  const { selectedCompany } = useCompanyStore();
   const { data: settings, isLoading, isError, refetch } = useCompanySettings();
+  const { data: employees = [], isLoading: loadingEmployees } =
+    useGetEmployeesByCompany(selectedCompany?.slug);
   const { updateCompanySettings } = useUpdateCompanySettings();
   const saving = updateCompanySettings.isPending;
 
@@ -137,6 +145,10 @@ const CompanyParametersPage = () => {
   const [daysEdit, setDaysEdit] = useState<string | null>(null);
   const [timezoneEdit, setTimezoneEdit] = useState<string | null>(null);
   const [advanceEdit, setAdvanceEdit] = useState<string | null>(null);
+  const [libraryAdminsEdit, setLibraryAdminsEdit] = useState<number[] | null>(
+    null,
+  );
+  const [adminSearch, setAdminSearch] = useState("");
 
   const storedAdvance = Number(
     settings?.alert_advance_months ?? DEFAULT_ALERT_ADVANCE_MONTHS,
@@ -202,6 +214,73 @@ const CompanyParametersPage = () => {
       setTimezoneEdit(null);
     } catch {
       // El aviso lo muestra la mutación; la zona elegida se conserva.
+    }
+  };
+
+  const storedLibraryAdmins = useMemo(
+    () =>
+      Array.isArray(settings?.library_admin_user_ids)
+        ? settings.library_admin_user_ids
+            .map((id) => Number(id))
+            .filter((id) => Number.isFinite(id) && id > 0)
+            .sort((a, b) => a - b)
+        : [],
+    [settings?.library_admin_user_ids],
+  );
+
+  const libraryAdmins = libraryAdminsEdit ?? storedLibraryAdmins;
+  const libraryAdminsDirty = useMemo(() => {
+    if (libraryAdminsEdit === null) return false;
+    const next = [...libraryAdminsEdit].sort((a, b) => a - b);
+    if (next.length !== storedLibraryAdmins.length) return true;
+    return next.some((id, idx) => id !== storedLibraryAdmins[idx]);
+  }, [libraryAdminsEdit, storedLibraryAdmins]);
+
+  const adminCandidates = useMemo(() => {
+    const seen = new Set<number>();
+    return employees
+      .filter((emp: any) => {
+        const uid = Number(emp.user_id ?? emp.user?.id);
+        if (!Number.isFinite(uid) || uid <= 0 || seen.has(uid)) return false;
+        seen.add(uid);
+        return true;
+      })
+      .map((emp: any) => ({
+        userId: Number(emp.user_id ?? emp.user?.id),
+        name: `${emp.first_name ?? ""} ${emp.last_name ?? ""}`.trim() || "Sin nombre",
+        jobTitle: emp.job_title?.name ?? null,
+        department: emp.department?.name ?? null,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  }, [employees]);
+
+  const visibleAdminCandidates = useMemo(() => {
+    const q = adminSearch.trim().toLowerCase();
+    if (!q) return adminCandidates;
+    return adminCandidates.filter((c) =>
+      [c.name, c.jobTitle, c.department].some((part) =>
+        part?.toLowerCase().includes(q),
+      ),
+    );
+  }, [adminCandidates, adminSearch]);
+
+  const toggleLibraryAdmin = (userId: number) => {
+    const next = libraryAdmins.includes(userId)
+      ? libraryAdmins.filter((id) => id !== userId)
+      : [...libraryAdmins, userId];
+    setLibraryAdminsEdit(next);
+  };
+
+  const saveLibraryAdmins = async () => {
+    if (!libraryAdminsDirty) return;
+
+    try {
+      await updateCompanySettings.mutateAsync({
+        library_admin_user_ids: libraryAdmins,
+      });
+      setLibraryAdminsEdit(null);
+    } catch {
+      // El aviso lo muestra la mutación; la selección se conserva.
     }
   };
 
@@ -410,6 +489,91 @@ const CompanyParametersPage = () => {
                     dirty={timezoneDirty}
                     saving={saving}
                     onDiscard={() => setTimezoneEdit(null)}
+                  />
+                </div>
+              </PanelSection>
+            </form>
+
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void saveLibraryAdmins();
+              }}
+            >
+              <PanelSection
+                icon={BookOpen}
+                title="Administrador de Biblioteca"
+                hint="Usuarios con permisos globales sobre toda la biblioteca de esta compañía (aprobar, extender y revocar enlaces, gestionar carpetas y papelera)."
+              >
+                <div className="space-y-4">
+                  <div>
+                    <PanelStaticLabel>Usuarios designados</PanelStaticLabel>
+                    <div className="relative mb-2">
+                      <Search
+                        aria-hidden
+                        className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-3.5 -translate-y-1/2 text-muted-foreground"
+                      />
+                      <Input
+                        value={adminSearch}
+                        onChange={(event) => setAdminSearch(event.target.value)}
+                        placeholder="Buscar por nombre, cargo o departamento"
+                        aria-label="Buscar usuarios"
+                        disabled={saving || loadingEmployees}
+                        className={cn(fieldClass, "pl-8")}
+                      />
+                    </div>
+
+                    <div className="max-h-56 divide-y divide-border/60 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 dark:border-slate-700/60">
+                      {loadingEmployees ? (
+                        <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+                          <Loader2 className="size-4 animate-spin" /> Cargando
+                          empleados...
+                        </div>
+                      ) : visibleAdminCandidates.length === 0 ? (
+                        <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+                          {adminCandidates.length === 0
+                            ? "No hay empleados con usuario activo en esta compañía."
+                            : "Sin resultados."}
+                        </p>
+                      ) : (
+                        visibleAdminCandidates.map((candidate) => (
+                          <label
+                            key={candidate.userId}
+                            className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-muted/40"
+                          >
+                            <Checkbox
+                              checked={libraryAdmins.includes(candidate.userId)}
+                              onCheckedChange={() =>
+                                toggleLibraryAdmin(candidate.userId)
+                              }
+                              disabled={saving}
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                {candidate.name}
+                              </span>
+                              <span className="block truncate text-xs text-slate-600 dark:text-slate-400">
+                                {[candidate.jobTitle, candidate.department]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                            </span>
+                          </label>
+                        ))
+                      )}
+                    </div>
+
+                    <p className={cn(hintClass, "mt-2")}>
+                      {libraryAdmins.length === 0
+                        ? "Ningún usuario designado: solo SUPERUSER tendrá privilegios globales en la biblioteca."
+                        : `${libraryAdmins.length} ${libraryAdmins.length === 1 ? "usuario designado" : "usuarios designados"}. SUPERUSER siempre conserva acceso total.`}
+                    </p>
+                  </div>
+
+                  <SaveRow
+                    dirty={libraryAdminsDirty}
+                    saving={saving}
+                    onDiscard={() => setLibraryAdminsEdit(null)}
                   />
                 </div>
               </PanelSection>

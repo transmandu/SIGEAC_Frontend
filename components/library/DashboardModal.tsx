@@ -11,6 +11,10 @@ import libraryService, { Document } from "@/lib/libraryService";
 import axiosInstance from "@/lib/axios";
 import { useAuth } from "@/contexts/AuthContext";
 import {
+  isUserLibraryAdmin,
+  useLibraryAdminUserIds,
+} from "@/hooks/general/useCompanySettings";
+import {
   ResponsiveContainer,
   PieChart,
   Pie,
@@ -408,25 +412,19 @@ export default function DashboardModal({
     return () => unregisterTour("biblioteca-dashboard");
   }, [open, registerTour, unregisterTour]);
 
+  const libraryAdminUserIds = useLibraryAdminUserIds();
+
   const isSuperUser = useMemo(() => {
     return (
-      user?.roles?.some((role: any) =>
-        ["SUPERUSER", "ADMIN", "ADMINISTRADOR"].includes(
-          role.name.toUpperCase(),
-        ),
-      ) ?? false
+      user?.roles?.some((role: any) => role.name.toUpperCase() === "SUPERUSER") ??
+      false
     );
   }, [user]);
 
-  const isDipDirector = useMemo(() => {
-    if (isSuperUser) return true;
-    if (!user) return false;
-    return (
-      user.employee?.some(
-        (emp: any) => emp.department?.acronym?.toUpperCase() === "DIP",
-      ) ?? false
-    );
-  }, [isSuperUser, user]);
+  const isDipDirector = useMemo(
+    () => isUserLibraryAdmin(user, libraryAdminUserIds),
+    [user, libraryAdminUserIds],
+  );
 
   const isDirector = useMemo(() => {
     if (isSuperUser) return true;

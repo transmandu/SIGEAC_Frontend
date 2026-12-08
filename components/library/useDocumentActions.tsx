@@ -128,8 +128,10 @@ export function useDocumentActions({
   const { canDownload, ownsDocument } = useMemo(() => {
     if (!user || !doc) return { canDownload: false, ownsDocument: false };
 
-    const isSuperUser = user.roles?.some((role) =>
-      ["SUPERUSER", "ADMIN", "ADMINISTRADOR"].includes(role.name.toUpperCase()),
+    if (isDipDirector) return { canDownload: true, ownsDocument: true };
+
+    const isSuperUser = user.roles?.some(
+      (role) => role.name.toUpperCase() === "SUPERUSER",
     );
     if (isSuperUser) return { canDownload: true, ownsDocument: true };
 
@@ -149,17 +151,18 @@ export function useDocumentActions({
         `${emp.job_title?.name ?? ""} ${emp.position ?? ""}`.toUpperCase();
       if (!title.includes("DIRECTOR")) continue;
 
-      const isDip = emp.department?.acronym?.toUpperCase() === "DIP";
       const ownDepartmentId = Number(emp.department?.id ?? emp.department_id);
       const sameDepartment =
         !!docDepartmentId && ownDepartmentId === docDepartmentId;
 
-      if (isDip || sameDepartment) download = true;
-      if (sameDepartment) owns = true;
+      if (sameDepartment) {
+        download = true;
+        owns = true;
+      }
     }
 
     return { canDownload: download, ownsDocument: owns };
-  }, [doc, user]);
+  }, [doc, user, isDipDirector]);
 
   const canModify = canManage && ownsDocument;
   const canShareOrDelete = canManage && (ownsDocument || isDipDirector);

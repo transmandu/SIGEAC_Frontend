@@ -34,7 +34,7 @@ export const bibliotecaPageSteps: StepType[] = [
   {
     selector: '[data-tour="biblioteca-solicitudes-btn"]',
     content:
-      "Solicitudes de enlace enviadas por los directores. Aquí el Director DIP las aprueba o rechaza; el número marca las pendientes.",
+      "Solicitudes de enlace enviadas por los directores. Aquí el Administrador de Biblioteca las aprueba o rechaza; el número marca las pendientes.",
     position: "bottom",
   },
   {

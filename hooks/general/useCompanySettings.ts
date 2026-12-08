@@ -9,6 +9,8 @@ export type CompanySettings = {
   timezone?: string;
   /** Meses de anticipación al vencimiento estimado con que alertan los ítems de Planificación en horas o ciclos. */
   alert_advance_months?: string | number;
+  /** IDs de usuarios designados como Administradores de Biblioteca en esta compañía. */
+  library_admin_user_ids?: number[];
 };
 
 /** Lo que responde el backend cuando la compañía no ha fijado la anticipación. */
@@ -47,4 +49,36 @@ export const useQuarantineLegalDays = () => {
   return Number.isFinite(parsed) && parsed > 0
     ? parsed
     : DEFAULT_QUARANTINE_LEGAL_DAYS;
+};
+
+/** IDs de usuarios designados como Administradores de Biblioteca en la compañía activa. */
+export const useLibraryAdminUserIds = (): number[] => {
+  const { data } = useCompanySettings();
+  const raw = data?.library_admin_user_ids;
+
+  if (!Array.isArray(raw)) return [];
+
+  return raw
+    .map((id) => Number(id))
+    .filter((id) => Number.isFinite(id) && id > 0);
+};
+
+/**
+ * Determina si el usuario actual tiene privilegios de Administrador de Biblioteca:
+ * rol `SUPERUSER` o incluido en `company_settings.library_admin_user_ids`.
+ */
+export const isUserLibraryAdmin = (
+  user: { id?: number | string; roles?: { name: string }[] } | null | undefined,
+  libraryAdminUserIds: number[],
+): boolean => {
+  if (!user) return false;
+
+  const isSuperUser =
+    user.roles?.some((role) => role.name.toUpperCase() === "SUPERUSER") ??
+    false;
+
+  if (isSuperUser) return true;
+
+  const userId = Number(user.id);
+  return Number.isFinite(userId) && libraryAdminUserIds.includes(userId);
 };

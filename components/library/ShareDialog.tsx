@@ -536,7 +536,7 @@ function ShareBody({
           <EmptyState
             icon={Send}
             title="Solicitud enviada"
-            description="Se envió al Director DIP para su aprobación. Recibirá una notificación cuando la revise."
+            description="Se envió al Administrador de Biblioteca para su aprobación. Recibirá una notificación cuando la revise."
             className="py-10"
           />
           {closeRow}

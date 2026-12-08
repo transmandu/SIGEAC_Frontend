@@ -113,7 +113,7 @@ function FolderShareForm({
       if (res.data.share_url) {
         setLink(res.data.share_url);
       } else {
-        toast.success("Solicitud enviada al Director DIP");
+        toast.success("Solicitud enviada al Administrador de Biblioteca");
         onClose();
       }
     } catch (error) {
@@ -168,8 +168,8 @@ function FolderShareForm({
     >
       <p className="text-sm text-muted-foreground">
         Comparte la carpeta y todo lo que contiene con alguien sin cuenta. Las
-        subcarpetas restringidas nunca se incluyen. El Director DIP debe
-        aprobarlo.
+        subcarpetas restringidas nunca se incluyen. El Administrador de
+        Biblioteca debe aprobarlo.
       </p>
 
       <PanelSection icon={Link2} title="Solicitud" compact>
