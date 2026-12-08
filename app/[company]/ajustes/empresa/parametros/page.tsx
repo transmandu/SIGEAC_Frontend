@@ -247,7 +247,9 @@ const CompanyParametersPage = () => {
       })
       .map((emp: any) => ({
         userId: Number(emp.user_id ?? emp.user?.id),
-        name: `${emp.first_name ?? ""} ${emp.last_name ?? ""}`.trim() || "Sin nombre",
+        name:
+          `${emp.first_name ?? ""} ${emp.last_name ?? ""}`.trim() ||
+          "Sin nombre",
         jobTitle: emp.job_title?.name ?? null,
         department: emp.department?.name ?? null,
       }))

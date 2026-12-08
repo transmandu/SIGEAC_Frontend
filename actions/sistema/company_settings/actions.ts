@@ -55,7 +55,9 @@ export const useUpdateCompanySettings = () => {
 
       if (variables.library_admin_user_ids !== undefined) {
         queryClient.invalidateQueries({ queryKey: ["library-documents"] });
-        queryClient.invalidateQueries({ queryKey: ["library-document-shares"] });
+        queryClient.invalidateQueries({
+          queryKey: ["library-document-shares"],
+        });
         queryClient.invalidateQueries({ queryKey: ["library-folder-shares"] });
         queryClient.invalidateQueries({ queryKey: ["library-share-requests"] });
       }

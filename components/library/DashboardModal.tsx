@@ -416,8 +416,9 @@ export default function DashboardModal({
 
   const isSuperUser = useMemo(() => {
     return (
-      user?.roles?.some((role: any) => role.name.toUpperCase() === "SUPERUSER") ??
-      false
+      user?.roles?.some(
+        (role: any) => role.name.toUpperCase() === "SUPERUSER",
+      ) ?? false
     );
   }, [user]);
 
