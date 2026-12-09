@@ -5,21 +5,29 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowLeft,
-  Calendar,
+  CalendarDays,
   ClipboardCheck,
   FileText,
   Loader2,
   MapPin,
   Pencil,
+  ShieldCheck,
   Trash2,
-  User,
+  UserRound,
+  UserRoundCheck,
+  UserRoundPen,
   Users,
 } from "lucide-react";
 
 import { useDeleteAuditMinute } from "@/actions/sms/audit_minutes/actions";
+import {
+  DetailEmpty,
+  DetailSection,
+  detailLabelClass,
+} from "@/app/[company]/sms/(employees)/aseguramiento_calidad/auditorias/_components/detail-section";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -29,30 +37,115 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  AUDIT_MINUTE_ROLE_LABELS,
   AUDIT_NONCONFORMITY_CATEGORY_LABELS,
+  AUDIT_MINUTE_ROLE_LABELS,
 } from "@/lib/sms/audit-minute";
-import { formalName } from "@/lib/person-name";
-import { dateFormat } from "@/lib/utils";
+import { formalName, initialsOf } from "@/lib/person-name";
+import { cn, dateFormat } from "@/lib/utils";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import type {
   AuditMinute,
   AuditMinuteMember,
   AuditMinuteMemberRole,
+  AuditNonconformityCategory,
 } from "@/types/sms/audit-minute";
-
-const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-  <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">
-    {children}
-  </span>
-);
 
 function memberName(member: AuditMinuteMember): string {
   return member.name?.trim() || formalName(member.employee) || "—";
 }
 
+function initialsFor(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
+
+function memberInitials(member: AuditMinuteMember): string {
+  return member.employee
+    ? initialsOf(member.employee)
+    : initialsFor(memberName(member));
+}
+
 function membersByRole(minute: AuditMinute, roles: AuditMinuteMemberRole[]) {
   return minute.members.filter((member) => roles.includes(member.role));
+}
+
+const NONCONFORMITY_STYLES: Record<
+  AuditNonconformityCategory,
+  { accent: string; badge: string }
+> = {
+  MAJOR: {
+    accent: "bg-red-500/80",
+    badge:
+      "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-400",
+  },
+  MINOR: {
+    accent: "bg-amber-500/80",
+    badge:
+      "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-400",
+  },
+};
+
+function TeamGroup({
+  label,
+  members,
+}: {
+  label: string;
+  members: AuditMinuteMember[];
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <p className={detailLabelClass}>{label}</p>
+        {members.length > 0 ? (
+          <span className="text-[11px] tabular-nums text-muted-foreground">
+            {members.length}
+          </span>
+        ) : null}
+      </div>
+
+      {members.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Sin asignar</p>
+      ) : (
+        <ul className="space-y-2">
+          {members.map((member) => {
+            const name = memberName(member);
+
+            return (
+              <li key={member.id} className="flex items-center gap-2.5">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground">
+                  {memberInitials(member)}
+                </span>
+                <span className="min-w-0 truncate text-sm">{name}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function HeroMeta({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof CalendarDays;
+  label: string;
+  value: string;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Icon className="size-4 shrink-0 text-muted-foreground" />
+      <span className="sr-only">{label}: </span>
+      {value}
+    </span>
+  );
 }
 
 export function AuditMinuteDetail({
@@ -85,314 +178,361 @@ export function AuditMinuteDetail({
   const auditors = membersByRole(minute, ["AUDITOR"]);
   const observers = membersByRole(minute, ["OBSERVER"]);
   const experts = membersByRole(minute, ["TECHNICAL_EXPERT"]);
+  const totalMembers =
+    leadAuditor.length + auditors.length + observers.length + experts.length;
+
+  const nonconformitiesCount = minute.nonconformities.length;
+  const observationsCount = minute.observations.length;
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {minute.control_number}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Acta de auditoría — {minute.audit?.number ?? ""}
-          </p>
-        </div>
+      <PageHeader currentLabel={minute.control_number} />
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <Link href={auditDetailPath}>
-              <ArrowLeft className="mr-2 size-4" />
-              Volver
-            </Link>
-          </Button>
-
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`${actaPath}/editar`}>
-              <Pencil className="mr-2 size-4" />
-              Editar
-            </Link>
-          </Button>
-
-          <Dialog open={openDelete} onOpenChange={setOpenDelete}>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm">
-                <Trash2 className="mr-2 size-4 text-destructive" />
-                Eliminar
-              </Button>
-            </DialogTrigger>
-
-            <DialogContent>
-              <DialogHeader className="border-b border-border/60 pb-2">
-                <div className="flex items-center gap-3">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-500">
-                    <Trash2 className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-semibold leading-tight">
-                      Eliminar acta
-                    </h2>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {minute.control_number}
-                    </p>
-                  </div>
-                </div>
-              </DialogHeader>
-
-              <DialogDescription className="text-sm text-muted-foreground">
-                Esta acción es irreversible y elimina el acta junto con su
-                equipo auditor, no conformidades y observaciones. La auditoría
-                se conserva.
-              </DialogDescription>
-
-              <DialogFooter className="flex flex-col-reverse gap-2 md:gap-0">
-                <Button
-                  className="bg-rose-400 hover:border hover:border-black hover:bg-white hover:text-black"
-                  onClick={() => setOpenDelete(false)}
-                  type="button"
-                >
-                  Cancelar
-                </Button>
-
-                <Button
-                  disabled={deleteAuditMinute.isPending}
-                  className="transition-all hover:border hover:border-black hover:bg-white hover:text-black"
-                  onClick={handleDelete}
-                  type="button"
-                >
-                  {deleteAuditMinute.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    "Confirmar"
-                  )}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
-      </div>
-
-      <Card className="border-border/60 shadow-xs">
-        <CardHeader className="border-b border-border/60 pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <FileText className="size-4 text-muted-foreground" />
-            Datos generales
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-4 pt-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="flex flex-col gap-1">
-            <SectionLabel>Fecha de elaboración</SectionLabel>
-            <span className="flex items-center gap-2 text-sm">
-              <Calendar className="size-3.5 text-muted-foreground" />
-              {minute.elaboration_date
-                ? dateFormat(minute.elaboration_date, "PPP")
-                : "—"}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <SectionLabel>Fecha de la auditoría</SectionLabel>
-            <span className="flex items-center gap-2 text-sm">
-              <Calendar className="size-3.5 text-muted-foreground" />
-              {minute.audit_date ? dateFormat(minute.audit_date, "PPP") : "—"}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <SectionLabel>Lugar</SectionLabel>
-            <span className="flex items-center gap-2 text-sm">
-              <MapPin className="size-3.5 text-muted-foreground" />
-              {minute.place}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <SectionLabel>Empresa auditada</SectionLabel>
-            <span className="text-sm">{minute.audited_company_name}</span>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <SectionLabel>Responsable del auditado</SectionLabel>
-            <span className="flex items-center gap-2 text-sm">
-              <User className="size-3.5 text-muted-foreground" />
-              {minute.audited_responsible_name} —{" "}
-              {minute.audited_responsible_position}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <SectionLabel>Registrada por</SectionLabel>
-            <span className="text-sm">{minute.registered_by ?? "—"}</span>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="border-border/60 shadow-xs">
-        <CardHeader className="border-b border-border/60 pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Users className="size-4 text-muted-foreground" />
-            Equipo auditor
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-5 pt-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <SectionLabel>Auditor líder</SectionLabel>
-            {leadAuditor.length === 0 ? (
-              <span className="text-sm text-muted-foreground">—</span>
-            ) : (
-              <ul className="flex flex-col gap-1 text-sm">
-                {leadAuditor.map((member) => (
-                  <li key={member.id}>{memberName(member)}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <SectionLabel>Auditores</SectionLabel>
-            {auditors.length === 0 ? (
-              <span className="text-sm text-muted-foreground">—</span>
-            ) : (
-              <ul className="flex flex-col gap-1 text-sm">
-                {auditors.map((member) => (
-                  <li key={member.id}>{memberName(member)}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <SectionLabel>Observadores</SectionLabel>
-            {observers.length === 0 ? (
-              <span className="text-sm text-muted-foreground">
-                Sin observadores
-              </span>
-            ) : (
-              <ul className="flex flex-col gap-1 text-sm">
-                {observers.map((member) => (
-                  <li key={member.id}>{memberName(member)}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <SectionLabel>Experto técnico</SectionLabel>
-            {experts.length === 0 ? (
-              <span className="text-sm text-muted-foreground">
-                Sin experto técnico
-              </span>
-            ) : (
-              <ul className="flex flex-col gap-1 text-sm">
-                {experts.map((member) => (
-                  <li key={member.id}>{memberName(member)}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="border-border/60 shadow-xs">
-        <CardHeader className="border-b border-border/60 pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ClipboardCheck className="size-4 text-muted-foreground" />
-            Información de la auditoría
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 pt-4">
-          {[
-            { label: "Descripción", value: minute.description },
-            { label: "Objetivo", value: minute.objective },
-            { label: "Alcance", value: minute.scope },
-            { label: "Criterio", value: minute.criterion },
-          ].map((item) => (
-            <div key={item.label} className="flex flex-col gap-1">
-              <SectionLabel>{item.label}</SectionLabel>
-              <p className="whitespace-pre-wrap text-sm">{item.value}</p>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card className="border-border/60 shadow-xs">
-        <CardHeader className="border-b border-border/60 pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ClipboardCheck className="size-4 text-muted-foreground" />
-            No conformidades
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 pt-4">
-          {minute.nonconformities.length === 0 ? (
-            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-              No se registraron no conformidades.
-            </p>
-          ) : (
-            minute.nonconformities.map((item, index) => (
-              <div
-                key={item.id}
-                className="flex flex-col gap-2 rounded-md border border-border/40 p-3"
+      <section className="overflow-hidden rounded-lg border border-border/60 bg-card text-card-foreground shadow-xs">
+        <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant="outline"
+                className="gap-1 border-primary/20 bg-primary/5 text-primary"
               >
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {index + 1}.
-                  </span>
-                  {item.category ? (
-                    <Badge
-                      variant="outline"
-                      className={
-                        item.category === "MAJOR"
-                          ? "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-400"
-                          : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-400"
-                      }
-                    >
-                      {AUDIT_NONCONFORMITY_CATEGORY_LABELS[item.category]}
-                    </Badge>
-                  ) : null}
-                </div>
-                <p className="whitespace-pre-wrap text-sm">
-                  {item.description}
+                <ShieldCheck className="size-3.5" />
+                Acta de auditoría
+              </Badge>
+
+              {minute.audit?.number ? (
+                <Badge variant="outline" className="font-mono">
+                  {minute.audit.number}
+                </Badge>
+              ) : null}
+            </div>
+
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">
+                {minute.control_number}
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {minute.audited_company_name}
+                {minute.audit?.evaluated_area
+                  ? ` · ${minute.audit.evaluated_area}`
+                  : ""}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+              <HeroMeta
+                icon={CalendarDays}
+                label="Elaboración"
+                value={
+                  minute.elaboration_date
+                    ? dateFormat(minute.elaboration_date, "PPP")
+                    : "—"
+                }
+              />
+              <HeroMeta
+                icon={CalendarDays}
+                label="Auditoría"
+                value={
+                  minute.audit_date ? dateFormat(minute.audit_date, "PPP") : "—"
+                }
+              />
+              <HeroMeta icon={MapPin} label="Lugar" value={minute.place} />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            <Button variant="outline" size="sm" asChild>
+              <Link href={auditDetailPath}>
+                <ArrowLeft className="mr-2 size-4" />
+                Volver
+              </Link>
+            </Button>
+
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`${actaPath}/editar`}>
+                <Pencil className="mr-2 size-4" />
+                Editar
+              </Link>
+            </Button>
+
+            <Dialog open={openDelete} onOpenChange={setOpenDelete}>
+              <DialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Trash2 className="mr-2 size-4" />
+                  Eliminar
+                </Button>
+              </DialogTrigger>
+
+              <DialogContent>
+                <DialogHeader className="border-b border-border/60 pb-2">
+                  <div className="flex items-center gap-3">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-500">
+                      <Trash2 className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-semibold leading-tight">
+                        Eliminar acta
+                      </h2>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {minute.control_number}
+                      </p>
+                    </div>
+                  </div>
+                </DialogHeader>
+
+                <DialogDescription className="text-sm text-muted-foreground">
+                  Esta acción es irreversible y elimina el acta junto con su
+                  equipo auditor, no conformidades y observaciones. La auditoría
+                  se conserva.
+                </DialogDescription>
+
+                <DialogFooter className="flex flex-col-reverse gap-2 md:gap-0">
+                  <Button
+                    variant="outline"
+                    onClick={() => setOpenDelete(false)}
+                    type="button"
+                  >
+                    Cancelar
+                  </Button>
+
+                  <Button
+                    variant="destructive"
+                    disabled={deleteAuditMinute.isPending}
+                    onClick={handleDelete}
+                    type="button"
+                  >
+                    {deleteAuditMinute.isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      "Confirmar"
+                    )}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-5">
+          <DetailSection
+            icon={FileText}
+            title="Información de la auditoría"
+            description="Contexto, objetivo, alcance y criterio evaluado."
+          >
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <p className={detailLabelClass}>Descripción</p>
+                <p className="whitespace-pre-wrap text-sm leading-6">
+                  {minute.description}
                 </p>
               </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
 
-      <Card className="border-border/60 shadow-xs">
-        <CardHeader className="border-b border-border/60 pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ClipboardCheck className="size-4 text-muted-foreground" />
-            Observaciones
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 pt-4">
-          {minute.observations.length === 0 ? (
-            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-              No se registraron observaciones.
-            </p>
-          ) : (
-            <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm">
-              {minute.observations.map((item) => (
-                <li key={item.id} className="whitespace-pre-wrap">
-                  {item.description}
-                </li>
-              ))}
-            </ol>
-          )}
-        </CardContent>
-      </Card>
+              <div className="grid gap-5 border-t border-border/60 pt-5 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <p className={detailLabelClass}>Objetivo</p>
+                  <p className="whitespace-pre-wrap text-sm leading-6">
+                    {minute.objective}
+                  </p>
+                </div>
 
-      <Card className="border-border/60 shadow-xs">
-        <CardHeader className="border-b border-border/60 pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ClipboardCheck className="size-4 text-muted-foreground" />
-            Conclusiones
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-4">
-          <p className="whitespace-pre-wrap text-sm">{minute.conclusions}</p>
-        </CardContent>
-      </Card>
+                <div className="space-y-1.5">
+                  <p className={detailLabelClass}>Alcance</p>
+                  <p className="whitespace-pre-wrap text-sm leading-6">
+                    {minute.scope}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 border-t border-border/60 pt-5">
+                <p className={detailLabelClass}>Criterio</p>
+                <p className="whitespace-pre-wrap text-sm leading-6">
+                  {minute.criterion}
+                </p>
+              </div>
+            </div>
+          </DetailSection>
+
+          <DetailSection
+            icon={ClipboardCheck}
+            title="No conformidades"
+            action={
+              nonconformitiesCount > 0 ? (
+                <Badge variant="secondary" className="tabular-nums">
+                  {nonconformitiesCount}
+                </Badge>
+              ) : undefined
+            }
+          >
+            {nonconformitiesCount === 0 ? (
+              <DetailEmpty icon={ClipboardCheck}>
+                No se registraron no conformidades.
+              </DetailEmpty>
+            ) : (
+              <ol className="space-y-3">
+                {minute.nonconformities.map((item, index) => {
+                  const styles = item.category
+                    ? NONCONFORMITY_STYLES[item.category]
+                    : null;
+
+                  return (
+                    <li
+                      key={item.id}
+                      className="relative overflow-hidden rounded-lg border border-border/60 bg-card p-4 pl-5"
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "absolute inset-y-0 left-0 w-1",
+                          styles?.accent ?? "bg-muted-foreground/30",
+                        )}
+                      />
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="flex size-6 items-center justify-center rounded-full bg-muted text-[11px] font-semibold tabular-nums text-muted-foreground">
+                          {index + 1}
+                        </span>
+
+                        {item.category ? (
+                          <Badge variant="outline" className={styles?.badge}>
+                            {AUDIT_NONCONFORMITY_CATEGORY_LABELS[item.category]}
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary">Sin categoría</Badge>
+                        )}
+                      </div>
+
+                      <p className="mt-2.5 whitespace-pre-wrap text-sm leading-6">
+                        {item.description}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </DetailSection>
+
+          <DetailSection icon={ClipboardCheck} title="Conclusiones">
+            <div className="rounded-lg border border-primary/15 bg-primary/[0.04] p-4">
+              <p className="whitespace-pre-wrap text-sm leading-6">
+                {minute.conclusions}
+              </p>
+            </div>
+          </DetailSection>
+
+          <DetailSection
+            icon={ClipboardCheck}
+            title="Observaciones"
+            action={
+              observationsCount > 0 ? (
+                <Badge variant="secondary" className="tabular-nums">
+                  {observationsCount}
+                </Badge>
+              ) : undefined
+            }
+          >
+            {observationsCount === 0 ? (
+              <DetailEmpty icon={ClipboardCheck}>
+                No se registraron observaciones.
+              </DetailEmpty>
+            ) : (
+              <ol className="space-y-3">
+                {minute.observations.map((item, index) => (
+                  <li key={item.id} className="flex gap-3">
+                    <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold tabular-nums text-muted-foreground">
+                      {index + 1}
+                    </span>
+                    <p className="whitespace-pre-wrap text-sm leading-6">
+                      {item.description}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </DetailSection>
+        </div>
+
+        <aside className="min-w-0 space-y-5 xl:sticky xl:top-6 xl:self-start">
+          <DetailSection
+            icon={Users}
+            title="Equipo auditor"
+            action={
+              totalMembers > 0 ? (
+                <Badge variant="secondary" className="tabular-nums">
+                  {totalMembers}
+                </Badge>
+              ) : undefined
+            }
+          >
+            <div className="space-y-5">
+              <TeamGroup
+                label={AUDIT_MINUTE_ROLE_LABELS.LEAD_AUDITOR}
+                members={leadAuditor}
+              />
+              <TeamGroup
+                label={AUDIT_MINUTE_ROLE_LABELS.AUDITOR}
+                members={auditors}
+              />
+              <TeamGroup
+                label={AUDIT_MINUTE_ROLE_LABELS.OBSERVER}
+                members={observers}
+              />
+              <TeamGroup
+                label={AUDIT_MINUTE_ROLE_LABELS.TECHNICAL_EXPERT}
+                members={experts}
+              />
+            </div>
+          </DetailSection>
+
+          <DetailSection icon={UserRound} title="Registro y responsables">
+            <dl className="space-y-4">
+              <div className="space-y-1">
+                <dt
+                  className={cn(detailLabelClass, "flex items-center gap-1.5")}
+                >
+                  <UserRound className="size-3.5" />
+                  Responsable del auditado
+                </dt>
+                <dd className="text-sm leading-6">
+                  {minute.audited_responsible_name}
+                </dd>
+                <dd className="text-xs text-muted-foreground">
+                  {minute.audited_responsible_position}
+                </dd>
+              </div>
+
+              <div className="space-y-1 border-t border-border/60 pt-4">
+                <dt
+                  className={cn(detailLabelClass, "flex items-center gap-1.5")}
+                >
+                  <UserRoundCheck className="size-3.5" />
+                  Registrada por
+                </dt>
+                <dd className="text-sm leading-6">
+                  {minute.registered_by ?? "—"}
+                </dd>
+              </div>
+
+              <div className="space-y-1 border-t border-border/60 pt-4">
+                <dt
+                  className={cn(detailLabelClass, "flex items-center gap-1.5")}
+                >
+                  <UserRoundPen className="size-3.5" />
+                  Última actualización
+                </dt>
+                <dd className="text-sm leading-6">
+                  {minute.updated_by ?? "—"}
+                </dd>
+              </div>
+            </dl>
+          </DetailSection>
+        </aside>
+      </div>
     </div>
   );
 }

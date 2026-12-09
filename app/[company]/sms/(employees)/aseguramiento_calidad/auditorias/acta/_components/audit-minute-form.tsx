@@ -485,7 +485,9 @@ export function AuditMinuteForm({
     if (mode === "create") {
       createAuditMinute.mutate(
         { company, auditNumber, data: payload },
-        { onSuccess: () => router.push(target) },
+        // `replace`: al volver atrás no debe reaparecer el formulario de
+        // creación, sino la ficha del acta que se acaba de guardar.
+        { onSuccess: () => router.replace(target) },
       );
 
       return;
@@ -493,7 +495,7 @@ export function AuditMinuteForm({
 
     updateAuditMinute.mutate(
       { company, auditNumber, data: payload },
-      { onSuccess: () => router.push(target) },
+      { onSuccess: () => router.replace(target) },
     );
   };
 
@@ -1075,6 +1077,22 @@ export function AuditMinuteForm({
                 ))}
               </div>
 
+              <FormField
+                control={form.control}
+                name="conclusions"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Conclusiones <RequiredIndicator />
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea {...field} rows={5} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -1139,22 +1157,6 @@ export function AuditMinuteForm({
                   </div>
                 ))}
               </div>
-
-              <FormField
-                control={form.control}
-                name="conclusions"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Conclusiones <RequiredIndicator />
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea {...field} rows={5} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
           )}
         </div>

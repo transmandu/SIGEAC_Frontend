@@ -29,7 +29,15 @@ function invalidateAuditMinute(
   queryClient: ReturnType<typeof useQueryClient>,
   company: string,
   auditNumber: string,
+  minute?: AuditMinute,
 ) {
+  // La pantalla de detalle del acta se abre justo después de guardar. Si ya
+  // dejamos ahí la respuesta de la mutación, se pinta al instante en lugar de
+  // mostrar un estado vacío mientras termina el refetch.
+  if (minute?.control_number) {
+    queryClient.setQueryData(["audit-minute", company, auditNumber], minute);
+  }
+
   queryClient.invalidateQueries({ queryKey: ["audits", company] });
   // Cubre la ficha por id y la ficha por correlativo.
   queryClient.invalidateQueries({ queryKey: ["audit", company] });
@@ -56,11 +64,12 @@ export const useCreateAuditMinute = () => {
 
       return response.data.data;
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (minute, variables) => {
       invalidateAuditMinute(
         queryClient,
         variables.company,
         variables.auditNumber,
+        minute,
       );
       toast.success("¡Acta creada!", {
         description: "El acta de auditoría se ha registrado correctamente.",
@@ -90,11 +99,12 @@ export const useUpdateAuditMinute = () => {
 
       return response.data.data;
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (minute, variables) => {
       invalidateAuditMinute(
         queryClient,
         variables.company,
         variables.auditNumber,
+        minute,
       );
       toast.success("¡Acta actualizada!", {
         description: "Los cambios del acta se han guardado correctamente.",
