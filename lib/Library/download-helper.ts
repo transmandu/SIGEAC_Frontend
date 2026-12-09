@@ -1,5 +1,5 @@
 // lib/download-helper.ts
-import axiosInstance from "@/lib/axios";
+import axiosInstance, { MEDIA_TRANSFER_TIMEOUT } from "@/lib/axios";
 
 /**
  * Descarga un archivo desde el backend manejando el Blob y el Token de seguridad.
@@ -10,6 +10,7 @@ export const downloadDocumentFile = async (url: string, fileName: string) => {
   try {
     const response = await axiosInstance.get(url, {
       responseType: "blob", // 👈 Crucial: Indica a Axios que el retorno es un archivo binario
+      timeout: MEDIA_TRANSFER_TIMEOUT,
     });
 
     // 1. Creamos una URL temporal que apunta al objeto Blob en memoria

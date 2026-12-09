@@ -10,6 +10,8 @@ type UpdateCompanySettingsPayload = {
   timezone?: string;
   alert_advance_months?: number;
   library_admin_user_ids?: number[];
+  library_max_storage_gb?: number;
+  library_max_video_mb?: number;
 };
 
 export const useUpdateCompanySettings = () => {
@@ -60,6 +62,13 @@ export const useUpdateCompanySettings = () => {
         });
         queryClient.invalidateQueries({ queryKey: ["library-folder-shares"] });
         queryClient.invalidateQueries({ queryKey: ["library-share-requests"] });
+      }
+
+      if (
+        variables.library_max_storage_gb !== undefined ||
+        variables.library_max_video_mb !== undefined
+      ) {
+        queryClient.invalidateQueries({ queryKey: ["library-storage-stats"] });
       }
 
       toast.success("¡Parámetros actualizados!", {

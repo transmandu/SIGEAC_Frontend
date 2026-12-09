@@ -19,6 +19,7 @@ import {
   buildDownloadName,
   canPreviewInBrowser,
   isImageExtension,
+  isVideoExtension,
   normalizeExtension,
 } from "@/lib/Library/preview";
 import libraryService from "@/lib/libraryService";
@@ -142,6 +143,18 @@ export default function PublicNativeViewerPage() {
         return;
       }
 
+      // Videos: streaming directo desde el endpoint público (soporta Range/R2)
+      // sin descargar todo el archivo a memoria como Blob.
+      if (isVideoExtension(ext)) {
+        if (activeUrlRef.current?.startsWith("blob:")) {
+          URL.revokeObjectURL(activeUrlRef.current);
+        }
+        const streamUrl = libraryService.getSharedStreamUrl(company, token);
+        activeUrlRef.current = streamUrl;
+        setFileUrl(streamUrl);
+        return;
+      }
+
       const fileUrlResult = await libraryService.getFileBlob(company, token);
 
       if (activeUrlRef.current) {
@@ -170,11 +183,11 @@ export default function PublicNativeViewerPage() {
     loadFile();
 
     return () => {
-      if (activeUrlRef.current) {
+      if (activeUrlRef.current?.startsWith("blob:")) {
         URL.revokeObjectURL(activeUrlRef.current);
-        activeUrlRef.current = null;
-        setFileUrl(null);
       }
+      activeUrlRef.current = null;
+      setFileUrl(null);
     };
   }, [loadFile]);
 
@@ -293,7 +306,27 @@ export default function PublicNativeViewerPage() {
             )}
           </div>
         ) : fileUrl ? (
-          isImageExtension(fileType) ? (
+          isVideoExtension(fileType) ? (
+            <div className="flex h-full w-full items-center justify-center bg-black/95 p-2 sm:p-4">
+              <video
+                key={fileUrl}
+                src={fileUrl}
+                controls
+                autoPlay
+                controlsList={readOnly ? "nodownload" : undefined}
+                disablePictureInPicture={readOnly}
+                playsInline
+                preload="auto"
+                onError={() =>
+                  setError(
+                    "No se pudo reproducir el video. Verifique su conexión o si el enlace sigue vigente.",
+                  )
+                }
+                onContextMenu={(e) => e.preventDefault()}
+                className="max-h-full max-w-full rounded-lg bg-black shadow-lg outline-none"
+              />
+            </div>
+          ) : isImageExtension(fileType) ? (
             <div className="flex h-full w-full items-center justify-center overflow-auto p-3 sm:p-6">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

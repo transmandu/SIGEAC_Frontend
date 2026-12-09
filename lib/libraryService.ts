@@ -1,4 +1,4 @@
-import axiosInstance from "./axios";
+import axiosInstance, { MEDIA_TRANSFER_TIMEOUT } from "./axios";
 
 export interface Document {
   id: number;
@@ -152,6 +152,38 @@ export interface FolderAccess {
   candidates: FolderAccessCandidate[];
 }
 
+export interface LibraryStorageStats {
+  used_bytes: number;
+  video_bytes: number;
+  document_bytes: number;
+  limit_bytes: number;
+  limit_gb: number;
+  usage_percent: number;
+  near_limit: boolean;
+  at_limit: boolean;
+  video_versions: number;
+  document_versions: number;
+  max_video_mb: number;
+  max_document_mb: number;
+  active_video_disk: string;
+  configured_video_disk: string;
+  r2_configured: boolean;
+  by_department: {
+    department: string;
+    bytes: number;
+    video_bytes: number;
+    document_bytes: number;
+  }[];
+}
+
+export interface LibraryStreamUrl {
+  url: string;
+  is_video: boolean;
+  content_type: string;
+  storage_disk: string;
+  expires_in_minutes: number;
+}
+
 const libraryService = {
   /**
    * Obtiene los documentos agrupados por departamento
@@ -164,14 +196,28 @@ const libraryService = {
   /**
    * Sube un archivo usando FormData
    */
-  uploadDocument: async (company: string, formData: FormData) => {
+  uploadDocument: async (
+    company: string,
+    formData: FormData,
+    onUploadProgress?: (percent: number) => void,
+  ) => {
     const response = await axiosInstance.post(
       `/${company}/library/upload`,
       formData,
       {
+        timeout: MEDIA_TRANSFER_TIMEOUT,
         headers: {
           "Content-Type": "multipart/form-data",
         },
+        onUploadProgress: onUploadProgress
+          ? (event) => {
+              if (event.total) {
+                onUploadProgress(
+                  Math.min(100, Math.round((event.loaded * 100) / event.total)),
+                );
+              }
+            }
+          : undefined,
       },
     );
     return response.data;
@@ -204,6 +250,45 @@ const libraryService = {
     const baseUrl =
       process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000/api";
     return `${baseUrl}/${company}/library/view/${id}`;
+  },
+
+  /** URL pública directa para streaming de video en enlace compartido de documento. */
+  getSharedStreamUrl: (company: string, token: string) => {
+    const baseUrl =
+      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000/api";
+    return `${baseUrl}/${company}/library/shared/content/${encodeURIComponent(token)}`;
+  },
+
+  /** URL pública directa para streaming de video dentro de una carpeta compartida. */
+  getSharedFolderDocumentStreamUrl: (
+    company: string,
+    token: string,
+    documentId: number,
+  ) => {
+    const baseUrl =
+      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000/api";
+    return `${baseUrl}/${company}/library/shared-folder/${encodeURIComponent(token)}/documents/${documentId}`;
+  },
+
+  /** URL firmada temporal para streaming directo (<video src=...>) sin Blob en RAM. */
+  getStreamUrl: async (
+    company: string,
+    id: number | string,
+    isVersionHistory: boolean = false,
+  ): Promise<LibraryStreamUrl> => {
+    const endpoint = isVersionHistory
+      ? `/${company}/library/versions/${id}/stream-url`
+      : `/${company}/library/documents/${id}/stream-url`;
+    const response = await axiosInstance.get(endpoint);
+    return response.data as LibraryStreamUrl;
+  },
+
+  /** Estadísticas de consumo, cuota y disco activo de la biblioteca. */
+  getStorageStats: async (company: string): Promise<LibraryStorageStats> => {
+    const response = await axiosInstance.get(
+      `/${company}/library/storage-stats`,
+    );
+    return response.data as LibraryStorageStats;
   },
 
   /**

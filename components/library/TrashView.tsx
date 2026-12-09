@@ -76,6 +76,9 @@ export default function TrashView({
   const refreshAfterPurge = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey }),
+      queryClient.invalidateQueries({
+        queryKey: ["library-storage-stats", company],
+      }),
       onChanged(),
     ]);
   };

@@ -49,6 +49,7 @@ import { useGetDepartments } from "@/hooks/ajustes/departamento/useGetDepartment
 import {
   isUserLibraryAdmin,
   useLibraryAdminUserIds,
+  useLibraryMaxVideoMb,
 } from "@/hooks/general/useCompanySettings";
 import DocumentTable from "./DocumentTable";
 import UploadModal from "./UploadModal";
@@ -191,7 +192,9 @@ const BibliotecaPage = () => {
   const [viewingDocId, setViewingDocId] = useState<number | string | null>(
     null,
   );
+  const [viewingFileExt, setViewingFileExt] = useState<string | null>(null);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const maxVideoMb = useLibraryMaxVideoMb();
   const [auditTarget, setAuditTarget] = useState<number | "global" | null>(
     null,
   );
@@ -893,11 +896,13 @@ const BibliotecaPage = () => {
   const handleViewDocument = useCallback(
     (id: number) => {
       const doc = docsRef.current.find((d) => d.id === id);
-      if (hasNoPreview((doc as any)?.file_type)) {
+      const ext = (doc as any)?.file_type ?? null;
+      if (hasNoPreview(ext)) {
         toast.info(NO_PREVIEW_MESSAGE);
         return;
       }
       setViewingDocId(id);
+      setViewingFileExt(ext);
       setIsViewerOpen(true);
 
       // Reciente al instante; el servidor lo anota aparte y, si falla, no importa.
@@ -1374,7 +1379,7 @@ const BibliotecaPage = () => {
                 return;
               const file = e.dataTransfer.files[0];
               if (!file) return;
-              const problem = fileProblem(file);
+              const problem = fileProblem(file, maxVideoMb);
               if (problem) {
                 toast.error(problem);
                 return;
@@ -1678,6 +1683,7 @@ const BibliotecaPage = () => {
       <DocumentViewer
         company={companySlug}
         documentId={viewingDocId}
+        fileExtension={viewingFileExt}
         isOpen={isViewerOpen}
         onClose={() => setIsViewerOpen(false)}
       />

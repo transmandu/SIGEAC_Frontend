@@ -8,6 +8,7 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  FileVideo,
   Folder,
   Frown,
   Image as ImageIcon,
@@ -22,6 +23,7 @@ import {
   buildDownloadName,
   canPreviewInBrowser,
   isImageExtension,
+  isVideoExtension,
   normalizeExtension,
 } from "@/lib/Library/preview";
 import libraryService, {
@@ -91,7 +93,9 @@ export default function PublicSharedFolderPage() {
       .finally(() => setLoading(false));
 
     return () => {
-      if (activeUrl.current) URL.revokeObjectURL(activeUrl.current);
+      if (activeUrl.current?.startsWith("blob:")) {
+        URL.revokeObjectURL(activeUrl.current);
+      }
     };
   }, [company, token]);
 
@@ -165,6 +169,21 @@ export default function PublicSharedFolderPage() {
       return;
     }
 
+    // Videos: streaming directo sin descargar el archivo completo en RAM.
+    if (isVideoExtension(ext)) {
+      if (activeUrl.current?.startsWith("blob:")) {
+        URL.revokeObjectURL(activeUrl.current);
+      }
+      const streamUrl = libraryService.getSharedFolderDocumentStreamUrl(
+        company,
+        token,
+        id,
+      );
+      activeUrl.current = streamUrl;
+      setViewing({ id, title, fileType, url: streamUrl });
+      return;
+    }
+
     setOpening(id);
     try {
       const url = await libraryService.getSharedFolderDocumentBlob(
@@ -172,7 +191,9 @@ export default function PublicSharedFolderPage() {
         token,
         id,
       );
-      if (activeUrl.current) URL.revokeObjectURL(activeUrl.current);
+      if (activeUrl.current?.startsWith("blob:")) {
+        URL.revokeObjectURL(activeUrl.current);
+      }
       activeUrl.current = url;
       setViewing({ id, title, fileType, url });
     } catch (err) {
@@ -201,6 +222,7 @@ export default function PublicSharedFolderPage() {
 
   const docIconFor = (ext?: string | null) => {
     const clean = normalizeExtension(ext);
+    if (isVideoExtension(clean)) return FileVideo;
     if (isImageExtension(clean)) return ImageIcon;
     if (clean === "xls" || clean === "xlsx" || clean === "ods")
       return FileSpreadsheet;
@@ -277,7 +299,28 @@ export default function PublicSharedFolderPage() {
             <p className="max-w-md text-sm text-muted-foreground">{error}</p>
           </div>
         ) : viewing ? (
-          isImageExtension(viewing.fileType) ? (
+          isVideoExtension(viewing.fileType) ? (
+            <div className="flex h-full w-full items-center justify-center bg-black/95 p-2 sm:p-4">
+              <video
+                key={viewing.url}
+                src={viewing.url}
+                controls
+                autoPlay
+                controlsList={content?.read_only ? "nodownload" : undefined}
+                disablePictureInPicture={content?.read_only}
+                playsInline
+                preload="auto"
+                onError={() => {
+                  toast.error(
+                    "No se pudo reproducir el video. Verifique si el enlace sigue vigente.",
+                  );
+                  setViewing(null);
+                }}
+                onContextMenu={(e) => e.preventDefault()}
+                className="max-h-full max-w-full rounded-lg bg-black shadow-lg outline-none"
+              />
+            </div>
+          ) : isImageExtension(viewing.fileType) ? (
             <div className="flex h-full w-full items-center justify-center overflow-auto p-3 sm:p-6">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

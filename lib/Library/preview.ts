@@ -17,6 +17,7 @@ const NO_PREVIEW_EXTENSIONS = [
 ];
 
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);
+const VIDEO_EXTENSIONS = new Set(["mp4", "webm", "mov", "m4v"]);
 
 export const NO_PREVIEW_MESSAGE =
   "Los documentos de Office y LibreOffice no tienen vista previa. Descárgalo para abrirlo.";
@@ -42,13 +43,21 @@ export const isPdfExtension = (extension?: string | null): boolean =>
 export const isImageExtension = (extension?: string | null): boolean =>
   IMAGE_EXTENSIONS.has(normalizeExtension(extension));
 
+export const isVideoExtension = (extension?: string | null): boolean =>
+  VIDEO_EXTENSIONS.has(normalizeExtension(extension));
+
 /**
- * Indica si el archivo se puede mostrar en el visor del navegador (PDF o imagen).
+ * Indica si el archivo se puede mostrar en el visor del navegador (PDF, imagen o video).
  * Sin extensión conocida se intenta como PDF por compatibilidad con enlaces heredados.
  */
 export const canPreviewInBrowser = (extension?: string | null): boolean => {
   const clean = normalizeExtension(extension);
-  return !clean || isPdfExtension(clean) || isImageExtension(clean);
+  return (
+    !clean ||
+    isPdfExtension(clean) ||
+    isImageExtension(clean) ||
+    isVideoExtension(clean)
+  );
 };
 
 export const buildDownloadName = (

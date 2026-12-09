@@ -14,6 +14,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   isUserLibraryAdmin,
   useLibraryAdminUserIds,
+  useLibraryMaxVideoMb,
 } from "@/hooks/general/useCompanySettings";
 import axiosInstance from "@/lib/axios";
 import libraryService, { FolderNode } from "@/lib/libraryService";
@@ -23,7 +24,13 @@ import {
   ALLOWED_EXTENSIONS,
   MAX_FILE_BYTES,
   TYPES_LABEL,
+  isVideoFile,
+  maxBytesForLibraryFile,
 } from "@/lib/Library/upload-rules";
+import {
+  renderVideoThumbnailFromFile,
+  storeThumbnail,
+} from "@/lib/Library/thumbnail";
 import { useTourContext } from "@/components/tour/TourProvider";
 import { bibliotecaUploadSteps } from "@/components/tour/steps/general/biblioteca/biblioteca-upload";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
@@ -139,8 +146,10 @@ function UploadForm({
   const [hasExpiry, setHasExpiry] = useState(false);
   const [expirationDate, setExpirationDate] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const libraryAdminUserIds = useLibraryAdminUserIds();
+  const maxVideoMb = useLibraryMaxVideoMb();
 
   const { isLibraryAdmin, userDepartmentId } = useMemo(() => {
     return {
@@ -247,7 +256,20 @@ function UploadForm({
 
     setSaving(true);
     try {
-      await libraryService.uploadDocument(company, data);
+      setUploadProgress(0);
+      const uploaded = await libraryService.uploadDocument(
+        company,
+        data,
+        setUploadProgress,
+      );
+      if (isVideoFile(file) && uploaded?.id) {
+        const thumb = await renderVideoThumbnailFromFile(file).catch(
+          () => null,
+        );
+        if (thumb) {
+          await storeThumbnail(company, Number(uploaded.id), thumb);
+        }
+      }
       toast.success("Documento subido");
       // Una categoría creada al subir debe aparecer ya en los filtros y en este
       // mismo selector; comparten la consulta con la página.
@@ -256,12 +278,16 @@ function UploadForm({
           queryKey: ["library-categories", company],
         });
       }
+      await queryClient.invalidateQueries({
+        queryKey: ["library-storage-stats", company],
+      });
       await onSuccess();
       onClose();
     } catch (error) {
       notifyError(error, { action: "guardar el documento" });
     } finally {
       setSaving(false);
+      setUploadProgress(null);
     }
   };
 
@@ -276,7 +302,7 @@ function UploadForm({
       submitTourId="biblioteca-upload-save"
     >
       <PanelSection icon={FileUp} title="Archivo" compact>
-        <div data-tour="biblioteca-upload-dropzone">
+        <div data-tour="biblioteca-upload-dropzone" className="space-y-2.5">
           <FilePickerField
             file={file}
             onChange={setFile}
@@ -284,8 +310,33 @@ function UploadForm({
             acceptedExtensions={ALLOWED_EXTENSIONS}
             typesLabel={TYPES_LABEL}
             maxBytes={MAX_FILE_BYTES}
+            maxBytesForFile={(candidate) =>
+              maxBytesForLibraryFile(candidate, maxVideoMb)
+            }
+            limitLabel={`hasta 10 MB (videos hasta ${maxVideoMb} MB)`}
+            disabled={saving}
             emptyLabel="Seleccionar archivo"
           />
+          {saving && uploadProgress !== null && (
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  {uploadProgress >= 100
+                    ? "Procesando y guardando en el servidor..."
+                    : "Subiendo archivo..."}
+                </span>
+                <span className="font-medium tabular-nums">
+                  {uploadProgress} %
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full bg-primary transition-all duration-150"
+                  style={{ width: `${uploadProgress}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </PanelSection>
 

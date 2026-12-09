@@ -23,6 +23,9 @@ const axiosInstance = axios.create({
  */
 export const PDF_GENERATION_TIMEOUT = 120_000;
 
+/** Subidas y descargas de archivos pesados (p. ej. videos de hasta 200+ MB). */
+export const MEDIA_TRANSFER_TIMEOUT = 10 * 60_000;
+
 // El id del socket identifica a la sesión que originó un cambio, para que los
 // eventos que el servidor emite de vuelta no la hagan refetchear encima de su
 // propio update optimista. Se lee de window y no de lib/echo porque echo importa

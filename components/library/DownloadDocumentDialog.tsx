@@ -12,6 +12,7 @@ import { bibliotecaDescargaSteps } from "@/components/tour/steps/general/bibliot
 import { Dialog } from "@/components/ui/dialog";
 import { useGetDocumentVersions } from "@/hooks/general/archivos/useGetDocumentVersions";
 import { downloadDocumentFile } from "@/lib/Library/download-helper";
+import { ALLOWED_EXTENSIONS } from "@/lib/Library/upload-rules";
 import { notifyError } from "@/lib/notify-error";
 
 interface DownloadProps {
@@ -104,7 +105,7 @@ function DownloadDocumentForm({
         .split(".")
         .pop()
         ?.toLowerCase();
-      const safeExt = ["pdf", "xlsx", "xls"].includes(ext || "") ? ext : "pdf";
+      const safeExt = ALLOWED_EXTENSIONS.includes(ext || "") ? ext : "pdf";
       const safeTitle = String(doc.title ?? "documento").replace(/\s+/g, "_");
 
       await downloadDocumentFile(url, `${safeTitle}_${label}.${safeExt}`);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { FileText, Layers, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
@@ -75,6 +76,7 @@ function DeleteDocumentForm({
   onSuccess,
   folderPath,
 }: Omit<DeleteProps, "isOpen">) {
+  const queryClient = useQueryClient();
   const [processing, setProcessing] = useState(false);
   const [mode, setMode] = useState<"document" | "version">("document");
   const [versionId, setVersionId] = useState("");
@@ -120,6 +122,9 @@ function DeleteDocumentForm({
         );
       } else {
         await axiosInstance.delete(`/${company}/library/versions/${versionId}`);
+        void queryClient.invalidateQueries({
+          queryKey: ["library-storage-stats", company],
+        });
         toast.success("Versión eliminada");
       }
     } catch (error) {

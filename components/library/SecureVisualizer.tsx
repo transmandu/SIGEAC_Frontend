@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import SecureFileViewer from "@/components/library/SecureFileViewer";
 import { useTourContext } from "@/components/tour/TourProvider";
 import { bibliotecaVisualizadorSteps } from "@/components/tour/steps/general/biblioteca/biblioteca-visualizador";
+import { isVideoExtension } from "@/lib/Library/preview";
 import libraryService from "@/lib/libraryService";
 
 interface SecureViewerProps {
@@ -13,6 +14,8 @@ interface SecureViewerProps {
   isOpen: boolean;
   onClose: () => void;
   isVersionHistory?: boolean;
+  /** Extensión del archivo (p. ej. `mp4`, `pdf`) para usar streaming en videos. */
+  fileExtension?: string | null;
 }
 
 const TOUR = {
@@ -35,9 +38,20 @@ export default function SecureViewer({
   isOpen,
   onClose,
   isVersionHistory = false,
+  fileExtension,
 }: SecureViewerProps) {
   const { registerTour, unregisterTour } = useTourContext();
   const open = isOpen && documentId != null && documentId !== "";
+  const isVideo = isVideoExtension(fileExtension);
+
+  const fetchStreamUrl = useCallback(async () => {
+    const res = await libraryService.getStreamUrl(
+      company,
+      documentId as number | string,
+      isVersionHistory,
+    );
+    return res.url;
+  }, [company, documentId, isVersionHistory]);
 
   useEffect(() => {
     if (open) {
@@ -58,7 +72,9 @@ export default function SecureViewer({
       title="Visualizador Seguro"
       // Al saltar de un documento a otro, la respuesta lenta del primero se
       // ignora en vez de mostrarse sobre el segundo.
-      signature={`${company}|${documentId}|${isVersionHistory}`}
+      signature={`${company}|${documentId}|${isVersionHistory}|${fileExtension ?? ""}`}
+      isVideo={isVideo}
+      fetchStreamUrl={isVideo ? fetchStreamUrl : undefined}
       fetchBlobUrl={() =>
         libraryService.getFileBlob(
           company,
