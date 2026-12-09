@@ -1,3 +1,7 @@
+## v4.136.0 — 2026-12-09
+
+- feat: add video support in library components (#458)
+
 ## v4.135.0 — 2026-12-08
 
 - feat: improve employee filtering logic and enhance user role checks
