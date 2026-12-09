@@ -229,7 +229,8 @@ export function useDocumentActions({
   };
 
   const isVideoDoc = isVideoExtension(
-    doc?.file_type ?? extensionOf(doc?.latest_version?.file_path ?? doc?.document),
+    doc?.file_type ??
+      extensionOf(doc?.latest_version?.file_path ?? doc?.document),
   );
 
   const actions: DocumentAction[] = [

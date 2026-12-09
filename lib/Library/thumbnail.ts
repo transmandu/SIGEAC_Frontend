@@ -204,8 +204,10 @@ export async function renderVideoThumbnailFromFile(
 }
 
 /** Dibuja la miniatura de un archivo ya descargado; `null` si no se pudo. */
-export const renderThumbnail = (kind: Exclude<ThumbnailKind, "video">, file: Blob) =>
-  kind === "pdf" ? renderPdfFirstPage(file) : renderImage(file);
+export const renderThumbnail = (
+  kind: Exclude<ThumbnailKind, "video">,
+  file: Blob,
+) => (kind === "pdf" ? renderPdfFirstPage(file) : renderImage(file));
 
 /** Miniatura guardada en el servidor, o `null` si todavía no existe. */
 export async function fetchStoredThumbnail(

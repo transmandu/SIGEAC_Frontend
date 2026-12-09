@@ -66,7 +66,9 @@ export function FilePickerField({
       return;
     }
 
-    const effectiveMax = maxBytesForFile ? maxBytesForFile(candidate) : maxBytes;
+    const effectiveMax = maxBytesForFile
+      ? maxBytesForFile(candidate)
+      : maxBytes;
     if (candidate.size > effectiveMax) {
       toast.error(
         `¡Ops! El archivo supera el máximo de ${formatSize(effectiveMax)}.`,
