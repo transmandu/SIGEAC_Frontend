@@ -21,14 +21,22 @@ import { bibliotecaUploadVersionSteps } from "@/components/tour/steps/general/bi
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import axiosInstance from "@/lib/axios";
+import axiosInstance, { MEDIA_TRANSFER_TIMEOUT } from "@/lib/axios";
 import { notifyError } from "@/lib/notify-error";
+import { useQueryClient } from "@tanstack/react-query";
+import { useLibraryMaxVideoMb } from "@/hooks/general/useCompanySettings";
 import {
   ACCEPTED_MIME_TYPES,
   ALLOWED_EXTENSIONS,
   MAX_FILE_BYTES,
   TYPES_LABEL,
+  isVideoFile,
+  maxBytesForLibraryFile,
 } from "@/lib/Library/upload-rules";
+import {
+  renderVideoThumbnailFromFile,
+  storeThumbnail,
+} from "@/lib/Library/thumbnail";
 
 interface UploadVersionDialogProps {
   isOpen: boolean;
@@ -97,12 +105,15 @@ function UploadVersionForm({
     doc?.requires_expiry === 1 ||
     doc?.latest_version?.requires_expiry === 1;
 
+  const queryClient = useQueryClient();
+  const maxVideoMb = useLibraryMaxVideoMb();
   const [file, setFile] = useState<File | undefined>();
   const [changeLog, setChangeLog] = useState("");
   const [versionLabel, setVersionLabel] = useState("");
   const [requiresExpiry, setRequiresExpiry] = useState(originalHasExpiry);
   const [expirationDate, setExpirationDate] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const canSave =
     !!file &&
@@ -124,19 +135,42 @@ function UploadVersionForm({
     }
 
     setUploading(true);
+    setUploadProgress(0);
     try {
       await axiosInstance.post(
         `/${company}/library/documents/${doc.id}/versions`,
         formData,
-        { headers: { "Content-Type": "multipart/form-data" } },
+        {
+          timeout: MEDIA_TRANSFER_TIMEOUT,
+          headers: { "Content-Type": "multipart/form-data" },
+          onUploadProgress: (event) => {
+            if (event.total) {
+              setUploadProgress(
+                Math.min(100, Math.round((event.loaded * 100) / event.total)),
+              );
+            }
+          },
+        },
       );
+      if (isVideoFile(file) && doc?.id) {
+        const thumb = await renderVideoThumbnailFromFile(file).catch(
+          () => null,
+        );
+        if (thumb) {
+          await storeThumbnail(company, Number(doc.id), thumb);
+        }
+      }
       toast.success("Nueva versión cargada");
+      await queryClient.invalidateQueries({
+        queryKey: ["library-storage-stats", company],
+      });
       if (onSuccess) await onSuccess();
       onClose();
     } catch (error) {
       notifyError(error, { action: "subir la versión" });
     } finally {
       setUploading(false);
+      setUploadProgress(null);
     }
   };
 
@@ -150,7 +184,7 @@ function UploadVersionForm({
       submitTourId="biblioteca-version-submit"
     >
       <PanelSection icon={FileUp} title="Archivo" compact>
-        <div data-tour="biblioteca-version-dropzone">
+        <div data-tour="biblioteca-version-dropzone" className="space-y-2.5">
           <FilePickerField
             file={file}
             onChange={setFile}
@@ -158,8 +192,33 @@ function UploadVersionForm({
             acceptedExtensions={ALLOWED_EXTENSIONS}
             typesLabel={TYPES_LABEL}
             maxBytes={MAX_FILE_BYTES}
+            maxBytesForFile={(candidate) =>
+              maxBytesForLibraryFile(candidate, maxVideoMb)
+            }
+            limitLabel={`hasta 10 MB (videos hasta ${maxVideoMb} MB)`}
+            disabled={uploading}
             emptyLabel="Seleccionar el archivo nuevo"
           />
+          {uploading && uploadProgress !== null && (
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  {uploadProgress >= 100
+                    ? "Procesando y guardando en el servidor..."
+                    : "Subiendo archivo..."}
+                </span>
+                <span className="font-medium tabular-nums">
+                  {uploadProgress} %
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full bg-primary transition-all duration-150"
+                  style={{ width: `${uploadProgress}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </PanelSection>
 

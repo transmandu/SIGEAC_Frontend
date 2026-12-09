@@ -15,11 +15,18 @@ interface SecureFileViewerProps {
   /** Resuelve el archivo a mostrar como una Object URL de blob. */
   fetchBlobUrl: () => Promise<string>;
   /**
+   * Resuelve una URL directa de streaming (p. ej. para videos MP4/WEBM con
+   * soporte de Range sin descargar el archivo entero en RAM).
+   */
+  fetchStreamUrl?: () => Promise<string>;
+  /**
    * Renderiza el blob como imagen en vez de PDF. Necesario donde se aceptan
    * adjuntos jpg/png (documentación de artículos): el visor de PDF no los
    * puede montar.
    */
   isImage?: boolean;
+  /** Renderiza el archivo como video en streaming nativo (`<video>`). */
+  isVideo?: boolean;
   /**
    * Qué se está viendo. Si cambia con el visor abierto se vuelve a cargar;
    * sin él, "abierto" es la única identidad y el archivo se pide una vez.
@@ -37,37 +44,117 @@ const LOAD_ERROR =
  * desacoplado de libraryService): recibe cómo resolver el blob en vez de asumir
  * el endpoint de la Biblioteca, para poder reutilizarse en otros módulos.
  */
-export default function SecureFileViewer({
+export default function SecureFileViewer(props: SecureFileViewerProps) {
+  if (!props.isOpen) return null;
+  return <SecureFileViewerModal {...props} />;
+}
+
+function SecureFileViewerModal({
   isOpen,
   onClose,
   title,
   fetchBlobUrl,
+  fetchStreamUrl,
   isImage,
+  isVideo,
   signature = "open",
   tour,
 }: SecureFileViewerProps) {
   const [currentTheme, setCurrentTheme] = useState<"light" | "dark">("dark");
   // La detección queda ligada a la URL que la produjo: al cambiar de archivo
   // deja de valer sin tener que reiniciarla desde un efecto.
-  const [detected, setDetected] = useState<string | null>(null);
+  const [detected, setDetected] = useState<{
+    url: string;
+    kind: "image" | "video";
+  } | null>(null);
+  const [streamState, setStreamState] = useState<{
+    signature: string;
+    url: string | null;
+    failed: boolean;
+    attempt: number;
+  }>({ signature: "", url: null, failed: false, attempt: 0 });
+  const [streamRetryCount, setStreamRetryCount] = useState(0);
+  const [failedVideoUrl, setFailedVideoUrl] = useState<string | null>(null);
+
+  const useDirectStream = Boolean(isVideo && fetchStreamUrl);
 
   const {
-    url: fileUrl,
-    loading,
-    failed,
-    retry,
-  } = useBlobUrlLoader(fetchBlobUrl, isOpen ? signature : null);
+    url: blobUrl,
+    loading: blobLoading,
+    failed: blobFailed,
+    retry: retryBlob,
+  } = useBlobUrlLoader(
+    fetchBlobUrl,
+    isOpen && !useDirectStream ? signature : null,
+  );
+
+  useEffect(() => {
+    if (!isOpen || !useDirectStream || !fetchStreamUrl) return;
+    let cancelled = false;
+    const key = `${signature}|${streamRetryCount}`;
+
+    fetchStreamUrl()
+      .then((resolvedUrl) => {
+        if (!cancelled) {
+          setStreamState({
+            signature: key,
+            url: resolvedUrl,
+            failed: false,
+            attempt: streamRetryCount,
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setStreamState({
+            signature: key,
+            url: null,
+            failed: true,
+            attempt: streamRetryCount,
+          });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, useDirectStream, fetchStreamUrl, signature, streamRetryCount]);
+
+  const currentStreamKey = `${signature}|${streamRetryCount}`;
+  const streamReady = streamState.signature === currentStreamKey;
+  const fileUrl = useDirectStream
+    ? streamReady
+      ? streamState.url
+      : null
+    : blobUrl;
+  const loading = useDirectStream ? !streamReady : blobLoading;
+  const videoFailed = Boolean(fileUrl && failedVideoUrl === fileUrl);
+  const failed =
+    videoFailed ||
+    (useDirectStream ? streamReady && streamState.failed : blobFailed);
+  const retry = useDirectStream
+    ? () => {
+        setFailedVideoUrl(null);
+        setStreamRetryCount((n) => n + 1);
+      }
+    : () => {
+        setFailedVideoUrl(null);
+        retryBlob();
+      };
   const error = failed ? LOAD_ERROR : null;
 
   useEffect(() => {
-    if (!fileUrl || isImage) return;
+    if (!fileUrl || isImage || isVideo || useDirectStream) return;
 
     let cancelled = false;
     fetch(fileUrl)
       .then((res) => res.blob())
       .then((blob) => {
-        if (!cancelled && blob.type.startsWith("image/")) {
-          setDetected(fileUrl);
+        if (cancelled) return;
+        if (blob.type.startsWith("image/")) {
+          setDetected({ url: fileUrl, kind: "image" });
+        } else if (blob.type.startsWith("video/")) {
+          setDetected({ url: fileUrl, kind: "video" });
         }
       })
       .catch(() => {});
@@ -75,9 +162,15 @@ export default function SecureFileViewer({
     return () => {
       cancelled = true;
     };
-  }, [fileUrl, isImage]);
+  }, [fileUrl, isImage, isVideo, useDirectStream]);
 
-  const showAsImage = isImage || (!!fileUrl && detected === fileUrl);
+  const showAsVideo =
+    Boolean(isVideo) ||
+    (!!fileUrl && detected?.url === fileUrl && detected.kind === "video");
+  const showAsImage =
+    !showAsVideo &&
+    (Boolean(isImage) ||
+      (!!fileUrl && detected?.url === fileUrl && detected.kind === "image"));
 
   useEffect(() => {
     const updateTheme = () => {
@@ -249,7 +342,9 @@ export default function SecureFileViewer({
               <h2
                 className={`mb-2 text-lg font-semibold ${currentTheme === "dark" ? "text-white" : "text-gray-900"}`}
               >
-                No se pudo cargar el documento
+                {showAsVideo
+                  ? "No se pudo reproducir el video"
+                  : "No se pudo cargar el documento"}
               </h2>
               <p className="mb-8 max-w-md text-sm text-gray-500">{error}</p>
 
@@ -275,7 +370,23 @@ export default function SecureFileViewer({
           ) : (
             fileUrl && (
               <div className="absolute inset-0">
-                {showAsImage ? (
+                {showAsVideo ? (
+                  <div className="flex h-full w-full items-center justify-center bg-black/95 p-2 sm:p-4">
+                    <video
+                      key={fileUrl}
+                      src={fileUrl}
+                      controls
+                      autoPlay
+                      controlsList="nodownload"
+                      disablePictureInPicture
+                      playsInline
+                      preload="auto"
+                      onError={() => setFailedVideoUrl(fileUrl)}
+                      onContextMenu={(e) => e.preventDefault()}
+                      className="max-h-full max-w-full rounded-lg bg-black shadow-lg outline-none"
+                    />
+                  </div>
+                ) : showAsImage ? (
                   <div className="flex h-full w-full items-center justify-center overflow-auto p-4">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img

@@ -11,12 +11,24 @@ export type CompanySettings = {
   alert_advance_months?: string | number;
   /** IDs de usuarios designados como Administradores de Biblioteca en esta compañía. */
   library_admin_user_ids?: number[];
+  /** Cuota máxima de almacenamiento de la Biblioteca Digital, en GB. */
+  library_max_storage_gb?: string | number;
+  /** Tamaño máximo por archivo de video en la Biblioteca Digital, en MB. */
+  library_max_video_mb?: string | number;
 };
 
 /** Lo que responde el backend cuando la compañía no ha fijado la anticipación. */
 export const DEFAULT_ALERT_ADVANCE_MONTHS = 4;
 export const MIN_ALERT_ADVANCE_MONTHS = 1;
 export const MAX_ALERT_ADVANCE_MONTHS = 24;
+
+export const DEFAULT_LIBRARY_MAX_STORAGE_GB = 50;
+export const MIN_LIBRARY_MAX_STORAGE_GB = 1;
+export const MAX_LIBRARY_MAX_STORAGE_GB = 5000;
+
+export const DEFAULT_LIBRARY_MAX_VIDEO_MB = 200;
+export const MIN_LIBRARY_MAX_VIDEO_MB = 10;
+export const MAX_LIBRARY_MAX_VIDEO_MB = 2048;
 
 const fetchCompanySettings = async (
   company?: string,
@@ -89,4 +101,14 @@ export const isUserLibraryAdmin = (
 
   const userId = Number(user.id);
   return Number.isFinite(userId) && libraryAdminUserIds.includes(userId);
+};
+
+export const useLibraryMaxVideoMb = (): number => {
+  const { data } = useCompanySettings();
+  const parsed = Number(data?.library_max_video_mb);
+  return Number.isFinite(parsed) &&
+    parsed >= MIN_LIBRARY_MAX_VIDEO_MB &&
+    parsed <= MAX_LIBRARY_MAX_VIDEO_MB
+    ? parsed
+    : DEFAULT_LIBRARY_MAX_VIDEO_MB;
 };

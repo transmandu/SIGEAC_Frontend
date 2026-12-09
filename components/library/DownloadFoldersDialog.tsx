@@ -25,7 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { DepartmentFolderGroup } from "@/components/library/FolderTree";
 import type { Document, FolderNode } from "@/lib/libraryService";
-import axiosInstance from "@/lib/axios";
+import axiosInstance, { MEDIA_TRANSFER_TIMEOUT } from "@/lib/axios";
 import { toast } from "sonner";
 import { notifyBlobError } from "@/lib/notify-error";
 import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
@@ -464,6 +464,7 @@ export default function DownloadFoldersDialog({
         },
         {
           responseType: "blob",
+          timeout: MEDIA_TRANSFER_TIMEOUT,
           signal: controller.signal,
           onDownloadProgress: (event) => {
             setProgress({

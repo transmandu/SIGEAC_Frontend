@@ -23,6 +23,8 @@ export function FilePickerField({
   acceptedExtensions,
   typesLabel,
   maxBytes,
+  maxBytesForFile,
+  limitLabel,
   disabled,
   emptyLabel = "Seleccionar archivo",
   className,
@@ -40,6 +42,10 @@ export function FilePickerField({
   /** Cómo se nombran al usuario: "PDF, JPG o PNG". */
   typesLabel: string;
   maxBytes: number;
+  /** Límite dinámico por archivo (p. ej. 10 MB documentos, 200 MB videos). */
+  maxBytesForFile?: (file: File) => number;
+  /** Etiqueta alternativa de límite cuando varía según el tipo de archivo. */
+  limitLabel?: string;
   disabled?: boolean;
   emptyLabel?: string;
   className?: string;
@@ -60,9 +66,10 @@ export function FilePickerField({
       return;
     }
 
-    if (candidate.size > maxBytes) {
+    const effectiveMax = maxBytesForFile ? maxBytesForFile(candidate) : maxBytes;
+    if (candidate.size > effectiveMax) {
       toast.error(
-        `¡Ops! El archivo supera el máximo de ${formatSize(maxBytes)}.`,
+        `¡Ops! El archivo supera el máximo de ${formatSize(effectiveMax)}.`,
       );
       return;
     }
@@ -138,7 +145,7 @@ export function FilePickerField({
           <span className="block text-[13px] text-muted-foreground">
             {file
               ? `${formatSize(file.size)} · pulse para cambiarlo`
-              : `${typesLabel} · máximo ${formatSize(maxBytes)} · o arrástrelo aquí`}
+              : `${typesLabel} · ${limitLabel ?? `máximo ${formatSize(maxBytes)}`} · o arrástrelo aquí`}
           </span>
         </span>
       </button>

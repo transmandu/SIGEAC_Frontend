@@ -1,13 +1,26 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { BarChart, FileText, Share2, Eye, Send, Loader2 } from "lucide-react";
+import {
+  BarChart,
+  FileText,
+  FileVideo,
+  HardDrive,
+  Share2,
+  Eye,
+  Send,
+  Loader2,
+} from "lucide-react";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
 import { PanelSection } from "@/components/forms/PanelSection";
 import { DialogButton } from "@/components/misc/DialogButton";
+import { TagBadge } from "@/components/misc/TagBadge";
 import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import libraryService, { Document } from "@/lib/libraryService";
+import libraryService, {
+  Document,
+  type LibraryStorageStats,
+} from "@/lib/libraryService";
 import axiosInstance from "@/lib/axios";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -397,6 +410,9 @@ export default function DashboardModal({
   const [documents, setDocuments] = useState<Record<string, Document[]>>({});
   const [traceability, setTraceability] = useState<any[]>([]);
   const [shareRequests, setShareRequests] = useState<any[]>([]);
+  const [storageStats, setStorageStats] = useState<LibraryStorageStats | null>(
+    null,
+  );
 
   const { registerTour, unregisterTour } = useTourContext();
 
@@ -449,14 +465,16 @@ export default function DashboardModal({
     const fetchData = async () => {
       setLoading(true);
       try {
-        const [docsRes, traceRes, reqRes] = await Promise.all([
+        const [docsRes, traceRes, reqRes, storageRes] = await Promise.all([
           libraryService.getDocuments(company),
           axiosInstance.get(`/${company}/library/trazabilidad`),
           libraryService.getShareRequests(company),
+          libraryService.getStorageStats(company).catch(() => null),
         ]);
         setDocuments(docsRes.data || docsRes || {});
         setTraceability(traceRes.data || traceRes || []);
         setShareRequests(Array.isArray(reqRes) ? reqRes : reqRes.data || []);
+        setStorageStats(storageRes);
       } catch (error) {
         console.error("Error al cargar el panel:", error);
         notifyError(error, { action: "cargar los datos del panel" });
@@ -841,6 +859,86 @@ export default function DashboardModal({
                             </span>
                           </div>
                         ))}
+                      </div>
+                    </div>
+                  </PanelSection>
+                )}
+                {canViewCharts && storageStats && (
+                  <PanelSection
+                    icon={HardDrive}
+                    title="Almacenamiento"
+                    hint="Consumo total de versiones activas, historial y papelera"
+                    action={
+                      <TagBadge
+                        tone={
+                          storageStats.active_video_disk === "r2"
+                            ? "emerald"
+                            : "slate"
+                        }
+                      >
+                        {storageStats.active_video_disk === "r2"
+                          ? "Videos en R2"
+                          : "Disco local"}
+                      </TagBadge>
+                    }
+                    className="lg:col-span-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p className="text-sm font-semibold tabular-nums text-foreground">
+                          {storageStats.used_bytes <= 0
+                            ? "0 MB"
+                            : storageStats.used_bytes >= 1024 ** 3
+                              ? `${(storageStats.used_bytes / 1024 ** 3).toFixed(2)} GB`
+                              : storageStats.used_bytes >= 1024 ** 2
+                                ? `${(storageStats.used_bytes / 1024 ** 2).toFixed(1)} MB`
+                                : `${Math.max(1, Math.round(storageStats.used_bytes / 1024))} KB`}{" "}
+                          <span className="font-normal text-muted-foreground">
+                            de {storageStats.limit_gb} GB (
+                            {storageStats.usage_percent} %)
+                          </span>
+                        </p>
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1.5 tabular-nums">
+                            <FileVideo className="size-3.5 text-indigo-500" />
+                            Videos:{" "}
+                            {storageStats.video_bytes <= 0
+                              ? "0 MB"
+                              : storageStats.video_bytes >= 1024 ** 3
+                                ? `${(storageStats.video_bytes / 1024 ** 3).toFixed(2)} GB`
+                                : storageStats.video_bytes >= 1024 ** 2
+                                  ? `${(storageStats.video_bytes / 1024 ** 2).toFixed(1)} MB`
+                                  : `${Math.max(1, Math.round(storageStats.video_bytes / 1024))} KB`}{" "}
+                            ({storageStats.video_versions})
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 tabular-nums">
+                            <FileText className="size-3.5 text-blue-500" />
+                            Documentos:{" "}
+                            {storageStats.document_bytes <= 0
+                              ? "0 MB"
+                              : storageStats.document_bytes >= 1024 ** 3
+                                ? `${(storageStats.document_bytes / 1024 ** 3).toFixed(2)} GB`
+                                : storageStats.document_bytes >= 1024 ** 2
+                                  ? `${(storageStats.document_bytes / 1024 ** 2).toFixed(1)} MB`
+                                  : `${Math.max(1, Math.round(storageStats.document_bytes / 1024))} KB`}{" "}
+                            ({storageStats.document_versions})
+                          </span>
+                        </div>
+                      </div>
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+                        <div
+                          className={cn(
+                            "h-full transition-all",
+                            storageStats.at_limit
+                              ? "bg-rose-500"
+                              : storageStats.near_limit
+                                ? "bg-amber-500"
+                                : "bg-emerald-500",
+                          )}
+                          style={{
+                            width: `${Math.min(100, storageStats.usage_percent)}%`,
+                          }}
+                        />
                       </div>
                     </div>
                   </PanelSection>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRightLeft,
   Copy,
@@ -22,6 +23,7 @@ import libraryService from "@/lib/libraryService";
 import {
   extensionOf,
   hasNoPreview,
+  isVideoExtension,
   NO_PREVIEW_MESSAGE,
 } from "@/lib/Library/preview";
 import SecureViewer from "@/components/library/SecureVisualizer";
@@ -102,6 +104,7 @@ export function useDocumentActions({
   onCopy,
   onToggleFavorite,
 }: UseDocumentActionsProps) {
+  const queryClient = useQueryClient();
   // Ningún diálogo se monta hasta que se abre el primero: con cientos de
   // documentos, siete envoltorios por documento pesaban sin hacer nada.
   const [dialogsMounted, setDialogsMounted] = useState(false);
@@ -175,6 +178,9 @@ export function useDocumentActions({
   const handleRestoreVersion = async (versionId: number) => {
     try {
       const result = await libraryService.restoreVersion(company, versionId);
+      void queryClient.invalidateQueries({
+        queryKey: ["library-storage-stats", company],
+      });
       toast.success(result.message || "Versión restaurada");
     } catch (error) {
       notifyError(error, { action: "restaurar la versión" });
@@ -222,10 +228,14 @@ export function useDocumentActions({
     setViewerOpen(true);
   };
 
+  const isVideoDoc = isVideoExtension(
+    doc?.file_type ?? extensionOf(doc?.latest_version?.file_path ?? doc?.document),
+  );
+
   const actions: DocumentAction[] = [
     {
       key: "view",
-      label: "Ver documento",
+      label: isVideoDoc ? "Ver video" : "Ver documento",
       icon: Eye,
       tone: "blue",
       tour: "biblioteca-doc-view-btn",
@@ -425,6 +435,11 @@ export function useDocumentActions({
         <SecureViewer
           company={company}
           documentId={selectedVersionId}
+          fileExtension={
+            extensionOf(
+              versionList.find((v) => v.id === selectedVersionId)?.file_path,
+            ) || doc?.file_type
+          }
           isOpen={viewerOpen}
           isVersionHistory={true}
           onClose={() => {

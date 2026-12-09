@@ -9,9 +9,11 @@ import {
   fetchStoredThumbnail,
   limitThumbnailWork,
   renderThumbnail,
+  renderVideoThumbnailFromUrl,
   storeThumbnail,
   thumbnailKindOf,
 } from "@/lib/Library/thumbnail";
+import libraryService from "@/lib/libraryService";
 import type {
   LibraryDocument,
   describeDocument,
@@ -72,6 +74,18 @@ function DocumentThumbnail({
       }
 
       return limitThumbnailWork(async () => {
+        if (kind === "video") {
+          const stream = await libraryService
+            .getStreamUrl(company, doc.id)
+            .catch(() => null);
+          if (!stream?.url) return null;
+          const thumbnail = await renderVideoThumbnailFromUrl(stream.url).catch(
+            () => null,
+          );
+          if (thumbnail) void storeThumbnail(company, doc.id, thumbnail);
+          return thumbnail;
+        }
+
         const file = await fetchDocumentFile(company, doc.id);
         const thumbnail = await renderThumbnail(kind!, file).catch(() => null);
         if (thumbnail) void storeThumbnail(company, doc.id, thumbnail);

@@ -4,6 +4,7 @@ import {
   FileSpreadsheet,
   FileText,
   FileType2,
+  FileVideo,
   Presentation,
   type LucideIcon,
 } from "lucide-react";
@@ -71,6 +72,11 @@ const KINDS = {
     icon: FileImage,
     iconClass: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
   },
+  video: {
+    label: "Video",
+    icon: FileVideo,
+    iconClass: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+  },
   other: {
     label: "Archivo",
     icon: File,
@@ -93,6 +99,7 @@ export const fileKindOf = (extension: string): FileKind => {
   if (extension === "odp") return KINDS.impress;
   if (["png", "jpg", "jpeg", "webp", "gif"].includes(extension))
     return KINDS.image;
+  if (["mp4", "webm", "mov", "m4v"].includes(extension)) return KINDS.video;
   return KINDS.other;
 };
 

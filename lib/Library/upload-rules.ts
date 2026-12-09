@@ -1,5 +1,10 @@
 /** Qué archivos admite la biblioteca al subir (el servidor aplica las mismas reglas). */
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const DEFAULT_MAX_VIDEO_MB = 200;
+export const DEFAULT_MAX_VIDEO_BYTES = DEFAULT_MAX_VIDEO_MB * 1024 * 1024;
+
+export const VIDEO_EXTENSIONS = ["mp4", "webm", "mov", "m4v"] as const;
+
 export const ALLOWED_EXTENSIONS = [
   "pdf",
   "doc",
@@ -16,6 +21,7 @@ export const ALLOWED_EXTENSIONS = [
   "png",
   "webp",
   "gif",
+  ...VIDEO_EXTENSIONS,
 ];
 
 /**
@@ -37,21 +43,45 @@ export const ACCEPTED_MIME_TYPES = [
   "image/png",
   "image/webp",
   "image/gif",
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+  "video/x-m4v",
 ];
 
 /** Cómo se nombran los formatos admitidos en pantalla. */
-export const TYPES_LABEL = "PDF, Office, LibreOffice o imagen";
+export const TYPES_LABEL = "PDF, Office, LibreOffice, imagen o video";
+
+export function isVideoFile(file: File): boolean {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return (
+    file.type.startsWith("video/") ||
+    (VIDEO_EXTENSIONS as readonly string[]).includes(ext)
+  );
+}
+
+export function maxBytesForLibraryFile(
+  file: File,
+  maxVideoMb: number = DEFAULT_MAX_VIDEO_MB,
+): number {
+  return isVideoFile(file) ? maxVideoMb * 1024 * 1024 : MAX_FILE_BYTES;
+}
 
 /** Mensaje de por qué no sirve el archivo, o `null` si es válido. */
-export function fileProblem(file: File): string | null {
+export function fileProblem(
+  file: File,
+  maxVideoMb: number = DEFAULT_MAX_VIDEO_MB,
+): string | null {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
 
   if (!ALLOWED_EXTENSIONS.includes(ext)) {
-    return "Solo se permiten archivos PDF, Office (Word, Excel o PowerPoint), LibreOffice o imágenes (JPG, PNG, WEBP o GIF).";
+    return "Solo se permiten archivos PDF, Office (Word, Excel o PowerPoint), LibreOffice, imágenes (JPG, PNG, WEBP o GIF) o videos (MP4, WEBM, MOV o M4V).";
   }
 
-  if (file.size > MAX_FILE_BYTES) {
-    return "El archivo supera los 10 MB permitidos.";
+  const limit = maxBytesForLibraryFile(file, maxVideoMb);
+  if (file.size > limit) {
+    const label = isVideoFile(file) ? `${maxVideoMb} MB` : "10 MB";
+    return `El archivo supera los ${label} permitidos.`;
   }
 
   return null;
