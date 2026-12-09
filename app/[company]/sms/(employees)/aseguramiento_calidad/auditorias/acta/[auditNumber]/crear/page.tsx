@@ -8,7 +8,6 @@ import { ContentLayout } from "@/components/layout/ContentLayout";
 import { Button } from "@/components/ui/button";
 import { AuditMinuteForm } from "@/app/[company]/sms/(employees)/aseguramiento_calidad/auditorias/acta/_components/audit-minute-form";
 import { useGetAuditByNumber } from "@/hooks/sms/audits/useGetAuditByNumber";
-import { useGetAuditMinute } from "@/hooks/sms/audit_minutes/useGetAuditMinute";
 import { useCompanyStore } from "@/stores/CompanyStore";
 
 const CrearActaAuditoriaPage = () => {
@@ -17,16 +16,15 @@ const CrearActaAuditoriaPage = () => {
   const company = selectedCompany?.slug;
   const auditNumber = params.auditNumber as string;
 
+  // La ficha de la auditoría ya incluye el resumen del acta. Consultar
+  // `/minute` aparte solo para saber si existe devolvía un 404 —con
+  // RESOURCE_NOT_FOUND / AuditMinute— en el caso normal de crearla.
   const { data: audit, isLoading: isLoadingAudit } = useGetAuditByNumber(
     company,
     auditNumber,
   );
-  const { data: minute, isLoading: isLoadingMinute } = useGetAuditMinute(
-    company,
-    auditNumber,
-  );
 
-  if (isLoadingAudit || isLoadingMinute) {
+  if (isLoadingAudit) {
     return (
       <ContentLayout title="Nueva Acta de Auditoría">
         <div className="flex items-center justify-center py-20">
@@ -53,7 +51,7 @@ const CrearActaAuditoriaPage = () => {
     );
   }
 
-  if (minute) {
+  if (audit.minute) {
     return (
       <ContentLayout title="Nueva Acta de Auditoría">
         <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
