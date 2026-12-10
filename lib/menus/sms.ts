@@ -147,10 +147,11 @@ export function buildSmsGroup({
             ),
           },
           {
-            href: `/${currentCompany?.slug}/sms/aseguramiento_calidad/auditorias`,
-            label: "Auditorías",
-            requiresTables: ["audits"],
-            // Las auditorías internas de SMS son solo para aerolínea.
+            href: `/${currentCompany?.slug}/sms/aseguramiento_calidad/cuestionarios_auditoria_externa`,
+            label: "Cuestionario de Auditoría Externa",
+            requiresTables: ["external_audit_questionnaires"],
+            // El cuestionario de auditoría externa de SMS es solo para
+            // aerolínea.
             requiresOmac: false,
             roles: [
               "SUPERUSER",
@@ -161,7 +162,7 @@ export function buildSmsGroup({
               "PRESIDENCIA",
             ],
             active: pathname.includes(
-              `/${currentCompany?.slug}/sms/aseguramiento_calidad/auditorias`,
+              `/${currentCompany?.slug}/sms/aseguramiento_calidad/cuestionarios_auditoria_externa`,
             ),
           },
         ],

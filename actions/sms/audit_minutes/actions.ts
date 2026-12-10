@@ -10,40 +10,49 @@ import { toast } from "sonner";
 
 interface CreateAuditMinuteData {
   company: string;
-  auditNumber: string;
+  questionnaireNumber: string;
   data: StoreAuditMinutePayload;
 }
 
 interface UpdateAuditMinuteData {
   company: string;
-  auditNumber: string;
+  questionnaireNumber: string;
   data: UpdateAuditMinutePayload;
 }
 
 interface DeleteAuditMinuteData {
   company: string;
-  auditNumber: string;
+  questionnaireNumber: string;
 }
 
 function invalidateAuditMinute(
   queryClient: ReturnType<typeof useQueryClient>,
   company: string,
-  auditNumber: string,
+  questionnaireNumber: string,
   minute?: AuditMinute,
 ) {
   // La pantalla de detalle del acta se abre justo después de guardar. Si ya
   // dejamos ahí la respuesta de la mutación, se pinta al instante en lugar de
   // mostrar un estado vacío mientras termina el refetch.
   if (minute?.control_number) {
-    queryClient.setQueryData(["audit-minute", company, auditNumber], minute);
+    queryClient.setQueryData(
+      ["audit-minute", company, questionnaireNumber],
+      minute,
+    );
   }
 
-  queryClient.invalidateQueries({ queryKey: ["audits", company] });
-  // Cubre la ficha por id y la ficha por correlativo.
-  queryClient.invalidateQueries({ queryKey: ["audit", company] });
-  queryClient.invalidateQueries({ queryKey: ["audit-by-number", company] });
   queryClient.invalidateQueries({
-    queryKey: ["audit-minute", company, auditNumber],
+    queryKey: ["external-audit-questionnaires", company],
+  });
+  // Cubre la ficha por id y la ficha por correlativo.
+  queryClient.invalidateQueries({
+    queryKey: ["external-audit-questionnaire", company],
+  });
+  queryClient.invalidateQueries({
+    queryKey: ["external-audit-questionnaire-by-number", company],
+  });
+  queryClient.invalidateQueries({
+    queryKey: ["audit-minute", company, questionnaireNumber],
   });
   queryClient.invalidateQueries({ queryKey: ["next-audit-minute-number"] });
 }
@@ -54,11 +63,11 @@ export const useCreateAuditMinute = () => {
   const mutation = useMutation({
     mutationFn: async ({
       company,
-      auditNumber,
+      questionnaireNumber,
       data,
     }: CreateAuditMinuteData): Promise<AuditMinute> => {
       const response = await axiosInstance.post(
-        `/${company}/sms/audits/${encodeURIComponent(auditNumber)}/minute`,
+        `/${company}/sms/external-audit-questionnaires/${encodeURIComponent(questionnaireNumber)}/minute`,
         data,
       );
 
@@ -68,7 +77,7 @@ export const useCreateAuditMinute = () => {
       invalidateAuditMinute(
         queryClient,
         variables.company,
-        variables.auditNumber,
+        variables.questionnaireNumber,
         minute,
       );
       toast.success("¡Acta creada!", {
@@ -89,11 +98,11 @@ export const useUpdateAuditMinute = () => {
   const mutation = useMutation({
     mutationFn: async ({
       company,
-      auditNumber,
+      questionnaireNumber,
       data,
     }: UpdateAuditMinuteData): Promise<AuditMinute> => {
       const response = await axiosInstance.patch(
-        `/${company}/sms/audits/${encodeURIComponent(auditNumber)}/minute`,
+        `/${company}/sms/external-audit-questionnaires/${encodeURIComponent(questionnaireNumber)}/minute`,
         data,
       );
 
@@ -103,7 +112,7 @@ export const useUpdateAuditMinute = () => {
       invalidateAuditMinute(
         queryClient,
         variables.company,
-        variables.auditNumber,
+        variables.questionnaireNumber,
         minute,
       );
       toast.success("¡Acta actualizada!", {
@@ -124,17 +133,17 @@ export const useDeleteAuditMinute = () => {
   const mutation = useMutation({
     mutationFn: async ({
       company,
-      auditNumber,
+      questionnaireNumber,
     }: DeleteAuditMinuteData): Promise<void> => {
       await axiosInstance.delete(
-        `/${company}/sms/audits/${encodeURIComponent(auditNumber)}/minute`,
+        `/${company}/sms/external-audit-questionnaires/${encodeURIComponent(questionnaireNumber)}/minute`,
       );
     },
     onSuccess: (_data, variables) => {
       invalidateAuditMinute(
         queryClient,
         variables.company,
-        variables.auditNumber,
+        variables.questionnaireNumber,
       );
       toast.success("¡Acta eliminada!", {
         description: "El acta de auditoría se ha eliminado correctamente.",

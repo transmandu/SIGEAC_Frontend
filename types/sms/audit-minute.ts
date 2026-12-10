@@ -1,12 +1,12 @@
-/** Acta de auditoría interna de SMS. */
+/** Acta de auditoría externa de SMS. */
 
 export type AuditMinuteMemberRole =
   "LEAD_AUDITOR" | "AUDITOR" | "OBSERVER" | "TECHNICAL_EXPERT";
 
 export type AuditNonconformityCategory = "MAJOR" | "MINOR";
 
-/** Datos mínimos de la auditoría que se muestran junto al acta. */
-export interface AuditMinuteAuditSummary {
+/** Datos mínimos del cuestionario que se muestran junto al acta. */
+export interface AuditMinuteQuestionnaireSummary {
   id: number;
   number: string;
   audit_date: string;
@@ -47,10 +47,10 @@ export interface AuditMinuteObservation {
   sort: number;
 }
 
-/** Resumen que viaja dentro de la auditoría para saber si ya tiene acta. */
+/** Resumen que viaja dentro del cuestionario para saber si ya tiene acta. */
 export interface AuditMinuteSummary {
   id: number;
-  audit_id: number;
+  external_audit_questionnaire_id: number;
   control_number: string;
   elaboration_date?: string;
   place?: string;
@@ -58,7 +58,7 @@ export interface AuditMinuteSummary {
 
 export interface AuditMinute {
   id: number;
-  audit_id: number;
+  external_audit_questionnaire_id: number;
   control_number: string;
   elaboration_date: string;
   audit_date: string;
@@ -77,7 +77,7 @@ export interface AuditMinute {
   members: AuditMinuteMember[];
   nonconformities: AuditMinuteNonconformity[];
   observations: AuditMinuteObservation[];
-  audit?: AuditMinuteAuditSummary;
+  questionnaire?: AuditMinuteQuestionnaireSummary;
 }
 
 export interface AuditMinuteMemberPayload {

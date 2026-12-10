@@ -7,11 +7,11 @@ interface NextAuditMinuteNumberResponse {
 
 const fetchNextAuditMinuteNumber = async (
   company?: string,
-  auditNumber?: string,
+  questionnaireNumber?: string,
   auditDate?: string,
 ): Promise<NextAuditMinuteNumberResponse> => {
   const { data } = await axiosInstance.get(
-    `/${company}/sms/audits/${encodeURIComponent(auditNumber ?? "")}/minute/next-number`,
+    `/${company}/sms/external-audit-questionnaires/${encodeURIComponent(questionnaireNumber ?? "")}/minute/next-number`,
     {
       params: {
         audit_date: auditDate || undefined,
@@ -23,14 +23,20 @@ const fetchNextAuditMinuteNumber = async (
 
 export const useGetNextAuditMinuteNumber = (
   company?: string,
-  auditNumber?: string,
+  questionnaireNumber?: string,
   auditDate?: string,
   enabled = true,
 ) => {
   return useQuery<NextAuditMinuteNumberResponse>({
-    queryKey: ["next-audit-minute-number", company, auditNumber, auditDate],
-    queryFn: () => fetchNextAuditMinuteNumber(company, auditNumber, auditDate),
+    queryKey: [
+      "next-audit-minute-number",
+      company,
+      questionnaireNumber,
+      auditDate,
+    ],
+    queryFn: () =>
+      fetchNextAuditMinuteNumber(company, questionnaireNumber, auditDate),
     staleTime: 0,
-    enabled: !!company && !!auditNumber && enabled,
+    enabled: !!company && !!questionnaireNumber && enabled,
   });
 };
