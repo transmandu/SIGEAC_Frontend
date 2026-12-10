@@ -41,8 +41,13 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useGetAllEmployeesByCompany } from "@/hooks/ajustes/empleados/useGetAllEmployees";
+import { useGetAuditCorporateUnits } from "@/hooks/sms/audit_minutes/useGetAuditCorporateUnits";
 import { useGetNextAuditMinuteNumber } from "@/hooks/sms/audit_minutes/useGetNextAuditMinuteNumber";
 import { toCalendarPayload } from "@/lib/date";
+import {
+  AUDIT_MINUTE_ROLE_LABELS,
+  AUDIT_MINUTE_TYPE_LABELS,
+} from "@/lib/sms/audit-minute";
 import { fullName } from "@/lib/person-name";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import type { ExternalAuditQuestionnaire } from "@/types/sms/external-audit-questionnaire";
@@ -68,6 +73,13 @@ const personSchema = z.object({
 
 const memberSchema = personSchema.extend({
   role: z.enum(["LEAD_AUDITOR", "AUDITOR", "OBSERVER", "TECHNICAL_EXPERT"]),
+});
+
+const findingSchema = z.object({
+  description: z
+    .string()
+    .min(1, "La descripción del hallazgo es obligatoria")
+    .max(5000, "Máximo 5000 caracteres"),
 });
 
 const nonconformitySchema = z.object({
@@ -96,19 +108,26 @@ const formSchema = z
       .string()
       .min(1, "El lugar es obligatorio")
       .max(255, "Máximo 255 caracteres"),
-    audited_company_name: z
+    audited_company_id: z
       .string()
-      .min(1, "La empresa auditada es obligatoria")
-      .max(255, "Máximo 255 caracteres"),
-    audited_responsible_employee_id: z.string().optional(),
-    audited_responsible_name: z
+      .min(1, "La unidad corporativa es obligatoria"),
+    audit_type: z.enum(["INTERNA", "EXTERNA"]),
+    service: z.string().max(255, "Máximo 255 caracteres").optional(),
+    audited_area: z
       .string()
-      .min(1, "El responsable del auditado es obligatorio")
+      .min(1, "El área auditada es obligatoria")
       .max(255, "Máximo 255 caracteres"),
-    audited_responsible_position: z
+    organization_representative: z
       .string()
-      .min(1, "El cargo del responsable es obligatorio")
+      .min(1, "El representante de la organización es obligatorio")
       .max(255, "Máximo 255 caracteres"),
+    findings_description: z
+      .string()
+      .max(5000, "Máximo 5000 caracteres")
+      .optional(),
+    audited_responsible_employee_id: z
+      .string()
+      .min(1, "Seleccione el responsable del auditado"),
     description: z
       .string()
       .min(1, "La descripción es obligatoria")
@@ -121,15 +140,13 @@ const formSchema = z
       .string()
       .min(1, "El alcance es obligatorio")
       .max(20000, "Máximo 20000 caracteres"),
-    criterion: z
-      .string()
-      .min(1, "El criterio es obligatorio")
-      .max(20000, "Máximo 20000 caracteres"),
+    criterion: z.string().max(20000, "Máximo 20000 caracteres").optional(),
     conclusions: z
       .string()
       .min(1, "Las conclusiones son obligatorias")
       .max(20000, "Máximo 20000 caracteres"),
     members: z.array(memberSchema).min(1, "Agregue al menos un auditor"),
+    findings: z.array(findingSchema),
     nonconformities: z.array(nonconformitySchema),
     observations: z.array(observationSchema),
   })
@@ -211,16 +228,21 @@ function initialValues(
       elaboration_date: datePart(minute.elaboration_date),
       audit_date: datePart(minute.audit_date),
       place: minute.place,
-      audited_company_name: minute.audited_company_name,
+      audited_company_id: minute.audited_company_id
+        ? String(minute.audited_company_id)
+        : "",
+      audit_type: minute.audit_type,
+      service: minute.service ?? "",
+      audited_area: minute.audited_area ?? "",
+      organization_representative: minute.organization_representative ?? "",
+      findings_description: minute.findings_description ?? "",
       audited_responsible_employee_id: minute.audited_responsible_employee_id
         ? String(minute.audited_responsible_employee_id)
         : "",
-      audited_responsible_name: minute.audited_responsible_name,
-      audited_responsible_position: minute.audited_responsible_position,
       description: minute.description,
       objective: minute.objective,
       scope: minute.scope,
-      criterion: minute.criterion,
+      criterion: minute.criterion ?? "",
       conclusions: minute.conclusions,
       members:
         minute.members.length > 0
@@ -233,6 +255,9 @@ function initialValues(
               name: member.employee_id ? "" : (member.name ?? ""),
             }))
           : [emptyMember("LEAD_AUDITOR")],
+      findings: minute.findings.map((item) => ({
+        description: item.description,
+      })),
       nonconformities: minute.nonconformities.map((item) => ({
         description: item.description,
         category: item.category ?? "",
@@ -248,16 +273,20 @@ function initialValues(
     elaboration_date: toCalendarPayload(new Date()) ?? "",
     audit_date: datePart(questionnaire?.audit_date),
     place: "",
-    audited_company_name: questionnaire?.audited_company_name ?? "",
+    audited_company_id: "",
+    audit_type: "EXTERNA",
+    service: "",
+    audited_area: questionnaire?.evaluated_area ?? "",
+    organization_representative: "",
+    findings_description: "",
     audited_responsible_employee_id: "",
-    audited_responsible_name: questionnaire?.audited_company_responsible ?? "",
-    audited_responsible_position: "",
     description: "",
     objective: "",
     scope: "",
-    criterion: questionnaire?.evaluation_criterion ?? "",
+    criterion: questionnaire?.evaluation_criterion || "RAV 5",
     conclusions: "",
     members: [emptyMember("LEAD_AUDITOR")],
+    findings: [],
     nonconformities: [],
     observations: [],
   };
@@ -289,6 +318,7 @@ export function AuditMinuteForm({
   const { createAuditMinute } = useCreateAuditMinute();
   const { updateAuditMinute } = useUpdateAuditMinute();
   const { data: employees = [] } = useGetAllEmployeesByCompany(company);
+  const { data: corporateUnits = [] } = useGetAuditCorporateUnits(company);
 
   const form = useForm<AuditMinuteFormValues>({
     resolver: zodResolver(formSchema),
@@ -302,6 +332,15 @@ export function AuditMinuteForm({
   } = useFieldArray({
     control: form.control,
     name: "members",
+  });
+
+  const {
+    fields: findingFields,
+    append: appendFinding,
+    remove: removeFinding,
+  } = useFieldArray({
+    control: form.control,
+    name: "findings",
   });
 
   const {
@@ -323,10 +362,6 @@ export function AuditMinuteForm({
   });
 
   const auditDate = useWatch({ control: form.control, name: "audit_date" });
-  const responsibleId = useWatch({
-    control: form.control,
-    name: "audited_responsible_employee_id",
-  });
   const watchedMembers = useWatch({
     control: form.control,
     name: "members",
@@ -334,7 +369,7 @@ export function AuditMinuteForm({
   const members = useMemo(() => watchedMembers ?? [], [watchedMembers]);
 
   const numberSuggested = useRef(mode === "edit");
-  const lastResponsible = useRef(initial.audited_responsible_employee_id ?? "");
+  const companyPrefilled = useRef(mode === "edit");
 
   const { data: nextNumber } = useGetNextAuditMinuteNumber(
     company,
@@ -356,38 +391,37 @@ export function AuditMinuteForm({
     numberSuggested.current = true;
   }, [mode, nextNumber, form]);
 
-  // Al elegir un empleado se completan nombre y cargo del responsable. En
-  // edición no se toca el valor histórico hasta que el usuario cambie la
-  // selección.
+  // Si el cuestionario ya trae una empresa auditada, intenta preseleccionar
+  // la unidad corporativa que coincida por nombre.
   useEffect(() => {
-    if (!responsibleId) {
-      lastResponsible.current = "";
+    if (mode !== "create" || companyPrefilled.current) {
+      return;
+    }
+
+    if (form.getValues("audited_company_id")) {
+      companyPrefilled.current = true;
 
       return;
     }
 
-    if (responsibleId === lastResponsible.current) {
+    const name = questionnaire?.audited_company_name?.trim().toLowerCase();
+
+    if (!name || corporateUnits.length === 0) {
       return;
     }
 
-    const employee = employees.find(
-      (item) => String(item.id) === responsibleId,
+    const match = corporateUnits.find(
+      (unit) => unit.name.trim().toLowerCase() === name,
     );
 
-    if (!employee) {
-      return;
+    if (match) {
+      form.setValue("audited_company_id", String(match.id), {
+        shouldValidate: true,
+      });
     }
 
-    lastResponsible.current = responsibleId;
-    form.setValue("audited_responsible_name", fullName(employee), {
-      shouldValidate: true,
-    });
-    form.setValue(
-      "audited_responsible_position",
-      employee.job_title?.name ?? "",
-      { shouldValidate: true },
-    );
-  }, [responsibleId, employees, form]);
+    companyPrefilled.current = true;
+  }, [mode, questionnaire, corporateUnits, form]);
 
   const employeeOptions = useMemo(
     () =>
@@ -399,15 +433,13 @@ export function AuditMinuteForm({
     [employees],
   );
 
-  const memberRows = members.map((member, index) => ({ member, index }));
-  const auditors = memberRows.filter(
-    ({ member }) => member.role === "LEAD_AUDITOR" || member.role === "AUDITOR",
-  );
-  const observers = memberRows.filter(
-    ({ member }) => member.role === "OBSERVER",
-  );
-  const experts = memberRows.filter(
-    ({ member }) => member.role === "TECHNICAL_EXPERT",
+  const corporateUnitOptions = useMemo(
+    () =>
+      corporateUnits.map((unit) => ({
+        value: String(unit.id),
+        label: unit.acronym ? `${unit.name} (${unit.acronym})` : unit.name,
+      })),
+    [corporateUnits],
   );
 
   const questionnaireNumberLabel =
@@ -422,9 +454,11 @@ export function AuditMinuteForm({
         "elaboration_date",
         "audit_date",
         "place",
-        "audited_company_name",
-        "audited_responsible_name",
-        "audited_responsible_position",
+        "audited_company_id",
+        "audit_type",
+        "audited_area",
+        "organization_representative",
+        "audited_responsible_employee_id",
       ];
     } else if (step === 2) {
       fieldsToValidate = ["members"];
@@ -451,16 +485,19 @@ export function AuditMinuteForm({
       elaboration_date: data.elaboration_date,
       audit_date: data.audit_date,
       place: data.place.trim(),
-      audited_company_name: data.audited_company_name.trim(),
-      audited_responsible_employee_id: data.audited_responsible_employee_id
-        ? Number(data.audited_responsible_employee_id)
-        : null,
-      audited_responsible_name: data.audited_responsible_name.trim(),
-      audited_responsible_position: data.audited_responsible_position.trim(),
+      audited_company_id: Number(data.audited_company_id),
+      audit_type: data.audit_type,
+      service: data.service?.trim() || null,
+      audited_area: data.audited_area.trim(),
+      organization_representative: data.organization_representative.trim(),
+      findings_description: data.findings_description?.trim() || null,
+      audited_responsible_employee_id: Number(
+        data.audited_responsible_employee_id,
+      ),
       description: data.description.trim(),
       objective: data.objective.trim(),
       scope: data.scope.trim(),
-      criterion: data.criterion.trim(),
+      criterion: data.criterion?.trim() || null,
       conclusions: data.conclusions.trim(),
       members: data.members.map((member) => ({
         role: member.role,
@@ -471,6 +508,9 @@ export function AuditMinuteForm({
           member.role === "OBSERVER" || member.role === "TECHNICAL_EXPERT"
             ? member.name?.trim() || null
             : null,
+      })),
+      findings: data.findings.map((item) => ({
+        description: item.description.trim(),
       })),
       nonconformities: data.nonconformities.map((item) => ({
         description: item.description.trim(),
@@ -549,7 +589,7 @@ export function AuditMinuteForm({
 
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Cuestionario
+                    Número de auditoría
                   </span>
                   <Input value={questionnaireNumberLabel} disabled />
                 </div>
@@ -630,14 +670,26 @@ export function AuditMinuteForm({
                       </FormItem>
                     )}
                   />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <ComboboxField
+                    form={form}
+                    name="audited_company_id"
+                    label="Unidad Corporativa"
+                    placeholder="Seleccionar unidad corporativa"
+                    searchPlaceholder="Buscar unidad corporativa..."
+                    options={corporateUnitOptions}
+                    emptyText="No hay unidades corporativas disponibles."
+                  />
 
                   <FormField
                     control={form.control}
-                    name="audited_company_name"
+                    name="organization_representative"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>
-                          Empresa auditada <RequiredIndicator />
+                          Representante de la organización <RequiredIndicator />
                         </FormLabel>
                         <FormControl>
                           <Input {...field} />
@@ -661,14 +713,49 @@ export function AuditMinuteForm({
 
                   <FormField
                     control={form.control}
-                    name="audited_responsible_name"
+                    name="audit_type"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>
-                          Nombre del responsable <RequiredIndicator />
+                          Tipo de auditoría <RequiredIndicator />
                         </FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {Object.entries(AUDIT_MINUTE_TYPE_LABELS).map(
+                              ([value, label]) => (
+                                <SelectItem key={value} value={value}>
+                                  {label}
+                                </SelectItem>
+                              ),
+                            )}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="service"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Servicio</FormLabel>
                         <FormControl>
-                          <Input {...field} />
+                          <Input
+                            {...field}
+                            placeholder="Servicio que ofrece la empresa auditada"
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -677,11 +764,11 @@ export function AuditMinuteForm({
 
                   <FormField
                     control={form.control}
-                    name="audited_responsible_position"
+                    name="audited_area"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>
-                          Cargo del responsable <RequiredIndicator />
+                          Área auditada <RequiredIndicator />
                         </FormLabel>
                         <FormControl>
                           <Input {...field} />
@@ -702,15 +789,16 @@ export function AuditMinuteForm({
                   Equipo auditor
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  El líder y los auditores son empleados de la empresa. Los
-                  observadores y el experto técnico pueden ser empleados o
+                  Incluye auditor líder, auditores, observadores y experto
+                  técnico. El líder y los auditores son empleados de la empresa;
+                  los observadores y el experto técnico pueden ser empleados o
                   personas externas.
                 </p>
               </div>
 
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
-                  <h4 className="text-sm font-semibold">Auditores</h4>
+                  <h4 className="text-sm font-semibold">Integrantes</h4>
                   <Button
                     type="button"
                     variant="outline"
@@ -718,174 +806,103 @@ export function AuditMinuteForm({
                     onClick={() => appendMember(emptyMember("AUDITOR"))}
                   >
                     <Plus className="mr-1 size-3.5" />
-                    Agregar auditor
+                    Agregar integrante
                   </Button>
                 </div>
 
-                {auditors.length === 0 ? (
+                {memberFields.length === 0 ? (
                   <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
                     Agregue al menos un auditor líder.
                   </p>
                 ) : null}
 
-                {auditors.map(({ member, index }) => (
-                  <div
-                    key={memberFields[index]?.id ?? index}
-                    className="flex flex-col gap-3 rounded-md border border-border/40 p-3"
-                  >
-                    <div className="flex items-end gap-2">
-                      <FormField
-                        control={form.control}
-                        name={`members.${index}.role`}
-                        render={({ field }) => (
-                          <FormItem className="flex-1">
-                            <FormLabel className="text-xs">Rol</FormLabel>
-                            <Select
-                              value={field.value}
-                              onValueChange={field.onChange}
-                            >
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                <SelectItem value="AUDITOR">Auditor</SelectItem>
-                                <SelectItem value="LEAD_AUDITOR">
-                                  Auditor líder
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                {memberFields.map((field, index) => {
+                  const role = members[index]?.role ?? field.role;
+                  const allowsExternal =
+                    role === "OBSERVER" || role === "TECHNICAL_EXPERT";
 
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => removeMember(index)}
-                        aria-label="Eliminar auditor"
-                      >
-                        <Trash2 className="size-4 text-destructive" />
-                      </Button>
-                    </div>
+                  return (
+                    <div
+                      key={field.id}
+                      className="flex flex-col gap-3 rounded-md border border-border/40 p-3"
+                    >
+                      <div className="flex items-end gap-2">
+                        <FormField
+                          control={form.control}
+                          name={`members.${index}.role`}
+                          render={({ field: roleField }) => (
+                            <FormItem className="flex-1">
+                              <FormLabel className="text-xs">Rol</FormLabel>
+                              <Select
+                                value={roleField.value}
+                                onValueChange={(value) => {
+                                  roleField.onChange(value);
 
-                    <PersonSelect
-                      form={form}
-                      basePath={`members.${index}`}
-                      label={
-                        member.role === "LEAD_AUDITOR"
-                          ? "Auditor líder"
-                          : "Auditor"
-                      }
-                      employees={employees}
-                      authorizedEmployees={[]}
-                      modes={["INTERNO"]}
-                    />
-                  </div>
-                ))}
-              </div>
+                                  if (
+                                    value === "LEAD_AUDITOR" ||
+                                    value === "AUDITOR"
+                                  ) {
+                                    form.setValue(
+                                      `members.${index}.mode`,
+                                      "INTERNO",
+                                    );
+                                    form.setValue(
+                                      `members.${index}.authorized_employee_id`,
+                                      "",
+                                    );
+                                    form.setValue(`members.${index}.name`, "");
+                                  }
+                                }}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="LEAD_AUDITOR">
+                                    Auditor líder
+                                  </SelectItem>
+                                  <SelectItem value="AUDITOR">
+                                    Auditor
+                                  </SelectItem>
+                                  <SelectItem value="OBSERVER">
+                                    Observador
+                                  </SelectItem>
+                                  <SelectItem value="TECHNICAL_EXPERT">
+                                    Experto técnico
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-3">
-                  <h4 className="text-sm font-semibold">Observadores</h4>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => appendMember(emptyMember("OBSERVER"))}
-                  >
-                    <Plus className="mr-1 size-3.5" />
-                    Agregar observador
-                  </Button>
-                </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removeMember(index)}
+                          aria-label="Eliminar integrante"
+                        >
+                          <Trash2 className="size-4 text-destructive" />
+                        </Button>
+                      </div>
 
-                {observers.length === 0 ? (
-                  <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
-                    Sin observadores. Es opcional.
-                  </p>
-                ) : null}
-
-                {observers.map(({ index }) => (
-                  <div
-                    key={memberFields[index]?.id ?? index}
-                    className="flex items-start gap-2"
-                  >
-                    <div className="flex-1">
                       <PersonSelect
                         form={form}
                         basePath={`members.${index}`}
-                        label="Observador"
+                        label={AUDIT_MINUTE_ROLE_LABELS[role]}
                         employees={employees}
                         authorizedEmployees={[]}
-                        modes={["INTERNO", "EXTERNO"]}
+                        modes={
+                          allowsExternal ? ["INTERNO", "EXTERNO"] : ["INTERNO"]
+                        }
                       />
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeMember(index)}
-                      aria-label="Eliminar observador"
-                    >
-                      <Trash2 className="size-4 text-destructive" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-3">
-                  <h4 className="text-sm font-semibold">Experto técnico</h4>
-                  {experts.length === 0 ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        appendMember(emptyMember("TECHNICAL_EXPERT"))
-                      }
-                    >
-                      <Plus className="mr-1 size-3.5" />
-                      Agregar experto técnico
-                    </Button>
-                  ) : null}
-                </div>
-
-                {experts.length === 0 ? (
-                  <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
-                    Sin experto técnico. Es opcional.
-                  </p>
-                ) : null}
-
-                {experts.map(({ index }) => (
-                  <div
-                    key={memberFields[index]?.id ?? index}
-                    className="flex items-start gap-2"
-                  >
-                    <div className="flex-1">
-                      <PersonSelect
-                        form={form}
-                        basePath={`members.${index}`}
-                        label="Experto técnico"
-                        employees={employees}
-                        authorizedEmployees={[]}
-                        modes={["INTERNO", "EXTERNO"]}
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeMember(index)}
-                      aria-label="Eliminar experto técnico"
-                    >
-                      <Trash2 className="size-4 text-destructive" />
-                    </Button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {form.formState.errors.members?.message ||
@@ -902,10 +919,10 @@ export function AuditMinuteForm({
             <div className="flex flex-col gap-4">
               <div>
                 <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Información del cuestionario
+                  Información de la auditoría
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Describa la auditoría externa, su objetivo, alcance y criterio
+                  Describa la auditoría, su objetivo, alcance y criterio
                   evaluado.
                 </p>
               </div>
@@ -963,9 +980,7 @@ export function AuditMinuteForm({
                 name="criterion"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      Criterio <RequiredIndicator />
-                    </FormLabel>
+                    <FormLabel>Criterio (opcional)</FormLabel>
                     <FormControl>
                       <Textarea {...field} rows={4} />
                     </FormControl>
@@ -978,6 +993,89 @@ export function AuditMinuteForm({
 
           {step === 4 && (
             <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-3">
+                <FormField
+                  control={form.control}
+                  name="findings_description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Descripción de los hallazgos</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          {...field}
+                          rows={4}
+                          placeholder="Resumen de los hallazgos encontrados"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold">Hallazgos</h3>
+                    <p className="text-xs text-muted-foreground">
+                      Puede registrar cero, uno o varios.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => appendFinding({ description: "" })}
+                  >
+                    <Plus className="mr-1 size-3.5" />
+                    Agregar
+                  </Button>
+                </div>
+
+                {findingFields.length === 0 ? (
+                  <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+                    Sin hallazgos registrados.
+                  </p>
+                ) : null}
+
+                {findingFields.map((field, index) => (
+                  <div
+                    key={field.id}
+                    className="flex flex-col gap-2 rounded-md border border-border/40 p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Hallazgo {index + 1}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removeFinding(index)}
+                        aria-label="Eliminar hallazgo"
+                      >
+                        <Trash2 className="size-4 text-destructive" />
+                      </Button>
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name={`findings.${index}.description`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Textarea
+                              {...field}
+                              rows={2}
+                              placeholder="Descripción del hallazgo"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                ))}
+              </div>
+
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>

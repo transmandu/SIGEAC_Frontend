@@ -37,8 +37,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  AUDIT_NONCONFORMITY_CATEGORY_LABELS,
   AUDIT_MINUTE_ROLE_LABELS,
+  AUDIT_MINUTE_TYPE_LABELS,
+  AUDIT_NONCONFORMITY_CATEGORY_LABELS,
 } from "@/lib/sms/audit-minute";
 import { formalName, initialsOf } from "@/lib/person-name";
 import { cn, dateFormat } from "@/lib/utils";
@@ -181,6 +182,7 @@ export function AuditMinuteDetail({
   const totalMembers =
     leadAuditor.length + auditors.length + observers.length + experts.length;
 
+  const findingsCount = minute.findings.length;
   const nonconformitiesCount = minute.nonconformities.length;
   const observationsCount = minute.observations.length;
 
@@ -213,9 +215,11 @@ export function AuditMinuteDetail({
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 {minute.audited_company_name}
-                {minute.questionnaire?.evaluated_area
-                  ? ` · ${minute.questionnaire.evaluated_area}`
-                  : ""}
+                {minute.audited_area
+                  ? ` · ${minute.audited_area}`
+                  : minute.questionnaire?.evaluated_area
+                    ? ` · ${minute.questionnaire.evaluated_area}`
+                    : ""}
               </p>
             </div>
 
@@ -286,8 +290,8 @@ export function AuditMinuteDetail({
 
                 <DialogDescription className="text-sm text-muted-foreground">
                   Esta acción es irreversible y elimina el acta junto con su
-                  equipo auditor, no conformidades y observaciones. El
-                  cuestionario se conserva.
+                  equipo auditor, hallazgos, no conformidades y observaciones.
+                  El cuestionario se conserva.
                 </DialogDescription>
 
                 <DialogFooter className="flex flex-col-reverse gap-2 md:gap-0">
@@ -320,9 +324,89 @@ export function AuditMinuteDetail({
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-5">
+          <DetailSection icon={FileText} title="Datos de la auditoría">
+            <dl className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <dt className={detailLabelClass}>Unidad Corporativa</dt>
+                <dd className="text-sm leading-6">
+                  {minute.audited_company_name}
+                </dd>
+              </div>
+
+              <div className="space-y-1.5">
+                <dt className={detailLabelClass}>Tipo de auditoría</dt>
+                <dd className="text-sm leading-6">
+                  {AUDIT_MINUTE_TYPE_LABELS[minute.audit_type] ??
+                    minute.audit_type}
+                </dd>
+              </div>
+
+              <div className="space-y-1.5">
+                <dt className={detailLabelClass}>Servicio</dt>
+                <dd className="text-sm leading-6">{minute.service || "—"}</dd>
+              </div>
+
+              <div className="space-y-1.5">
+                <dt className={detailLabelClass}>Área auditada</dt>
+                <dd className="text-sm leading-6">
+                  {minute.audited_area ??
+                    minute.questionnaire?.evaluated_area ??
+                    "—"}
+                </dd>
+              </div>
+
+              <div className="space-y-1.5">
+                <dt className={detailLabelClass}>
+                  Representante de la organización
+                </dt>
+                <dd className="text-sm leading-6">
+                  {minute.organization_representative || "—"}
+                </dd>
+              </div>
+
+              <div className="space-y-1.5">
+                <dt className={detailLabelClass}>Número de auditoría</dt>
+                <dd className="text-sm leading-6">
+                  {minute.questionnaire?.number ?? "—"}
+                </dd>
+              </div>
+            </dl>
+          </DetailSection>
+
+          <DetailSection
+            icon={Users}
+            title="Equipo auditor"
+            action={
+              totalMembers > 0 ? (
+                <Badge variant="secondary" className="tabular-nums">
+                  {totalMembers}
+                </Badge>
+              ) : undefined
+            }
+          >
+            <div className="space-y-5">
+              <TeamGroup
+                label={AUDIT_MINUTE_ROLE_LABELS.LEAD_AUDITOR}
+                members={leadAuditor}
+              />
+              <TeamGroup
+                label={AUDIT_MINUTE_ROLE_LABELS.AUDITOR}
+                members={auditors}
+              />
+              <TeamGroup
+                label={AUDIT_MINUTE_ROLE_LABELS.OBSERVER}
+                members={observers}
+              />
+              <TeamGroup
+                label={AUDIT_MINUTE_ROLE_LABELS.TECHNICAL_EXPERT}
+                members={experts}
+              />
+            </div>
+          </DetailSection>
+
           <DetailSection
             icon={FileText}
-            title="Información del cuestionario"
+            title="Información de la auditoría"
             description="Contexto, objetivo, alcance y criterio evaluado."
           >
             <div className="space-y-5">
@@ -356,6 +440,46 @@ export function AuditMinuteDetail({
                 </p>
               </div>
             </div>
+          </DetailSection>
+
+          <DetailSection
+            icon={FileText}
+            title="Hallazgos"
+            action={
+              findingsCount > 0 ? (
+                <Badge variant="secondary" className="tabular-nums">
+                  {findingsCount}
+                </Badge>
+              ) : undefined
+            }
+          >
+            {minute.findings_description ? (
+              <div className="mb-4 space-y-1.5">
+                <p className={detailLabelClass}>Descripción de los hallazgos</p>
+                <p className="whitespace-pre-wrap text-sm leading-6">
+                  {minute.findings_description}
+                </p>
+              </div>
+            ) : null}
+
+            {findingsCount === 0 ? (
+              <DetailEmpty icon={FileText}>
+                No se registraron hallazgos.
+              </DetailEmpty>
+            ) : (
+              <ol className="space-y-3">
+                {minute.findings.map((item, index) => (
+                  <li key={item.id} className="flex gap-3">
+                    <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold tabular-nums text-muted-foreground">
+                      {index + 1}
+                    </span>
+                    <p className="whitespace-pre-wrap text-sm leading-6">
+                      {item.description}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            )}
           </DetailSection>
 
           <DetailSection
@@ -458,37 +582,6 @@ export function AuditMinuteDetail({
         </div>
 
         <aside className="min-w-0 space-y-5 xl:sticky xl:top-6 xl:self-start">
-          <DetailSection
-            icon={Users}
-            title="Equipo auditor"
-            action={
-              totalMembers > 0 ? (
-                <Badge variant="secondary" className="tabular-nums">
-                  {totalMembers}
-                </Badge>
-              ) : undefined
-            }
-          >
-            <div className="space-y-5">
-              <TeamGroup
-                label={AUDIT_MINUTE_ROLE_LABELS.LEAD_AUDITOR}
-                members={leadAuditor}
-              />
-              <TeamGroup
-                label={AUDIT_MINUTE_ROLE_LABELS.AUDITOR}
-                members={auditors}
-              />
-              <TeamGroup
-                label={AUDIT_MINUTE_ROLE_LABELS.OBSERVER}
-                members={observers}
-              />
-              <TeamGroup
-                label={AUDIT_MINUTE_ROLE_LABELS.TECHNICAL_EXPERT}
-                members={experts}
-              />
-            </div>
-          </DetailSection>
-
           <DetailSection icon={UserRound} title="Registro y responsables">
             <dl className="space-y-4">
               <div className="space-y-1">
@@ -499,10 +592,10 @@ export function AuditMinuteDetail({
                   Responsable del auditado
                 </dt>
                 <dd className="text-sm leading-6">
-                  {minute.audited_responsible_name}
+                  {formalName(minute.audited_responsible_employee) || "—"}
                 </dd>
                 <dd className="text-xs text-muted-foreground">
-                  {minute.audited_responsible_position}
+                  {minute.audited_responsible_employee?.job_title?.name ?? "—"}
                 </dd>
               </div>
 

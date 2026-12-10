@@ -3,6 +3,8 @@
 export type AuditMinuteMemberRole =
   "LEAD_AUDITOR" | "AUDITOR" | "OBSERVER" | "TECHNICAL_EXPERT";
 
+export type AuditMinuteType = "INTERNA" | "EXTERNA";
+
 export type AuditNonconformityCategory = "MAJOR" | "MINOR";
 
 /** Datos mínimos del cuestionario que se muestran junto al acta. */
@@ -20,6 +22,7 @@ export interface AuditMinuteEmployee {
   middle_name?: string | null;
   last_name: string;
   second_last_name?: string | null;
+  job_title?: { id: number; name: string } | null;
 }
 
 export interface AuditMinuteMember {
@@ -30,6 +33,13 @@ export interface AuditMinuteMember {
   name: string | null;
   sort: number;
   employee?: AuditMinuteEmployee | null;
+}
+
+export interface AuditMinuteFinding {
+  id: number;
+  audit_minute_id: number;
+  description: string;
+  sort: number;
 }
 
 export interface AuditMinuteNonconformity {
@@ -63,18 +73,24 @@ export interface AuditMinute {
   elaboration_date: string;
   audit_date: string;
   place: string;
+  audited_company_id: number | null;
   audited_company_name: string;
+  audit_type: AuditMinuteType;
+  service: string | null;
+  audited_area: string | null;
+  organization_representative: string | null;
+  findings_description: string | null;
   audited_responsible_employee_id: number | null;
-  audited_responsible_name: string;
-  audited_responsible_position: string;
+  audited_responsible_employee?: AuditMinuteEmployee | null;
   description: string;
   objective: string;
   scope: string;
-  criterion: string;
+  criterion: string | null;
   conclusions: string;
   registered_by: string | null;
   updated_by: string | null;
   members: AuditMinuteMember[];
+  findings: AuditMinuteFinding[];
   nonconformities: AuditMinuteNonconformity[];
   observations: AuditMinuteObservation[];
   questionnaire?: AuditMinuteQuestionnaireSummary;
@@ -84,6 +100,10 @@ export interface AuditMinuteMemberPayload {
   role: AuditMinuteMemberRole;
   employee_id?: number | null;
   name?: string | null;
+}
+
+export interface AuditMinuteFindingPayload {
+  description: string;
 }
 
 export interface AuditMinuteNonconformityPayload {
@@ -100,16 +120,20 @@ export interface StoreAuditMinutePayload {
   elaboration_date: string;
   audit_date: string;
   place: string;
-  audited_company_name: string;
-  audited_responsible_employee_id?: number | null;
-  audited_responsible_name: string;
-  audited_responsible_position: string;
+  audited_company_id: number;
+  audit_type: AuditMinuteType;
+  service?: string | null;
+  audited_area: string;
+  organization_representative: string;
+  findings_description?: string | null;
+  audited_responsible_employee_id: number;
   description: string;
   objective: string;
   scope: string;
-  criterion: string;
+  criterion?: string | null;
   conclusions: string;
   members: AuditMinuteMemberPayload[];
+  findings?: AuditMinuteFindingPayload[];
   nonconformities?: AuditMinuteNonconformityPayload[];
   observations?: AuditMinuteObservationPayload[];
 }
