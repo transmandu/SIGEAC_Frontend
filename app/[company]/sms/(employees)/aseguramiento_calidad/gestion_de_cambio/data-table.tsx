@@ -108,7 +108,7 @@ export function DataTable<TData extends RowData>({
         <div className="flex items-center justify-end gap-2">
           <DataTableViewOptions table={table} />
           {createHref ? (
-            <Button asChild size="sm" className="h-8">
+            <Button asChild variant="outline" size="sm" className="h-8">
               <Link href={createHref}>
                 <Plus className="mr-2 size-4" />
                 {createLabel}
