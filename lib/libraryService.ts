@@ -166,7 +166,9 @@ export interface LibraryStorageStats {
   max_video_mb: number;
   max_document_mb: number;
   active_video_disk: string;
+  active_video_disk_label?: string;
   configured_video_disk: string;
+  remote_configured?: boolean;
   r2_configured: boolean;
   by_department: {
     department: string;

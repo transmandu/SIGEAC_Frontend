@@ -748,13 +748,13 @@ const CompanyParametersPage = () => {
                   storageStats && (
                     <TagBadge
                       tone={
-                        storageStats.active_video_disk === "r2"
+                        storageStats.active_video_disk !== "local"
                           ? "emerald"
                           : "slate"
                       }
                     >
-                      {storageStats.active_video_disk === "r2"
-                        ? "Videos en Cloudflare R2"
+                      {storageStats.active_video_disk !== "local"
+                        ? `Videos en ${storageStats.active_video_disk_label || storageStats.active_video_disk}`
                         : "Videos en disco local"}
                     </TagBadge>
                   )
