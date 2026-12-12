@@ -871,13 +871,13 @@ export default function DashboardModal({
                     action={
                       <TagBadge
                         tone={
-                          storageStats.active_video_disk === "r2"
+                          storageStats.active_video_disk !== "local"
                             ? "emerald"
                             : "slate"
                         }
                       >
-                        {storageStats.active_video_disk === "r2"
-                          ? "Videos en R2"
+                        {storageStats.active_video_disk !== "local"
+                          ? `Videos en ${storageStats.active_video_disk_label || storageStats.active_video_disk}`
                           : "Disco local"}
                       </TagBadge>
                     }
