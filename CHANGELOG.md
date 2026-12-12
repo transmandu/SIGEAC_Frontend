@@ -1,3 +1,7 @@
+## v4.138.0 — 2026-12-12
+
+- feat: update Node.js version to 26 LTS and adjust dependencies accord… (#460)
+
 ## v4.137.0 — 2026-12-12
 
 - feat: update video storage handling to support dynamic labels and loc… (#459)
