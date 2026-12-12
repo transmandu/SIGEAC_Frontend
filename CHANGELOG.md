@@ -1,3 +1,7 @@
+## v4.138.1 — 2026-12-12
+
+- chore: update Node.js setup action to v7.2.0 and bump package depende… (#469)
+
 ## v4.138.0 — 2026-12-12
 
 - feat: update Node.js version to 26 LTS and adjust dependencies accord… (#460)
