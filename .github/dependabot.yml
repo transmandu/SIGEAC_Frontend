@@ -189,10 +189,10 @@ updates:
         update-types:
           - version-update:semver-major
 
-      # @types/node sigue la version de Node del proyecto (.nvmrc y CI: 24), no
+      # @types/node sigue la version de Node del proyecto (.nvmrc y CI: 26), no
       # la ultima publicada. Con tipos de una mayor posterior TypeScript deja
       # usar APIs que el servidor no tiene y nada avisa. Las menores y parches
-      # de la serie 24 siguen entrando; la mayor se sube a mano, junto con
+      # de la serie 26 siguen entrando; la mayor se sube a mano, junto con
       # .nvmrc, cuando se cambie de Node.
       - dependency-name: '@types/node'
         update-types:

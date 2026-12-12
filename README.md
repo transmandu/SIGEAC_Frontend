@@ -13,7 +13,7 @@ Frontend web application for **SIGEAC**, built with **Next.js (App Router)**.
 
 ## Requirements
 
-- Node.js **24 LTS** (the hard floor is 22.13, imposed by `pdfjs-dist`; see `.nvmrc`)
+- Node.js **26 LTS** (pinned via `engines.node: "26.x"` and `.nvmrc`)
 - **pnpm** — the repo ships `pnpm-lock.yaml` and declares `packageManager`.
   Install it with `npm i -g pnpm@12`; pnpm then keeps itself on the declared
   version. Do **not** run `npm install`: it would create a second, competing
