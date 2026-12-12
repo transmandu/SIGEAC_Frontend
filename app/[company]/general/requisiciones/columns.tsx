@@ -42,15 +42,28 @@ export const getColumns = (
     ),
     meta: { title: "Nro. Req." },
     cell: ({ row }) => {
+      const sourceSlug = row.original.source_company?.slug;
+      const href =
+        row.original.is_external_agreement && sourceSlug
+          ? `/${selectedCompany?.slug}/general/requisiciones/${row.original.order_number}?source=${encodeURIComponent(sourceSlug)}`
+          : `/${selectedCompany?.slug}/general/requisiciones/${row.original.order_number}`;
+
       return (
-        <div className="flex justify-center items-center">
+        <div className="flex flex-col justify-center items-center gap-1">
           <Link
-            href={`/${selectedCompany?.slug}/general/requisiciones/${row.original.order_number}`}
+            href={href}
             className="text-center font-bold"
             onClick={(e) => e.stopPropagation()}
           >
             {row.original.order_number}
           </Link>
+          {row.original.is_external_agreement &&
+            row.original.source_company?.name && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-blue-500/25 bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300">
+                <Building2 className="h-2.5 w-2.5 shrink-0" />
+                En {row.original.source_company.name}
+              </span>
+            )}
         </div>
       );
     },
@@ -258,10 +271,19 @@ export const getColumns = (
     // La tabla no cabe a lo ancho; anclar acciones evita tener que scrollear
     // hasta el final para abrir el menu de cada fila.
     meta: { title: "Acciones", sticky: "right" },
-    cell: ({ row }) => (
-      <div className="flex justify-center" onClick={(e) => e.stopPropagation()}>
-        <RequisitionsDropdownActions req={row.original} />
-      </div>
-    ),
+    cell: ({ row }) => {
+      if (row.original.read_only || row.original.is_external_agreement) {
+        return null;
+      }
+
+      return (
+        <div
+          className="flex justify-center"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <RequisitionsDropdownActions req={row.original} />
+        </div>
+      );
+    },
   },
 ];

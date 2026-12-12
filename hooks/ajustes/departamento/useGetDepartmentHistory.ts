@@ -1,11 +1,11 @@
 import axios from "@/lib/axios";
-import { DepartmentAuditLog, DepartmentMembership } from "@/types";
+import { DepartmentAssignment, DepartmentAuditLog } from "@/types";
 import { useQuery } from "@tanstack/react-query";
 
 const fetchHistory = async (
   company: string | undefined,
   departmentId: number | null,
-): Promise<DepartmentMembership[]> => {
+): Promise<DepartmentAssignment[]> => {
   const { data } = await axios.get(
     `/${company}/departments/${departmentId}/history`,
   );
@@ -26,7 +26,7 @@ export const useGetDepartmentHistory = (
   company: string | undefined,
   departmentId: number | null,
 ) => {
-  return useQuery<DepartmentMembership[], Error>({
+  return useQuery<DepartmentAssignment[], Error>({
     queryKey: ["departments", company, departmentId, "history"],
     queryFn: () => fetchHistory(company, departmentId),
     enabled: !!company && departmentId !== null,

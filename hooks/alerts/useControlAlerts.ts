@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useCompanyStore } from "@/stores/CompanyStore";
+import { useAfterDelay } from "@/hooks/helpers/use-after-delay";
 import {
   CriticalAlertSourceKey,
   useCriticalAlertSources,
@@ -49,6 +50,9 @@ const CONTROL_CONFIG: Record<
   directive: { source: "directive_control", route: "control_directivas" },
 };
 
+/** Espera antes de pedir los listados de los controles (ver `useAfterDelay`). */
+const CONTROL_LISTS_DELAY_MS = 2500;
+
 const HREF_LABEL: Record<ControlAlertType, string> = {
   maintenance: "Ver control de mantenimiento",
   component: "Ver control de componentes",
@@ -57,7 +61,16 @@ const HREF_LABEL: Record<ControlAlertType, string> = {
 };
 
 /**
- * El intervalo que causó el status del ítem: mismo criterio "el peor manda"
+ * El estado de un intervalo PARA ALERTAR: no es el del color. Un intervalo en
+ * horas o ciclos bajo el umbral pero con la fecha estimada lejos (fuera de la
+ * anticipación de la compañía) llega con `alert_status` OK y no debe alertar
+ * aunque se vea naranja.
+ */
+const alertStatusOf = (interval: ComputedMaintenanceInterval) =>
+  interval.alert_status ?? interval.status;
+
+/**
+ * El intervalo que causó la alerta del ítem: mismo criterio "el peor manda"
  * que MaintenanceControlCalculator::worse() en el backend. Se usa para tomar
  * el objetivo/remanente/progreso a mostrar cuando el ítem tiene más de un
  * intervalo ("lo que ocurra primero").
@@ -66,11 +79,11 @@ function worstInterval(
   intervals: ComputedMaintenanceInterval[],
 ): ComputedMaintenanceInterval | undefined {
   return intervals
-    .filter((interval) => interval.status !== null)
+    .filter((interval) => alertStatusOf(interval) !== null)
     .reduce<ComputedMaintenanceInterval | undefined>((worst, interval) => {
       if (!worst) return interval;
-      return (STATUS_SEVERITY[interval.status!] ?? -1) >
-        (STATUS_SEVERITY[worst.status!] ?? -1)
+      return (STATUS_SEVERITY[alertStatusOf(interval)!] ?? -1) >
+        (STATUS_SEVERITY[alertStatusOf(worst)!] ?? -1)
         ? interval
         : worst;
     }, undefined);
@@ -116,6 +129,8 @@ function buildMeta(
     unit: interval.counting_method,
     remainingValue,
     estimate: estimateDate ? fmtDate(parseISO(estimateDate)) : null,
+    estimateIso: estimateDate ?? null,
+    remainingPercent: limitValue > 0 ? (remainingValue / limitValue) * 100 : 0,
     progress: consumed,
     aircraftAcronym: subject.aircraftAcronym,
   };
@@ -132,7 +147,10 @@ function toAlert(
   subject: AlertSubject,
   companySlug: string | undefined,
 ): CriticalAlert | null {
-  const { status } = computeMaintenanceItem(subject.item);
+  // Alerta con el estado de alerta, no con el del color: ver alertStatusOf.
+  const status =
+    subject.computed?.alert_status ??
+    computeMaintenanceItem(subject.item).status;
 
   if (status !== "WARNING" && status !== "CRITICAL" && status !== "OVERDUE") {
     return null;
@@ -153,9 +171,12 @@ function toAlert(
     sourceId: subject.id ?? 0,
     variant: "maintenance-warning",
     tone: "maintenance",
-    // Vencido pesa más que crítico, y este más que la alerta temprana,
-    // igual que en el resto de fuentes.
-    weight: status === "OVERDUE" ? 150 : status === "CRITICAL" ? 90 : 40,
+    // Vencido pesa más que lo demás. Todo lo que alerta sin estar vencido pesa
+    // igual: ya está dentro de su anticipación, y entre esas alertas manda la
+    // fecha estimada y luego el porcentaje (ver compareControlAlerts), no el
+    // color: uno en alerta temprana que vence en 10 días va antes que uno
+    // crítico que vence en 100.
+    weight: status === "OVERDUE" ? 150 : 90,
     // El plazo corre igual aunque se oculte el aviso.
     isDismissable: false,
     title: subject.title,
@@ -174,9 +195,9 @@ function toAlert(
 /**
  * Vencimientos de los cuatro controles de planificación (mantenimiento,
  * componentes, aviónica y directivas) en estado ALERTA TEMPRANA, CRÍTICO o
- * VENCIDO. La clasificación reutiliza lib/maintenanceControlCalc.ts —la misma
- * regla que dibuja el estado en el detalle de cada control— para que la
- * alerta nunca diverja de lo que esa pantalla ya muestra. Los cuatro
+ * VENCIDO. Cuenta el estado de ALERTA que calcula el backend (`alert_status`):
+ * coincide con el color salvo en horas/ciclos con la fecha estimada más allá de
+ * la anticipación de la compañía, que se ven con su color pero no alertan. Los cuatro
  * comparten la tarjeta "maintenance-warning"; la tarjeta rotula de qué
  * control viene cada ítem.
  */
@@ -201,25 +222,31 @@ export const useControlAlerts = () => {
     [hasSource],
   );
 
+  // Estos cuatro listados son los más pesados de la app (todos los ítems de
+  // todas las aeronaves, con su estado y su estimación) y esto se monta en el
+  // encabezado de CADA pantalla: pedirlos al instante competía con lo que la
+  // pantalla necesita para pintarse. Se piden pasado un momento.
+  const ready = useAfterDelay(CONTROL_LISTS_DELAY_MS);
+
   // Los listados omiten la fecha estimada salvo que se pida (cuesta una
   // consulta de vuelos por control), y la tarjeta la muestra.
   const maintenance = useGetMaintenanceControls(
-    canSee.maintenance ? companySlug : undefined,
+    ready && canSee.maintenance ? companySlug : undefined,
     false,
     true,
   );
   const component = useGetComponentControls(
-    canSee.component ? companySlug : undefined,
+    ready && canSee.component ? companySlug : undefined,
     false,
     true,
   );
   const avionics = useGetAvionicsControls(
-    canSee.avionics ? companySlug : undefined,
+    ready && canSee.avionics ? companySlug : undefined,
     false,
     true,
   );
   const directive = useGetDirectiveControls(
-    canSee.directive ? companySlug : undefined,
+    ready && canSee.directive ? companySlug : undefined,
     false,
     true,
   );
@@ -327,6 +354,8 @@ export const useControlAlerts = () => {
   return {
     alerts,
     isLoading:
+      // Mientras esperan, siguen "cargando": no es "sin alertas".
+      (!ready && Object.values(canSee).some(Boolean)) ||
       (canSee.maintenance && maintenance.isLoading) ||
       (canSee.component && component.isLoading) ||
       (canSee.avionics && avionics.isLoading) ||

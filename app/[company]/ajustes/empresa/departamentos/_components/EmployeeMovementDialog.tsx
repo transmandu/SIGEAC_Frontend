@@ -4,21 +4,17 @@ import { useMemo, useState } from "react";
 import { ArrowRightLeft, Briefcase, Loader2 } from "lucide-react";
 
 import {
-  DepartmentMovementAction,
-  useRegisterDepartmentMovement,
-} from "@/actions/ajustes/empleados/movements";
+  useChangeEmployeeAssignment,
+  useTerminateEmployee,
+} from "@/actions/ajustes/empleados/actions";
 import {
   hintClass,
   selectTriggerClass,
   textareaClass,
 } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
 import { OptionCombobox } from "@/components/forms/general/OptionCombobox";
-import {
-  PanelSection,
-  PanelStaticLabel,
-  SwitchRow,
-} from "@/components/forms/PanelSection";
-import { DateTimeField } from "@/components/misc/DateTimeField";
+import { PanelSection, PanelStaticLabel } from "@/components/forms/PanelSection";
+import { DateField } from "@/components/misc/DateField";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -28,24 +24,29 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
 import { useGetJobTitles } from "@/hooks/ajustes/cargo/useGetJobTitles";
 import { useGetLocationsByCompany } from "@/hooks/sistema/useGetLocationsByCompany";
-import { zonedWallClockToUtcIso } from "@/lib/date";
+import {
+  CHANGE_TYPE_META,
+  END_TYPE_META,
+  END_TYPES_REQUIRING_REASON,
+  REASON_MAX,
+  SELECTABLE_CHANGE_TYPES,
+  SELECTABLE_END_TYPES,
+} from "@/lib/employee-lifecycle";
 import { locationLabel } from "@/lib/locations";
 import { useCompanyStore } from "@/stores/CompanyStore";
-import { Department } from "@/types";
+import type { AssignmentChangeType, Department, EmploymentEndType } from "@/types";
 import { DialogShell } from "./DialogShell";
 
 const KEEP = "keep";
-const REASON_MAX = 500;
 
 export interface MovementEmployee {
   id: number;
   name: string;
   departmentId: number;
   jobTitleId: number | null;
-  isHead: boolean;
+  locationId: number | null;
 }
 
 interface Props {
@@ -54,12 +55,11 @@ interface Props {
   onClose: () => void;
 }
 
-type MovementAction = Exclude<DepartmentMovementAction, "rehire">;
+type MovementAction = "change_assignment" | "terminate";
 
 const ACTION_LABELS: Record<MovementAction, string> = {
-  transfer: "Trasladar a otro departamento",
-  change_role: "Cambiar cargo o jefatura",
-  retire: "Retirar de la empresa",
+  change_assignment: "Cambiar asignación (departamento, cargo o sede)",
+  terminate: "Dar de baja de la empresa",
 };
 
 export function EmployeeMovementDialog({ employee, departments, onClose }: Props) {
@@ -85,70 +85,93 @@ function MovementForm({
   onClose: () => void;
 }) {
   const { selectedCompany } = useCompanyStore();
-  const timeZone = useCompanyTimezone();
   const { data: jobTitles, isLoading: loadingTitles } = useGetJobTitles(selectedCompany?.slug);
   const { data: locations, isLoading: loadingLocations } = useGetLocationsByCompany(
     selectedCompany?.slug,
   );
-  const { registerMovement } = useRegisterDepartmentMovement();
+  const changeAssignment = useChangeEmployeeAssignment();
+  const terminateEmployee = useTerminateEmployee();
 
-  const [action, setAction] = useState<MovementAction>("transfer");
-  const [departmentId, setDepartmentId] = useState("");
+  const [action, setAction] = useState<MovementAction>("change_assignment");
+  const [changeType, setChangeType] = useState<AssignmentChangeType>("LATERAL_MOVE");
+  const [endType, setEndType] = useState<EmploymentEndType>("RESIGNATION");
+  const [departmentId, setDepartmentId] = useState(KEEP);
   const [locationId, setLocationId] = useState(KEEP);
   const [jobTitleId, setJobTitleId] = useState(KEEP);
-  const [isHead, setIsHead] = useState(employee.isHead);
-  const [effectiveAt, setEffectiveAt] = useState<Date | null>(null);
+  const [effectiveDate, setEffectiveDate] = useState("");
   const [reason, setReason] = useState("");
 
   const departmentOptions = useMemo(
-    () =>
-      departments
+    () => [
+      { id: KEEP, label: "Mantener el actual" },
+      ...departments
         .filter((d) => d.is_active && d.id !== employee.departmentId)
         .map((d) => ({ id: String(d.id), label: d.full_name })),
+    ],
     [departments, employee.departmentId],
   );
   const locationOptions = useMemo(
     () => [
       { id: KEEP, label: "Mantener la actual" },
-      ...(locations ?? []).map((location) => ({
-        id: String(location.id),
-        label: locationLabel(location),
-      })),
+      ...(locations ?? [])
+        .filter((l) => l.id !== employee.locationId)
+        .map((location) => ({
+          id: String(location.id),
+          label: locationLabel(location),
+        })),
     ],
-    [locations],
+    [locations, employee.locationId],
   );
   const jobTitleOptions = useMemo(
     () => [
       { id: KEEP, label: "Mantener el actual" },
-      ...(jobTitles ?? []).map((title) => ({
-        id: String(title.id),
-        label: title.name,
-      })),
+      ...(jobTitles ?? [])
+        .filter((t) => t.id !== employee.jobTitleId)
+        .map((title) => ({
+          id: String(title.id),
+          label: title.name,
+        })),
     ],
-    [jobTitles],
+    [jobTitles, employee.jobTitleId],
   );
 
-  const needsReason = action === "retire";
+  const isPending = changeAssignment.isPending || terminateEmployee.isPending;
+  const hasAssignmentChange =
+    departmentId !== KEEP || locationId !== KEEP || jobTitleId !== KEEP;
+  const needsReason =
+    action === "terminate"
+      ? END_TYPES_REQUIRING_REASON.includes(endType)
+      : changeType === "OTHER";
+
   const canSubmit =
-    (action !== "transfer" || departmentId !== "") &&
+    !isPending &&
     (!needsReason || reason.trim() !== "") &&
-    !registerMovement.isPending;
+    (action === "terminate" || hasAssignmentChange);
 
   const submit = async () => {
     if (!selectedCompany?.slug || !canSubmit) return;
 
     try {
-      await registerMovement.mutateAsync({
-        company: selectedCompany.slug,
-        employeeId: employee.id,
-        action,
-        department_id: action === "transfer" ? Number(departmentId) : undefined,
-        location_id: locationId === KEEP ? undefined : Number(locationId),
-        job_title_id: jobTitleId === KEEP ? undefined : Number(jobTitleId),
-        is_head: action === "retire" ? undefined : isHead,
-        effective_at: effectiveAt ? zonedWallClockToUtcIso(effectiveAt, timeZone) : undefined,
-        reason: reason.trim() || undefined,
-      });
+      if (action === "terminate") {
+        await terminateEmployee.mutateAsync({
+          company: selectedCompany.slug,
+          id: employee.id,
+          end_type: endType,
+          end_reason: reason.trim() || undefined,
+          end_date: effectiveDate || undefined,
+        });
+      } else {
+        await changeAssignment.mutateAsync({
+          company: selectedCompany.slug,
+          id: employee.id,
+          department_id: departmentId === KEEP ? undefined : Number(departmentId),
+          location_id: locationId === KEEP ? undefined : Number(locationId),
+          job_title_id: jobTitleId === KEEP ? undefined : Number(jobTitleId),
+          change_type: changeType,
+          reason: reason.trim() || undefined,
+          effective_date: effectiveDate || undefined,
+        });
+      }
     } catch {
       return;
     }
@@ -159,33 +182,24 @@ function MovementForm({
   return (
     <DialogShell
       open
-      onOpenChange={(open) => !open && !registerMovement.isPending && onClose()}
+      onOpenChange={(open) => !open && !isPending && onClose()}
       icon={ArrowRightLeft}
       title="Movimiento de personal"
       eyebrow={employee.name}
-      description="Queda en el historial del empleado y del departamento."
+      description="Se registra en el historial laboral del empleado y en este departamento."
       footer={
         <>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={registerMovement.isPending}
-            onClick={onClose}
-          >
+          <Button type="button" variant="outline" disabled={isPending} onClick={onClose}>
             Cancelar
           </Button>
           <Button
             type="button"
-            variant={action === "retire" ? "destructive" : "default"}
+            variant={action === "terminate" ? "destructive" : "default"}
             className="min-w-35"
             disabled={!canSubmit}
             onClick={submit}
           >
-            {registerMovement.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              "Registrar"
-            )}
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : "Registrar"}
           </Button>
         </>
       }
@@ -194,12 +208,15 @@ function MovementForm({
         <PanelSection
           icon={ArrowRightLeft}
           title="Movimiento"
-          hint="Qué le ocurre al empleado en este departamento."
+          hint="Qué cambio laboral se registra para este empleado."
         >
           <div className="space-y-4">
             <div>
-              <PanelStaticLabel>Tipo de movimiento</PanelStaticLabel>
-              <Select value={action} onValueChange={(value) => setAction(value as MovementAction)}>
+              <PanelStaticLabel>Acción</PanelStaticLabel>
+              <Select
+                value={action}
+                onValueChange={(value) => setAction(value as MovementAction)}
+              >
                 <SelectTrigger className={selectTriggerClass}>
                   <SelectValue />
                 </SelectTrigger>
@@ -213,28 +230,65 @@ function MovementForm({
               </Select>
             </div>
 
-            {action === "transfer" && (
+            {action === "change_assignment" ? (
               <div>
-                <PanelStaticLabel>Departamento destino</PanelStaticLabel>
-                <OptionCombobox
-                  value={departmentId}
-                  onChange={setDepartmentId}
-                  options={departmentOptions}
-                  placeholder="Seleccione un departamento"
-                  searchPlaceholder="Buscar departamento..."
-                />
+                <PanelStaticLabel>Tipo de cambio</PanelStaticLabel>
+                <Select
+                  value={changeType}
+                  onValueChange={(value) => setChangeType(value as AssignmentChangeType)}
+                >
+                  <SelectTrigger className={selectTriggerClass}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SELECTABLE_CHANGE_TYPES.map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {CHANGE_TYPE_META[type].label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div>
+                <PanelStaticLabel>Tipo de egreso</PanelStaticLabel>
+                <Select
+                  value={endType}
+                  onValueChange={(value) => setEndType(value as EmploymentEndType)}
+                >
+                  <SelectTrigger className={selectTriggerClass}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SELECTABLE_END_TYPES.map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {END_TYPE_META[type].label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             )}
           </div>
         </PanelSection>
 
-        {action !== "retire" && (
+        {action === "change_assignment" && (
           <PanelSection
             icon={Briefcase}
-            title="Puesto"
-            hint="Déjelo como está si solo cambia el departamento."
+            title="Nueva asignación"
+            hint="Cambie al menos un dato: departamento, sede o cargo."
           >
             <div className="space-y-4">
+              <div>
+                <PanelStaticLabel>Departamento</PanelStaticLabel>
+                <OptionCombobox
+                  value={departmentId}
+                  onChange={setDepartmentId}
+                  options={departmentOptions}
+                  searchPlaceholder="Buscar departamento..."
+                />
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <PanelStaticLabel>Sede</PanelStaticLabel>
@@ -258,33 +312,20 @@ function MovementForm({
                   />
                 </div>
               </div>
-
-              <SwitchRow
-                id="movement-is-head"
-                checked={isHead}
-                onCheckedChange={setIsHead}
-                label="Jefe del departamento"
-                description="Se registra como responsable del departamento."
-              />
             </div>
           </PanelSection>
         )}
 
-        <PanelSection
-          icon={ArrowRightLeft}
-          title="Registro"
-          hint="Cuándo ocurrió y por qué."
-        >
+        <PanelSection icon={ArrowRightLeft} title="Registro" hint="Cuándo ocurrió y por qué.">
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <DateTimeField
-                label="Fecha efectiva"
-                value={effectiveAt}
-                onChange={setEffectiveAt}
+              <PanelStaticLabel>Fecha efectiva (opcional)</PanelStaticLabel>
+              <DateField
+                value={effectiveDate}
+                onChange={setEffectiveDate}
                 clearable
-                emptyLabel="Ahora"
               />
-              <p className={hintClass}>Sin fecha se registra en este momento.</p>
+              <p className={hintClass}>Sin fecha se registra con el día de hoy.</p>
             </div>
 
             <div>

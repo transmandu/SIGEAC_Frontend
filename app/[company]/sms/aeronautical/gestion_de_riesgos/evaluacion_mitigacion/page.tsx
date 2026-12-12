@@ -106,7 +106,7 @@ const EvaluationMitigationPage = () => {
       <PageHeader className="mb-6" />
 
       {!selectedNotification ? (
-        <Card className="border-dashed">
+        <Card className="mx-auto w-full max-w-7xl border-dashed">
           <CardContent className="flex min-h-[55vh] flex-col items-center justify-center gap-4 px-6 py-12 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
               <ShieldAlert className="h-5 w-5" />
@@ -129,16 +129,18 @@ const EvaluationMitigationPage = () => {
           </CardContent>
         </Card>
       ) : (
-        <EvaluationWorkflowPanel
-          key={selectedNotification.id}
-          company={companySlug}
-          selectedNotification={selectedNotification}
-          currentMitigationPlan={currentMitigationPlan}
-          currentPlanAnalysis={currentPlanAnalysis}
-          currentPostMitigationAnalysis={currentPostMitigationAnalysis}
-          currentMeasures={currentMeasures}
-          onChangeNotification={() => setIsNotificationSheetOpen(true)}
-        />
+        <div className="mx-auto w-full max-w-7xl">
+          <EvaluationWorkflowPanel
+            key={selectedNotification.id}
+            company={companySlug}
+            selectedNotification={selectedNotification}
+            currentMitigationPlan={currentMitigationPlan}
+            currentPlanAnalysis={currentPlanAnalysis}
+            currentPostMitigationAnalysis={currentPostMitigationAnalysis}
+            currentMeasures={currentMeasures}
+            onChangeNotification={() => setIsNotificationSheetOpen(true)}
+          />
+        </div>
       )}
 
       <Sheet

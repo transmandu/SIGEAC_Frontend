@@ -39,6 +39,7 @@ import { useCompanyStore } from "@/stores/CompanyStore";
 import {
   computeMaintenanceItem,
   fmtNumber,
+  isAlerting,
   ItemStatus,
   STATUS_META,
 } from "@/lib/maintenanceControlCalc";
@@ -48,16 +49,19 @@ import { MaintenanceAircraftPart, MaintenanceControlItem } from "@/types";
 import { cn } from "@/lib/utils";
 import { RecordAuditHistory } from "@/components/planificacion/auditoria/RecordAuditHistory";
 import { SectionNav } from "@/components/misc/SectionNav";
+import { ReorderableGroup } from "@/components/planificacion/controles/ReorderItemsPanel";
 import { RetiredControlBanner } from "@/components/planificacion/controles/RetiredControlBanner";
 import { RetiredItemsSection } from "@/components/planificacion/controles/RetiredItemsSection";
 import { RetireRecordButton } from "@/components/planificacion/controles/RetireRecordButton";
 import { useLinkPendingWorkOrder } from "@/actions/mantenimiento/planificacion/control_mantenimiento/actions";
+import { EstimateValue } from "@/components/planificacion/controles/EstimateValue";
+import { FarLegendItem } from "@/components/planificacion/controles/FarLegendItem";
+import { RemainingValue } from "@/components/planificacion/controles/RemainingValue";
 import { WorkOrderCell } from "@/components/planificacion/controles/WorkOrderCell";
 import { AddToQueueButton } from "@/components/planificacion/cola/AddToQueueButton";
 import {
   AlertTriangle,
   ClipboardList,
-  Clock,
   Cog,
   Info,
   Plane,
@@ -73,7 +77,7 @@ function InfoItem({
 }) {
   return (
     <div className="space-y-0.5">
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
       <p className="text-sm font-semibold leading-tight">
         {value || (
           <span className="font-normal text-muted-foreground italic">
@@ -104,7 +108,7 @@ function InfoSection({
           "border-t border-slate-400/30 pt-3 dark:border-slate-600/30",
       )}
     >
-      <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70">
+      <p className="mb-2 text-sm font-semibold text-muted-foreground">
         {title}
       </p>
       <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 md:grid-cols-6">
@@ -167,21 +171,26 @@ function StatusLegend({
               </div>
             </div>
           ))}
+          <FarLegendItem />
         </div>
       </PopoverContent>
     </Popover>
   );
 }
 
+// Anchos medidos sobre el contenido real de cada columna (con 12 px de margen
+// por lado). En pantalla estrecha suman 886 px y lo que sobre es de Nombre; en
+// pantalla grande cada columna gana 8 px (2xl) o 20 px (1800 px) para que Nombre
+// no se coma todo el sobrante y las demás respiren.
 const COL = {
-  frequency: "w-[110px]",
-  applied: "w-[120px]",
-  next: "w-[120px]",
-  remaining: "w-37.5",
-  estimate: "w-[120px]",
-  provider: "w-37.5",
-  workOrder: "w-37.5",
-  actions: "w-[100px]",
+  frequency: "w-26 2xl:w-28 min-[1800px]:w-31",
+  applied: "w-27.5 2xl:w-29.5 min-[1800px]:w-32.5",
+  next: "w-27.5 2xl:w-29.5 min-[1800px]:w-32.5",
+  remaining: "w-35 2xl:w-37 min-[1800px]:w-40",
+  estimate: "w-27.5 2xl:w-29.5 min-[1800px]:w-32.5",
+  provider: "w-34 2xl:w-36 min-[1800px]:w-39",
+  workOrder: "w-30 2xl:w-32 min-[1800px]:w-35",
+  actions: "w-14 2xl:w-16 min-[1800px]:w-19",
 };
 
 // Columnas como "Estimación" pueden llevar texto largo ("Sin vuelos en los
@@ -229,36 +238,15 @@ function ItemActionCell({
 
   const current = item.current_compliance;
   const pendingWorkOrder = current?.work_order;
-  const hasOpenWorkOrder =
-    !!pendingWorkOrder && pendingWorkOrder.status !== "CLOSED";
   const workOrderDescription =
     item.declared_description?.trim() || item.description;
   const units = item.intervals.map((interval) => interval.counting_method);
 
   return (
     <div className="flex flex-col items-end gap-0.5">
-      {/* Informativo, no excluyente: tener una OT abierta no impide volver a
-          encolar el ítem — puede entrar en una segunda orden, o en un formato. */}
-      {hasOpenWorkOrder && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Link
-              href={`/${company}/planificacion/ordenes_trabajo/${pendingWorkOrder!.order_number}`}
-              className="flex items-center text-muted-foreground hover:text-foreground"
-            >
-              <Clock className="size-3.5 shrink-0" />
-              <span className="sr-only">
-                Ver Orden de Trabajo {pendingWorkOrder!.order_number}
-              </span>
-            </Link>
-          </TooltipTrigger>
-          <TooltipContent>
-            Orden de Trabajo {pendingWorkOrder!.order_number} abierta para este
-            ítem.
-          </TooltipContent>
-        </Tooltip>
-      )}
-
+      {/* Tener una OT abierta no impide volver a encolar el ítem — puede entrar
+          en una segunda orden, o en un formato. Esa OT ya se ve (con su
+          enlace) en "OT en curso", así que aquí no hay indicador aparte. */}
       <AddToQueueButton
         type="maintenance_control_item"
         itemId={item.id}
@@ -327,194 +315,235 @@ function MaintenanceItemsTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-400/40 dark:border-slate-600/40">
-      <Table className="table-fixed">
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="bg-muted/40 font-semibold">Nombre</TableHead>
-            <TableHead
-              className={cn(COL.frequency, "bg-muted/40 font-semibold")}
-            >
-              Frecuencia
-            </TableHead>
-            <TableHead className={cn(COL.applied, "bg-muted/40 font-semibold")}>
-              Aplicada
-            </TableHead>
-            <TableHead className={cn(COL.next, "bg-muted/40 font-semibold")}>
-              Próximo
-            </TableHead>
-            <TableHead
-              className={cn(COL.remaining, "bg-muted/40 font-semibold")}
-            >
-              Remanente
-            </TableHead>
-            <TableHead
-              className={cn(COL.estimate, "bg-muted/40 font-semibold")}
-            >
-              Estimación
-            </TableHead>
-            <TableHead
-              className={cn(COL.provider, "bg-muted/40 font-semibold")}
-            >
-              Realizado Por
-            </TableHead>
-            <TableHead
-              className={cn(COL.workOrder, "bg-muted/40 font-semibold")}
-            >
-              Orden de Trabajo
-            </TableHead>
-            <TableHead className={cn(COL.actions, "bg-muted/40")} />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((item) => {
-            const computed = computeMaintenanceItem(item);
-            const meta = STATUS_META[computed.status];
-            return (
-              <TableRow
-                key={item.id}
-                className={cn(meta.row, "transition-colors hover:bg-primary/3")}
+    <>
+      <div className="overflow-x-auto rounded-lg border border-slate-400/40 dark:border-slate-600/40">
+        {/* Nombre toma lo que sobra de las columnas fijas (COL, 886 px). Con 1020
+          px fijos y márgenes de 16 px, en una laptop de 14" (contenedor de
+          ~1100 px) le quedaban unos 80 px y el nombre salía como "Servi…".
+          Con columnas ajustadas a su contenido y márgenes de 12 px (px-3) le
+          quedan ~215 px, y se parte en líneas en vez de cortarse. El mínimo
+          de la tabla (886 + 200) le garantiza 200 px: si la pantalla es aún
+          menor, el contenedor desplaza en horizontal en lugar de aplastarlo.
+          Si cambia COL, ajustar el mínimo. */}
+        <Table className="table-fixed min-w-272 [&_td]:px-3 [&_th]:px-3">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="bg-muted/40 font-semibold">
+                Nombre
+              </TableHead>
+              <TableHead
+                className={cn(COL.frequency, "bg-muted/40 font-semibold")}
               >
-                <TableCell className="font-medium">
-                  <TruncatedText>{item.description}</TruncatedText>
-                </TableCell>
-                <TableCell className={cn(COL.frequency, "truncate")}>
-                  <span className="block truncate">{computed.frequency}</span>
-                  {/* N intervalos ("lo que ocurra primero"): mismo cumplimiento, un reloj cada uno. */}
-                  {computed.extras.map((extra, i) => (
-                    <span
-                      key={i}
-                      className="block truncate text-xs text-muted-foreground"
-                    >
-                      Ó {extra.frequency}
+                Frecuencia
+              </TableHead>
+              <TableHead
+                className={cn(COL.applied, "bg-muted/40 font-semibold")}
+              >
+                Aplicada
+              </TableHead>
+              <TableHead className={cn(COL.next, "bg-muted/40 font-semibold")}>
+                Próximo
+              </TableHead>
+              <TableHead
+                className={cn(COL.remaining, "bg-muted/40 font-semibold")}
+              >
+                Remanente
+              </TableHead>
+              <TableHead
+                className={cn(COL.estimate, "bg-muted/40 font-semibold")}
+              >
+                Estimación
+              </TableHead>
+              <TableHead
+                className={cn(COL.provider, "bg-muted/40 font-semibold")}
+              >
+                Realizado Por
+              </TableHead>
+              <TableHead
+                className={cn(COL.workOrder, "bg-muted/40 font-semibold")}
+              >
+                Orden de Trabajo
+              </TableHead>
+              <TableHead className={cn(COL.actions, "bg-muted/40")} />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((item) => {
+              const computed = computeMaintenanceItem(item);
+              const meta = STATUS_META[computed.status];
+              return (
+                <TableRow
+                  key={item.id}
+                  className={cn(
+                    !computed.far && meta.row,
+                    "transition-colors hover:bg-primary/3",
+                  )}
+                >
+                  <TableCell className="font-medium">
+                    <span className="block wrap-anywhere text-[15px] font-semibold">
+                      {item.description}
                     </span>
-                  ))}
-                </TableCell>
-                <TableCell className={COL.applied}>
-                  {/* La segunda línea va fuera del flujo (absolute): así la
-                      principal queda a la misma altura que Frecuencia,
-                      Próximo y Remanente en vez de subir para hacerle sitio. */}
-                  <div className="relative">
-                    <span className="block truncate">
-                      {computed.appliedPrimary}
-                    </span>
-                    {computed.appliedSecondary && (
-                      <span className="absolute left-0 top-full block w-full truncate text-muted-foreground">
-                        {computed.appliedSecondary}
+                  </TableCell>
+                  <TableCell className={cn(COL.frequency, "truncate")}>
+                    <span className="block truncate">{computed.frequency}</span>
+                    {/* N intervalos ("lo que ocurra primero"): mismo cumplimiento, un reloj cada uno. */}
+                    {computed.extras.map((extra, i) => (
+                      <span
+                        key={i}
+                        className="block truncate text-xs text-muted-foreground"
+                      >
+                        Ó {extra.frequency}
                       </span>
+                    ))}
+                  </TableCell>
+                  <TableCell className={COL.applied}>
+                    {/* Las celdas se centran en vertical, así que la línea
+                      principal solo coincide con la de sus vecinas si todas
+                      tienen las mismas líneas. Sin intervalos extra las
+                      vecinas tienen una: la fecha va fuera del flujo para no
+                      subir a la principal. Con extras, las vecinas llevan
+                      una línea pequeña por intervalo: la fecha ocupa el mismo
+                      lugar, del mismo tamaño, y se reserva una línea vacía por
+                      cada intervalo que falte. */}
+                    {computed.extras.length === 0 ? (
+                      <div className="relative">
+                        <span className="block truncate">
+                          {computed.appliedPrimary}
+                        </span>
+                        {computed.appliedSecondary && (
+                          <span className="absolute left-0 top-full block w-full truncate text-muted-foreground">
+                            {computed.appliedSecondary}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <>
+                        <span className="block truncate">
+                          {computed.appliedPrimary}
+                        </span>
+                        {computed.extras.map((_, i) => (
+                          <span
+                            key={i}
+                            className={cn(
+                              "block truncate text-xs text-muted-foreground",
+                              !(i === 0 && computed.appliedSecondary) &&
+                                "invisible",
+                            )}
+                          >
+                            {i === 0 && computed.appliedSecondary
+                              ? computed.appliedSecondary
+                              : " "}
+                          </span>
+                        ))}
+                      </>
                     )}
-                  </div>
-                </TableCell>
-                <TableCell className={cn(COL.next, "truncate")}>
-                  <span className="block truncate">{computed.next}</span>
-                  {computed.extras.map((extra, i) => (
-                    <span
-                      key={i}
-                      className="block truncate text-xs text-muted-foreground"
-                    >
-                      {extra.next}
-                    </span>
-                  ))}
-                </TableCell>
-                <TableCell className={cn(COL.remaining, "truncate")}>
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 font-semibold",
-                      meta.text,
-                    )}
-                  >
-                    <span
-                      className={cn("size-1.5 shrink-0 rounded-full", meta.dot)}
+                  </TableCell>
+                  <TableCell className={cn(COL.next, "truncate")}>
+                    <span className="block truncate">{computed.next}</span>
+                    {computed.extras.map((extra, i) => (
+                      <span
+                        key={i}
+                        className="block truncate text-xs text-muted-foreground"
+                      >
+                        {extra.next}
+                      </span>
+                    ))}
+                  </TableCell>
+                  <TableCell className={COL.remaining}>
+                    <RemainingValue
+                      value={computed.remaining}
+                      textClass={meta.text}
+                      dotClass={meta.dot}
+                      ringClass={meta.ring}
+                      far={computed.far}
+                      ownPercentage={item.remaining_percentage}
+                      ownPercentageHint={
+                        <>
+                          Margen propio de este ítem, distinto del{" "}
+                          {controlRemainingPercentage}% del control
+                        </>
+                      }
                     />
-                    {computed.remaining}
-                    {item.remaining_percentage !== null &&
-                      item.remaining_percentage !== undefined && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="rounded bg-muted px-1 text-[10px] font-medium text-muted-foreground">
-                              {Number(item.remaining_percentage)}%
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            Margen propio de este ítem, distinto del{" "}
-                            {controlRemainingPercentage}% del control
-                          </TooltipContent>
-                        </Tooltip>
-                      )}
-                  </span>
-                  {computed.extras.map((extra, i) => (
-                    <span
-                      key={i}
-                      className={cn(
-                        "block truncate text-xs",
-                        STATUS_META[extra.status].text,
-                      )}
+                    {computed.extras.map((extra, i) => (
+                      <span
+                        key={i}
+                        className={cn(
+                          "block truncate text-xs",
+                          STATUS_META[extra.status].text,
+                        )}
+                      >
+                        {extra.remaining}
+                      </span>
+                    ))}
+                  </TableCell>
+                  <TableCell className={COL.estimate}>
+                    <EstimateValue
+                      estimate={computed.estimate}
+                      estimateIn={computed.estimateIn}
+                      far={computed.far}
+                      alerting={isAlerting(computed)}
+                      hasExtras={computed.extras.length > 0}
+                    />
+                    {computed.extras.map((extra, i) => (
+                      <span
+                        key={i}
+                        className="block truncate text-xs text-muted-foreground"
+                      >
+                        {extra.estimate}
+                      </span>
+                    ))}
+                  </TableCell>
+                  <TableCell className={COL.provider}>
+                    <TruncatedText
+                      className={
+                        computed.neverPerformed
+                          ? "italic text-muted-foreground"
+                          : undefined
+                      }
                     >
-                      {extra.remaining}
-                    </span>
-                  ))}
-                </TableCell>
-                <TableCell className={COL.estimate}>
-                  <TruncatedText>{computed.estimate}</TruncatedText>
-                  {computed.extras.map((extra, i) => (
-                    <span
-                      key={i}
-                      className="block truncate text-xs text-muted-foreground"
-                    >
-                      {extra.estimate}
-                    </span>
-                  ))}
-                </TableCell>
-                <TableCell className={COL.provider}>
-                  <TruncatedText
-                    className={
-                      computed.neverPerformed
-                        ? "italic text-muted-foreground"
-                        : undefined
-                    }
-                  >
-                    {computed.providerName}
-                  </TruncatedText>
-                </TableCell>
-                <TableCell className={COL.workOrder}>
-                  <WorkOrderCell
-                    company={company}
-                    aircraftId={realAircraftId}
-                    subject={`ítem «${item.description}»`}
-                    taskDescription={
-                      item.declared_description?.trim() || item.description
-                    }
-                    previous={item.last_completed_compliance?.work_order}
-                    current={item.current_compliance?.work_order}
-                    // Sin cumplimiento vigente no hay a quién atar una orden.
-                    readOnly={
-                      controlRetired || !item.id || !item.current_compliance
-                    }
-                    onWorkOrderCreated={(workOrder) =>
-                      linkPendingWorkOrder.mutateAsync({
-                        company: selectedCompanySlug!,
-                        itemId: item.id!,
-                        workOrderId: workOrder.id,
-                      })
-                    }
-                  />
-                </TableCell>
-                <TableCell className={COL.actions}>
-                  <ItemActionCell
-                    item={item}
-                    company={company}
-                    aircraftId={realAircraftId}
-                    defaultHours={Number(aircraft.flight_hours ?? 0)}
-                    defaultCycles={Number(aircraft.flight_cycles ?? 0)}
-                    controlRetired={controlRetired}
-                  />
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
+                      {computed.providerName}
+                    </TruncatedText>
+                  </TableCell>
+                  <TableCell className={COL.workOrder}>
+                    <WorkOrderCell
+                      company={company}
+                      aircraftId={realAircraftId}
+                      subject={`ítem «${item.description}»`}
+                      taskDescription={
+                        item.declared_description?.trim() || item.description
+                      }
+                      previous={item.last_completed_compliance?.work_order}
+                      current={item.current_compliance?.work_order}
+                      // Sin cumplimiento vigente no hay a quién atar una orden.
+                      readOnly={
+                        controlRetired || !item.id || !item.current_compliance
+                      }
+                      onWorkOrderCreated={(workOrder) =>
+                        linkPendingWorkOrder.mutateAsync({
+                          company: selectedCompanySlug!,
+                          itemId: item.id!,
+                          workOrderId: workOrder.id,
+                        })
+                      }
+                    />
+                  </TableCell>
+                  <TableCell className={COL.actions}>
+                    <ItemActionCell
+                      item={item}
+                      company={company}
+                      aircraftId={realAircraftId}
+                      defaultHours={Number(aircraft.flight_hours ?? 0)}
+                      defaultCycles={Number(aircraft.flight_cycles ?? 0)}
+                      controlRetired={controlRetired}
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    </>
   );
 }
 
@@ -525,7 +554,7 @@ const MaintenanceControlDetailPage = () => {
   const isSuperuser = !!user?.roles?.some((r) => r.name === "SUPERUSER");
   const {
     data: control,
-    isLoading,
+    isPending,
     isError,
   } = useGetMaintenanceControl(selectedCompany?.slug, id);
   const { data: dailyAverage } = useGetAircraftDailyAverage(
@@ -533,7 +562,7 @@ const MaintenanceControlDetailPage = () => {
     control?.aircraft?.acronym,
   );
 
-  if (isLoading) return <LoadingPage />;
+  if (isPending) return <LoadingPage />;
 
   if (isError || !control) {
     return (
@@ -559,6 +588,11 @@ const MaintenanceControlDetailPage = () => {
       item.remaining_percentage !== null &&
       item.remaining_percentage !== undefined,
   );
+  // El orden se edita sobre el grupo completo de cada sección.
+  const orderableItems = (group: MaintenanceControlItem[]) =>
+    group.flatMap((item) =>
+      item.id ? [{ id: item.id, label: item.description }] : [],
+    );
   const certificates = items.filter((i) => i.item_type === "CERTIFICATE");
   const aircraftServices = items.filter(
     (i) => i.item_type === "SERVICE" && !i.aircraft_part_id,
@@ -595,7 +629,13 @@ const MaintenanceControlDetailPage = () => {
 
   return (
     <ContentLayout title={control.title}>
-      <div className="flex flex-col gap-6">
+      {/* En oscuro el gris "muted" (65 % de luz) se perdía en textos de 10-12 px
+          sobre el fondo azul marino; aquí sube a 80 % solo dentro de esta
+          pantalla (el diálogo y los tooltips quedan fuera: son portales). Se
+          redefine `--color-muted-foreground` y no `--muted-foreground`: la
+          utilidad usa la primera, que el tema resuelve en :root, así que
+          cambiar la segunda en un descendiente no tiene efecto. */}
+      <div className="flex flex-col gap-6 dark:[--color-muted-foreground:hsl(226_5%_80%)]">
         <PageHeader currentLabel={control.title} />
 
         <div className="flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-end sm:justify-between">
@@ -750,138 +790,183 @@ const MaintenanceControlDetailPage = () => {
           </div>
         </FormSection>
 
-        <FormSection
-          icon={ClipboardList}
-          title="Certificados"
-          collapsible
-          id="mc-certificates"
-          storageKey="mc:certificates"
-          action={
-            !controlRetired && (
-              <AddMaintenanceControlItemDialog
-                controlId={control.id}
-                itemType="CERTIFICATE"
-                sectionLabel="Certificados"
-                currentHours={Number(control.aircraft?.flight_hours ?? 0)}
-                currentCycles={Number(control.aircraft?.flight_cycles ?? 0)}
-              />
-            )
-          }
+        <ReorderableGroup
+          resource="maintenance-controls"
+          controlId={control.id}
+          items={orderableItems(certificates)}
+          disabled={controlRetired}
         >
-          <MaintenanceItemsTable
-            items={certificates}
-            aircraft={control.aircraft}
-            emptyLabel="Este control no tiene certificados registrados."
-            company={company}
-            realAircraftId={control.aircraft.id}
-            controlRemainingPercentage={remainingPercentage}
-            controlRetired={controlRetired}
-          />
-        </FormSection>
-
-        <FormSection
-          icon={Plane}
-          title="Aeronave"
-          collapsible
-          id="mc-aircraft"
-          storageKey="mc:aircraft"
-          action={
-            <div className="flex items-center gap-1">
-              {!controlRetired && (
-                <AddMaintenanceControlItemDialog
-                  controlId={control.id}
-                  itemType="SERVICE"
-                  sectionLabel="Servicios de Aeronave"
-                  currentHours={Number(control.aircraft?.flight_hours ?? 0)}
-                  currentCycles={Number(control.aircraft?.flight_cycles ?? 0)}
-                />
+          {({ button, wrap }) => (
+            <FormSection
+              icon={ClipboardList}
+              title="Certificados"
+              collapsible
+              id="mc-certificates"
+              storageKey="mc:certificates"
+              action={
+                <div className="flex items-center gap-1">
+                  {button}
+                  {!controlRetired && (
+                    <AddMaintenanceControlItemDialog
+                      controlId={control.id}
+                      itemType="CERTIFICATE"
+                      sectionLabel="Certificados"
+                      currentHours={Number(control.aircraft?.flight_hours ?? 0)}
+                      currentCycles={Number(
+                        control.aircraft?.flight_cycles ?? 0,
+                      )}
+                    />
+                  )}
+                </div>
+              }
+            >
+              {wrap(
+                <MaintenanceItemsTable
+                  items={certificates}
+                  aircraft={control.aircraft}
+                  emptyLabel="Este control no tiene certificados registrados."
+                  company={company}
+                  realAircraftId={control.aircraft.id}
+                  controlRemainingPercentage={remainingPercentage}
+                  controlRetired={controlRetired}
+                />,
               )}
-              <DownloadMaintenanceFormatButton
-                url={`/${company}/maintenance-controls/${control.id}/format/aeronave`}
-                filename={`control_mantenimiento_${control.aircraft?.acronym}.pdf`}
-                label="Descargar formato INAC-43-008 de la aeronave"
-              />
-            </div>
-          }
+            </FormSection>
+          )}
+        </ReorderableGroup>
+
+        <ReorderableGroup
+          resource="maintenance-controls"
+          controlId={control.id}
+          items={orderableItems(aircraftServices)}
+          disabled={controlRetired}
         >
-          <MaintenanceItemsTable
-            items={aircraftServices}
-            aircraft={control.aircraft}
-            emptyLabel="Este control no tiene servicios de aeronave registrados."
-            company={company}
-            realAircraftId={control.aircraft.id}
-            controlRemainingPercentage={remainingPercentage}
-            controlRetired={controlRetired}
-          />
-        </FormSection>
+          {({ button, wrap }) => (
+            <FormSection
+              icon={Plane}
+              title="Aeronave"
+              collapsible
+              id="mc-aircraft"
+              storageKey="mc:aircraft"
+              action={
+                <div className="flex items-center gap-1">
+                  {button}
+                  <DownloadMaintenanceFormatButton
+                    url={`/${company}/maintenance-controls/${control.id}/format/aeronave`}
+                    filename={`control_mantenimiento_${control.aircraft?.acronym}.pdf`}
+                    label="Descargar formato INAC-43-008 de la aeronave"
+                  />
+                  {!controlRetired && (
+                    <AddMaintenanceControlItemDialog
+                      controlId={control.id}
+                      itemType="SERVICE"
+                      sectionLabel="Servicios de Aeronave"
+                      currentHours={Number(control.aircraft?.flight_hours ?? 0)}
+                      currentCycles={Number(
+                        control.aircraft?.flight_cycles ?? 0,
+                      )}
+                    />
+                  )}
+                </div>
+              }
+            >
+              {wrap(
+                <MaintenanceItemsTable
+                  items={aircraftServices}
+                  aircraft={control.aircraft}
+                  emptyLabel="Este control no tiene servicios de aeronave registrados."
+                  company={company}
+                  realAircraftId={control.aircraft.id}
+                  controlRemainingPercentage={remainingPercentage}
+                  controlRetired={controlRetired}
+                />,
+              )}
+            </FormSection>
+          )}
+        </ReorderableGroup>
 
         {parts.map((part) => {
           const partItems = items.filter(
             (i) => String(i.aircraft_part_id) === String(part.id),
           );
           return (
-            <FormSection
+            <ReorderableGroup
               key={part.id}
-              collapsible
-              id={`mc-part-${part.id}`}
-              storageKey={`mc:part:${part.id}`}
-              icon={Cog}
-              title={
-                <>
-                  {part.typeLabel}
-                  {part.serial && (
-                    <>
-                      {" "}
-                      <span className="text-muted-foreground">S/N:</span>{" "}
-                      {part.serial}
-                    </>
-                  )}
-                </>
-              }
-              action={
-                <div className="flex items-center gap-1">
-                  {!controlRetired && (
-                    <AddMaintenanceControlItemDialog
-                      controlId={control.id}
-                      itemType="SERVICE"
-                      aircraftPartId={part.id}
-                      sectionLabel={part.label}
-                      currentHours={Number(
-                        part.aircraft_part?.time_since_new ?? 0,
-                      )}
-                      currentCycles={Number(
-                        part.aircraft_part?.cycles_since_new ?? 0,
-                      )}
-                    />
-                  )}
-                  <DownloadMaintenanceFormatButton
-                    url={`/${company}/maintenance-controls/${control.id}/format/parte/${part.id}`}
-                    filename={`control_mantenimiento_${part.label}.pdf`}
-                    label={`Descargar formato INAC-43-008 de ${part.label}`}
-                  />
-                </div>
-              }
+              resource="maintenance-controls"
+              controlId={control.id}
+              items={orderableItems(partItems)}
+              disabled={controlRetired}
             >
-              <MaintenanceItemsTable
-                items={partItems}
-                // Las horas/ciclos "actuales" de un servicio de parte son
-                // los de la PARTE (TSN/CSN), no los totales de la aeronave —
-                // una parte más nueva que el avión no puede medirse contra
-                // las horas de éste. El backend ya resolvió esto al calcular
-                // `item.computed` (MaintenanceControlCalculator); acá solo
-                // queda para defaultHours/defaultCycles del diálogo de
-                // registrar cumplimiento.
-                aircraft={{
-                  flight_hours: part.aircraft_part?.time_since_new ?? 0,
-                  flight_cycles: part.aircraft_part?.cycles_since_new ?? 0,
-                }}
-                emptyLabel="Esta parte no tiene servicios registrados."
-                company={company}
-                realAircraftId={control.aircraft.id}
-                controlRemainingPercentage={remainingPercentage}
-                controlRetired={controlRetired}
-              />
-            </FormSection>
+              {({ button, wrap }) => (
+                <FormSection
+                  collapsible
+                  id={`mc-part-${part.id}`}
+                  storageKey={`mc:part:${part.id}`}
+                  icon={Cog}
+                  title={
+                    <>
+                      {part.typeLabel}
+                      {part.serial && (
+                        <>
+                          {" "}
+                          <span className="text-muted-foreground">
+                            S/N:
+                          </span>{" "}
+                          {part.serial}
+                        </>
+                      )}
+                    </>
+                  }
+                  action={
+                    <div className="flex items-center gap-1">
+                      {button}
+                      <DownloadMaintenanceFormatButton
+                        url={`/${company}/maintenance-controls/${control.id}/format/parte/${part.id}`}
+                        filename={`control_mantenimiento_${part.label}.pdf`}
+                        label={`Descargar formato INAC-43-008 de ${part.label}`}
+                      />
+                      {!controlRetired && (
+                        <AddMaintenanceControlItemDialog
+                          controlId={control.id}
+                          itemType="SERVICE"
+                          aircraftPartId={part.id}
+                          sectionLabel={part.label}
+                          currentHours={Number(
+                            part.aircraft_part?.time_since_new ?? 0,
+                          )}
+                          currentCycles={Number(
+                            part.aircraft_part?.cycles_since_new ?? 0,
+                          )}
+                        />
+                      )}
+                    </div>
+                  }
+                >
+                  {wrap(
+                    <MaintenanceItemsTable
+                      items={partItems}
+                      // Las horas/ciclos "actuales" de un servicio de parte son
+                      // los de la PARTE (TSN/CSN), no los totales de la aeronave —
+                      // una parte más nueva que el avión no puede medirse contra
+                      // las horas de éste. El backend ya resolvió esto al calcular
+                      // `item.computed` (MaintenanceControlCalculator); acá solo
+                      // queda para defaultHours/defaultCycles del diálogo de
+                      // registrar cumplimiento.
+                      aircraft={{
+                        flight_hours: part.aircraft_part?.time_since_new ?? 0,
+                        flight_cycles:
+                          part.aircraft_part?.cycles_since_new ?? 0,
+                      }}
+                      emptyLabel="Esta parte no tiene servicios registrados."
+                      company={company}
+                      realAircraftId={control.aircraft.id}
+                      controlRemainingPercentage={remainingPercentage}
+                      controlRetired={controlRetired}
+                    />,
+                  )}
+                </FormSection>
+              )}
+            </ReorderableGroup>
           );
         })}
 

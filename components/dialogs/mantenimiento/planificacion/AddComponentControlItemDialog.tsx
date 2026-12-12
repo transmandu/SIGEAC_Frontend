@@ -53,6 +53,9 @@ import {
 import {
   NumericInput,
   ProviderSelect,
+  APPLIED_DATE_OPTIONAL_HINT,
+  APPLIED_DATE_REQUIRED_MESSAGE,
+  requiresAppliedDate,
 } from "@/components/forms/mantenimiento/planificacion/_shared";
 import {
   COMPONENT_ACTION_LABELS,
@@ -103,13 +106,23 @@ const formSchema = z
     position: z.string().optional(),
     action: z.enum(["OVERHAUL", "CHECK", "TEST"]),
     reference_document: z.string().optional(),
-    applied_date: z.date({ error: "Seleccione una fecha" }),
+    applied_date: z.date().optional(),
     remaining_percentage: optionalPercentage,
     intervals: z.array(intervalSchema).min(1, "Agregue al menos un intervalo"),
     consumed_hours: optionalNumeric,
     consumed_cycles: optionalNumeric,
   })
   .superRefine((vals, ctx) => {
+    // La fecha solo es obligatoria con un límite en días; en horas o ciclos
+    // manda la lectura (ver requiresAppliedDate).
+    if (requiresAppliedDate(vals.intervals) && !vals.applied_date) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: APPLIED_DATE_REQUIRED_MESSAGE,
+        path: ["applied_date"],
+      });
+    }
+
     const seenMethods = new Set<string>();
     vals.intervals.forEach((interval, index) => {
       if (
@@ -364,7 +377,9 @@ export function AddComponentControlItemDialog({
         position: values.position || undefined,
         action: values.action,
         reference_document: values.reference_document || undefined,
-        applied_date: format(values.applied_date, "yyyy-MM-dd"),
+        applied_date: values.applied_date
+          ? format(values.applied_date, "yyyy-MM-dd")
+          : undefined,
         remaining_percentage: values.remaining_percentage ?? null,
         intervals: values.intervals,
       },
@@ -544,7 +559,12 @@ export function AddComponentControlItemDialog({
                       value={field.value}
                       setValue={(date) => field.onChange(date ?? undefined)}
                       maxDate={new Date()}
-                      required
+                      markRequired={requiresAppliedDate(intervals)}
+                      description={
+                        requiresAppliedDate(intervals)
+                          ? undefined
+                          : APPLIED_DATE_OPTIONAL_HINT
+                      }
                     />
                     <FormMessage />
                   </FormItem>

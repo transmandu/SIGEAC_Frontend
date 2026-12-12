@@ -29,7 +29,13 @@ import {
   useGetDepartmentHistory,
 } from "@/hooks/ajustes/departamento/useGetDepartmentHistory";
 import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
-import { formatInstant } from "@/lib/date";
+import { formatCalendarDate, formatInstant } from "@/lib/date";
+import {
+  CHANGE_TYPE_META,
+  END_TYPE_META,
+  START_TYPE_LABEL,
+} from "@/lib/employee-lifecycle";
+import { locationShortLabel } from "@/lib/locations";
 import { cn } from "@/lib/utils";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { Department } from "@/types";
@@ -37,10 +43,11 @@ import { Department } from "@/types";
 type Event = {
   key: string;
   at: string;
+  dateOnly?: boolean;
   icon: LucideIcon;
   title: string;
   detail?: string | null;
-  by?: string;
+  by?: string | null;
   tone: string;
 };
 
@@ -63,12 +70,15 @@ const AUDIT: Record<string, { label: string; icon: LucideIcon; tone: string }> =
   MERGED: { label: "Fusión de departamentos", icon: GitMerge, tone: WARNING },
 };
 
-const MOVEMENT: Record<string, { label: string; icon: LucideIcon; tone: string }> = {
-  INGRESO: { label: "Ingreso", icon: UserPlus, tone: POSITIVE },
-  REINGRESO: { label: "Reingreso", icon: LogIn, tone: POSITIVE },
-  TRASLADO: { label: "Traslado", icon: ArrowRightLeft, tone: INFO },
-  CAMBIO_CARGO: { label: "Cambio de cargo", icon: Briefcase, tone: INFO },
-  RETIRO: { label: "Retiro", icon: LogOut, tone: DANGER },
+const CHANGE_ICON: Record<string, { icon: LucideIcon; tone: string }> = {
+  INITIAL: { icon: UserPlus, tone: POSITIVE },
+  PROMOTION: { icon: Briefcase, tone: POSITIVE },
+  DEMOTION: { icon: Briefcase, tone: WARNING },
+  LATERAL_MOVE: { icon: ArrowRightLeft, tone: INFO },
+  RESTRUCTURING: { icon: ArrowRightLeft, tone: INFO },
+  OPERATIONAL_NEED: { icon: ArrowRightLeft, tone: INFO },
+  EMPLOYEE_REQUEST: { icon: ArrowRightLeft, tone: INFO },
+  OTHER: { icon: Briefcase, tone: NEUTRAL },
 };
 
 function Timeline({
@@ -88,7 +98,7 @@ function Timeline({
     <ol className="relative space-y-4">
       <span aria-hidden className="absolute top-2 bottom-2 left-4.5 w-px bg-border" />
 
-      {events.map(({ key, at, icon: EventIcon, title, detail, by, tone }) => (
+      {events.map(({ key, at, dateOnly, icon: EventIcon, title, detail, by, tone }) => (
         <li key={key} className="relative flex gap-3">
           <span
             className={cn(
@@ -107,7 +117,7 @@ function Timeline({
               </p>
             )}
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {formatInstant(at, timeZone, "dateTime")}
+              {dateOnly ? formatCalendarDate(at, "date") : formatInstant(at, timeZone, "dateTime")}
               {by && ` · ${by}`}
             </p>
           </div>
@@ -175,37 +185,53 @@ export function DepartmentHistoryTab({ department }: { department: Department })
 
   const people: Event[] = (historyQuery.data ?? []).flatMap((entry) => {
     const name = [entry.employee?.first_name, entry.employee?.last_name].filter(Boolean).join(" ");
-    const opened = MOVEMENT[entry.movement_type] ?? {
-      label: entry.movement_type,
-      icon: UserPlus,
-      tone: NEUTRAL,
-    };
+    const isInitial = entry.change_type === "INITIAL";
+    const startLabel =
+      isInitial && entry.period
+        ? START_TYPE_LABEL[entry.period.start_type]
+        : (CHANGE_TYPE_META[entry.change_type]?.label ?? entry.change_type);
+    const visual =
+      isInitial && entry.period?.start_type === "REHIRE"
+        ? { icon: LogIn, tone: POSITIVE }
+        : (CHANGE_ICON[entry.change_type] ?? { icon: UserPlus, tone: NEUTRAL });
+    const contextDetail = [
+      entry.job_title?.name,
+      entry.location ? locationShortLabel(entry.location) : null,
+      entry.reason,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
     const events: Event[] = [
       {
         key: `in-${entry.id}`,
         at: entry.started_at,
-        icon: opened.icon,
-        title: `${opened.label} · ${name}`,
-        detail: entry.reason,
+        dateOnly: true,
+        icon: visual.icon,
+        title: `${startLabel} · ${name}`,
+        detail: contextDetail || null,
         by: entry.registered_by,
-        tone: opened.tone,
+        tone: visual.tone,
       },
     ];
 
-    if (entry.ended_at && entry.end_type) {
-      const closed = MOVEMENT[entry.end_type] ?? {
-        label: entry.end_type,
-        icon: LogOut,
-        tone: NEUTRAL,
-      };
+    if (entry.ended_at) {
+      const terminatedHere =
+        entry.period?.ended_at === entry.ended_at && !!entry.period.end_type;
+      const endLabel =
+        terminatedHere && entry.period?.end_type
+          ? END_TYPE_META[entry.period.end_type].label
+          : "Fin de asignación";
 
       events.push({
         key: `out-${entry.id}`,
         at: entry.ended_at,
-        icon: closed.icon,
-        title: `${closed.label} · ${name}`,
-        detail: entry.end_reason,
-        tone: closed.tone,
+        dateOnly: true,
+        icon: terminatedHere ? LogOut : ArrowRightLeft,
+        title: `${endLabel} · ${name}`,
+        detail: terminatedHere ? entry.period?.end_reason : null,
+        by: entry.closed_by,
+        tone: terminatedHere ? DANGER : NEUTRAL,
       });
     }
 

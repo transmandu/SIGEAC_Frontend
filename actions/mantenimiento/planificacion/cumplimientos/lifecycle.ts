@@ -54,7 +54,8 @@ const KINDS: Record<
 /** Lo que define cuándo y con qué lecturas arranca un período de cumplimiento. */
 export interface ComplianceStartFields {
   maintenance_provider_id: string;
-  applied_date: string;
+  /** Obligatoria solo con un límite en días; en horas o ciclos el reloj parte de la lectura. */
+  applied_date?: string;
   applied_hours?: number | null;
   applied_cycles?: number | null;
   work_order_id?: string;

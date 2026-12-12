@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { DownloadSurveyResponsesPdfButton } from "@/components/misc/DownloadSurveyResponsesPdfButton";
 
 const SurveyResponsePage = () => {
   const { selectedCompany } = useCompanyStore();
@@ -90,7 +91,14 @@ const SurveyResponsePage = () => {
 
   return (
     <ContentLayout title="Respuestas a la encuesta">
-      <PageHeader className="mb-6" />
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <PageHeader />
+        <DownloadSurveyResponsesPdfButton
+          company={company}
+          surveyNumber={survey_number || ""}
+          {...(isEmail ? { email: decodedUser } : { user: decodedUser })}
+        />
+      </div>
 
       <div className="container mx-auto px-4 sm:px-6 py-6 max-w-4xl">
         {/* Header de la encuesta */}

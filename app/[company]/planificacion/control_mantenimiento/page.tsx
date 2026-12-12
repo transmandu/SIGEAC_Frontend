@@ -22,9 +22,9 @@ const MaintenanceControlPage = () => {
 
   const {
     data: maintenanceControls,
-    isLoading,
+    isPending,
     isError,
-  } = useGetMaintenanceControls(companySlug, view === "retired");
+  } = useGetMaintenanceControls(companySlug, view === "retired", true);
 
   // Opciones de los filtros de Aeronave y Manual de Referencia: solo las que
   // de verdad aparecen en la tabla, no el catálogo completo de la compañía.
@@ -62,7 +62,7 @@ const MaintenanceControlPage = () => {
     [maintenanceControls, view],
   );
 
-  if (isLoading) return <LoadingPage />;
+  if (isPending) return <LoadingPage />;
 
   return (
     <ContentLayout title="Control de Mantenimiento">

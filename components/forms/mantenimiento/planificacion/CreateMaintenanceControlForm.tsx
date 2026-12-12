@@ -74,6 +74,7 @@ import {
   consumedAtStartOf,
 } from "@/lib/complianceFormMapping";
 import { comparePartsByOrder, partTypeLabel } from "@/lib/maintenancePartTypes";
+import { SortableList } from "./_sortable";
 import {
   FormSection,
   fieldClass,
@@ -89,6 +90,8 @@ import {
   NumericInput,
   ProviderSelect,
   useSuggestedControlTitle,
+  APPLIED_DATE_REQUIRED_MESSAGE,
+  requiresAppliedDate,
   dirtyAt,
   notifyInvalidForm,
   withoutUnchangedApplication,
@@ -218,10 +221,12 @@ const formSchema = z
         const existing = item.id !== undefined;
         if (existing && !item.applied_date) return;
 
-        if (!item.applied_date) {
+        // La fecha solo es obligatoria con un límite en días; en horas o
+        // ciclos manda la lectura (ver requiresAppliedDate).
+        if (requiresAppliedDate(item.intervals) && !item.applied_date) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: "Seleccione una fecha",
+            message: APPLIED_DATE_REQUIRED_MESSAGE,
             path: [...basePath, index, "applied_date"],
           });
         }
@@ -594,10 +599,12 @@ function ItemRow({
           showLabels
         />
 
+        {/* El asterisco marca cuándo la fecha es obligatoria (límite en días):
+            en horas o ciclos es opcional y el cálculo parte de la lectura. */}
         <CompactDateField
           control={control}
           name={`${namePrefix}.applied_date`}
-          label={neverPerformed ? "Fecha de inicio" : "1ra fecha"}
+          label={`${neverPerformed ? "Fecha de inicio" : "1ra fecha"}${requiresAppliedDate(intervals) ? " *" : ""}`}
         />
 
         <FormField
@@ -766,27 +773,34 @@ function MaintenanceItemRows({
   category,
   emptyLabel,
   createEmptyRow,
+  reorderable,
 }: {
   control: Control<any>;
   name: string;
   category: "CERTIFICATE" | "SERVICE";
   emptyLabel: string;
   createEmptyRow: () => Record<string, unknown>;
+  reorderable: boolean;
 }) {
-  const { fields, append, remove } = useFieldArray({ control, name });
+  const { fields, append, remove, move } = useFieldArray({ control, name });
 
   return (
     <div className="space-y-3 overflow-x-auto p-1">
       <div className="space-y-2 [&>div]:min-w-225">
-        {fields.map((field, index) => (
-          <ItemRow
-            key={field.id}
-            control={control}
-            namePrefix={`${name}.${index}`}
-            category={category}
-            onRemove={() => remove(index)}
-          />
-        ))}
+        <SortableList
+          rows={fields.map((field, index) => ({ id: field.id, index }))}
+          enabled={reorderable}
+          onMove={move}
+          renderRow={(row) => (
+            <ItemRow
+              key={row.id}
+              control={control}
+              namePrefix={`${name}.${row.index}`}
+              category={category}
+              onRemove={() => remove(row.index)}
+            />
+          )}
+        />
       </div>
       {fields.length === 0 && (
         <p className={cn(hintClass, "italic")}>{emptyLabel}</p>
@@ -810,26 +824,36 @@ function PartServiceRows({
   rows,
   onAdd,
   onRemove,
+  onMove,
   emptyLabel,
+  reorderable,
 }: {
   control: Control<any>;
   rows: { id: string; index: number }[];
   onAdd: () => void;
   onRemove: (index: number) => void;
+  /** Posiciones dentro de `part_services` (no de este grupo). */
+  onMove: (from: number, to: number) => void;
   emptyLabel: string;
+  reorderable: boolean;
 }) {
   return (
     <div className="space-y-3 overflow-x-auto p-1">
       <div className="space-y-2 [&>div]:min-w-225">
-        {rows.map(({ id, index }) => (
-          <ItemRow
-            key={id}
-            control={control}
-            namePrefix={`part_services.${index}`}
-            category="SERVICE"
-            onRemove={() => onRemove(index)}
-          />
-        ))}
+        <SortableList
+          rows={rows}
+          enabled={reorderable}
+          onMove={onMove}
+          renderRow={({ id, index }) => (
+            <ItemRow
+              key={id}
+              control={control}
+              namePrefix={`part_services.${index}`}
+              category="SERVICE"
+              onRemove={() => onRemove(index)}
+            />
+          )}
+        />
       </div>
       {rows.length === 0 && (
         <p className={cn(hintClass, "italic")}>{emptyLabel}</p>
@@ -848,13 +872,19 @@ function PartServiceRows({
   );
 }
 
-function PartsSection({ control }: { control: Control<any> }) {
+function PartsSection({
+  control,
+  reorderable,
+}: {
+  control: Control<any>;
+  reorderable: boolean;
+}) {
   const { setValue } = useFormContext<FormValues>();
   const { selectedCompany } = useCompanyStore();
   const { data: aircrafts, isLoading } = useGetMaintenanceAircrafts(
     selectedCompany?.slug,
   );
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove, replace, move } = useFieldArray({
     control,
     name: "part_services",
   });
@@ -1018,6 +1048,8 @@ function PartsSection({ control }: { control: Control<any> }) {
                   append({ ...emptyServiceItem(), aircraft_part_id: partId })
                 }
                 onRemove={(index) => remove(index)}
+                onMove={move}
+                reorderable={reorderable}
                 emptyLabel="Agregue al menos un servicio para esta parte."
               />
             </FormSection>
@@ -1430,6 +1462,7 @@ export default function CreateMaintenanceControlForm({
                 category="CERTIFICATE"
                 emptyLabel="Agregue los certificados de la aeronave."
                 createEmptyRow={emptyCertificate}
+                reorderable={!isEditing}
               />
             </FormSection>
 
@@ -1444,6 +1477,7 @@ export default function CreateMaintenanceControlForm({
                 category="SERVICE"
                 emptyLabel="Agregue los servicios de la aeronave."
                 createEmptyRow={emptyServiceItem}
+                reorderable={!isEditing}
               />
             </FormSection>
 
@@ -1452,7 +1486,7 @@ export default function CreateMaintenanceControlForm({
               title="Partes de la Aeronave"
               hint="Motores, turbinas y hélices con servicios propios."
             >
-              <PartsSection control={control} />
+              <PartsSection control={control} reorderable={!isEditing} />
             </FormSection>
           </>
         ) : (

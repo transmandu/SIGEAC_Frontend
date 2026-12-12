@@ -23,8 +23,8 @@ import {
 } from "@/hooks/mantenimiento/compras/useGetActiveGeneralArticleRequisitions";
 
 import { Form } from "@/components/ui/form";
-import { Button } from "@/components/ui/button";
-import { Loader2, Pencil, Send } from "lucide-react";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { Pencil, Send } from "lucide-react";
 import type { RequisitionGeneralArticleForm } from "@/types/purchase";
 import type { GeneralArticle } from "@/types";
 import { RequisitionHeader } from "./_components/RequisitionHeader";
@@ -52,6 +52,9 @@ const FormSchema = z.object({
   location_id: z.string(),
   created_by: z.string(),
   requested_by: z.string().min(1, "Debe ingresar quien lo solicita."),
+  // Solo con un solicitante de otra empresa (convenio): `requested_by` lleva
+  // entonces su cédula y este, el registro que lo autoriza.
+  requested_by_authorized_employee_id: z.string().optional(),
   priority: z.enum(["HIGH", "MEDIUM", "LOW"]).optional(),
   department_id: z.string().optional(),
   third_party_id: z.string().optional(),
@@ -316,9 +319,18 @@ export function CreateGeneralRequisitionForm({
   const submitRequisition = async (data: FormSchemaType) => {
     if (!selectedCompany) return;
 
+    // Con un solicitante de otra empresa viaja solo el registro que lo autoriza:
+    // el backend toma la cédula de ahí, y mandar también la que trae el
+    // formulario podía rechazarse por el formato de cédula de otro país.
+    const authorizedRequesterId = data.requested_by_authorized_employee_id
+      ? Number(data.requested_by_authorized_employee_id)
+      : undefined;
+
     const formattedData = {
       ...data,
       type: "GENERAL" as const,
+      requested_by: authorizedRequesterId ? undefined : data.requested_by,
+      requested_by_authorized_employee_id: authorizedRequesterId,
       department_id: data.department_id
         ? Number(data.department_id)
         : undefined,
@@ -382,6 +394,9 @@ export function CreateGeneralRequisitionForm({
           filteredEmployees={filteredEmployees}
           employeeSearch={employeeSearch}
           setEmployeeSearch={setEmployeeSearch}
+          authorizedEmployees={authorizedEmployees}
+          isAuthorizedEmployeesLoading={isAuthorizedEmployeesLoading}
+          allowAuthorizedEmployees
           showAircraftWorkOrder={false}
           departments={departments}
           isDepartmentsLoading={isDepartmentsLoading}
@@ -418,18 +433,14 @@ export function CreateGeneralRequisitionForm({
         <AdditionalInfoSection form={form} />
 
         <FormActions>
-          <Button disabled={isPending} className="min-w-35 gap-2">
-            {isEditing ? (
-              <>
-                <Pencil className="size-4" /> Editar requisición
-              </>
-            ) : (
-              <>
-                <Send className="size-4" /> Generar requisición
-              </>
-            )}
-            {isPending && <Loader2 className="size-4 animate-spin" />}
-          </Button>
+          <DialogButton
+            type="submit"
+            busy={isPending}
+            icon={isEditing ? <Pencil /> : <Send />}
+            className="min-w-35"
+          >
+            {isEditing ? "Editar requisición" : "Generar requisición"}
+          </DialogButton>
         </FormActions>
       </form>
 

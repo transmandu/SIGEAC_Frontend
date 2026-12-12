@@ -424,6 +424,10 @@ export type LibraryFolderNode = {
   name: string;
   path: string;
   children: LibraryFolderNode[];
+  /** Visible solo para una lista de empleados. */
+  restricted?: boolean;
+  /** Carpeta ajena que solo se recorre para llegar a una compartida. */
+  navigation_only?: boolean;
 };
 
 export type DepartmentType = {
@@ -468,20 +472,7 @@ export type Department = {
   children?: Department[];
 };
 
-export type DepartmentMembership = {
-  id: number;
-  employee_id: number;
-  department_id: number;
-  location_id: number;
-  job_title_id: number | null;
-  is_head: boolean;
-  started_at: string;
-  ended_at: string | null;
-  movement_type: "INGRESO" | "REINGRESO" | "TRASLADO" | "CAMBIO_CARGO";
-  reason: string | null;
-  end_type: "TRASLADO" | "CAMBIO_CARGO" | "RETIRO" | null;
-  end_reason: string | null;
-  registered_by: string;
+export type DepartmentAssignment = EmployeeAssignment & {
   employee?: {
     id: number;
     first_name: string;
@@ -489,15 +480,12 @@ export type DepartmentMembership = {
     last_name: string;
     second_last_name: string | null;
     dni: string;
+    user_id?: number | null;
   };
-  department?: Department;
-  job_title?: { id: number; name: string } | null;
-  location?: {
-    id: number;
-    name?: string | null;
-    address: string;
-    cod_iata: string;
-  } | null;
+  period?: Pick<
+    EmploymentPeriod,
+    "id" | "start_type" | "started_at" | "end_type" | "ended_at" | "end_reason"
+  > | null;
 };
 
 export type DepartmentAuditLog = {
@@ -601,7 +589,8 @@ export type ControlComplianceBase = {
   never_performed?: boolean;
   maintenance_provider_id?: number | string | null;
   maintenance_provider?: MaintenanceProvider | null;
-  applied_date: string;
+  /** Null en un período por horas o ciclos cuya fecha de inicio no se conoce: el reloj parte de la lectura. */
+  applied_date: string | null;
   applied_hours?: number | string | null;
   applied_cycles?: number | string | null;
   completed_date?: string | null;
@@ -657,6 +646,13 @@ export type ComputedMaintenanceInterval = {
   estimate_date: string | null;
   /** null = no calculable (falta la lectura inicial): no aporta al estado del ítem. */
   status: MaintenanceItemStatus | null;
+  /**
+   * El estado que cuenta para ALERTAR, aparte del color (`status`): un intervalo
+   * en horas o ciclos bajo el umbral pero con la fecha estimada más allá de la
+   * anticipación de la compañía (4 meses por defecto) no alerta y viene "OK".
+   * Ausente en datos viejos.
+   */
+  alert_status?: MaintenanceItemStatus | null;
 };
 
 /**
@@ -666,12 +662,15 @@ export type ComputedMaintenanceInterval = {
  * estos números/fechas, ver lib/maintenanceControlCalc.ts.
  */
 export type MaintenanceControlItemComputed = {
-  applied_date: string;
+  /** Null cuando la fecha de inicio del período no se conoce (solo posible sin límites en días). */
+  applied_date: string | null;
   applied_value: number | null;
   applied_unit: MaintenanceCountingMethod | null;
   provider_name: string | null;
   never_performed?: boolean;
   status: MaintenanceItemStatus;
+  /** El peor `alert_status` de sus intervalos: lo que usan las alertas; el color sigue a `status`. */
+  alert_status?: MaintenanceItemStatus;
   intervals: ComputedMaintenanceInterval[];
 };
 
@@ -1699,12 +1698,76 @@ export type Employee = {
   department_id?: number;
   user?: User;
   user_id?: number | null;
+  /** Inicio y fin del periodo laboral más reciente (aplanados por el backend). */
   start_date?: string | null;
   end_date?: string | null;
   isActive: boolean;
+  /** Periodo laboral más reciente: el vigente o, si ya egresó, el último. */
+  period?: EmploymentPeriod;
+  /** Asignación más reciente: la vigente o, si ya egresó, la última. */
+  assignment?: EmployeeAssignment;
   photo_url?: string | null;
   photo_url_lg?: string | null;
   company?: string;
+};
+
+export type EmploymentStartType = "HIRE" | "REHIRE";
+
+export type EmploymentEndType =
+  | "RESIGNATION"
+  | "DISMISSAL"
+  | "CONTRACT_END"
+  | "MUTUAL_AGREEMENT"
+  | "RETIREMENT"
+  | "DISABILITY"
+  | "DEATH"
+  | "JOB_ABANDONMENT"
+  | "OTHER";
+
+export type AssignmentChangeType =
+  | "INITIAL"
+  | "PROMOTION"
+  | "DEMOTION"
+  | "LATERAL_MOVE"
+  | "RESTRUCTURING"
+  | "OPERATIONAL_NEED"
+  | "EMPLOYEE_REQUEST"
+  | "OTHER";
+
+/** Un tramo en que la persona estuvo contratada. `ended_at` nulo = vigente. */
+export type EmploymentPeriod = {
+  id: number;
+  employee_id: number;
+  started_at: string;
+  ended_at: string | null;
+  start_type: EmploymentStartType;
+  end_type: EmploymentEndType | null;
+  end_reason: string | null;
+  registered_by: string;
+  closed_by: string | null;
+};
+
+/** Cargo, departamento y sede de un empleado durante un tramo de tiempo. */
+export type EmployeeAssignment = {
+  id: number;
+  employment_period_id: number;
+  employee_id: number;
+  job_title_id: number;
+  department_id: number;
+  location_id: number;
+  started_at: string;
+  ended_at: string | null;
+  change_type: AssignmentChangeType;
+  reason: string | null;
+  registered_by: string;
+  closed_by: string | null;
+  job_title?: Pick<JobTitle, "id" | "name"> | null;
+  department?: Pick<Department, "id" | "name" | "full_name" | "acronym"> | null;
+  location?: Location | null;
+};
+
+export type EmployeeHistoryPeriod = EmploymentPeriod & {
+  assignments: EmployeeAssignment[];
 };
 
 export type AdministrationVendor = {
@@ -2546,9 +2609,20 @@ export type CargoManifest = {
 
 export type AvailableCargoManifestSummary = {
   id: number;
+  updated_at?: string | null;
   manifest_number: string;
   total_weight: number;
   aircraft_label?: string | null;
+  aircraft_model?: string | null;
+  aircraft_id?: number | string | null;
+  external_aircraft?: string | null;
+  captain_id?: number | string | null;
+  external_captain_id?: number | string | null;
+  first_officer_id?: number | string | null;
+  external_first_officer_id?: number | string | null;
+  captain_label?: string;
+  first_officer_label?: string;
+  crew_conflict?: boolean;
   items_count?: number;
   client_breakdown?: Record<string, number>;
 };
@@ -3141,6 +3215,7 @@ export type CreatePaxFlightInput = {
   external_first_officer_id?: number | null;
   flight_type: FlightType;
   cargo_manifest_id?: number | null;
+  manifest_updated_at?: string | null;
   passengers?: Omit<PaxPassenger, "id">[];
 };
 

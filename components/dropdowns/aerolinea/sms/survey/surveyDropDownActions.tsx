@@ -18,9 +18,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { useIsOmac } from "@/hooks/sistema/useIsOmac";
+import { useDownloadSurveyResponsesPdf } from "@/hooks/sms/survey/useDownloadSurveyResponsesPdf";
+import { notifyError } from "@/lib/notify-error";
+import {
+  saveBlobAsFile,
+  surveyResponsesPdfFileName,
+} from "@/lib/survey-responses-pdf";
 import { Survey } from "@/types";
 import {
   EyeIcon,
+  FileDown,
   Loader2,
   MoreHorizontal,
   Trash2,
@@ -41,6 +48,8 @@ const SurveyDropdownActions = ({ surveyData }: { surveyData: Survey }) => {
 
   const { deleteSurvey } = useDeleteSurvey();
   const router = useRouter();
+  const { mutateAsync: downloadPdf, isPending: isDownloadingPdf } =
+    useDownloadSurveyResponsesPdf();
 
   const { data: isOMAC } = useIsOmac(selectedCompany?.slug);
   const qrColor = isOMAC ? "#FFC800" : "#1F7FDB";
@@ -55,6 +64,30 @@ const SurveyDropdownActions = ({ surveyData }: { surveyData: Survey }) => {
     };
     await deleteSurvey.mutateAsync(value);
     setOpenDelete(false);
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!selectedCompany?.slug) return;
+
+    try {
+      const blob = await downloadPdf({
+        company: selectedCompany.slug,
+        survey_number: surveyData.survey_number,
+      });
+
+      saveBlobAsFile(
+        blob,
+        surveyResponsesPdfFileName(surveyData.survey_number),
+      );
+
+      toast.success("PDF generado", {
+        description:
+          "El reporte general de respuestas se descargó correctamente.",
+        id: "survey-responses-pdf",
+      });
+    } catch (error) {
+      notifyError(error, { action: "descargar el PDF de respuestas" });
+    }
   };
 
   const handleEditClick = () => {
@@ -107,6 +140,21 @@ const SurveyDropdownActions = ({ surveyData }: { surveyData: Survey }) => {
             >
               <EyeIcon className="size-5" />
               <p className="pl-2">Resultados</p>
+            </DropdownMenuItem>
+
+            {/* Descarga consolidada de preguntas y respuestas */}
+            <DropdownMenuItem
+              disabled={isDownloadingPdf}
+              onClick={() => void handleDownloadPdf()}
+            >
+              {isDownloadingPdf ? (
+                <Loader2 className="size-5 animate-spin" />
+              ) : (
+                <FileDown className="size-5" />
+              )}
+              <p className="pl-2">
+                {isDownloadingPdf ? "Generando..." : "Descargar PDF general"}
+              </p>
             </DropdownMenuItem>
 
             {/* Opción QR */}

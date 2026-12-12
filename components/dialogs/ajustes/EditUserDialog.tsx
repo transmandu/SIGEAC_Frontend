@@ -4,17 +4,17 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger
-} from "@/components/ui/dialog"
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import { UserPen } from "lucide-react"
-import { EditUserForm } from "@/components/forms/ajustes/EditUserForm"
-import { User } from "@/types"
-import { useState } from "react"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { UserPen } from "lucide-react";
+import { EditUserForm } from "@/components/forms/ajustes/EditUserForm";
+import { User } from "@/types";
+import { useState } from "react";
 
 export function EditUserDialog({ user }: { user: User }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -28,7 +28,7 @@ export function EditUserDialog({ user }: { user: User }) {
         </button>
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-[550px]">
+      <DialogContent className="sm:max-w-137.5">
         <DialogHeader>
           <DialogTitle>Edición de Usuario</DialogTitle>
           <DialogDescription>
@@ -39,5 +39,5 @@ export function EditUserDialog({ user }: { user: User }) {
         <EditUserForm user={user} onClose={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
-  )
+  );
 }

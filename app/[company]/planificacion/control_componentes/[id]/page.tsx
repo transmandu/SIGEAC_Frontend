@@ -48,6 +48,7 @@ import { useCompanyStore } from "@/stores/CompanyStore";
 import {
   computeMaintenanceItem,
   fmtNumber,
+  isAlerting,
   ItemStatus,
   STATUS_META,
   UNIT_SHORT,
@@ -65,10 +66,14 @@ import { ComponentControlItem, MaintenanceAircraftPart } from "@/types";
 import { cn } from "@/lib/utils";
 import { RecordAuditHistory } from "@/components/planificacion/auditoria/RecordAuditHistory";
 import { SectionNav } from "@/components/misc/SectionNav";
+import { ReorderableGroup } from "@/components/planificacion/controles/ReorderItemsPanel";
 import { RetiredControlBanner } from "@/components/planificacion/controles/RetiredControlBanner";
 import { RetiredItemsSection } from "@/components/planificacion/controles/RetiredItemsSection";
 import { RetireRecordButton } from "@/components/planificacion/controles/RetireRecordButton";
 import { useLinkComponentPendingWorkOrder } from "@/actions/mantenimiento/planificacion/control_componentes/actions";
+import { EstimateValue } from "@/components/planificacion/controles/EstimateValue";
+import { FarLegendItem } from "@/components/planificacion/controles/FarLegendItem";
+import { RemainingValue } from "@/components/planificacion/controles/RemainingValue";
 import { WorkOrderCell } from "@/components/planificacion/controles/WorkOrderCell";
 import { AddToQueueButton } from "@/components/planificacion/cola/AddToQueueButton";
 import {
@@ -89,7 +94,7 @@ function InfoItem({
 }) {
   return (
     <div className="space-y-0.5">
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
       <p className="text-sm font-semibold leading-tight">
         {value || (
           <span className="font-normal italic text-muted-foreground">
@@ -117,7 +122,7 @@ function InfoSection({
           "border-t border-slate-400/30 pt-3 dark:border-slate-600/30",
       )}
     >
-      <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70">
+      <p className="mb-2 text-sm font-semibold text-muted-foreground">
         {title}
       </p>
       <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 md:grid-cols-6">
@@ -180,6 +185,7 @@ function StatusLegend({
               </div>
             </div>
           ))}
+          <FarLegendItem />
         </div>
       </PopoverContent>
     </Popover>
@@ -286,16 +292,20 @@ function ItemActionCell({
   );
 }
 
+// Anchos ajustados al contenido (con 12 px de margen por lado). En pantalla
+// estrecha suman 1004 px y lo que sobre es de la columna del componente; en
+// pantalla grande cada columna gana 8 px (2xl) o 20 px (1800 px) para que esa
+// columna no se coma todo el sobrante y las demás respiren.
 const COL = {
-  limit: "w-[120px]",
-  applied: "w-[125px]",
-  since: "w-[110px]",
-  next: "w-[120px]",
-  remaining: "w-37.5",
-  estimate: "w-[115px]",
-  provider: "w-[140px]",
-  workOrder: "w-37.5",
-  actions: "w-[80px]",
+  limit: "w-28 2xl:w-30 min-[1800px]:w-33",
+  applied: "w-29 2xl:w-31 min-[1800px]:w-34",
+  since: "w-26 2xl:w-28 min-[1800px]:w-31",
+  next: "w-28 2xl:w-30 min-[1800px]:w-33",
+  remaining: "w-35 2xl:w-37 min-[1800px]:w-40",
+  estimate: "w-27 2xl:w-29 min-[1800px]:w-32",
+  provider: "w-34 2xl:w-36 min-[1800px]:w-39",
+  workOrder: "w-30 2xl:w-32 min-[1800px]:w-35",
+  actions: "w-14 2xl:w-16 min-[1800px]:w-19",
 };
 
 function ComponentsTable({
@@ -327,7 +337,12 @@ function ComponentsTable({
 
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-400/40 dark:border-slate-600/40">
-      <Table className="table-fixed">
+      {/* La columna del componente toma lo que sobra de las fijas (COL): en una
+          laptop de 14" quedaba casi sin ancho y el nombre salía cortado. El
+          mínimo (1004 + 200) le garantiza 200 px; con menos pantalla el
+          contenedor desplaza en horizontal en vez de aplastarla. Si cambia
+          COL, ajustar el mínimo. */}
+      <Table className="table-fixed min-w-301 [&_td]:px-3 [&_th]:px-3">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead className="bg-muted/40 font-semibold">
@@ -376,11 +391,16 @@ function ComponentsTable({
             return (
               <TableRow
                 key={item.id}
-                className={cn(meta.row, "transition-colors hover:bg-primary/3")}
+                className={cn(
+                  !computed.far && meta.row,
+                  "transition-colors hover:bg-primary/3",
+                )}
               >
                 <TableCell className="font-medium">
-                  <TruncatedText>{item.description}</TruncatedText>
-                  <span className="block truncate text-xs text-muted-foreground">
+                  <span className="block wrap-anywhere text-[15px] font-semibold">
+                    {item.description}
+                  </span>
+                  <span className="block wrap-anywhere text-xs text-muted-foreground">
                     P/N {item.part_number} · S/N {item.serial}
                     {item.position ? ` · ${item.position}` : ""}
                   </span>
@@ -442,32 +462,21 @@ function ComponentsTable({
                     </span>
                   ))}
                 </TableCell>
-                <TableCell className={cn(COL.remaining, "truncate")}>
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 font-semibold",
-                      meta.text,
-                    )}
-                  >
-                    <span
-                      className={cn("size-1.5 shrink-0 rounded-full", meta.dot)}
-                    />
-                    {computed.remaining}
-                    {item.remaining_percentage !== null &&
-                      item.remaining_percentage !== undefined && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="rounded bg-muted px-1 text-[10px] font-medium text-muted-foreground">
-                              {Number(item.remaining_percentage)}%
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            Margen propio de este ítem, distinto del{" "}
-                            {controlRemainingPercentage}% del control
-                          </TooltipContent>
-                        </Tooltip>
-                      )}
-                  </span>
+                <TableCell className={COL.remaining}>
+                  <RemainingValue
+                    value={computed.remaining}
+                    textClass={meta.text}
+                    dotClass={meta.dot}
+                    ringClass={meta.ring}
+                    far={computed.far}
+                    ownPercentage={item.remaining_percentage}
+                    ownPercentageHint={
+                      <>
+                        Margen propio de este ítem, distinto del{" "}
+                        {controlRemainingPercentage}% del control
+                      </>
+                    }
+                  />
                   {computed.extras.map((extra, i) => (
                     <span
                       key={i}
@@ -483,7 +492,13 @@ function ComponentsTable({
                   ))}
                 </TableCell>
                 <TableCell className={COL.estimate}>
-                  <TruncatedText>{computed.estimate}</TruncatedText>
+                  <EstimateValue
+                    estimate={computed.estimate}
+                    estimateIn={computed.estimateIn}
+                    far={computed.far}
+                    alerting={isAlerting(computed)}
+                    hasExtras={computed.extras.length > 0}
+                  />
                   {computed.extras.map((extra, i) => (
                     <span
                       key={i}
@@ -542,7 +557,7 @@ const ComponentControlDetailPage = () => {
   const isSuperuser = !!user?.roles?.some((r) => r.name === "SUPERUSER");
   const {
     data: control,
-    isLoading,
+    isPending,
     isError,
   } = useGetComponentControl(selectedCompany?.slug, id);
   const { data: dailyAverage } = useGetAircraftDailyAverage(
@@ -581,7 +596,7 @@ const ComponentControlDetailPage = () => {
     });
   }, [activeItems, onlyHazardous, status, search]);
 
-  if (isLoading) return <LoadingPage />;
+  if (isPending) return <LoadingPage />;
 
   if (isError || !control) {
     return (
@@ -630,12 +645,25 @@ const ComponentControlDetailPage = () => {
     });
 
   const fuselageItems = filtered.filter((i) => !i.aircraft_part_id);
+  // El orden se edita sobre el grupo completo, no sobre lo que deja ver el filtro.
+  const orderableItems = (belongs: (item: ComponentControlItem) => boolean) =>
+    activeItems.flatMap((item) =>
+      item.id && belongs(item)
+        ? [{ id: item.id, label: `${item.description} · S/N ${item.serial}` }]
+        : [],
+    );
   const aircraftHours = Number(control.aircraft?.flight_hours ?? 0);
   const aircraftCycles = Number(control.aircraft?.flight_cycles ?? 0);
 
   return (
     <ContentLayout title={control.title}>
-      <div className="flex flex-col gap-6">
+      {/* En oscuro el gris "muted" (65 % de luz) se perdía en textos de 10-12 px
+          sobre el fondo azul marino; aquí sube a 80 % solo dentro de esta
+          pantalla (el diálogo y los tooltips quedan fuera: son portales). Se
+          redefine `--color-muted-foreground` y no `--muted-foreground`: la
+          utilidad usa la primera, que el tema resuelve en :root, así que
+          cambiar la segunda en un descendiente no tiene efecto. */}
+      <div className="flex flex-col gap-6 dark:[--color-muted-foreground:hsl(226_5%_80%)]">
         <PageHeader currentLabel={control.title} />
 
         <div className="flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-end sm:justify-between">
@@ -819,81 +847,109 @@ const ComponentControlDetailPage = () => {
           </Button>
         </div>
 
-        <FormSection
-          icon={Plane}
-          title="Fuselaje"
-          collapsible
-          id="cc-aircraft"
-          storageKey="cc:aircraft"
-          hint="Componentes medidos contra las horas/ciclos de la aeronave."
-          action={
-            !controlRetired && (
-              <AddComponentControlItemDialog
-                controlId={control.id}
-                sectionLabel="Fuselaje"
-                currentHours={aircraftHours}
-                currentCycles={aircraftCycles}
-              />
-            )
-          }
+        <ReorderableGroup
+          resource="component-controls"
+          controlId={control.id}
+          items={orderableItems((i) => !i.aircraft_part_id)}
+          disabled={controlRetired}
         >
-          <ComponentsTable
-            items={fuselageItems}
-            parentHours={aircraftHours}
-            parentCycles={aircraftCycles}
-            emptyLabel="Ningún componente del fuselaje coincide con el filtro."
-            company={company}
-            aircraftId={control.aircraft.id}
-            controlRemainingPercentage={remainingPercentage}
-            controlRetired={controlRetired}
-          />
-        </FormSection>
+          {({ button, wrap }) => (
+            <FormSection
+              icon={Plane}
+              title="Fuselaje"
+              collapsible
+              id="cc-aircraft"
+              storageKey="cc:aircraft"
+              hint="Componentes medidos contra las horas/ciclos de la aeronave."
+              action={
+                <div className="flex items-center gap-1">
+                  {button}
+                  {!controlRetired && (
+                    <AddComponentControlItemDialog
+                      controlId={control.id}
+                      sectionLabel="Fuselaje"
+                      currentHours={aircraftHours}
+                      currentCycles={aircraftCycles}
+                    />
+                  )}
+                </div>
+              }
+            >
+              {wrap(
+                <ComponentsTable
+                  items={fuselageItems}
+                  parentHours={aircraftHours}
+                  parentCycles={aircraftCycles}
+                  emptyLabel="Ningún componente del fuselaje coincide con el filtro."
+                  company={company}
+                  aircraftId={control.aircraft.id}
+                  controlRemainingPercentage={remainingPercentage}
+                  controlRetired={controlRetired}
+                />,
+              )}
+            </FormSection>
+          )}
+        </ReorderableGroup>
 
         {parents.map(({ id: partId, part, label, typeLabel }) => (
-          <FormSection
+          <ReorderableGroup
             key={partId}
-            collapsible
-            id={`cc-part-${partId}`}
-            storageKey={`cc:part:${partId}`}
-            icon={Cog}
-            title={
-              <>
-                {typeLabel}
-                {part.serial && (
-                  <>
-                    {" "}
-                    <span className="text-muted-foreground">S/N:</span>{" "}
-                    {part.serial}
-                  </>
-                )}
-              </>
-            }
-            hint={`Componentes medidos contra el TSN/CSN de ${label}.`}
-            action={
-              !controlRetired && (
-                <AddComponentControlItemDialog
-                  controlId={control.id}
-                  aircraftPartId={partId}
-                  sectionLabel={label}
-                  currentHours={Number(part.time_since_new ?? 0)}
-                  currentCycles={Number(part.cycles_since_new ?? 0)}
-                />
-              )
-            }
+            resource="component-controls"
+            controlId={control.id}
+            items={orderableItems((i) => String(i.aircraft_part_id) === partId)}
+            disabled={controlRetired}
           >
-            <ComponentsTable
-              items={filtered.filter(
-                (i) => String(i.aircraft_part_id) === partId,
-              )}
-              parentHours={Number(part.time_since_new ?? 0)}
-              parentCycles={Number(part.cycles_since_new ?? 0)}
-              emptyLabel="Ningún componente de esta parte coincide con el filtro."
-              company={company}
-              aircraftId={control.aircraft.id}
-              controlRemainingPercentage={remainingPercentage}
-              controlRetired={controlRetired}
-            />
-          </FormSection>
+            {({ button, wrap }) => (
+              <FormSection
+                collapsible
+                id={`cc-part-${partId}`}
+                storageKey={`cc:part:${partId}`}
+                icon={Cog}
+                title={
+                  <>
+                    {typeLabel}
+                    {part.serial && (
+                      <>
+                        {" "}
+                        <span className="text-muted-foreground">S/N:</span>{" "}
+                        {part.serial}
+                      </>
+                    )}
+                  </>
+                }
+                hint={`Componentes medidos contra el TSN/CSN de ${label}.`}
+                action={
+                  <div className="flex items-center gap-1">
+                    {button}
+                    {!controlRetired && (
+                      <AddComponentControlItemDialog
+                        controlId={control.id}
+                        aircraftPartId={partId}
+                        sectionLabel={label}
+                        currentHours={Number(part.time_since_new ?? 0)}
+                        currentCycles={Number(part.cycles_since_new ?? 0)}
+                      />
+                    )}
+                  </div>
+                }
+              >
+                {wrap(
+                  <ComponentsTable
+                    items={filtered.filter(
+                      (i) => String(i.aircraft_part_id) === partId,
+                    )}
+                    parentHours={Number(part.time_since_new ?? 0)}
+                    parentCycles={Number(part.cycles_since_new ?? 0)}
+                    emptyLabel="Ningún componente de esta parte coincide con el filtro."
+                    company={company}
+                    aircraftId={control.aircraft.id}
+                    controlRemainingPercentage={remainingPercentage}
+                    controlRetired={controlRetired}
+                  />,
+                )}
+              </FormSection>
+            )}
+          </ReorderableGroup>
         ))}
 
         <RetiredItemsSection

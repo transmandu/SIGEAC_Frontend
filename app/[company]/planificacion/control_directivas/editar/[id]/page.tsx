@@ -15,8 +15,10 @@ import { RetiredControlBanner } from "@/components/planificacion/controles/Retir
 const EditDirectiveControlPage = () => {
   const { id } = useParams<{ id: string }>();
   const { selectedCompany } = useCompanyStore();
-  const { data, isLoading, isError, isFetchedAfterMount } =
-    useGetDirectiveControl(selectedCompany?.slug, id);
+  const { data, isPending, isError, isFetchedAfterMount } =
+    useGetDirectiveControl(selectedCompany?.slug, id, {
+      refetchOnMount: "always",
+    });
 
   return (
     <ProtectedLayout roles={["SUPERUSER"]}>
@@ -37,7 +39,7 @@ const EditDirectiveControlPage = () => {
             </div>
           </div>
 
-          {(isLoading || (data && !isFetchedAfterMount)) && <LoadingPage />}
+          {(isPending || (data && !isFetchedAfterMount)) && <LoadingPage />}
 
           {isError && (
             <Alert variant="destructive">

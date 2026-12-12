@@ -5,6 +5,7 @@ import { SettingsListPage } from "@/components/layout/SettingsListPage";
 import { SettingsDataTable } from "@/components/tables/SettingsDataTable";
 import { CreateManufacturerDialog } from "@/components/dialogs/general/CreateManufacturerDialog";
 import { useGetManufacturers } from "@/hooks/general/fabricantes/useGetManufacturers";
+import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { useTourContext } from "@/components/tour/TourProvider";
 import { fabricantesSteps } from "@/components/tour/steps/ajustes/fabricantes";
@@ -27,13 +28,16 @@ const ManufacturersPage = () => {
     refetch,
   } = useGetManufacturers(selectedCompany?.slug);
   const { registerTour, unregisterTour } = useTourContext();
+  const [createOpen, setCreateOpen] = useActionDialog("crear-fabricante");
   const [search, setSearch] = useState("");
   const [type, setType] = useState("ALL");
   const deferredSearch = useDeferredValue(search);
 
   useEffect(() => {
     if (manufacturers && manufacturers.length > 0) {
-      registerTour("fabricantes", "Fabricantes", fabricantesSteps);
+      registerTour("fabricantes", "Fabricantes", fabricantesSteps, {
+        onlyVisible: true,
+      });
     }
 
     return () => unregisterTour("fabricantes");
@@ -61,6 +65,7 @@ const ManufacturersPage = () => {
       heading="Control de Fabricantes"
       description="Administre los fabricantes registrados para aeronaves, partes y artículos."
       tourPrefix="fabricantes"
+      toolbarTourId="fabricantes-toolbar"
       search={{
         value: search,
         onChange: setSearch,
@@ -101,7 +106,12 @@ const ManufacturersPage = () => {
         filtered={!!deferredSearch.trim() || type !== "ALL"}
         loading={isPending}
         emptyMessage="No se han encontrado fabricantes."
-        actions={<CreateManufacturerDialog />}
+        actions={
+          <CreateManufacturerDialog
+            open={createOpen}
+            onOpenChange={setCreateOpen}
+          />
+        }
         tourPrefix="fabricantes"
       />
     </SettingsListPage>

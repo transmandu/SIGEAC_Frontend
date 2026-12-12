@@ -1,6 +1,6 @@
 "use client";
 import { useCreateRequisition } from "@/actions/mantenimiento/compras/requisiciones/actions";
-import { Button } from "@/components/ui/button";
+import { DialogButton } from "@/components/misc/DialogButton";
 import { Form } from "@/components/ui/form";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGetBatchesByLocation } from "@/hooks/mantenimiento/almacen/renglones/useGetBatchesByLocation";
@@ -17,7 +17,7 @@ import { useGetThirdParties } from "@/hooks/general/terceros/useGetThirdParties"
 import { useGetExternalEmployees } from "@/hooks/ajustes/convenios/useGetExternalEmployees";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { zodResolver } from "@/lib/zod-resolver";
-import { Loader2, Send, Plane, Package } from "lucide-react";
+import { Send, Plane, Package } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -708,6 +708,13 @@ export function CreateWarehouseRequisitionForm({
   };
 
   const submitRequisition = async (data: FormSchemaType) => {
+    // Con un solicitante de otra empresa viaja solo el registro que lo autoriza:
+    // el backend toma la cédula de ahí, y mandar también la que trae el
+    // formulario podía rechazarse por el formato de cédula de otro país.
+    const authorizedRequesterId = data.requested_by_authorized_employee_id
+      ? Number(data.requested_by_authorized_employee_id)
+      : undefined;
+
     const formattedData = {
       ...data,
       type: requisitionType,
@@ -716,10 +723,8 @@ export function CreateWarehouseRequisitionForm({
         : undefined,
       work_order: data.work_order_id ? undefined : data.work_order,
       aircraft_id: data.aircraft_id ? Number(data.aircraft_id) : undefined,
-      requested_by_authorized_employee_id:
-        data.requested_by_authorized_employee_id
-          ? Number(data.requested_by_authorized_employee_id)
-          : undefined,
+      requested_by: authorizedRequesterId ? undefined : data.requested_by,
+      requested_by_authorized_employee_id: authorizedRequesterId,
       general_articles: data.general_articles?.map((article) => ({
         ...article,
         // `image` solo lleva un File nuevo, o la URL del catálogo para la vista
@@ -860,17 +865,14 @@ export function CreateWarehouseRequisitionForm({
         <AdditionalInfoSection form={form} />
 
         <FormActions>
-          <Button
-            disabled={createRequisition.isPending}
-            className="min-w-35 gap-2"
+          <DialogButton
+            type="submit"
+            busy={createRequisition.isPending}
+            icon={<Send />}
+            className="min-w-35"
           >
-            <>
-              <Send className="size-4" /> Generar requisición
-            </>
-            {createRequisition.isPending && (
-              <Loader2 className="size-4 animate-spin" />
-            )}
-          </Button>
+            Generar requisición
+          </DialogButton>
         </FormActions>
       </form>
 

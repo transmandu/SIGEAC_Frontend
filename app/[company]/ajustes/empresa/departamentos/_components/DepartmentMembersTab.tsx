@@ -4,12 +4,10 @@ import { useState } from "react";
 import { ArrowRightLeft, TriangleAlert, Users } from "lucide-react";
 
 import { EmptyState } from "@/components/misc/EmptyState";
-import { TagBadge } from "@/components/misc/TagBadge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
 import { useGetDepartmentMembers } from "@/hooks/ajustes/departamento/useGetDepartmentMembers";
-import { formatInstant } from "@/lib/date";
+import { formatCalendarDate } from "@/lib/date";
 import { locationShortLabel } from "@/lib/locations";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { Department } from "@/types";
@@ -40,7 +38,6 @@ export function DepartmentMembersTab({
   departments: Department[];
 }) {
   const { selectedCompany } = useCompanyStore();
-  const timeZone = useCompanyTimezone();
   const {
     data: members,
     isLoading,
@@ -99,13 +96,12 @@ export function DepartmentMembersTab({
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
                 <span className="wrap-anywhere">{fullName(member.employee)}</span>
-                {member.is_head && <TagBadge tone="blue">Jefe</TagBadge>}
               </p>
               <p className="text-xs text-slate-600 dark:text-slate-300">
                 {[
                   member.job_title?.name ?? "Sin cargo",
                   member.location ? locationShortLabel(member.location) : null,
-                  `desde ${formatInstant(member.started_at, timeZone, "date")}`,
+                  `desde ${formatCalendarDate(member.started_at, "date")}`,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -124,7 +120,7 @@ export function DepartmentMembersTab({
                   name: fullName(member.employee),
                   departmentId: department.id,
                   jobTitleId: member.job_title_id,
-                  isHead: member.is_head,
+                  locationId: member.location_id,
                 })
               }
             >

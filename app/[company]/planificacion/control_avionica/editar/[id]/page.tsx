@@ -14,8 +14,10 @@ import { RetiredControlBanner } from "@/components/planificacion/controles/Retir
 const EditAvionicsControlPage = () => {
   const { id } = useParams<{ id: string }>();
   const { selectedCompany } = useCompanyStore();
-  const { data, isLoading, isError, isFetchedAfterMount } =
-    useGetAvionicsControl(selectedCompany?.slug, id);
+  const { data, isPending, isError, isFetchedAfterMount } =
+    useGetAvionicsControl(selectedCompany?.slug, id, {
+      refetchOnMount: "always",
+    });
 
   return (
     <ContentLayout title="Editar Control de Aviónica">
@@ -35,7 +37,7 @@ const EditAvionicsControlPage = () => {
           </div>
         </div>
 
-        {(isLoading || (data && !isFetchedAfterMount)) && <LoadingPage />}
+        {(isPending || (data && !isFetchedAfterMount)) && <LoadingPage />}
 
         {isError && (
           <Alert variant="destructive">

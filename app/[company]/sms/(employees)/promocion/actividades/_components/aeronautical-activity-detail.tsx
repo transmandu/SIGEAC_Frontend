@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { format } from "date-fns";
 import { useParams } from "next/navigation";
 import {
   AlertCircle,
   AreaChartIcon,
+  Building2,
   CalendarDays,
   FileText,
   ImageIcon,
@@ -65,6 +67,7 @@ import {
   filterAttendance,
 } from "@/app/[company]/sms/(employees)/promocion/actividades/_components/activity-detail-parts";
 import { useCompanyStore } from "@/stores/CompanyStore";
+import { locationShortLabel } from "@/lib/locations";
 import { cn } from "@/lib/utils";
 
 const tabs = [
@@ -133,6 +136,16 @@ export function AeronauticalActivityDetail() {
   );
 
   const hasAttachments = Boolean(activity?.imageUrl || activity?.documentUrl);
+
+  const formatActivityDate = (value?: string | null) => {
+    if (!value) return "N/A";
+
+    const parsed = new Date(`${value.slice(0, 10)}T00:00:00`);
+
+    return Number.isNaN(parsed.getTime())
+      ? value
+      : format(parsed, "dd/MM/yyyy");
+  };
 
   return (
     <ContentLayout title="Actividad SMS">
@@ -222,9 +235,28 @@ export function AeronauticalActivityDetail() {
             meta={
               <>
                 <InfoItem
+                  icon={CalendarDays}
+                  label="Fecha"
+                  value={formatActivityDate(activity.activity_date)}
+                />
+                <InfoItem
+                  icon={Building2}
+                  label="Base"
+                  value={
+                    activity.location
+                      ? locationShortLabel(activity.location)
+                      : "N/A"
+                  }
+                />
+                <InfoItem
                   icon={MapPin}
                   label="Lugar"
                   value={activity.place || "N/A"}
+                />
+                <InfoItem
+                  icon={UserRound}
+                  label="Instructor"
+                  value={activity.instructor || "No asignado"}
                 />
                 <InfoItem
                   icon={UserRound}

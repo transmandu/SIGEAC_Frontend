@@ -123,13 +123,30 @@ interface UpdateFollowUpControlData {
   };
 }
 
-const invalidateWorkflowQueries = (
+const invalidateWorkflowQueries = async (
   queryClient: ReturnType<typeof useQueryClient>,
   company: string | null,
 ) => {
-  queryClient.invalidateQueries({
-    queryKey: ["hazard-notifications", company],
-  });
+  // Se espera el refetch de las consultas activas antes de cerrar el formulario.
+  // Así el usuario ve el dato nuevo en el mismo instante en que termina de
+  // guardar, en lugar de un panel con la información anterior.
+  await Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: ["hazard-notifications", company],
+    }),
+    queryClient.invalidateQueries({
+      queryKey: ["hazard-notification-by-report", company],
+    }),
+    // El flujo de evaluación se reutiliza dentro de una solicitud de cambio
+    // (gestión de cambio), cuyo detalle se lee con estas claves. Sin invalidarlas
+    // el panel seguía mostrando el estado anterior hasta recargar la página.
+    queryClient.invalidateQueries({
+      queryKey: ["change-request", company],
+    }),
+    queryClient.invalidateQueries({
+      queryKey: ["change-requests", company],
+    }),
+  ]);
 };
 
 export const useCreateMitigationPlan = () => {
@@ -149,8 +166,8 @@ export const useCreateMitigationPlan = () => {
 
       return response.data;
     },
-    onSuccess: (_, variables) => {
-      invalidateWorkflowQueries(queryClient, variables.company);
+    onSuccess: async (_, variables) => {
+      await invalidateWorkflowQueries(queryClient, variables.company);
       queryClient.invalidateQueries({ queryKey: ["analysis"] });
       toast.success("Plan creado", {
         description: "El plan de mitigación fue registrado correctamente.",
@@ -179,8 +196,8 @@ export const useUpdateMitigationPlan = () => {
 
       return response.data;
     },
-    onSuccess: (_, variables) => {
-      invalidateWorkflowQueries(queryClient, variables.company);
+    onSuccess: async (_, variables) => {
+      await invalidateWorkflowQueries(queryClient, variables.company);
       toast.success("Plan actualizado", {
         description: "El plan de mitigación fue actualizado correctamente.",
       });
@@ -213,8 +230,8 @@ export const useCreateMitigationAnalysis = () => {
 
       return response.data;
     },
-    onSuccess: (_, variables) => {
-      invalidateWorkflowQueries(queryClient, variables.company);
+    onSuccess: async (_, variables) => {
+      await invalidateWorkflowQueries(queryClient, variables.company);
       toast.success("Análisis creado", {
         description: "El análisis de riesgo fue registrado correctamente.",
       });
@@ -242,8 +259,8 @@ export const useUpdateMitigationAnalysis = () => {
 
       return response.data;
     },
-    onSuccess: (_, variables) => {
-      invalidateWorkflowQueries(queryClient, variables.company);
+    onSuccess: async (_, variables) => {
+      await invalidateWorkflowQueries(queryClient, variables.company);
       toast.success("Análisis actualizado", {
         description: "El análisis de riesgo fue actualizado correctamente.",
       });
@@ -271,8 +288,8 @@ export const useCreateRiskAssessment = () => {
 
       return response.data;
     },
-    onSuccess: (_, variables) => {
-      invalidateWorkflowQueries(queryClient, variables.company);
+    onSuccess: async (_, variables) => {
+      await invalidateWorkflowQueries(queryClient, variables.company);
       toast.success("Evaluación registrada", {
         description: "La estimación del riesgo fue guardada correctamente.",
       });
@@ -300,8 +317,8 @@ export const useUpdateRiskAssessment = () => {
 
       return response.data;
     },
-    onSuccess: (_, variables) => {
-      invalidateWorkflowQueries(queryClient, variables.company);
+    onSuccess: async (_, variables) => {
+      await invalidateWorkflowQueries(queryClient, variables.company);
       toast.success("Evaluación actualizada", {
         description: "La estimación del riesgo fue actualizada correctamente.",
       });
@@ -334,8 +351,8 @@ export const useCreateMitigationMeasure = () => {
 
       return response.data;
     },
-    onSuccess: (_, variables) => {
-      invalidateWorkflowQueries(queryClient, variables.company ?? null);
+    onSuccess: async (_, variables) => {
+      await invalidateWorkflowQueries(queryClient, variables.company ?? null);
       toast.success("Medida agregada", {
         description: "La medida de mitigación fue registrada correctamente.",
       });
@@ -363,8 +380,8 @@ export const useUpdateMitigationMeasure = () => {
 
       return response.data;
     },
-    onSuccess: (_, variables) => {
-      invalidateWorkflowQueries(queryClient, variables.company ?? null);
+    onSuccess: async (_, variables) => {
+      await invalidateWorkflowQueries(queryClient, variables.company ?? null);
       toast.success("Medida actualizada", {
         description: "La medida de mitigación fue actualizada correctamente.",
       });
@@ -397,8 +414,8 @@ export const useCreateFollowUpControl = () => {
 
       return response.data;
     },
-    onSuccess: (_, variables) => {
-      invalidateWorkflowQueries(queryClient, variables.company);
+    onSuccess: async (_, variables) => {
+      await invalidateWorkflowQueries(queryClient, variables.company);
       toast.success("Control agregado", {
         description: "El control de seguimiento fue registrado correctamente.",
       });
@@ -431,8 +448,8 @@ export const useUpdateFollowUpControl = () => {
 
       return response.data;
     },
-    onSuccess: (_, variables) => {
-      invalidateWorkflowQueries(queryClient, variables.company);
+    onSuccess: async (_, variables) => {
+      await invalidateWorkflowQueries(queryClient, variables.company);
       toast.success("Control actualizado", {
         description: "El control de seguimiento fue actualizado correctamente.",
       });

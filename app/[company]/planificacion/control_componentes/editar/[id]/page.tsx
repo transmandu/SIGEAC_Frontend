@@ -14,8 +14,10 @@ import { RetiredControlBanner } from "@/components/planificacion/controles/Retir
 const EditComponentControlPage = () => {
   const { id } = useParams<{ id: string }>();
   const { selectedCompany } = useCompanyStore();
-  const { data, isLoading, isError, isFetchedAfterMount } =
-    useGetComponentControl(selectedCompany?.slug, id);
+  const { data, isPending, isError, isFetchedAfterMount } =
+    useGetComponentControl(selectedCompany?.slug, id, {
+      refetchOnMount: "always",
+    });
 
   return (
     <ContentLayout title="Editar Control de Componentes">
@@ -35,7 +37,7 @@ const EditComponentControlPage = () => {
           </div>
         </div>
 
-        {(isLoading || (data && !isFetchedAfterMount)) && <LoadingPage />}
+        {(isPending || (data && !isFetchedAfterMount)) && <LoadingPage />}
 
         {isError && (
           <Alert variant="destructive">

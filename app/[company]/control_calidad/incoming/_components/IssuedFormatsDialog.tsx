@@ -28,6 +28,7 @@ import { GenerateReceptionFormButton } from "./GenerateReceptionFormButton";
 import { IncomingArticle } from "@/app/[company]/control_calidad/incoming/IncomingTypes";
 import { notifyError } from "@/lib/notify-error";
 import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
+import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
 import { formatInstant, instantToCalendarDay } from "@/lib/date";
 
 /**
@@ -57,9 +58,19 @@ function formatoLabel(
   return `${fecha}-${mismoDia.findIndex((o) => o.id === f.id) + 1}`;
 }
 
-export function IssuedFormatsDialog() {
+export function IssuedFormatsDialog({
+  open: openProp,
+  onOpenChange,
+}: {
+  /** La pantalla de Incoming lo controla para abrirlo desde `?accion=`. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const timeZone = useCompanyTimezone();
-  const [open, setOpen] = useState(false);
+  const isSuperuser = useIsSuperuser();
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = openProp ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   const [search, setSearch] = useState("");
   const [correcting, setCorrecting] = useState<IssuedIncomingFormat | null>(
     null,
@@ -105,8 +116,9 @@ export function IssuedFormatsDialog() {
             <DialogTitle>Formatos H74-036 emitidos</DialogTitle>
             <DialogDescription>
               Vuelve a descargar el PDF tal como se emitió, o corrígelo si lleva
-              datos equivocados. Al corregir se emite uno nuevo y el anterior
-              queda anulado.
+              datos equivocados. Al corregir se emite uno nuevo que sustituye al
+              anterior.
+              {isSuperuser && " Usted también ve los formatos anulados."}
             </DialogDescription>
           </DialogHeader>
 
@@ -139,11 +151,15 @@ export function IssuedFormatsDialog() {
                         <span className="font-medium">
                           H74-036 · {formatoLabel(f, formats, timeZone)}
                         </span>
-                        {anulado ? (
-                          <Badge variant="destructive">Anulado</Badge>
-                        ) : (
-                          <Badge variant="secondary">Vigente</Badge>
-                        )}
+                        {/* Solo el superusuario recibe anulados, y solo a él le
+                            hace falta distinguirlos: para Calidad todo lo listado
+                            es vigente y marcarlo sembraría la duda. */}
+                        {isSuperuser &&
+                          (anulado ? (
+                            <Badge variant="destructive">Anulado</Badge>
+                          ) : (
+                            <Badge variant="secondary">Vigente</Badge>
+                          ))}
                       </div>
 
                       <p className="text-xs text-muted-foreground">

@@ -136,9 +136,13 @@ function useComplianceStats(compliances: MaintenanceCompliance[]) {
     const datesByItem: Record<string, Date[]> = {};
 
     for (const c of compliances) {
-      const date = parseISO(c.applied_date);
-      const monthKey = format(date, "yyyy-MM");
-      byMonth[monthKey] = (byMonth[monthKey] ?? 0) + 1;
+      // Sin fecha de inicio (ítem por horas o ciclos) no entra al conteo por
+      // mes ni al intervalo entre cumplimientos, pero sí a los demás totales.
+      const date = c.applied_date ? parseISO(c.applied_date) : null;
+      if (date) {
+        const monthKey = format(date, "yyyy-MM");
+        byMonth[monthKey] = (byMonth[monthKey] ?? 0) + 1;
+      }
 
       const aircraftLabel =
         c.maintenance_control_item?.maintenance_control?.aircraft?.acronym ??
@@ -149,7 +153,7 @@ function useComplianceStats(compliances: MaintenanceCompliance[]) {
       byItem[itemName] = (byItem[itemName] ?? 0) + 1;
 
       const itemKey = String(c.maintenance_control_item_id);
-      (datesByItem[itemKey] ??= []).push(date);
+      if (date) (datesByItem[itemKey] ??= []).push(date);
     }
 
     let totalIntervalDays = 0;

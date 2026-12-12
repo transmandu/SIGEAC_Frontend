@@ -20,8 +20,11 @@ export function FilePickerField({
   file,
   onChange,
   acceptedTypes,
+  acceptedExtensions,
   typesLabel,
   maxBytes,
+  maxBytesForFile,
+  limitLabel,
   disabled,
   emptyLabel = "Seleccionar archivo",
   className,
@@ -30,9 +33,19 @@ export function FilePickerField({
   onChange: (file: File | undefined) => void;
   /** Tipos MIME admitidos (p. ej. `application/pdf`). */
   acceptedTypes: string[];
+  /**
+   * Extensiones (sin punto) que también se aceptan. Hay sistemas que entregan
+   * un Excel sin tipo MIME (cadena vacía): con solo el tipo se rechazaría un
+   * archivo válido.
+   */
+  acceptedExtensions?: string[];
   /** Cómo se nombran al usuario: "PDF, JPG o PNG". */
   typesLabel: string;
   maxBytes: number;
+  /** Límite dinámico por archivo (p. ej. 10 MB documentos, 200 MB videos). */
+  maxBytesForFile?: (file: File) => number;
+  /** Etiqueta alternativa de límite cuando varía según el tipo de archivo. */
+  limitLabel?: string;
   disabled?: boolean;
   emptyLabel?: string;
   className?: string;
@@ -43,14 +56,22 @@ export function FilePickerField({
   const accept = (candidate: File | undefined) => {
     if (!candidate) return;
 
-    if (!acceptedTypes.includes(candidate.type)) {
+    const extension = candidate.name.split(".").pop()?.toLowerCase() ?? "";
+    const allowed =
+      acceptedTypes.includes(candidate.type) ||
+      (acceptedExtensions?.includes(extension) ?? false);
+
+    if (!allowed) {
       toast.error(`¡Ops! Solo se admiten archivos ${typesLabel}.`);
       return;
     }
 
-    if (candidate.size > maxBytes) {
+    const effectiveMax = maxBytesForFile
+      ? maxBytesForFile(candidate)
+      : maxBytes;
+    if (candidate.size > effectiveMax) {
       toast.error(
-        `¡Ops! El archivo supera el máximo de ${formatSize(maxBytes)}.`,
+        `¡Ops! El archivo supera el máximo de ${formatSize(effectiveMax)}.`,
       );
       return;
     }
@@ -83,7 +104,10 @@ export function FilePickerField({
       <input
         ref={inputRef}
         type="file"
-        accept={acceptedTypes.join(",")}
+        accept={[
+          ...acceptedTypes,
+          ...(acceptedExtensions ?? []).map((ext) => `.${ext}`),
+        ].join(",")}
         className="hidden"
         disabled={disabled}
         onChange={(event) => {
@@ -123,7 +147,7 @@ export function FilePickerField({
           <span className="block text-[13px] text-muted-foreground">
             {file
               ? `${formatSize(file.size)} · pulse para cambiarlo`
-              : `${typesLabel} · máximo ${formatSize(maxBytes)} · o arrástrelo aquí`}
+              : `${typesLabel} · ${limitLabel ?? `máximo ${formatSize(maxBytes)}`} · o arrástrelo aquí`}
           </span>
         </span>
       </button>

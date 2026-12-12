@@ -46,7 +46,9 @@ import {
 import type { AeronauticalMeetingMinute } from "@/types/sms/aeronautical/meeting-minute";
 import { useGetAllEmployeesByCompany } from "@/hooks/ajustes/empleados/useGetAllEmployees";
 import { useGetExternalEmployees } from "@/hooks/ajustes/convenios/useGetExternalEmployees";
+import { useGetLocationsByCompany } from "@/hooks/sistema/useGetLocationsByCompany";
 import { toCalendarPayload, parseCalendarDate } from "@/lib/date";
+import { locationShortLabel } from "@/lib/locations";
 import { fullName } from "@/lib/person-name";
 
 interface FormProps {
@@ -59,11 +61,12 @@ const FormSchema = z
   .object({
     date: z.date({ error: "La fecha es obligatoria" }),
     place: z.string().min(1, "El lugar es obligatorio"),
+    location_id: z.string().min(1, "La base es obligatoria"),
     objective: z.string().optional(),
     topics: z
       .array(
         z.object({
-          value: z.string().min(1, "El tema no puede estar vacío"),
+          value: z.string().min(1, "El punto de agenda no puede estar vacío"),
         }),
       )
       .optional(),
@@ -197,16 +200,12 @@ function stepForErrorPath(path: string): number {
   return 1;
 }
 
-function buildFormData(
-  companySlug: string,
-  locationId: number,
-  data: FormSchemaType,
-): FormData {
+function buildFormData(data: FormSchemaType): FormData {
   const fd = new FormData();
 
   fd.append("date", toCalendarPayload(data.date) ?? "");
   fd.append("place", data.place);
-  fd.append("location_id", String(locationId));
+  fd.append("location_id", String(data.location_id));
 
   if (data.objective) fd.append("objective", data.objective);
 
@@ -296,6 +295,8 @@ export function CreateAeronauticalMeetingMinuteForm({
       // Al editar, quien entonces estaba autorizado, no solo quien lo está hoy.
       initialData?.date ? String(initialData.date).slice(0, 10) : undefined,
     );
+  const { data: locations, isLoading: locationsLoading } =
+    useGetLocationsByCompany(companySlug);
   const { createMeetingMinute } = useCreateAeronauticalMeetingMinute();
   const { updateMeetingMinute } = useUpdateAeronauticalMeetingMinute();
 
@@ -310,6 +311,11 @@ export function CreateAeronauticalMeetingMinuteForm({
     value: String(a.id),
     label: a.employee_name || a.dni_employee,
     badge: a.from_company_db,
+  }));
+
+  const locationOptions = (locations ?? []).map((location) => ({
+    value: String(location.id),
+    label: locationShortLabel(location),
   }));
 
   const parseStringArray = (
@@ -330,6 +336,11 @@ export function CreateAeronauticalMeetingMinuteForm({
     defaultValues: {
       date: initialData?.date ? parseCalendarDate(initialData.date) : undefined,
       place: initialData?.place ?? "",
+      location_id: initialData?.location_id
+        ? String(initialData.location_id)
+        : selectedStation
+          ? String(selectedStation)
+          : "",
       objective:
         typeof initialData?.objective === "string" ? initialData.objective : "",
       topics: parseStringArray(initialData?.topics),
@@ -402,9 +413,9 @@ export function CreateAeronauticalMeetingMinuteForm({
     createMeetingMinute.isPending || updateMeetingMinute.isPending;
 
   const onSubmit = async (data: FormSchemaType) => {
-    if (!companySlug || !selectedStation) return;
+    if (!companySlug) return;
 
-    const fd = buildFormData(companySlug, Number(selectedStation), data);
+    const fd = buildFormData(data);
 
     if (isEditing && initialData) {
       await updateMeetingMinute.mutateAsync({
@@ -432,7 +443,7 @@ export function CreateAeronauticalMeetingMinuteForm({
   const handleNext = async () => {
     const fields =
       step === 1
-        ? (["date", "place", "start_time", "end_time"] as const)
+        ? (["date", "place", "location_id", "start_time", "end_time"] as const)
         : step === 2
           ? (["attendees"] as const)
           : null;
@@ -522,7 +533,7 @@ export function CreateAeronauticalMeetingMinuteForm({
                 Información de la Reunión
               </span>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <FormField
                   control={form.control}
                   name="place"
@@ -537,6 +548,19 @@ export function CreateAeronauticalMeetingMinuteForm({
                       <FormMessage className="text-xs" />
                     </FormItem>
                   )}
+                />
+
+                <ComboboxField
+                  form={form}
+                  name="location_id"
+                  label="Base"
+                  placeholder={
+                    locationsLoading ? "Cargando..." : "Seleccionar base"
+                  }
+                  searchPlaceholder="Buscar base..."
+                  options={locationOptions}
+                  disabled={locationsLoading}
+                  required
                 />
 
                 <FormField
@@ -895,7 +919,7 @@ export function CreateAeronauticalMeetingMinuteForm({
                 </div>
                 {topicFields.length === 0 && (
                   <p className="text-xs text-muted-foreground">
-                    No hay temas agregados.
+                    No hay puntos de agenda agregados.
                   </p>
                 )}
                 {topicFields.map((field, index) => (
@@ -906,7 +930,10 @@ export function CreateAeronauticalMeetingMinuteForm({
                       render={({ field: f }) => (
                         <FormItem className="flex-1">
                           <FormControl>
-                            <Input placeholder={`Tema ${index + 1}`} {...f} />
+                            <Input
+                              placeholder={`Punto de agenda ${index + 1}`}
+                              {...f}
+                            />
                           </FormControl>
                           <FormMessage className="text-xs" />
                         </FormItem>

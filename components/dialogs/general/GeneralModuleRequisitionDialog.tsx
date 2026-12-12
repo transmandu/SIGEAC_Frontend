@@ -1,8 +1,8 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,75 +10,67 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog'
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs'
-import { useAuth } from '@/contexts/AuthContext'
-import { cn } from '@/lib/utils'
-import { CreateAeronauticalRequisitionForm } from '@/components/forms/mantenimiento/compras/CreateAeronauticalRequisitionForm'
-import { CreateWarehouseRequisitionForm } from '@/components/forms/mantenimiento/compras/CreateWarehouseRequisitionForm'
-import { CreateGeneralRequisitionForm } from '@/components/forms/mantenimiento/compras/CreateGeneralRequisitionForm'
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from "@/contexts/AuthContext";
+import { cn } from "@/lib/utils";
+import { CreateAeronauticalRequisitionForm } from "@/components/forms/mantenimiento/compras/CreateAeronauticalRequisitionForm";
+import { CreateWarehouseRequisitionForm } from "@/components/forms/mantenimiento/compras/CreateWarehouseRequisitionForm";
+import { CreateGeneralRequisitionForm } from "@/components/forms/mantenimiento/compras/CreateGeneralRequisitionForm";
 
-type Role = string
+type Role = string;
 
 export function GeneralModuleRequisitionDialog() {
-  const { user } = useAuth()
-  const [open, setOpen] = useState(false)
+  const { user } = useAuth();
+  const [open, setOpen] = useActionDialog("crear-solicitud");
 
-  const userRoles: Role[] = user?.roles?.map(role => role.name) || []
+  const userRoles: Role[] = user?.roles?.map((role) => role.name) || [];
 
   const hasRole = (...roles: string[]) =>
-    roles.some(role => userRoles.includes(role))
+    roles.some((role) => userRoles.includes(role));
 
-  const isWarehouseUser = hasRole(
-    'JEFE_ALMACEN',
-    'ANALISTA_ALMACEN'
-  )
+  const isWarehouseUser = hasRole("JEFE_ALMACEN", "ANALISTA_ALMACEN");
 
   const isMaintenanceUser = hasRole(
-    'ANALISTA_PLANIFICACION',
-    'JEFE_PLANIFICACION',
-    'JEFE_MANTENIMIENTO',
-    'ENGINEERING'
-  )
+    "ANALISTA_PLANIFICACION",
+    "JEFE_PLANIFICACION",
+    "JEFE_MANTENIMIENTO",
+    "ENGINEERING",
+  );
 
   const isPurchasingUser = hasRole(
-    'SUPERUSER',
-    'ANALISTA_COMPRAS',
-    'JEFE_COMPRAS'
-  )
+    "SUPERUSER",
+    "ANALISTA_COMPRAS",
+    "JEFE_COMPRAS",
+  );
 
-  const showWarehouse = isWarehouseUser || isPurchasingUser
-  const showAeronautical = isMaintenanceUser || isPurchasingUser
-  const showGeneral = !isWarehouseUser || isPurchasingUser
+  const showWarehouse = isWarehouseUser || isPurchasingUser;
+  const showAeronautical = isMaintenanceUser || isPurchasingUser;
+  const showGeneral = !isWarehouseUser || isPurchasingUser;
 
   const tabs = [
     showAeronautical && {
-      value: 'AERONAUTICAL',
-      label: 'Aeronáutica',
+      value: "AERONAUTICAL",
+      label: "Aeronáutica",
     },
     showWarehouse && {
-      value: 'WAREHOUSE',
-      label: 'Almacén',
+      value: "WAREHOUSE",
+      label: "Almacén",
     },
     showGeneral && {
-      value: 'GENERAL',
-      label: 'General',
+      value: "GENERAL",
+      label: "General",
     },
-  ].filter(Boolean) as { value: string; label: string }[]
+  ].filter(Boolean) as { value: string; label: string }[];
 
-  const defaultTab = tabs[0]?.value
+  const defaultTab = tabs[0]?.value;
 
   const tabsGridClass =
     tabs.length === 3
-      ? 'grid-cols-1 sm:grid-cols-3'
+      ? "grid-cols-1 sm:grid-cols-3"
       : tabs.length === 2
-      ? 'grid-cols-1 sm:grid-cols-2'
-      : 'grid-cols-1'
+        ? "grid-cols-1 sm:grid-cols-2"
+        : "grid-cols-1";
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -98,15 +90,14 @@ export function GeneralModuleRequisitionDialog() {
           `
           w-[95vw]
           max-w-[95vw]
-          sm:max-w-[860px]
+          sm:max-w-215
           max-h-[85vh]
           p-0
           overflow-hidden
           flex
           flex-col
           `,
-          isWarehouseUser &&
-            'sm:max-w-[960px] max-h-[94vh]'
+          isWarehouseUser && "sm:max-w-240 max-h-[94vh]",
         )}
       >
         <DialogHeader className="space-y-2 px-6 pt-6 shrink-0">
@@ -116,9 +107,8 @@ export function GeneralModuleRequisitionDialog() {
 
           <DialogDescription>
             {tabs.length === 1 && showWarehouse
-              ? 'Cree una solicitud para reponer artículos de almacén'
-              : 'Seleccione el tipo de solicitud que desea crear'
-            }
+              ? "Cree una solicitud para reponer artículos de almacén"
+              : "Seleccione el tipo de solicitud que desea crear"}
           </DialogDescription>
         </DialogHeader>
 
@@ -129,7 +119,7 @@ export function GeneralModuleRequisitionDialog() {
               {showWarehouse && (
                 <CreateWarehouseRequisitionForm
                   onClose={() => setOpen(false)}
-                  itemLabelSize={isWarehouseUser ? 'lg' : 'default'}
+                  itemLabelSize={isWarehouseUser ? "lg" : "default"}
                 />
               )}
 
@@ -139,23 +129,18 @@ export function GeneralModuleRequisitionDialog() {
                 />
               )}
 
-              {!showWarehouse &&
-                !showAeronautical &&
-                showGeneral && (
-                  <CreateGeneralRequisitionForm
-                    isEditing={false}
-                    onClose={() => setOpen(false)}
-                  />
-                )}
+              {!showWarehouse && !showAeronautical && showGeneral && (
+                <CreateGeneralRequisitionForm
+                  isEditing={false}
+                  onClose={() => setOpen(false)}
+                />
+              )}
             </>
           )}
 
           {/* ================= MULTIPLE TABS ================= */}
           {tabs.length > 1 && (
-            <Tabs
-              defaultValue={defaultTab}
-              className="w-full overflow-hidden"
-            >
+            <Tabs defaultValue={defaultTab} className="w-full overflow-hidden">
               <TabsList
                 className={`
                   grid
@@ -165,7 +150,7 @@ export function GeneralModuleRequisitionDialog() {
                   ${tabsGridClass}
                 `}
               >
-                {tabs.map(tab => (
+                {tabs.map((tab) => (
                   <TabsTrigger
                     key={tab.value}
                     value={tab.value}
@@ -180,10 +165,7 @@ export function GeneralModuleRequisitionDialog() {
               </TabsList>
 
               {showAeronautical && (
-                <TabsContent
-                  value="AERONAUTICAL"
-                  className="mt-4"
-                >
+                <TabsContent value="AERONAUTICAL" className="mt-4">
                   <CreateAeronauticalRequisitionForm
                     onClose={() => setOpen(false)}
                   />
@@ -194,16 +176,13 @@ export function GeneralModuleRequisitionDialog() {
                 <TabsContent value="WAREHOUSE" className="mt-4">
                   <CreateWarehouseRequisitionForm
                     onClose={() => setOpen(false)}
-                    itemLabelSize={isWarehouseUser ? 'lg' : 'default'}
+                    itemLabelSize={isWarehouseUser ? "lg" : "default"}
                   />
                 </TabsContent>
               )}
 
               {showGeneral && (
-                <TabsContent
-                  value="GENERAL"
-                  className="mt-4"
-                >
+                <TabsContent value="GENERAL" className="mt-4">
                   <CreateGeneralRequisitionForm
                     isEditing={false}
                     onClose={() => setOpen(false)}
@@ -215,5 +194,5 @@ export function GeneralModuleRequisitionDialog() {
         </div>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

@@ -53,6 +53,7 @@ import {
 import { AvionicsControlItem, AvionicsControlTask } from "@/types";
 import { cn } from "@/lib/utils";
 import { RecordAuditHistory } from "@/components/planificacion/auditoria/RecordAuditHistory";
+import { ReorderableGroup } from "@/components/planificacion/controles/ReorderItemsPanel";
 import { RetiredControlBanner } from "@/components/planificacion/controles/RetiredControlBanner";
 import {
   RetiredItemsSection,
@@ -60,6 +61,7 @@ import {
 } from "@/components/planificacion/controles/RetiredItemsSection";
 import { RetireRecordButton } from "@/components/planificacion/controles/RetireRecordButton";
 import { useLinkAvionicsPendingWorkOrder } from "@/actions/mantenimiento/planificacion/control_avionica/actions";
+import { RemainingValue } from "@/components/planificacion/controles/RemainingValue";
 import { WorkOrderCell } from "@/components/planificacion/controles/WorkOrderCell";
 import { AddToQueueButton } from "@/components/planificacion/cola/AddToQueueButton";
 import { AlertTriangle, Info, Radio, Search, SquarePen } from "lucide-react";
@@ -73,7 +75,7 @@ function InfoItem({
 }) {
   return (
     <div className="space-y-0.5">
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
       <p className="text-sm font-semibold leading-tight">
         {value || (
           <span className="font-normal italic text-muted-foreground">
@@ -179,15 +181,19 @@ function TaskActionCell({
   );
 }
 
+// Anchos ajustados al contenido (con 12 px de margen por lado). En pantalla
+// estrecha suman 920 px y lo que sobre es de la columna del equipo; en pantalla
+// grande cada columna gana 8 px (2xl) o 20 px (1800 px) para que esa columna no
+// se coma todo el sobrante y las demás respiren.
 const COL = {
-  task: "w-37.5",
-  limit: "w-[110px]",
-  applied: "w-[125px]",
-  next: "w-[115px]",
-  remaining: "w-37.5",
-  provider: "w-[140px]",
-  workOrder: "w-37.5",
-  actions: "w-[80px]",
+  task: "w-35 2xl:w-37 min-[1800px]:w-40",
+  limit: "w-26 2xl:w-28 min-[1800px]:w-31",
+  applied: "w-29 2xl:w-31 min-[1800px]:w-34",
+  next: "w-27 2xl:w-29 min-[1800px]:w-32",
+  remaining: "w-35 2xl:w-37 min-[1800px]:w-40",
+  provider: "w-34 2xl:w-36 min-[1800px]:w-39",
+  workOrder: "w-30 2xl:w-32 min-[1800px]:w-35",
+  actions: "w-14 2xl:w-16 min-[1800px]:w-19",
 };
 
 const AvionicsControlDetailPage = () => {
@@ -197,7 +203,7 @@ const AvionicsControlDetailPage = () => {
   const isSuperuser = !!user?.roles?.some((r) => r.name === "SUPERUSER");
   const {
     data: control,
-    isLoading,
+    isPending,
     isError,
   } = useGetAvionicsControl(selectedCompany?.slug, id);
   const { linkAvionicsPendingWorkOrder } = useLinkAvionicsPendingWorkOrder();
@@ -247,7 +253,7 @@ const AvionicsControlDetailPage = () => {
     });
   }, [activeItems, onlyHazardous, status, search]);
 
-  if (isLoading) return <LoadingPage />;
+  if (isPending) return <LoadingPage />;
 
   if (isError || !control) {
     return (
@@ -279,7 +285,13 @@ const AvionicsControlDetailPage = () => {
 
   return (
     <ContentLayout title={control.title}>
-      <div className="flex flex-col gap-6">
+      {/* En oscuro el gris "muted" (65 % de luz) se perdía en textos de 10-12 px
+          sobre el fondo azul marino; aquí sube a 80 % solo dentro de esta
+          pantalla (el diálogo y los tooltips quedan fuera: son portales). Se
+          redefine `--color-muted-foreground` y no `--muted-foreground`: la
+          utilidad usa la primera, que el tema resuelve en :root, así que
+          cambiar la segunda en un descendiente no tiene efecto. */}
+      <div className="flex flex-col gap-6 dark:[--color-muted-foreground:hsl(226_5%_80%)]">
         <PageHeader currentLabel={control.title} />
 
         <div className="flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-end sm:justify-between">
@@ -405,274 +417,320 @@ const AvionicsControlDetailPage = () => {
           </Button>
         </div>
 
-        <FormSection
-          icon={Radio}
-          title="Equipos de Aviónica"
-          collapsible
-          storageKey="ac:equipment"
-          hint="Una fila por tarea; los equipos por condición no tienen plazo, solo se listan y se verifican."
-          action={
-            !controlRetired && (
-              <AddAvionicsControlItemDialog controlId={control.id} />
-            )
-          }
+        <ReorderableGroup
+          resource="avionics-controls"
+          controlId={control.id}
+          items={activeItems.flatMap((item) =>
+            item.id
+              ? [
+                  {
+                    id: item.id,
+                    label: `${item.description}${item.position ? ` ${item.position}` : ""}`,
+                  },
+                ]
+              : [],
+          )}
+          disabled={controlRetired}
         >
-          {!filtered.length ? (
-            <p className="text-sm italic text-muted-foreground">
-              Ningún equipo coincide con el filtro.
-            </p>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-slate-400/40 dark:border-slate-600/40">
-              <Table className="table-fixed">
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="bg-muted/40 font-semibold">
-                      Equipo
-                    </TableHead>
-                    <TableHead
-                      className={cn(COL.task, "bg-muted/40 font-semibold")}
-                    >
-                      Tarea
-                    </TableHead>
-                    <TableHead
-                      className={cn(COL.limit, "bg-muted/40 font-semibold")}
-                    >
-                      Límite
-                    </TableHead>
-                    <TableHead
-                      className={cn(COL.applied, "bg-muted/40 font-semibold")}
-                    >
-                      Último Cump.
-                    </TableHead>
-                    <TableHead
-                      className={cn(COL.next, "bg-muted/40 font-semibold")}
-                    >
-                      Próximo
-                    </TableHead>
-                    <TableHead
-                      className={cn(COL.remaining, "bg-muted/40 font-semibold")}
-                    >
-                      Remanente
-                    </TableHead>
-                    <TableHead
-                      className={cn(COL.provider, "bg-muted/40 font-semibold")}
-                    >
-                      Realizado Por
-                    </TableHead>
-                    <TableHead
-                      className={cn(COL.workOrder, "bg-muted/40 font-semibold")}
-                    >
-                      Orden de Trabajo
-                    </TableHead>
-                    <TableHead className={cn(COL.actions, "bg-muted/40")} />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map((item) => (
-                    <Fragment key={item.id}>
-                      {item.tasks.map((task, t) => {
-                        const computed = task.computed
-                          ? computeMaintenanceItem(task)
-                          : null;
-                        const meta = computed
-                          ? STATUS_META[computed.status]
-                          : null;
-                        const pending = task.current_compliance?.work_order;
-                        return (
-                          <TableRow
-                            key={task.id ?? t}
+          {({ button, wrap }) => (
+            <FormSection
+              icon={Radio}
+              title="Equipos de Aviónica"
+              collapsible
+              storageKey="ac:equipment"
+              hint="Una fila por tarea; los equipos por condición no tienen plazo, solo se listan y se verifican."
+              action={
+                <div className="flex items-center gap-1">
+                  {button}
+                  {!controlRetired && (
+                    <AddAvionicsControlItemDialog controlId={control.id} />
+                  )}
+                </div>
+              }
+            >
+              {wrap(
+                !filtered.length ? (
+                  <p className="text-sm italic text-muted-foreground">
+                    Ningún equipo coincide con el filtro.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto rounded-lg border border-slate-400/40 dark:border-slate-600/40">
+                    {/* La columna del equipo toma lo que sobra de las fijas (COL): en
+                  una laptop de 14" quedaba casi sin ancho y el nombre salía
+                  cortado. El mínimo (920 + 200) le garantiza 200 px; con menos
+                  pantalla el contenedor desplaza en horizontal. Si cambia COL,
+                  ajustar el mínimo. */}
+                    <Table className="table-fixed min-w-280 [&_td]:px-3 [&_th]:px-3">
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead className="bg-muted/40 font-semibold">
+                            Equipo
+                          </TableHead>
+                          <TableHead
                             className={cn(
-                              meta?.row,
-                              "transition-colors hover:bg-primary/3",
+                              COL.task,
+                              "bg-muted/40 font-semibold",
                             )}
                           >
-                            {t === 0 && (
-                              <TableCell
-                                rowSpan={item.tasks.length}
-                                className="align-top font-medium"
-                              >
-                                <TruncatedText>{`${item.description}${item.position ? ` ${item.position}` : ""}`}</TruncatedText>
-                                <span className="block truncate text-xs text-muted-foreground">
-                                  P/N {item.part_number} · S/N {item.serial}
-                                </span>
-                                {item.reference_document && (
-                                  <span className="block truncate text-xs text-muted-foreground">
-                                    {item.reference_document}
-                                  </span>
-                                )}
-                                <span className="mt-1 flex flex-wrap items-center gap-1">
-                                  <ControlItemFlagBadges flags={item.flags} />
-                                  {!controlRetired && item.id && (
-                                    <RetireRecordButton
-                                      recordType="avionics_control_item"
-                                      recordId={item.id}
-                                      subject={`equipo «${item.description} · S/N ${item.serial}» con todas sus tareas`}
-                                    />
+                            Tarea
+                          </TableHead>
+                          <TableHead
+                            className={cn(
+                              COL.limit,
+                              "bg-muted/40 font-semibold",
+                            )}
+                          >
+                            Límite
+                          </TableHead>
+                          <TableHead
+                            className={cn(
+                              COL.applied,
+                              "bg-muted/40 font-semibold",
+                            )}
+                          >
+                            Último Cump.
+                          </TableHead>
+                          <TableHead
+                            className={cn(
+                              COL.next,
+                              "bg-muted/40 font-semibold",
+                            )}
+                          >
+                            Próximo
+                          </TableHead>
+                          <TableHead
+                            className={cn(
+                              COL.remaining,
+                              "bg-muted/40 font-semibold",
+                            )}
+                          >
+                            Remanente
+                          </TableHead>
+                          <TableHead
+                            className={cn(
+                              COL.provider,
+                              "bg-muted/40 font-semibold",
+                            )}
+                          >
+                            Realizado Por
+                          </TableHead>
+                          <TableHead
+                            className={cn(
+                              COL.workOrder,
+                              "bg-muted/40 font-semibold",
+                            )}
+                          >
+                            Orden de Trabajo
+                          </TableHead>
+                          <TableHead
+                            className={cn(COL.actions, "bg-muted/40")}
+                          />
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filtered.map((item) => (
+                          <Fragment key={item.id}>
+                            {item.tasks.map((task, t) => {
+                              const computed = task.computed
+                                ? computeMaintenanceItem(task)
+                                : null;
+                              const meta = computed
+                                ? STATUS_META[computed.status]
+                                : null;
+                              const pending =
+                                task.current_compliance?.work_order;
+                              return (
+                                <TableRow
+                                  key={task.id ?? t}
+                                  className={cn(
+                                    !computed?.far && meta?.row,
+                                    "transition-colors hover:bg-primary/3",
                                   )}
-                                </span>
-                              </TableCell>
-                            )}
-                            <TableCell className={cn(COL.task, "truncate")}>
-                              <span className="block truncate">
-                                {AVIONICS_ACTION_LABELS[task.action]}
-                              </span>
-                              {task.is_on_condition && (
-                                <span className="block truncate text-xs italic text-muted-foreground">
-                                  Por condición
-                                </span>
-                              )}
-                            </TableCell>
-                            {computed ? (
-                              <>
-                                <TableCell
-                                  className={cn(COL.limit, "truncate")}
                                 >
-                                  <span className="block truncate">
-                                    {computed.frequency}
-                                  </span>
-                                  {computed.extras.map((extra, i) => (
-                                    <span
-                                      key={i}
-                                      className="block truncate text-xs text-muted-foreground"
+                                  {t === 0 && (
+                                    <TableCell
+                                      rowSpan={item.tasks.length}
+                                      className="align-top font-medium"
                                     >
-                                      Ó {extra.frequency}
-                                    </span>
-                                  ))}
-                                </TableCell>
-                                <TableCell className={COL.applied}>
-                                  <span className="block truncate">
-                                    {computed.applied}
-                                  </span>
-                                </TableCell>
-                                <TableCell className={cn(COL.next, "truncate")}>
-                                  <span className="block truncate">
-                                    {computed.next}
-                                  </span>
-                                  {computed.extras.map((extra, i) => (
-                                    <span
-                                      key={i}
-                                      className="block truncate text-xs text-muted-foreground"
-                                    >
-                                      {extra.next}
-                                    </span>
-                                  ))}
-                                </TableCell>
-                                <TableCell
-                                  className={cn(COL.remaining, "truncate")}
-                                >
-                                  <span
-                                    className={cn(
-                                      "inline-flex items-center gap-1.5 font-semibold",
-                                      meta!.text,
-                                    )}
+                                      <span className="block wrap-anywhere text-[15px] font-semibold">
+                                        {`${item.description}${item.position ? ` ${item.position}` : ""}`}
+                                      </span>
+                                      <span className="block wrap-anywhere text-xs text-muted-foreground">
+                                        P/N {item.part_number} · S/N{" "}
+                                        {item.serial}
+                                      </span>
+                                      {item.reference_document && (
+                                        <span className="block wrap-anywhere text-xs text-muted-foreground">
+                                          {item.reference_document}
+                                        </span>
+                                      )}
+                                      <span className="mt-1 flex flex-wrap items-center gap-1">
+                                        <ControlItemFlagBadges
+                                          flags={item.flags}
+                                        />
+                                        {!controlRetired && item.id && (
+                                          <RetireRecordButton
+                                            recordType="avionics_control_item"
+                                            recordId={item.id}
+                                            subject={`equipo «${item.description} · S/N ${item.serial}» con todas sus tareas`}
+                                          />
+                                        )}
+                                      </span>
+                                    </TableCell>
+                                  )}
+                                  <TableCell
+                                    className={cn(COL.task, "truncate")}
                                   >
-                                    <span
-                                      className={cn(
-                                        "size-1.5 shrink-0 rounded-full",
-                                        meta!.dot,
-                                      )}
-                                    />
-                                    {computed.remaining}
-                                    {task.remaining_percentage !== null &&
-                                      task.remaining_percentage !==
-                                        undefined && (
-                                        <Tooltip>
-                                          <TooltipTrigger asChild>
-                                            <span className="rounded bg-muted px-1 text-[10px] font-medium text-muted-foreground">
-                                              {Number(
-                                                task.remaining_percentage,
-                                              )}
-                                              %
-                                            </span>
-                                          </TooltipTrigger>
-                                          <TooltipContent>
-                                            Margen propio de esta tarea,
-                                            distinto del {remainingPercentage}%
-                                            del control
-                                          </TooltipContent>
-                                        </Tooltip>
-                                      )}
-                                  </span>
-                                  {computed.extras.map((extra, i) => (
-                                    <span
-                                      key={i}
-                                      className={cn(
-                                        "block truncate text-xs",
-                                        extra.status
-                                          ? STATUS_META[extra.status].text
-                                          : "text-muted-foreground",
-                                      )}
-                                    >
-                                      {extra.remaining}
+                                    <span className="block truncate">
+                                      {AVIONICS_ACTION_LABELS[task.action]}
                                     </span>
-                                  ))}
-                                </TableCell>
-                                <TableCell className={COL.provider}>
-                                  <TruncatedText>
-                                    {computed.providerName}
-                                  </TruncatedText>
-                                </TableCell>
-                              </>
-                            ) : (
-                              // 5 columnas de plazo (límite, aplicada, próximo,
-                              // remanente, proveedor). Las de OT y acciones
-                              // quedan fuera: una tarea por condición no tiene
-                              // plazo, pero se cumple y se certifica igual, así
-                              // que también lleva su orden de trabajo y puede
-                              // mandarse a la cola.
-                              <TableCell
-                                colSpan={5}
-                                className="text-sm text-muted-foreground"
-                              >
-                                Sin plazo — se verifica en tierra en cada
-                                inspección y se certifica en el 43-005.
-                              </TableCell>
-                            )}
-                            <TableCell className={COL.workOrder}>
-                              <WorkOrderCell
-                                company={company}
-                                aircraftId={control.aircraft.id}
-                                subject={`tarea «${AVIONICS_ACTION_LABELS[task.action]} — ${item.description} · S/N ${item.serial}»`}
-                                taskDescription={`${AVIONICS_ACTION_LABELS[task.action]} — ${item.declared_description?.trim() || item.description}${item.position ? ` ${item.position}` : ""} (P/N ${item.part_number}, S/N ${item.serial})`}
-                                previous={
-                                  task.last_completed_compliance?.work_order
-                                }
-                                current={pending}
-                                readOnly={
-                                  controlRetired ||
-                                  !task.id ||
-                                  !task.current_compliance
-                                }
-                                onWorkOrderCreated={(workOrder) =>
-                                  linkAvionicsPendingWorkOrder.mutateAsync({
-                                    company: selectedCompanySlug!,
-                                    taskId: task.id!,
-                                    workOrderId: workOrder.id,
-                                  })
-                                }
-                              />
-                            </TableCell>
-                            <TableCell className={COL.actions}>
-                              <TaskActionCell
-                                item={item}
-                                task={task}
-                                company={company}
-                                aircraftId={control.aircraft.id}
-                                aircraftHours={aircraftHours}
-                                aircraftCycles={aircraftCycles}
-                                controlRetired={controlRetired}
-                              />
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </Fragment>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                                    {task.is_on_condition && (
+                                      <span className="block truncate text-xs italic text-muted-foreground">
+                                        Por condición
+                                      </span>
+                                    )}
+                                  </TableCell>
+                                  {computed ? (
+                                    <>
+                                      <TableCell
+                                        className={cn(COL.limit, "truncate")}
+                                      >
+                                        <span className="block truncate">
+                                          {computed.frequency}
+                                        </span>
+                                        {computed.extras.map((extra, i) => (
+                                          <span
+                                            key={i}
+                                            className="block truncate text-xs text-muted-foreground"
+                                          >
+                                            Ó {extra.frequency}
+                                          </span>
+                                        ))}
+                                      </TableCell>
+                                      <TableCell className={COL.applied}>
+                                        <span className="block truncate">
+                                          {computed.applied}
+                                        </span>
+                                      </TableCell>
+                                      <TableCell
+                                        className={cn(COL.next, "truncate")}
+                                      >
+                                        <span className="block truncate">
+                                          {computed.next}
+                                        </span>
+                                        {computed.extras.map((extra, i) => (
+                                          <span
+                                            key={i}
+                                            className="block truncate text-xs text-muted-foreground"
+                                          >
+                                            {extra.next}
+                                          </span>
+                                        ))}
+                                      </TableCell>
+                                      <TableCell className={COL.remaining}>
+                                        <RemainingValue
+                                          value={computed.remaining}
+                                          textClass={meta!.text}
+                                          dotClass={meta!.dot}
+                                          ringClass={meta!.ring}
+                                          far={computed.far}
+                                          ownPercentage={
+                                            task.remaining_percentage
+                                          }
+                                          ownPercentageHint={
+                                            <>
+                                              Margen propio de esta tarea,
+                                              distinto del {remainingPercentage}
+                                              % del control
+                                            </>
+                                          }
+                                        />
+                                        {computed.extras.map((extra, i) => (
+                                          <span
+                                            key={i}
+                                            className={cn(
+                                              "block truncate text-xs",
+                                              extra.status
+                                                ? STATUS_META[extra.status].text
+                                                : "text-muted-foreground",
+                                            )}
+                                          >
+                                            {extra.remaining}
+                                          </span>
+                                        ))}
+                                      </TableCell>
+                                      <TableCell className={COL.provider}>
+                                        <TruncatedText>
+                                          {computed.providerName}
+                                        </TruncatedText>
+                                      </TableCell>
+                                    </>
+                                  ) : (
+                                    // 5 columnas de plazo (límite, aplicada, próximo,
+                                    // remanente, proveedor). Las de OT y acciones
+                                    // quedan fuera: una tarea por condición no tiene
+                                    // plazo, pero se cumple y se certifica igual, así
+                                    // que también lleva su orden de trabajo y puede
+                                    // mandarse a la cola.
+                                    <TableCell
+                                      colSpan={5}
+                                      className="text-sm text-muted-foreground"
+                                    >
+                                      Sin plazo — se verifica en tierra en cada
+                                      inspección y se certifica en el 43-005.
+                                    </TableCell>
+                                  )}
+                                  <TableCell className={COL.workOrder}>
+                                    <WorkOrderCell
+                                      company={company}
+                                      aircraftId={control.aircraft.id}
+                                      subject={`tarea «${AVIONICS_ACTION_LABELS[task.action]} — ${item.description} · S/N ${item.serial}»`}
+                                      taskDescription={`${AVIONICS_ACTION_LABELS[task.action]} — ${item.declared_description?.trim() || item.description}${item.position ? ` ${item.position}` : ""} (P/N ${item.part_number}, S/N ${item.serial})`}
+                                      previous={
+                                        task.last_completed_compliance
+                                          ?.work_order
+                                      }
+                                      current={pending}
+                                      readOnly={
+                                        controlRetired ||
+                                        !task.id ||
+                                        !task.current_compliance
+                                      }
+                                      onWorkOrderCreated={(workOrder) =>
+                                        linkAvionicsPendingWorkOrder.mutateAsync(
+                                          {
+                                            company: selectedCompanySlug!,
+                                            taskId: task.id!,
+                                            workOrderId: workOrder.id,
+                                          },
+                                        )
+                                      }
+                                    />
+                                  </TableCell>
+                                  <TableCell className={COL.actions}>
+                                    <TaskActionCell
+                                      item={item}
+                                      task={task}
+                                      company={company}
+                                      aircraftId={control.aircraft.id}
+                                      aircraftHours={aircraftHours}
+                                      aircraftCycles={aircraftCycles}
+                                      controlRetired={controlRetired}
+                                    />
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </Fragment>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                ),
+              )}
+            </FormSection>
           )}
-        </FormSection>
+        </ReorderableGroup>
 
         <RetiredItemsSection
           canRestore={!controlRetired}

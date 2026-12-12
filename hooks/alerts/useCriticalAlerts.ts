@@ -5,6 +5,7 @@ import { useControlAlerts } from "./useControlAlerts";
 import { useGeneratedAlerts } from "./useGeneratedAlerts";
 import { useDismissedAlertsStore } from "./useDismissedAlertsStore";
 import { useAlertFiltersStore } from "./useAlertFiltersStore";
+import { compareControlAlerts } from "./order";
 import {
   CriticalAlert,
   CriticalAlertTone,
@@ -70,7 +71,9 @@ export const useCriticalAlerts = () => {
     );
   }, [allAlerts, dismissedAt]);
 
-  // Peso declarado primero; a igual peso se conserva el orden de llegada.
+  // Peso declarado primero; a igual peso, entre vencimientos de planificación
+  // manda la fecha estimada y luego el porcentaje restante; el resto conserva
+  // el orden de llegada.
   const alerts = useMemo<CriticalAlert[]>(() => {
     const shown = hideInTransit
       ? visibleAlerts.filter(alertCountsAsPending)
@@ -80,7 +83,10 @@ export const useCriticalAlerts = () => {
       .map((alert, index) => ({ alert, index }))
       .sort((a, b) => {
         const byWeight = (b.alert.weight ?? 0) - (a.alert.weight ?? 0);
-        return byWeight !== 0 ? byWeight : a.index - b.index;
+        if (byWeight !== 0) return byWeight;
+
+        const byProximity = compareControlAlerts(a.alert, b.alert);
+        return byProximity !== 0 ? byProximity : a.index - b.index;
       })
       .map(({ alert }) => alert);
   }, [visibleAlerts, hideInTransit]);

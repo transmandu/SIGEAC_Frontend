@@ -45,6 +45,12 @@ export type AeronauticalMeetingMinute = {
   status?: AeronauticalMeetingMinuteStatus;
   place: string;
   location_id: number;
+  location?: {
+    id: number;
+    name?: string | null;
+    address?: string | null;
+    cod_iata?: string | null;
+  } | null;
   objective?: string | null;
   topics?: string | string[];
   photo?: string | null;

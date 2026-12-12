@@ -74,6 +74,7 @@ import {
   COMPONENT_ACTION_LABELS,
   COMPONENT_LIMIT_KIND_LABELS,
 } from "@/lib/componentControlLabels";
+import { SortableList } from "./_sortable";
 import {
   FormSection,
   fieldClass,
@@ -91,6 +92,9 @@ import {
   RemainingPercentageField,
   useParentOptions,
   useSuggestedControlTitle,
+  APPLIED_DATE_OPTIONAL_HINT,
+  APPLIED_DATE_REQUIRED_MESSAGE,
+  requiresAppliedDate,
   dirtyAt,
   notifyInvalidForm,
   withoutUnchangedApplication,
@@ -216,10 +220,12 @@ const formSchema = z
           });
         }
 
-        if (!item.applied_date) {
+        // La fecha solo es obligatoria con un límite en días; en horas o
+        // ciclos manda la lectura (ver requiresAppliedDate).
+        if (requiresAppliedDate(item.intervals) && !item.applied_date) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: "Seleccione una fecha",
+            message: APPLIED_DATE_REQUIRED_MESSAGE,
             path: [basePath, index, "applied_date"],
           });
         }
@@ -715,13 +721,13 @@ function ComponentCard({
         />
         <FormItem className="min-w-0 space-y-1">
           <FieldLabel
-            tooltip={
+            tooltip={`${
               neverPerformed
                 ? "Fecha desde la que se empieza a contar el límite: el trabajo aún no se ha realizado."
                 : "Fecha del último trabajo hecho a este componente (la instalación que está cargando, si es nueva). Desde ahí se cuenta el próximo vencimiento."
-            }
+            } ${APPLIED_DATE_OPTIONAL_HINT}`}
           >
-            {neverPerformed ? "Fecha de inicio" : "Último cump."}
+            {`${neverPerformed ? "Fecha de inicio" : "Último cump."}${requiresAppliedDate(intervals) ? " *" : ""}`}
           </FieldLabel>
           <CompactDateField
             control={control}
@@ -783,9 +789,15 @@ function ComponentCard({
   );
 }
 
-function ComponentPartsSection({ control }: { control: Control<any> }) {
+function ComponentPartsSection({
+  control,
+  reorderable,
+}: {
+  control: Control<any>;
+  reorderable: boolean;
+}) {
   const { setValue } = useFormContext<FormValues>();
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove, replace, move } = useFieldArray({
     control,
     name: "part_items",
   });
@@ -905,16 +917,21 @@ function ComponentPartsSection({ control }: { control: Control<any> }) {
           return (
             <FormSection key={part.id} icon={Cog} title={part.label}>
               <div className="space-y-4">
-                {rows.map((row, position) => (
-                  <ComponentCard
-                    key={row.id}
-                    control={control}
-                    arrayName="part_items"
-                    index={row.index}
-                    position={position}
-                    onRemove={() => remove(row.index)}
-                  />
-                ))}
+                <SortableList
+                  rows={rows}
+                  enabled={reorderable}
+                  onMove={move}
+                  renderRow={(row, position) => (
+                    <ComponentCard
+                      key={row.id}
+                      control={control}
+                      arrayName="part_items"
+                      index={row.index}
+                      position={position}
+                      onRemove={() => remove(row.index)}
+                    />
+                  )}
+                />
                 {!rows.length && (
                   <p className={cn(hintClass, "italic")}>
                     Agregue al menos un componente para esta parte.
@@ -1066,7 +1083,10 @@ export default function CreateComponentControlForm({
   const controlPercentage = useWatch({ control, name: "remaining_percentage" });
 
   useSuggestedControlTitle(form, "Componentes");
-  const { fields, append, remove } = useFieldArray({ control, name: "items" });
+  const { fields, append, remove, move } = useFieldArray({
+    control,
+    name: "items",
+  });
 
   const onSubmit = async (values: FormValues) => {
     // El backend recibe una sola lista; el conjunto al que pertenece cada
@@ -1312,16 +1332,21 @@ export default function CreateComponentControlForm({
               hint="Componentes medidos contra las horas/ciclos de la aeronave."
             >
               <div className="space-y-4">
-                {fields.map((field, index) => (
-                  <ComponentCard
-                    key={field.id}
-                    control={control}
-                    arrayName="items"
-                    index={index}
-                    position={index}
-                    onRemove={() => remove(index)}
-                  />
-                ))}
+                <SortableList
+                  rows={fields.map((field, index) => ({ id: field.id, index }))}
+                  enabled={!isEditing}
+                  onMove={move}
+                  renderRow={(row) => (
+                    <ComponentCard
+                      key={row.id}
+                      control={control}
+                      arrayName="items"
+                      index={row.index}
+                      position={row.index}
+                      onRemove={() => remove(row.index)}
+                    />
+                  )}
+                />
                 {fields.length === 0 && (
                   <p className={cn(hintClass, "italic")}>
                     Agregue los componentes de la aeronave.
@@ -1345,7 +1370,10 @@ export default function CreateComponentControlForm({
               title="Partes de la Aeronave"
               hint="Motores, turbinas y hélices con componentes propios; se miden contra el contador de esa parte."
             >
-              <ComponentPartsSection control={control} />
+              <ComponentPartsSection
+                control={control}
+                reorderable={!isEditing}
+              />
             </FormSection>
           </>
         ) : (

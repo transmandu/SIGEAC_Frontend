@@ -21,9 +21,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { useIsOmac } from "@/hooks/sistema/useIsOmac";
+import { useDownloadSurveyResponsesPdf } from "@/hooks/sms/survey/useDownloadSurveyResponsesPdf";
+import { notifyError } from "@/lib/notify-error";
+import {
+  saveBlobAsFile,
+  surveyResponsesPdfFileName,
+} from "@/lib/survey-responses-pdf";
 import { Survey } from "@/types";
 import {
   EyeIcon,
+  FileDown,
   Loader2,
   MoreHorizontal,
   Trash2,
@@ -34,6 +41,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 
 type SettingType = "OMA_QUIZ" | "SMS_QUIZ" | "SMS_SURVEY";
 
@@ -52,11 +60,37 @@ const SurveySettingDropdownActions = ({
   );
 
   const router = useRouter();
+  const { mutateAsync: downloadPdf, isPending: isDownloadingPdf } =
+    useDownloadSurveyResponsesPdf();
 
   const { data: isOMAC } = useIsOmac(selectedCompany?.slug);
   const qrColor = isOMAC ? "#FFC800" : "#1F7FDB";
   const qrInnerColor = isOMAC ? "#000000" : qrColor;
   const qrImage = isOMAC ? "/tools.png" : "/aircraft.png";
+
+  const handleDownloadPdf = async () => {
+    if (!selectedCompany?.slug) return;
+
+    try {
+      const blob = await downloadPdf({
+        company: selectedCompany.slug,
+        survey_number: surveyData.survey_number,
+      });
+
+      saveBlobAsFile(
+        blob,
+        surveyResponsesPdfFileName(surveyData.survey_number),
+      );
+
+      toast.success("PDF generado", {
+        description:
+          "El reporte general de respuestas se descargó correctamente.",
+        id: "survey-responses-pdf",
+      });
+    } catch (error) {
+      notifyError(error, { action: "descargar el PDF de respuestas" });
+    }
+  };
 
   const handleUpdate = async () => {
     if (!currentSetting) return;
@@ -128,6 +162,21 @@ const SurveySettingDropdownActions = ({
             >
               <EyeIcon className="size-5" />
               <p className="pl-2">Ver</p>
+            </DropdownMenuItem>
+
+            {/* Descarga consolidada de preguntas y respuestas */}
+            <DropdownMenuItem
+              disabled={isDownloadingPdf}
+              onClick={() => void handleDownloadPdf()}
+            >
+              {isDownloadingPdf ? (
+                <Loader2 className="size-5 animate-spin" />
+              ) : (
+                <FileDown className="size-5" />
+              )}
+              <p className="pl-2">
+                {isDownloadingPdf ? "Generando..." : "Descargar PDF general"}
+              </p>
             </DropdownMenuItem>
 
             {/* Trivia OMA - Solo para QUIZ sin setting  ESTO ES  SOLO PARA LA OMAC*/}
