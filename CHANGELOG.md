@@ -1,3 +1,7 @@
+## v4.137.0 — 2026-12-12
+
+- feat: update video storage handling to support dynamic labels and loc… (#459)
+
 ## v4.136.0 — 2026-12-09
 
 - feat: add video support in library components (#458)
