@@ -1,3 +1,7 @@
+## v4.138.2 — 2026-12-12
+
+- fix: update lucide-react dependency to version 1.88.0
+
 ## v4.138.1 — 2026-12-12
 
 - chore: update Node.js setup action to v7.2.0 and bump package depende… (#469)
