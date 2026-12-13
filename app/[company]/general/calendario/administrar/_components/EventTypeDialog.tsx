@@ -1,40 +1,54 @@
 "use client";
 
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Palette, Plus, Save } from "lucide-react";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Loader2, Palette } from "lucide-react";
 
-import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
-import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import {
-  fieldClass,
-  labelClass,
-  SectionTitle,
-} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
-import { cn } from "@/lib/utils";
-import { CalendarEventType } from "@/types";
 import {
   CalendarEventTypeData,
   useCreateCalendarEventType,
   useUpdateCalendarEventType,
 } from "@/actions/general/calendario/actions";
+import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
+import { fieldClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { PanelFieldLabel, PanelSection } from "@/components/forms/PanelSection";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { RequiredIndicator } from "@/components/misc/RequiredIndicator";
+import { Dialog } from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { CalendarEventType } from "@/types";
+
+const COLOR_PRESETS = [
+  "#2563eb",
+  "#0284c7",
+  "#7c3aed",
+  "#059669",
+  "#d97706",
+  "#e11d48",
+  "#475569",
+];
 
 const formSchema = z.object({
-  label: z.string().min(1, "Ingrese un nombre"),
-  color: z.string().min(1, "Seleccione un color"),
-  icon: z.string().optional(),
+  label: z.string().trim().min(1, "Ingrese un nombre para el tipo de evento."),
+  color: z
+    .string()
+    .trim()
+    .regex(
+      /^#[0-9a-fA-F]{6}$/,
+      "Ingrese un color hexadecimal válido (ej: #2563eb).",
+    ),
 });
+
+type FormValues = z.infer<typeof formSchema>;
 
 interface EventTypeDialogProps {
   open: boolean;
@@ -49,116 +63,174 @@ export function EventTypeDialog({
   company,
   eventType,
 }: EventTypeDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open && (
+        <EventTypeFormBody
+          company={company}
+          eventType={eventType}
+          onClose={() => onOpenChange(false)}
+        />
+      )}
+    </Dialog>
+  );
+}
+
+function EventTypeFormBody({
+  company,
+  eventType,
+  onClose,
+}: {
+  company: string;
+  eventType?: CalendarEventType;
+  onClose: () => void;
+}) {
   const { createCalendarEventType } = useCreateCalendarEventType();
   const { updateCalendarEventType } = useUpdateCalendarEventType();
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { label: "", color: "#6b7280", icon: "" },
+    defaultValues: {
+      label: eventType?.label ?? "",
+      color: eventType?.color ?? "#2563eb",
+    },
   });
 
-  useEffect(() => {
-    if (!open) return;
-    form.reset({
-      label: eventType?.label ?? "",
-      color: eventType?.color ?? "#6b7280",
-      icon: eventType?.icon ?? "",
-    });
-  }, [open, eventType, form]);
-
+  const isEditing = Boolean(eventType);
   const isPending =
     createCalendarEventType.isPending || updateCalendarEventType.isPending;
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
+  const onSubmit = (values: FormValues) => {
     const data: CalendarEventTypeData = {
-      label: values.label,
-      color: values.color,
-      icon: values.icon || undefined,
+      label: values.label.trim(),
+      color: values.color.trim(),
     };
 
     if (eventType) {
       updateCalendarEventType.mutate(
         { id: eventType.id, company, data },
-        { onSuccess: () => onOpenChange(false) },
+        { onSuccess: onClose },
       );
     } else {
-      createCalendarEventType.mutate(
-        { company, data },
-        { onSuccess: () => onOpenChange(false) },
-      );
+      createCalendarEventType.mutate({ company, data }, { onSuccess: onClose });
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className={cn(
-          "sm:max-w-sm border-slate-400/50 bg-linear-to-br from-background/95 to-background/90",
-          "backdrop-blur-xl dark:border-slate-600/50",
-        )}
-      >
-        <SectionTitle
-          icon={Palette}
-          title={eventType ? "Editar Tipo de Evento" : "Nuevo Tipo de Evento"}
-        />
-
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col gap-4"
+    <FormDialogContent
+      className="sm:max-w-md"
+      icon={Palette}
+      title={isEditing ? "Editar tipo de evento" : "Nuevo tipo de evento"}
+      description={
+        isEditing
+          ? "Actualice el nombre visible y el color identificador de esta categoría."
+          : "Cree una categoría con color propio para los eventos del calendario."
+      }
+      footer={
+        <>
+          <DialogButton tone="cancel" onClick={onClose} disabled={isPending}>
+            Cancelar
+          </DialogButton>
+          <DialogButton
+            type="submit"
+            form="event-type-form"
+            tone="primary"
+            icon={
+              isEditing ? (
+                <Save className="size-4" />
+              ) : (
+                <Plus className="size-4" />
+              )
+            }
+            busy={isPending}
+            disabled={isEditing && !form.formState.isDirty}
           >
-            <FormField
-              control={form.control}
-              name="label"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={labelClass}>Nombre</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Ej: Vencimientos"
-                      className={fieldClass}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="color"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={labelClass}>Color</FormLabel>
-                  <FormControl>
-                    <div className="flex items-center gap-2">
+            {isEditing ? "Guardar cambios" : "Crear tipo"}
+          </DialogButton>
+        </>
+      }
+    >
+      <Form {...form}>
+        <form id="event-type-form" onSubmit={form.handleSubmit(onSubmit)}>
+          <PanelSection icon={Palette} title="Identidad del tipo" compact>
+            <div className="space-y-4">
+              <FormField
+                control={form.control}
+                name="label"
+                render={({ field }) => (
+                  <FormItem>
+                    <PanelFieldLabel>
+                      Nombre <RequiredIndicator />
+                    </PanelFieldLabel>
+                    <FormControl>
                       <Input
-                        type="color"
-                        className={cn(fieldClass, "h-11 w-14 p-1")}
-                        {...field}
-                      />
-                      <Input
-                        placeholder="#6b7280"
+                        placeholder="Ej: Auditorías"
                         className={fieldClass}
                         {...field}
                       />
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            <DialogFooter>
-              <ActionTriggerButton type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-                {eventType ? "Guardar Cambios" : "Crear"}
-              </ActionTriggerButton>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+              <FormField
+                control={form.control}
+                name="color"
+                render={({ field }) => (
+                  <FormItem>
+                    <PanelFieldLabel>
+                      Color <RequiredIndicator />
+                    </PanelFieldLabel>
+                    <div className="flex flex-wrap items-center gap-2 pb-1">
+                      {COLOR_PRESETS.map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          aria-label={`Color ${preset}`}
+                          onClick={() =>
+                            form.setValue("color", preset, {
+                              shouldDirty: true,
+                              shouldValidate: true,
+                            })
+                          }
+                          className={cn(
+                            "size-6 rounded-full ring-offset-2 ring-offset-background transition-transform hover:scale-110",
+                            field.value.toLowerCase() === preset &&
+                              "ring-2 ring-primary",
+                          )}
+                          style={{ backgroundColor: preset }}
+                        />
+                      ))}
+                    </div>
+                    <FormControl>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="color"
+                          aria-label="Selector de color"
+                          className={cn(fieldClass, "h-10 w-14 p-1")}
+                          value={
+                            /^#[0-9a-fA-F]{6}$/.test(field.value)
+                              ? field.value
+                              : "#2563eb"
+                          }
+                          onChange={(e) => field.onChange(e.target.value)}
+                        />
+                        <Input
+                          placeholder="#2563eb"
+                          className={cn(fieldClass, "font-mono")}
+                          {...field}
+                        />
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          </PanelSection>
+        </form>
+      </Form>
+    </FormDialogContent>
   );
 }

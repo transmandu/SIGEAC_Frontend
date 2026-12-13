@@ -11,9 +11,13 @@ export interface LocalCalendarEvent {
   start: Date;
   end: Date;
   sourceKey?: string | null;
+  calendarEventTypeId?: number | null;
   editable?: boolean;
   display?: CalendarEventDisplay;
   color?: string | null;
   url?: string | null;
   allDay?: boolean;
+  notifyInApp?: boolean;
+  notifySameDay?: boolean;
+  notifyDaysBefore?: number | null;
 }
