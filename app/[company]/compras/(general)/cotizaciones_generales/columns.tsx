@@ -8,7 +8,12 @@ import {
   useQuotePreviewSelectedId,
 } from "@/components/side-panels/QuoteSplitView";
 
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  dateRangeFilterFn,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import QuoteDropdownActions from "@/components/dropdowns/mantenimiento/compras/QuoteDropdownActions";
 
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +35,7 @@ import { Link2, Store } from "lucide-react";
 import type { Quote } from "@/types/purchase";
 
 import Link from "next/link";
-import PreviewPanelIcon from "@/components/misc/PreviewPanelIcon";
+import { PreviewRowButton } from "@/app/[company]/compras/_components/PreviewRowButton";
 import { formatInstant } from "@/lib/date";
 
 const ActionsColumnCell = ({ row }: { row: AppRow<Quote> }) => (
@@ -45,6 +50,12 @@ const QUOTE_STATUS_LABELS: Record<string, string> = {
   REJECTED: "Rechazada",
 };
 
+const QUOTE_STATUS_OPTIONS: FilterOption[] = [
+  { value: "PENDING", label: "Pendiente" },
+  { value: "APPROVED", label: "Aprobada" },
+  { value: "REJECTED", label: "Rechazada" },
+];
+
 // Componentes de módulo y no flechas dentro de las columnas: React identifica
 // un componente por su función, así que una flecha nueva desmontaría la celda
 // y borraría su estado. Lo que antes entraba por parámetros se lee aquí.
@@ -55,24 +66,24 @@ const QuoteNumberColumnCell = ({ row }: { row: AppRow<Quote> }) => {
     <div className="flex flex-col items-center gap-1 w-full">
       <Link
         href={`/${selectedCompany?.slug}/compras/cotizaciones_generales/${row.original.quote_number}`}
-        className="
-            text-sm font-semibold
-            text-slate-700 dark:text-slate-200
-            text-center
-            hover:text-primary
-            transition-colors
-          "
+        className="whitespace-nowrap text-sm font-semibold text-slate-700 dark:text-slate-200 text-center hover:text-primary transition-colors"
       >
         {row.original.quote_number}
       </Link>
       {row.original.parent_quote_order && (
-        <span
-          className="select-none inline-flex items-center gap-1 rounded border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-xs font-semibold text-violet-700 dark:text-violet-300"
-          title={`Complementaria de ${row.original.parent_quote_order.quote_number}`}
-        >
-          <Link2 className="size-2.5" />
-          Complementaria
-        </span>
+        <TooltipProvider delayDuration={150}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="select-none inline-flex items-center gap-1 rounded border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 text-xs font-semibold text-violet-700 dark:border-violet-400/35 dark:bg-violet-400/12 dark:text-violet-300">
+                <Link2 className="size-2.5" />
+                Complementaria
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="text-xs">
+              Complementaria de {row.original.parent_quote_order.quote_number}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       )}
     </div>
   );
@@ -85,16 +96,7 @@ const RequisitionOrderColumnCell = ({ row }: { row: AppRow<Quote> }) => {
     <div className="flex justify-center w-full">
       <Link
         href={`/${selectedCompany?.slug}/compras/requisiciones_generales/${row.original.requisition_order?.order_number}`}
-        className="
-            text-sm
-            text-slate-600 dark:text-slate-300
-            text-center
-            hover:text-slate-900
-            dark:hover:text-slate-400
-            hover:underline
-            underline-offset-4
-            decoration-1
-          "
+        className="whitespace-nowrap text-sm text-slate-600 dark:text-slate-300 text-center hover:text-slate-900 dark:hover:text-slate-400 hover:underline underline-offset-4 decoration-1"
       >
         {row.original.requisition_order?.order_number ?? "N/A"}
       </Link>
@@ -107,62 +109,30 @@ const QuoteDateColumnCell = ({ row }: { row: AppRow<Quote> }) => {
 
   return (
     <div className="flex justify-center w-full">
-      <span className="text-s text-slate-600 dark:text-slate-300 text-center font-medium">
+      <span className="text-sm text-slate-600 dark:text-slate-300 text-center font-medium">
         {formatInstant(row.original.quote_date, timeZone, "short")}
       </span>
     </div>
   );
 };
 
-const ArticleQuoteOrderColumnCell = ({ row }: { row: AppRow<Quote> }) => {
+const PreviewColumnCell = ({ row }: { row: AppRow<Quote> }) => {
   const onPreview = useQuotePreview();
   const selectedPreviewId = useQuotePreviewSelectedId();
 
-  const total =
-    (row.original.article_quote_order?.length ?? 0) +
-    (row.original.general_article_quote_order?.length ?? 0);
-  const isActive = selectedPreviewId === row.original.id;
-
   return (
-    <div
-      className="flex justify-center w-full"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <TooltipProvider delayDuration={120}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              onClick={() => onPreview?.(row.original)}
-              aria-label={`Vista previa: ${total} ${total === 1 ? "artículo" : "artículos"}`}
-              className={cn(
-                "flex min-w-28 items-center justify-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium tabular-nums transition-colors",
-                "max-md:min-w-0 max-md:border-transparent max-md:bg-transparent max-md:p-1 max-md:hover:bg-transparent",
-                "border-slate-500/30 bg-slate-500/10 text-slate-600 dark:text-slate-300",
-                "hover:border-blue-500/40 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400",
-                isActive &&
-                  "border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-400",
-              )}
-            >
-              <PreviewPanelIcon active={isActive} className="size-3.5" />
-              <span className="max-md:hidden">
-                {total} {total === 1 ? "artículo" : "artículos"}
-              </span>
-            </button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {isActive ? "Cerrar vista previa" : "Vista previa de la cotización"}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    </div>
+    <PreviewRowButton
+      active={selectedPreviewId === row.original.id}
+      onClick={() => onPreview?.(row.original)}
+      tooltip="Vista previa de la cotización"
+    />
   );
 };
 
 export const columns: AppColumnDef<Quote>[] = [
   {
     accessorKey: "quote_number",
-    size: 210,
+    size: 190,
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
@@ -178,54 +148,51 @@ export const columns: AppColumnDef<Quote>[] = [
   },
 
   {
-    accessorKey: "requisition_order",
-    size: 210,
+    id: "requisition_order",
+    accessorFn: (row) => row.requisition_order?.order_number ?? "",
+    size: 190,
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Nro. Requisición" />
+        <DataTableColumnHeader
+          filter
+          column={column}
+          title="Nro. Requisición"
+        />
       </div>
     ),
 
     meta: {
       title: "Nro. Requisición",
-      mobileOrder: 4,
+      mobileOrder: 5,
     },
 
     cell: RequisitionOrderColumnCell,
   },
 
   {
-    accessorKey: "quote_date",
-    size: 180,
+    id: "retailer",
+    accessorFn: (row) =>
+      Array.from(
+        new Set(
+          [
+            row.retailer?.name,
+            ...(row.general_article_quote_order?.map((a) => a.retailer?.name) ??
+              []),
+          ].filter((name): name is string => !!name),
+        ),
+      ).join(", "),
+    size: 190,
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Fecha de Cotización" />
-      </div>
-    ),
-
-    meta: {
-      title: "Fecha de Cotización",
-      mobileOrder: 2,
-    },
-
-    cell: QuoteDateColumnCell,
-  },
-
-  {
-    accessorKey: "retailer",
-    size: 180,
-
-    header: ({ column }) => (
-      <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Comercio" />
+        <DataTableColumnHeader filter column={column} title="Comercio" />
       </div>
     ),
 
     meta: {
       title: "Comercio",
-      mobileOrder: 3,
+      mobileOrder: 1,
     },
 
     cell: ({ row }) => {
@@ -322,17 +289,22 @@ export const columns: AppColumnDef<Quote>[] = [
 
   {
     accessorKey: "status",
-    size: 150,
+    filterFn: exactOptionFilterFn,
+    size: 145,
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Estado" />
+        <DataTableColumnHeader
+          column={column}
+          title="Estado"
+          filterOptions={QUOTE_STATUS_OPTIONS}
+        />
       </div>
     ),
 
     meta: {
       title: "Estado",
-      mobileOrder: 1,
+      mobileOrder: 3,
     },
 
     cell: ({ row }) => {
@@ -345,28 +317,20 @@ export const columns: AppColumnDef<Quote>[] = [
         <div className="flex justify-center w-full">
           <Badge
             className={cn(
-              `
-                rounded-md
-                border
-                h-6 px-2.5 text-xs font-medium
-                transition-colors duration-150
-                cursor-default
-                hover:scale-100
-                hover:translate-y-0
-              `,
-
+              "relative flex w-28 shrink-0 flex-col items-center justify-center rounded-md border px-2 py-1 text-xs leading-tight transition-colors duration-150 cursor-default hover:scale-100 hover:translate-y-0 select-none",
               pending &&
-                `border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-300`,
-
+                "border-yellow-500/35 bg-yellow-500/10 text-yellow-700 dark:border-yellow-400/35 dark:bg-yellow-400/12 dark:text-yellow-300",
               approved &&
-                `border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300`,
-
+                "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/12 dark:text-emerald-300",
               !pending &&
                 !approved &&
-                `border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300`,
+                "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:border-rose-400/35 dark:bg-rose-400/12 dark:text-rose-300",
             )}
           >
-            {QUOTE_STATUS_LABELS[status] ?? status?.toUpperCase?.() ?? "N/A"}
+            <span className="font-medium opacity-75">Cotización</span>
+            <span className="whitespace-nowrap font-semibold">
+              {QUOTE_STATUS_LABELS[status] ?? status?.toUpperCase?.() ?? "N/A"}
+            </span>
           </Badge>
         </div>
       );
@@ -374,26 +338,45 @@ export const columns: AppColumnDef<Quote>[] = [
   },
 
   {
-    accessorKey: "article_quote_order",
-    size: 150,
+    id: "preview",
+    size: 108,
+    header: () => null,
+    meta: {
+      mobileOrder: 4,
+    },
+    cell: PreviewColumnCell,
+    enableSorting: false,
+    enableHiding: false,
+  },
+
+  {
+    accessorKey: "quote_date",
+    filterFn: dateRangeFilterFn,
+    size: 165,
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Artículos" />
+        <DataTableColumnHeader
+          dateRangeFilter
+          column={column}
+          title="Fecha de Cotización"
+        />
       </div>
     ),
 
     meta: {
-      title: "Artículos",
-      mobile: "preview",
+      title: "Fecha de Cotización",
+      mobileOrder: 2,
     },
 
-    cell: ArticleQuoteOrderColumnCell,
+    cell: QuoteDateColumnCell,
   },
 
   {
     id: "actions",
     size: 80,
+    enableSorting: false,
+    enableHiding: false,
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
@@ -403,6 +386,7 @@ export const columns: AppColumnDef<Quote>[] = [
 
     meta: {
       title: "Acciones",
+      sticky: "right",
     },
 
     cell: ActionsColumnCell,

@@ -85,10 +85,7 @@ const UnitsPage = () => {
     >
       {canReviewConversions ? (
         <SegmentedTabs value={tab} onValueChange={setTab}>
-          <SegmentedTabsList
-            className="max-sm:flex-col max-sm:items-stretch"
-            data-tour="unidades-tabs"
-          >
+          <SegmentedTabsList data-tour="unidades-tabs">
             {TABS.map(({ value, label }) => (
               <SegmentedTabsTrigger key={value} value={value}>
                 {label}

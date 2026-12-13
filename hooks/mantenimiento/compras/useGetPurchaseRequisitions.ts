@@ -1,8 +1,10 @@
 import { useDebounce } from "@/hooks/helpers/useDebounce";
 import axios from "@/lib/axios";
 import { useCompanyStore } from "@/stores/CompanyStore";
+import type { DateRangeFilterValue } from "@/components/tables/DataTableHeader";
 import type { Requisition, RequisitionType } from "@/types/purchase";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { ColumnFiltersState, SortingState } from "@tanstack/react-table";
 import { useState } from "react";
 
 interface CursorPage {
@@ -21,16 +23,27 @@ export interface PurchaseRequisitionFilters {
 
 const ALL = "ALL";
 
+function getTextFilter(filters: ColumnFiltersState, id: string): string {
+  const value = filters.find((f) => f.id === id)?.value;
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function getDateFilter(
+  filters: ColumnFiltersState,
+  id: string,
+): DateRangeFilterValue {
+  const value = filters.find((f) => f.id === id)?.value;
+  return value && typeof value === "object"
+    ? (value as DateRangeFilterValue)
+    : {};
+}
+
 /**
  * Listado de requisiciones del módulo de compras, paginado por cursor.
  *
- * Endpoint propio, separado del de "mis solicitudes": esta pantalla despliega
- * las cotizaciones asociadas y el estado de compra de cada fila, que la otra no
- * muestra y por tanto no tiene por qué recibir.
- *
- * Búsqueda y filtros corren en el servidor. Con paginación por cursor el
- * cliente solo tiene la página actual, así que filtrar en memoria —como se
- * hacía antes— mostraría resultados de esa página y no del conjunto.
+ * Búsqueda, filtros por columna y orden corren en el servidor: con paginación
+ * por cursor el cliente solo tiene la página actual y no puede filtrar ni
+ * ordenar en memoria el conjunto completo.
  */
 export const useGetPurchaseRequisitions = (type: RequisitionType) => {
   const { selectedCompany, selectedStation } = useCompanyStore();
@@ -41,11 +54,32 @@ export const useGetPurchaseRequisitions = (type: RequisitionType) => {
     status: ALL,
     priority: ALL,
   });
+  const [columnFilters, setColumnFiltersState] = useState<ColumnFiltersState>(
+    [],
+  );
+  const [sorting, setSortingState] = useState<SortingState>([]);
   const [pageSize, setPageSizeState] = useState(15);
   const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
   const cursor = cursorStack[cursorStack.length - 1];
 
   const resetPaging = () => setCursorStack([null]);
+
+  const rawOrderNumber = getTextFilter(columnFilters, "order_number");
+  const rawRequestedBy = getTextFilter(columnFilters, "requested_by");
+  const rawJustification = getTextFilter(columnFilters, "justification");
+  const columnStatus = getTextFilter(columnFilters, "status");
+  const dateRange = getDateFilter(columnFilters, "submission_date");
+
+  const orderNumber = useDebounce(rawOrderNumber, 350);
+  const requestedBy = useDebounce(rawRequestedBy, 350);
+  const justification = useDebounce(rawJustification, 350);
+
+  const effectiveStatus =
+    columnStatus || (filters.status === ALL ? undefined : filters.status);
+
+  const activeSort = sorting[0];
+  const sortBy = activeSort?.id ?? undefined;
+  const sortDir = activeSort ? (activeSort.desc ? "desc" : "asc") : undefined;
 
   const query = useQuery<CursorPage>({
     queryKey: [
@@ -56,8 +90,15 @@ export const useGetPurchaseRequisitions = (type: RequisitionType) => {
       type,
       cursor,
       debouncedSearch,
-      filters.status,
+      orderNumber,
+      requestedBy,
+      justification,
+      effectiveStatus,
       filters.priority,
+      dateRange.from,
+      dateRange.to,
+      sortBy,
+      sortDir,
       pageSize,
     ],
     queryFn: async () => {
@@ -68,8 +109,15 @@ export const useGetPurchaseRequisitions = (type: RequisitionType) => {
             type,
             cursor: cursor ?? undefined,
             search: debouncedSearch || undefined,
-            status: filters.status === ALL ? undefined : filters.status,
+            order_number: orderNumber || undefined,
+            requested_by: requestedBy || undefined,
+            justification: justification || undefined,
+            status: effectiveStatus,
             priority: filters.priority === ALL ? undefined : filters.priority,
+            date_from: dateRange.from || undefined,
+            date_to: dateRange.to || undefined,
+            sort_by: sortBy,
+            sort_dir: sortDir,
             per_page: pageSize,
           },
         },
@@ -80,35 +128,42 @@ export const useGetPurchaseRequisitions = (type: RequisitionType) => {
     placeholderData: keepPreviousData,
   });
 
-  // keepPreviousData deja en pantalla las filas de la página anterior mientras
-  // llega la nueva, en vez de vaciar la tabla. isPlaceholderData señala esa
-  // transición para que la tabla la atenúe y bloquee la navegación hasta que
-  // los datos correspondan a la página pedida.
   const isTransitioning = query.isPlaceholderData;
 
   const setFilter = (key: keyof PurchaseRequisitionFilters, value: string) => {
     setFiltersState((current) => ({ ...current, [key]: value }));
+    if (key === "status") {
+      setColumnFiltersState((prev) => {
+        const rest = prev.filter((f) => f.id !== "status");
+        return value === ALL ? rest : [...rest, { id: "status", value }];
+      });
+    }
+    resetPaging();
+  };
+
+  const setColumnFilters = (next: ColumnFiltersState) => {
+    setColumnFiltersState(next);
+    const nextStatus = getTextFilter(next, "status");
+    setFiltersState((current) => ({
+      ...current,
+      status: nextStatus || ALL,
+    }));
+    resetPaging();
+  };
+
+  const setSorting = (next: SortingState) => {
+    setSortingState(next);
     resetPaging();
   };
 
   return {
     ...query,
     data: query.data?.data,
-    /**
-     * Cuántas requisiciones hay bajo los filtros vigentes, no cuántas cupieron
-     * en la página. El servidor lo cuenta aparte, porque un cursor no conoce el
-     * tamaño del conjunto que recorre.
-     */
     total: query.data?.total ?? 0,
     isTransitioning,
-    // Un cursor solo es válido para la página que ya llegó: mientras se ve la
-    // anterior, "Siguiente" apuntaría a la página equivocada.
     hasNextPage:
       !isTransitioning && !!query.data?.next_cursor && query.data.has_more,
     hasPrevPage: !isTransitioning && cursorStack.length > 1,
-    // No hay conteo total con paginación por cursor: la posición dentro de la
-    // navegación actual es lo único que puede mostrarse sin recorrer todo el
-    // histórico solo para contarlo.
     pageIndex: cursorStack.length - 1,
     nextPage: () => {
       if (query.data?.next_cursor) {
@@ -127,6 +182,10 @@ export const useGetPurchaseRequisitions = (type: RequisitionType) => {
     },
     filters,
     setFilter,
+    columnFilters,
+    setColumnFilters,
+    sorting,
+    setSorting,
     pageSize,
     setPageSize: (value: number) => {
       setPageSizeState(value);

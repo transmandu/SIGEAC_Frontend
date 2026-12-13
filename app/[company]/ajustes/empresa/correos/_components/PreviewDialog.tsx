@@ -65,7 +65,7 @@ export function PreviewDialog({ notice, open, onOpenChange }: Props) {
         <div className="space-y-4">
           {notice.stages.length > 0 && (
             <SegmentedTabs value={stage ?? ""} onValueChange={setStage}>
-              <SegmentedTabsList size="sm" className="max-sm:flex-col">
+              <SegmentedTabsList size="sm">
                 {notice.stages.map((item) => (
                   <SegmentedTabsTrigger key={item.key} value={item.key}>
                     {item.label}

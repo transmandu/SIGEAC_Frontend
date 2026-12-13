@@ -34,6 +34,7 @@ const buildArticleCostColumns = (
 ): AppColumnDef<ArticleCostRow>[] => {
   const unitColumn: AppColumnDef<ArticleCostRow> = {
     accessorKey: "unit_label",
+    enableSorting: false,
     size: 120,
     meta: { title: "Unidad" },
     header: ({ column }) => (
@@ -75,7 +76,7 @@ const buildArticleCostColumns = (
       meta: { title: "Descripción", mobile: "wide" },
       header: ({ column }) => (
         <div className="flex justify-center w-full">
-          <DataTableColumnHeader column={column} title="Descripción" />
+          <DataTableColumnHeader filter column={column} title="Descripción" />
         </div>
       ),
       cell: ({ row }) => (
@@ -93,7 +94,7 @@ const buildArticleCostColumns = (
       meta: { title: "Serial / Lote" },
       header: ({ column }) => (
         <div className="flex justify-center w-full">
-          <DataTableColumnHeader column={column} title="Serial / Lote" />
+          <DataTableColumnHeader filter column={column} title="Serial / Lote" />
         </div>
       ),
       cell: ({ row }) => (
@@ -111,7 +112,7 @@ const buildArticleCostColumns = (
       meta: { title: "Condición" },
       header: ({ column }) => (
         <div className="flex justify-center w-full">
-          <DataTableColumnHeader column={column} title="Condición" />
+          <DataTableColumnHeader filter column={column} title="Condición" />
         </div>
       ),
       cell: ({ row }) => (
@@ -131,11 +132,7 @@ const buildArticleCostColumns = (
       meta: { title: "Costo Unitario" },
       header: ({ column }) => (
         <div className="flex justify-center w-full">
-          <DataTableColumnHeader
-            filter
-            column={column}
-            title="Costo Unitario"
-          />
+          <DataTableColumnHeader column={column} title="Costo Unitario" />
         </div>
       ),
 

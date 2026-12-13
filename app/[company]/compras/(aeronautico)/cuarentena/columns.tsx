@@ -2,7 +2,11 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
 import {
   Tooltip,
@@ -258,7 +262,7 @@ export const columns: AppColumnDef<QuarantineRecord>[] = [
 
     header: ({ column }) => (
       <div className="flex w-full items-center justify-center text-center">
-        <DataTableColumnHeader column={column} title="Descripción" />
+        <DataTableColumnHeader filter column={column} title="Descripción" />
       </div>
     ),
 
@@ -278,7 +282,11 @@ export const columns: AppColumnDef<QuarantineRecord>[] = [
 
     header: ({ column }) => (
       <div className="flex w-full justify-center">
-        <DataTableColumnHeader column={column} title="Motivo de la retención" />
+        <DataTableColumnHeader
+          filter
+          column={column}
+          title="Motivo de la retención"
+        />
       </div>
     ),
 
@@ -314,12 +322,23 @@ export const columns: AppColumnDef<QuarantineRecord>[] = [
 
   {
     accessorKey: "status",
+    filterFn: exactOptionFilterFn,
     size: 150,
     meta: { title: "Estado", mobileOrder: 3 },
 
     header: ({ column }) => (
       <div className="flex w-full justify-center">
-        <DataTableColumnHeader column={column} title="Estado" />
+        <DataTableColumnHeader
+          column={column}
+          title="Estado"
+          filterOptions={
+            [
+              { value: "OPEN", label: "Por corregir" },
+              { value: "PENDING_REINSPECTION", label: "En re-inspección" },
+              { value: "RESOLVED", label: "Resuelto" },
+            ] satisfies FilterOption[]
+          }
+        />
       </div>
     ),
 

@@ -3,7 +3,11 @@
 import { type AppColumnDef } from "@/lib/table";
 import type { AeronauticalClient } from "@/types";
 import ClientDropdownActions from "@/components/dropdowns/mantenimiento/clientes/ClientDropdownActions";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import { formatPhone } from "@/lib/phone";
 
 export const columns: AppColumnDef<AeronauticalClient>[] = [
@@ -79,10 +83,20 @@ export const columns: AppColumnDef<AeronauticalClient>[] = [
   },
   {
     accessorKey: "authorizing",
+    filterFn: exactOptionFilterFn,
     size: 140,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Tipo" />
+        <DataTableColumnHeader
+          column={column}
+          title="Tipo"
+          filterOptions={
+            [
+              { value: "PROPIETARIO", label: "Propietario" },
+              { value: "EXPLOTADOR", label: "Explotador" },
+            ] satisfies FilterOption[]
+          }
+        />
       </div>
     ),
     meta: { title: "Tipo" },
@@ -101,6 +115,8 @@ export const columns: AppColumnDef<AeronauticalClient>[] = [
   {
     id: "actions",
     size: 100,
+    enableSorting: false,
+    enableHiding: false,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
         <DataTableColumnHeader column={column} title="Acciones" />

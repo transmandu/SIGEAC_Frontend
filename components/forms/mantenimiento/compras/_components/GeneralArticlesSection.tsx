@@ -14,7 +14,7 @@ import {
   Package,
   PackagePlus,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -144,6 +144,10 @@ function DestinationFieldsRow({
   labelTextClass,
   dateColClass,
 }: DestinationFieldsRowProps) {
+  const [dateOpen, setDateOpen] = useState(false);
+  const [departmentOpen, setDepartmentOpen] = useState(false);
+  const [employeeOpen, setEmployeeOpen] = useState(false);
+  const [authorizedOpen, setAuthorizedOpen] = useState(false);
   // Valor combinado del combobox: se guarda con prefijo y se decodifica de
   // vuelta a los dos campos distintos del artículo al seleccionar.
   const getAuthorizedOrThirdPartyValue = (
@@ -224,11 +228,12 @@ function DestinationFieldsRow({
         >
           Fecha de solicitud
         </label>
-        <Popover>
+        <Popover open={dateOpen} onOpenChange={setDateOpen}>
           <PopoverTrigger asChild>
             <Button
               type="button"
               variant="outline"
+              aria-expanded={dateOpen}
               className={cn(
                 rowTriggerClass,
                 "justify-start text-muted-foreground",
@@ -247,13 +252,14 @@ function DestinationFieldsRow({
             <Calendar
               mode="single"
               selected={requestedDate}
-              onSelect={(date) =>
+              onSelect={(date) => {
                 handleGeneralArticleChange(
                   index,
                   "requested_date",
                   toCalendarPayload(date),
-                )
-              }
+                );
+                if (date) setDateOpen(false);
+              }}
               locale={es}
               autoFocus
             />
@@ -270,13 +276,14 @@ function DestinationFieldsRow({
         >
           Depto.
         </label>
-        <Popover>
+        <Popover open={departmentOpen} onOpenChange={setDepartmentOpen}>
           <PopoverTrigger asChild>
             <Button
               type="button"
               disabled={isDepartmentsLoading}
               variant="outline"
               role="combobox"
+              aria-expanded={departmentOpen}
               className={cn(
                 rowTriggerClass,
                 "text-muted-foreground",
@@ -300,13 +307,14 @@ function DestinationFieldsRow({
                   <CommandGroup>
                     <CommandItem
                       value="clear"
-                      onSelect={() =>
+                      onSelect={() => {
                         handleGeneralArticleChange(
                           index,
                           "department_id",
                           undefined,
-                        )
-                      }
+                        );
+                        setDepartmentOpen(false);
+                      }}
                     >
                       Sin departamento
                     </CommandItem>
@@ -320,6 +328,7 @@ function DestinationFieldsRow({
                       onSelect={(currentValue: string) => {
                         const id = currentValue.split(" ")[0];
                         handleGeneralArticleChange(index, "department_id", id);
+                        setDepartmentOpen(false);
                       }}
                     >
                       <Check
@@ -349,13 +358,14 @@ function DestinationFieldsRow({
         >
           Solicitante
         </label>
-        <Popover>
+        <Popover open={employeeOpen} onOpenChange={setEmployeeOpen}>
           <PopoverTrigger asChild>
             <Button
               type="button"
               disabled={isDestinationEmployeesLoading}
               variant="outline"
               role="combobox"
+              aria-expanded={employeeOpen}
               className={cn(
                 rowTriggerClass,
                 "text-muted-foreground",
@@ -379,13 +389,14 @@ function DestinationFieldsRow({
                   <CommandGroup>
                     <CommandItem
                       value="clear"
-                      onSelect={() =>
+                      onSelect={() => {
                         handleGeneralArticleChange(
                           index,
                           "employee_id",
                           undefined,
-                        )
-                      }
+                        );
+                        setEmployeeOpen(false);
+                      }}
                     >
                       Sin empleado
                     </CommandItem>
@@ -399,6 +410,7 @@ function DestinationFieldsRow({
                       onSelect={(currentValue: string) => {
                         const id = currentValue.split(" ")[0];
                         handleGeneralArticleChange(index, "employee_id", id);
+                        setEmployeeOpen(false);
                       }}
                     >
                       <Check
@@ -428,13 +440,14 @@ function DestinationFieldsRow({
         >
           Autoriz.
         </label>
-        <Popover>
+        <Popover open={authorizedOpen} onOpenChange={setAuthorizedOpen}>
           <PopoverTrigger asChild>
             <Button
               type="button"
               disabled={isAuthorizedEmployeesLoading || isThirdPartiesLoading}
               variant="outline"
               role="combobox"
+              aria-expanded={authorizedOpen}
               className={cn(
                 rowTriggerClass,
                 "text-muted-foreground",
@@ -458,7 +471,10 @@ function DestinationFieldsRow({
                   <CommandGroup>
                     <CommandItem
                       value="clear"
-                      onSelect={() => clearAuthorizedOrThirdParty(index)}
+                      onSelect={() => {
+                        clearAuthorizedOrThirdParty(index);
+                        setAuthorizedOpen(false);
+                      }}
                     >
                       Sin selección
                     </CommandItem>
@@ -471,9 +487,10 @@ function DestinationFieldsRow({
                       <CommandItem
                         value={`${value} ${authorizedEmployee.employee_name}`}
                         key={value}
-                        onSelect={() =>
-                          handleAuthorizedOrThirdPartySelect(index, value)
-                        }
+                        onSelect={() => {
+                          handleAuthorizedOrThirdPartySelect(index, value);
+                          setAuthorizedOpen(false);
+                        }}
                       >
                         <Check
                           className={cn(
@@ -495,9 +512,10 @@ function DestinationFieldsRow({
                       <CommandItem
                         value={`${value} ${thirdParty.name}`}
                         key={value}
-                        onSelect={() =>
-                          handleAuthorizedOrThirdPartySelect(index, value)
-                        }
+                        onSelect={() => {
+                          handleAuthorizedOrThirdPartySelect(index, value);
+                          setAuthorizedOpen(false);
+                        }}
                       >
                         <Check
                           className={cn(

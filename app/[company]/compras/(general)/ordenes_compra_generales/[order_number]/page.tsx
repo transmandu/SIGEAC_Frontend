@@ -30,7 +30,7 @@ const PurchaseOrderPage = () => {
   const { selectedCompany } = useCompanyStore();
   const { order_number } = useParams<{ order_number: string }>();
 
-  const { data, isLoading, isError, refetch } = useGetPurchaseOrder(
+  const { data, isLoading, isPending, isError, refetch } = useGetPurchaseOrder(
     selectedCompany?.slug,
     order_number,
   );
@@ -38,9 +38,10 @@ const PurchaseOrderPage = () => {
   const articles = data?.article_purchase_order ?? [];
   const generalArticles = data?.general_article_purchase_order ?? [];
 
-  if (isLoading) return <LoadingPage />;
+  if (!selectedCompany?.slug || isLoading || (isPending && !isError))
+    return <LoadingPage />;
 
-  if (isError)
+  if (isError || !data)
     return (
       <DetailLoadError
         title="Orden de Compra General"

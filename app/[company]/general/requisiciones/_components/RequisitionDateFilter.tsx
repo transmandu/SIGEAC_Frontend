@@ -1,6 +1,6 @@
 "use client";
 
-import { type AppColumn } from "@/lib/table";
+import { useState } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
@@ -9,9 +9,7 @@ import {
   CalendarDays,
   CalendarX,
 } from "lucide-react";
-import { useState } from "react";
 import type { DateRange } from "react-day-picker";
-import type { MyRequisition } from "@/types/purchase";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -26,65 +24,56 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import type { MyRequisitionSortDir } from "@/hooks/general/requisiciones/useGetMyRequisitions";
+import { companyNow, parseCalendarDate, toCalendarPayload } from "@/lib/date";
 import { cn } from "@/lib/utils";
-import { companyNow } from "@/lib/date";
-
-/** yyyy-MM-dd en hora local: toISOString() correría la fecha un día. */
-export const toISODate = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-    date.getDate(),
-  ).padStart(2, "0")}`;
-
-const fromISODate = (value?: string) => {
-  if (!value) return undefined;
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, month - 1, day);
-};
-
-/** Ambos extremos opcionales; una fecha única se guarda como from === to. */
-export interface DateFilterValue {
-  from?: string;
-  to?: string;
-}
 
 interface Props {
-  /** Solo lee y escribe el filtro de la columna, así que sirve a cualquier fila. */
-  column: AppColumn<MyRequisition, unknown>;
-  title: string;
+  title?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  onDateRangeChange: (from?: string, to?: string) => void;
+  sortDir: MyRequisitionSortDir;
+  onSortDirChange: (dir: MyRequisitionSortDir) => void;
+  /** `header`: dentro de cabecera de tabla; `toolbar`: botón de barra móvil. */
+  variant?: "header" | "toolbar";
 }
 
-export default function RequisitionDateFilter({ column, title }: Props) {
-  const value = (column.getFilterValue() as DateFilterValue) ?? {};
-  const from = fromISODate(value.from);
-  const to = fromISODate(value.to);
+export default function RequisitionDateFilter({
+  title = "Fecha de creación",
+  dateFrom,
+  dateTo,
+  onDateRangeChange,
+  sortDir,
+  onSortDirChange,
+  variant = "header",
+}: Props) {
+  const from = parseCalendarDate(dateFrom);
+  const to = parseCalendarDate(dateTo);
 
-  const [calendarMonth, setCalendarMonth] = useState<Date>(from ?? new Date());
+  const [calendarMonth, setCalendarMonth] = useState<Date>(
+    () => from ?? companyNow(),
+  );
 
-  const sorted = column.getIsSorted();
   const hasFilter = !!from || !!to;
 
   const applyRange = (range: DateRange | undefined) => {
     if (!range?.from) {
-      column.setFilterValue(undefined);
+      onDateRangeChange(undefined, undefined);
       return;
     }
 
-    // Sin `to` el usuario aún está a medio rango: se toma como fecha única.
     const end = range.to ?? range.from;
-
-    column.setFilterValue({
-      from: toISODate(range.from),
-      to: toISODate(end),
-    });
+    onDateRangeChange(toCalendarPayload(range.from), toCalendarPayload(end));
     setCalendarMonth(range.from);
   };
 
   const applyPreset = (start: Date, end: Date) => {
-    column.setFilterValue({ from: toISODate(start), to: toISODate(end) });
+    onDateRangeChange(toCalendarPayload(start), toCalendarPayload(end));
     setCalendarMonth(start);
   };
 
-  const label = () => {
+  const rangeLabel = () => {
     if (!from) return "Filtrar por fecha";
     if (!to || from.getTime() === to.getTime()) {
       return format(from, "dd MMM yyyy", { locale: es });
@@ -93,33 +82,60 @@ export default function RequisitionDateFilter({ column, title }: Props) {
   };
 
   return (
-    <div className="flex items-center justify-center">
+    <div
+      className={cn(
+        variant === "header" ? "flex items-center justify-center" : "w-full",
+      )}
+    >
       <Popover>
         <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "h-8 gap-1.5 px-2 data-[state=open]:bg-accent",
-              hasFilter && "text-foreground",
-            )}
-          >
-            <span className="truncate">{title}</span>
-            <CalendarDays
+          {variant === "toolbar" ? (
+            <Button
+              type="button"
+              variant="outline"
               className={cn(
-                "h-3.5 w-3.5",
-                hasFilter ? "text-foreground" : "opacity-70",
+                "h-8 w-full justify-between gap-2 rounded-lg border-slate-200/60 bg-white/80 px-3 text-xs font-medium text-foreground shadow-xs hover:bg-white max-sm:h-10 max-sm:text-sm dark:border-slate-700/60 dark:bg-slate-900/60",
+                hasFilter && "border-primary/40 text-primary",
               )}
-            />
-          </Button>
+            >
+              <span className="flex min-w-0 items-center gap-2 truncate">
+                <CalendarDays className="size-4 shrink-0 opacity-70" />
+                <span className="truncate">
+                  {hasFilter ? rangeLabel() : "Fecha y orden"}
+                </span>
+              </span>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {sortDir === "desc" ? "Recientes" : "Antiguas"}
+              </span>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={cn(
+                "h-8 gap-1.5 px-2 text-[13px] font-medium data-[state=open]:bg-accent",
+                hasFilter && "text-primary",
+              )}
+            >
+              <span className="truncate">{title}</span>
+              <CalendarDays
+                className={cn(
+                  "size-3.5",
+                  hasFilter ? "text-primary" : "opacity-70",
+                )}
+              />
+            </Button>
+          )}
         </PopoverTrigger>
 
         <PopoverContent
           align="center"
           side="bottom"
           sideOffset={8}
-          className="w-auto rounded-xl p-3"
+          collisionPadding={12}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="w-auto max-w-[calc(100vw-2rem)] rounded-xl p-3"
         >
           <div className="mb-2 flex items-center justify-center gap-1">
             {[
@@ -144,7 +160,7 @@ export default function RequisitionDateFilter({ column, title }: Props) {
                 },
               },
               {
-                label: "MES",
+                label: "Mes",
                 tooltip: "Mes actual",
                 fn: () => {
                   const today = companyNow();
@@ -182,11 +198,12 @@ export default function RequisitionDateFilter({ column, title }: Props) {
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                    className="size-7 text-muted-foreground hover:text-foreground"
                     disabled={!hasFilter}
-                    onClick={() => column.setFilterValue(undefined)}
+                    aria-label="Limpiar filtro de fecha"
+                    onClick={() => onDateRangeChange(undefined, undefined)}
                   >
-                    <CalendarX className="h-4 w-4" />
+                    <CalendarX className="size-4" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent className="text-xs" sideOffset={6}>
@@ -198,49 +215,43 @@ export default function RequisitionDateFilter({ column, title }: Props) {
 
           <Calendar
             mode="range"
+            locale={es}
             selected={{ from, to }}
             month={calendarMonth}
             onMonthChange={setCalendarMonth}
             onSelect={applyRange}
           />
 
-          <p className="mt-1 text-center text-[11px] text-muted-foreground">
-            {hasFilter ? label() : "Elige un día o arrastra para un rango."}
+          <p className="mt-1.5 text-center text-xs text-muted-foreground">
+            {hasFilter
+              ? rangeLabel()
+              : "Seleccione un día o un rango de fechas."}
           </p>
 
-          {column.getCanSort() ? (
-            <>
-              <div className="my-2 h-px bg-border" />
-              <div className="flex items-center justify-center gap-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={cn(
-                    "h-7 px-2 text-xs",
-                    sorted === "asc" && "font-bold",
-                  )}
-                  onClick={() => column.toggleSorting(false)}
-                >
-                  <ArrowUpIcon className="mr-1 h-3.5 w-3.5 text-muted-foreground/70" />
-                  Ascendente
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={cn(
-                    "h-7 px-2 text-xs",
-                    sorted === "desc" && "font-bold",
-                  )}
-                  onClick={() => column.toggleSorting(true)}
-                >
-                  <ArrowDownIcon className="mr-1 h-3.5 w-3.5 text-muted-foreground/70" />
-                  Descendente
-                </Button>
-              </div>
-            </>
-          ) : null}
+          <div className="my-2 h-px bg-border/60" />
+
+          <div className="flex items-center justify-center gap-1">
+            <Button
+              type="button"
+              size="sm"
+              variant={sortDir === "desc" ? "secondary" : "ghost"}
+              className="h-7 px-2.5 text-xs"
+              onClick={() => onSortDirChange("desc")}
+            >
+              <ArrowDownIcon className="mr-1 size-3.5 text-muted-foreground" />
+              Más recientes
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={sortDir === "asc" ? "secondary" : "ghost"}
+              className="h-7 px-2.5 text-xs"
+              onClick={() => onSortDirChange("asc")}
+            >
+              <ArrowUpIcon className="mr-1 size-3.5 text-muted-foreground" />
+              Más antiguas
+            </Button>
+          </div>
         </PopoverContent>
       </Popover>
     </div>

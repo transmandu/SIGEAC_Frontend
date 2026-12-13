@@ -9,6 +9,15 @@ export interface CostListingFilters {
   search?: string;
   /** Con agrupación el cursor avanza por grupos completos. */
   group_by?: string;
+  part_number?: string;
+  batch_name?: string;
+  serial?: string;
+  condition?: string;
+  description?: string;
+  brand_model?: string;
+  variant_type?: string;
+  sort_by?: string;
+  sort_dir?: "asc" | "desc";
 }
 
 /**

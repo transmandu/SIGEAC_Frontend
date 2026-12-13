@@ -6,7 +6,10 @@ import {
   useRequisitionPreviewSelectedId,
 } from "@/components/side-panels/RequisitionSplitView";
 import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import RequisitionsDropdownActions from "@/components/dropdowns/mantenimiento/compras/RequisitionDropdownActions";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -23,7 +26,7 @@ import { QuoteDraftBadge } from "@/components/misc/QuoteDraftBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { useUpdateRequisitionStatus } from "@/actions/mantenimiento/compras/requisiciones/actions";
-import PreviewPanelIcon from "@/components/misc/PreviewPanelIcon";
+import { PreviewRowButton } from "@/app/[company]/compras/_components/PreviewRowButton";
 import {
   AdvanceRequisitionStatusDialog,
   ADVANCE_REQUISITION_TOOLTIP,
@@ -42,30 +45,43 @@ const STATUS_LABELS: Record<string, string> = {
   REJECTED: "Rechazada",
 };
 
+const STATUS_FILTER_OPTIONS: FilterOption[] = [
+  { value: "CREATED", label: "Creada" },
+  { value: "RECEIVED", label: "Recibida" },
+  { value: "IN_PROGRESS", label: "En proceso" },
+  { value: "QUOTED", label: "Cotizada" },
+  { value: "APPROVED", label: "Aprobada" },
+  { value: "REJECTED", label: "Rechazada" },
+];
+
 const statusLabel = (status?: string) =>
   STATUS_LABELS[status ?? ""] ?? status ?? "—";
 
 const statusBadgeClass = (status?: string) => {
   const created = status === "CREATED";
   const received = status === "RECEIVED";
-  const process = status === "IN_PROGRESS" || status === "QUOTED";
+  const inProgress = status === "IN_PROGRESS";
+  const quoted = status === "QUOTED";
   const approved = status === "APPROVED";
 
   return cn(
-    "whitespace-nowrap rounded-md border h-6 px-2.5 text-xs font-medium transition-colors duration-150 hover:scale-100 hover:translate-y-0",
+    "relative flex w-28 shrink-0 flex-col items-center justify-center rounded-md border px-2 py-1 text-xs leading-tight transition-colors duration-150 hover:scale-100 hover:translate-y-0 select-none",
     created &&
-      "border-slate-500/30 bg-slate-500/10 text-slate-700 dark:text-slate-300 hover:bg-slate-500/15 dark:hover:text-slate-200",
+      "border-slate-500/30 bg-slate-500/10 text-slate-700 hover:bg-slate-500/15 dark:border-slate-500/35 dark:bg-slate-500/15 dark:text-slate-200",
     received &&
-      "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-500/15 dark:hover:text-sky-200",
-    process &&
-      "border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-300 hover:bg-yellow-500/15 dark:hover:text-yellow-200",
+      "border-sky-500/30 bg-sky-500/10 text-sky-700 hover:bg-sky-500/15 dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300",
+    inProgress &&
+      "border-yellow-500/35 bg-yellow-500/10 text-yellow-700 hover:bg-yellow-500/15 dark:border-yellow-400/35 dark:bg-yellow-400/12 dark:text-yellow-300",
+    quoted &&
+      "border-amber-500/35 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:border-amber-400/35 dark:bg-amber-400/12 dark:text-amber-300",
     approved &&
-      "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 dark:hover:text-emerald-200",
+      "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:border-emerald-400/35 dark:bg-emerald-400/12 dark:text-emerald-300",
     !created &&
       !received &&
-      !process &&
+      !inProgress &&
+      !quoted &&
       !approved &&
-      "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300 hover:bg-red-500/15 dark:hover:text-red-200",
+      "border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/15 dark:border-rose-400/35 dark:bg-rose-400/12 dark:text-rose-300",
   );
 };
 
@@ -103,10 +119,13 @@ const StatusCell = ({ requisition }: { requisition: Requisition }) => {
         setConfirming({ id: requisition.id, from: status as string });
       }}
     >
-      {updateStatusRequisition.isPending && (
-        <Loader2 className="mr-1 size-3 animate-spin" />
-      )}
-      {statusLabel(status)}
+      <span className="font-medium opacity-75">Solicitud</span>
+      <span className="inline-flex items-center gap-1 whitespace-nowrap font-semibold">
+        {updateStatusRequisition.isPending && (
+          <Loader2 className="size-3 animate-spin" />
+        )}
+        {statusLabel(status)}
+      </span>
     </Badge>
   );
 
@@ -197,7 +216,7 @@ const OrderNumberColumnCell = ({ row }: { row: AppRow<Requisition> }) => {
     <div className="flex justify-center w-full">
       <Link
         href={`/${selectedCompany?.slug}/compras/requisiciones_generales/${row.original.order_number}`}
-        className="text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-primary transition-colors"
+        className="whitespace-nowrap text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-primary transition-colors"
         onClick={(e) => e.stopPropagation()}
       >
         {row.original.order_number}
@@ -210,37 +229,12 @@ const PreviewColumnCell = ({ row }: { row: AppRow<Requisition> }) => {
   const onPreview = useRequisitionPreview();
   const selectedPreviewId = useRequisitionPreviewSelectedId();
 
-  const isActive = selectedPreviewId === row.original.id;
-
   return (
-    <div
-      className="flex justify-center px-0"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <TooltipProvider delayDuration={120}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              onClick={() => onPreview?.(row.original)}
-              className={cn(
-                "flex items-center justify-center rounded-md p-1 transition-all duration-200",
-                isActive
-                  ? "text-blue-600 dark:text-blue-400 drop-shadow-[0_0_3px_rgba(37,99,235,0.35)] dark:drop-shadow-[0_0_3px_rgba(96,165,250,0.4)]"
-                  : "text-muted-foreground hover:text-blue-600 dark:hover:text-blue-400 hover:drop-shadow-[0_0_3px_rgba(37,99,235,0.3)] dark:hover:drop-shadow-[0_0_3px_rgba(96,165,250,0.35)]",
-              )}
-            >
-              <PreviewPanelIcon active={isActive} className="size-4" />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {isActive
-              ? "Cerrar vista previa"
-              : "Vista previa de la requisición"}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    </div>
+    <PreviewRowButton
+      active={selectedPreviewId === row.original.id}
+      onClick={() => onPreview?.(row.original)}
+      tooltip="Vista previa de la solicitud"
+    />
   );
 };
 
@@ -249,7 +243,7 @@ const SubmissionDateColumnCell = ({ row }: { row: AppRow<Requisition> }) => {
 
   return (
     <div className="flex justify-center w-full">
-      <span className="text-s text-slate-600 dark:text-slate-300 text-center font-medium">
+      <span className="text-sm text-slate-600 dark:text-slate-300 text-center font-medium">
         {formatInstant(row.original.submission_date, timeZone, "short")}
       </span>
     </div>
@@ -259,7 +253,7 @@ const SubmissionDateColumnCell = ({ row }: { row: AppRow<Requisition> }) => {
 export const columns: AppColumnDef<Requisition>[] = [
   {
     id: "expander",
-    size: 50,
+    size: 36,
     meta: { title: "cotizaciones asociadas" },
     header: () => null,
     cell: ({ row }) => {
@@ -269,11 +263,8 @@ export const columns: AppColumnDef<Requisition>[] = [
           {canExpand ? (
             <ChevronRight
               className={cn(
-                `size-3.5 text-muted-foreground/50 transition-transform duration-150`,
-
-                row.getIsExpanded() &&
-                  `rotate-90 text-primary
-                  `,
+                "size-3.5 text-muted-foreground/50 transition-transform duration-150",
+                row.getIsExpanded() && "rotate-90 text-primary",
               )}
             />
           ) : (
@@ -287,23 +278,62 @@ export const columns: AppColumnDef<Requisition>[] = [
   },
   {
     accessorKey: "order_number",
-    size: 210,
-
+    size: 185,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
         <DataTableColumnHeader filter column={column} title="Nro. Req." />
       </div>
     ),
-
     meta: {
       title: "Nro. Req.",
     },
     cell: OrderNumberColumnCell,
   },
   {
+    accessorKey: "requested_by",
+    size: 180,
+    header: ({ column }) => (
+      <div className="flex justify-center w-full">
+        <DataTableColumnHeader filter column={column} title="Solicitado por" />
+      </div>
+    ),
+    meta: {
+      title: "Solicitado por",
+      mobileOrder: 1,
+    },
+    cell: ({ row }) => (
+      <div className="flex justify-center w-full">
+        <span className="text-center text-sm font-semibold text-slate-700 wrap-anywhere dark:text-slate-200">
+          {row.original.requested_by ?? "—"}
+        </span>
+      </div>
+    ),
+  },
+  {
+    accessorKey: "status",
+    size: 145,
+    header: ({ column }) => (
+      <div className="flex justify-center w-full">
+        <DataTableColumnHeader
+          column={column}
+          title="Estado"
+          filterOptions={STATUS_FILTER_OPTIONS}
+        />
+      </div>
+    ),
+    meta: {
+      title: "Estado",
+      mobileOrder: 3,
+    },
+    cell: StatusColumnCell,
+  },
+  {
     id: "preview",
-    size: 40,
+    size: 108,
     header: () => null,
+    meta: {
+      mobileOrder: 4,
+    },
     cell: PreviewColumnCell,
     enableSorting: false,
     enableHiding: false,
@@ -313,7 +343,7 @@ export const columns: AppColumnDef<Requisition>[] = [
     size: 340,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Justificación" />
+        <DataTableColumnHeader filter column={column} title="Justificación" />
       </div>
     ),
     meta: {
@@ -323,130 +353,35 @@ export const columns: AppColumnDef<Requisition>[] = [
     },
     cell: ({ row }) => (
       <div className="flex justify-center w-full">
-        <span
-          className="block max-w-100
-            text-sm text-slate-600 dark:text-slate-300 text-center whitespace-normal wrap-break-word leading-snug"
-          title={row.original.justification ?? ""}
-        >
+        <p className="line-clamp-2 max-w-100 text-center text-sm leading-snug text-slate-600 wrap-anywhere dark:text-slate-300">
           {row.original.justification ?? "—"}
-        </span>
+        </p>
       </div>
     ),
-  },
-  {
-    accessorKey: "requested_by",
-    size: 180,
-    header: ({ column }) => (
-      <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Solicitado por" />
-      </div>
-    ),
-    meta: {
-      title: "Solicitado por",
-      mobileOrder: 3,
-    },
-    cell: ({ row }) => (
-      <div className="flex justify-center w-full">
-        <span className="text-sm font-medium text-slate-700 dark:text-slate-200 text-center">
-          {row.original.requested_by ?? "—"}
-        </span>
-      </div>
-    ),
-  },
-  {
-    accessorKey: "status",
-    size: 150,
-    header: ({ column }) => (
-      <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Estado" />
-      </div>
-    ),
-    meta: {
-      title: "Estado",
-      mobileOrder: 1,
-    },
-    cell: StatusColumnCell,
-  },
-  {
-    accessorKey: "priority",
-    size: 100,
-    header: ({ column }) => (
-      <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Prioridad" />
-      </div>
-    ),
-    meta: {
-      title: "Prioridad",
-      mobileOrder: 2,
-    },
-    cell: ({ row }) => {
-      const priority = row.original.priority;
-
-      const config =
-        priority === "LOW"
-          ? {
-              label: "Baja",
-              base: "border-green-500/30 bg-green-500/10 text-green-600 dark:text-green-300",
-              glow: "shadow-green-400/30",
-            }
-          : priority === "MEDIUM"
-            ? {
-                label: "Media",
-                base: "border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-300",
-                glow: "shadow-orange-500/30",
-              }
-            : priority === "HIGH"
-              ? {
-                  label: "Alta",
-                  base: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300",
-                  glow: "shadow-red-500/40",
-                }
-              : {
-                  label: "—",
-                  base: "border-slate-500/30 bg-slate-500/10 text-slate-400",
-                  glow: "",
-                };
-
-      return (
-        <div className="flex justify-center w-full select-none">
-          <div
-            className={cn(
-              "select-none flex items-center gap-1.5 h-6 px-2.5 rounded-md text-xs font-medium border",
-              config.base,
-              config.glow,
-            )}
-          >
-            <span
-              className={cn(
-                "h-1.5 w-1.5 rounded-full",
-                priority === "LOW" && "bg-green-400",
-                priority === "MEDIUM" && "bg-orange-500",
-                priority === "HIGH" && "bg-red-500",
-              )}
-            />
-            {config.label}
-          </div>
-        </div>
-      );
-    },
   },
   {
     accessorKey: "submission_date",
-    size: 180,
+    size: 165,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Fecha de Creación" />
+        <DataTableColumnHeader
+          dateRangeFilter
+          column={column}
+          title="Fecha de Creación"
+        />
       </div>
     ),
     meta: {
       title: "Fecha de Creación",
-      mobileOrder: 4,
+      mobileOrder: 2,
     },
     cell: SubmissionDateColumnCell,
   },
   {
     id: "actions",
     size: 80,
+    enableSorting: false,
+    enableHiding: false,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
         <DataTableColumnHeader column={column} title="Acciones" />
@@ -454,6 +389,7 @@ export const columns: AppColumnDef<Requisition>[] = [
     ),
     meta: {
       title: "Acciones",
+      sticky: "right",
     },
     cell: ActionsColumnCell,
   },

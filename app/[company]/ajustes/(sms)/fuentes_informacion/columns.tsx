@@ -1,7 +1,11 @@
 "use client";
 
 import { type AppColumnDef } from "@/lib/table";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import { TagBadge, type TagTone } from "@/components/misc/TagBadge";
 import InformationSourceDropdownActions from "@/components/dropdowns/aerolinea/sms/InformationSourceDropDownActions";
 import { InformationSource } from "@/types";
@@ -36,10 +40,21 @@ export const columns: AppColumnDef<InformationSource>[] = [
   },
   {
     accessorKey: "type",
+    filterFn: exactOptionFilterFn,
     size: 220,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader filter column={column} title="Tipo de Fuente" />
+        <DataTableColumnHeader
+          column={column}
+          title="Tipo de Fuente"
+          filterOptions={
+            [
+              { value: "PROACTIVO", label: "Proactivo" },
+              { value: "REACTIVO", label: "Reactivo" },
+              { value: "PREDICTIVO", label: "Predictivo" },
+            ] satisfies FilterOption[]
+          }
+        />
       </div>
     ),
     meta: { title: "Tipo" },
@@ -54,6 +69,8 @@ export const columns: AppColumnDef<InformationSource>[] = [
   {
     id: "actions",
     size: 100,
+    enableSorting: false,
+    enableHiding: false,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
         <DataTableColumnHeader column={column} title="Acciones" />
