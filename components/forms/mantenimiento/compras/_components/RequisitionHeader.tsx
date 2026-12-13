@@ -300,7 +300,9 @@ export function RequisitionHeader({
                       )}
                     >
                       {selectedEmployee ? (
-                        <span>{fullName(selectedEmployee)}</span>
+                        <span className="min-w-0 truncate">
+                          {fullName(selectedEmployee)}
+                        </span>
                       ) : selectedAuthorizedEmployee ? (
                         <span className="min-w-0 truncate">
                           {selectedAuthorizedEmployee.employee_name}
@@ -310,7 +312,9 @@ export function RequisitionHeader({
                           </span>
                         </span>
                       ) : (
-                        <span>Seleccione al solicitante...</span>
+                        <span className="min-w-0 truncate">
+                          Seleccione al solicitante...
+                        </span>
                       )}
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
