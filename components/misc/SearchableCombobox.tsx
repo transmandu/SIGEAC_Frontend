@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Check, ChevronsUpDown, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -49,16 +50,18 @@ export function SearchableCombobox<
   disabled?: boolean;
   renderLabel?: (option: T) => React.ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
   const selected = options?.find((option) => `${option.id}` === value);
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           type="button"
           disabled={disabled}
           variant="outline"
           role="combobox"
+          aria-expanded={open}
           className={cn(triggerButtonClass, !value && "text-muted-foreground")}
         >
           {loading && <Loader2 className="mr-2 size-4 animate-spin" />}
@@ -85,7 +88,10 @@ export function SearchableCombobox<
                 <CommandItem
                   key={option.id}
                   value={option.name}
-                  onSelect={() => onSelect(option)}
+                  onSelect={() => {
+                    onSelect(option);
+                    setOpen(false);
+                  }}
                 >
                   <Check
                     className={cn(

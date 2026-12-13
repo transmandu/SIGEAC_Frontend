@@ -1,17 +1,18 @@
+"use client";
+
 import * as React from "react";
 import { type RowData } from "@tanstack/react-table";
-import { type AppColumn } from "@/lib/table";
 import type { DateRange } from "react-day-picker";
-import { format, parseISO } from "date-fns";
+import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowDownIcon,
   ArrowDownNarrowWide,
   ArrowUpIcon,
-  Calendar as CalendarIcon,
+  CalendarDays,
+  CalendarX,
   Check,
-  EyeOff,
   RotateCcw,
   Search,
   X,
@@ -21,17 +22,25 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { companyNow, parseCalendarDate, toCalendarPayload } from "@/lib/date";
+import { type AppColumn } from "@/lib/table";
 import { cn } from "@/lib/utils";
 
 /** Valor del filtro cuando `dateRangeFilter` está activo — ambos límites opcionales, inclusive. */
@@ -41,8 +50,8 @@ export interface DateRangeFilterValue {
 }
 
 /**
- * filterFn para columnas de fecha con `dateRangeFilter`: compara el string
- * ISO (yyyy-MM-dd) de la celda contra el rango — orden lexicográfico basta
+ * filterFn para columnas de fecha con `dateRangeFilter`: compara el prefijo
+ * ISO (`yyyy-MM-dd`) de la celda contra el rango — orden lexicográfico basta
  * porque ISO ya ordena igual que la fecha real.
  */
 export function dateRangeFilterFn<TData>(
@@ -50,12 +59,32 @@ export function dateRangeFilterFn<TData>(
   columnId: string,
   filterValue: DateRangeFilterValue,
 ): boolean {
+  if (!filterValue?.from && !filterValue?.to) return true;
   const raw = row.getValue(columnId);
   if (!raw) return false;
-  const cellDate = String(raw).slice(0, 10);
+  const cellDate =
+    raw instanceof Date
+      ? (toCalendarPayload(raw) ?? "")
+      : String(raw).slice(0, 10);
+  if (!cellDate) return false;
   if (filterValue.from && cellDate < filterValue.from) return false;
   if (filterValue.to && cellDate > filterValue.to) return false;
   return true;
+}
+
+/**
+ * filterFn de coincidencia exacta para columnas con `filterOptions` (Select).
+ * Evita que "PENDIENTE" coincida con subcadenas inesperadas o falle con booleanos.
+ */
+export function exactOptionFilterFn<TData>(
+  row: { getValue: (columnId: string) => unknown },
+  columnId: string,
+  filterValue: string,
+): boolean {
+  if (!filterValue) return true;
+  const raw = row.getValue(columnId);
+  if (raw === null || raw === undefined) return false;
+  return String(raw) === String(filterValue);
 }
 
 type Align = "left" | "center" | "right";
@@ -73,21 +102,18 @@ interface DataTableColumnHeaderProps<
   title: string;
   filter?: boolean;
   /**
-   * Opciones fijas. Con `filter` también activo, dejan de ser exclusivas del
-   * texto libre: el mismo input filtra tanto la lista de opciones (atajos de
-   * selección exacta) como la tabla en vivo por coincidencia parcial — así
-   * el usuario puede escribir "YV22" y ver la tabla acotarse sin tener que
-   * encontrar y hacer clic en la opción exacta.
+   * Opciones fijas (Select). Con `filter` también activo, el mismo input filtra
+   * tanto la lista de opciones (atajos exactos) como la tabla en vivo por
+   * coincidencia parcial.
    */
   filterOptions?: FilterOption[];
-  /** Añade un buscador sobre la lista; útil a partir de ~8 opciones. */
+  /** Añade un buscador sobre la lista; se activa automáticamente a partir de 7 opciones. */
   searchableOptions?: boolean;
   /** Texto de ayuda bajo el input de texto libre. */
   filterHint?: string;
   /**
-   * Filtro por rango de fechas (desde/hasta) en vez de texto — la columna
-   * debe usar `filterFn: dateRangeFilterFn` para que el valor `{from, to}`
-   * se interprete. Exclusivo con `filter`/`filterOptions`.
+   * Filtro por rango de fechas (desde/hasta) con calendario inline y presets
+   * (`7D`, `30D`, `Mes`). En modo cliente la columna debe usar `filterFn: dateRangeFilterFn`.
    */
   dateRangeFilter?: boolean;
   icon?: LucideIcon;
@@ -95,7 +121,11 @@ interface DataTableColumnHeaderProps<
 }
 
 const normalize = (value: string) =>
-  value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
 
 export function DataTableColumnHeader<TData extends RowData, TValue>({
   column,
@@ -109,40 +139,44 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
   align = "center",
   className,
 }: DataTableColumnHeaderProps<TData, TValue>) {
-  const filterValue = (column.getFilterValue() as string) ?? "";
-  const dateRangeValue =
-    (column.getFilterValue() as DateRangeFilterValue | undefined) ?? {};
+  const rawFilterValue = column.getFilterValue();
+  const filterValue =
+    typeof rawFilterValue === "string" ? rawFilterValue : "";
+  const dateRangeValue: DateRangeFilterValue =
+    dateRangeFilter && rawFilterValue && typeof rawFilterValue === "object"
+      ? (rawFilterValue as DateRangeFilterValue)
+      : {};
+
+  const fromDate = parseCalendarDate(dateRangeValue.from);
+  const toDate = parseCalendarDate(dateRangeValue.to);
+
+  const [open, setOpen] = React.useState(false);
+  const [calendarMonth, setCalendarMonth] = React.useState<Date>(
+    () => fromDate ?? companyNow(),
+  );
+  const [optionSearchState, setOptionSearchState] = React.useState("");
+
   const hasOptions = !!filterOptions?.length;
-  // Con filter + filterOptions juntos, el mismo texto sirve para acotar la
-  // tabla en vivo (filterFn de la columna) y para acotar la lista de
-  // opciones — no hace falta hacer clic en la opción exacta para filtrar.
   const isHybrid = filter && hasOptions;
   const sorted = column.getIsSorted();
-  const hasActiveState =
-    !!sorted ||
-    filterValue.length > 0 ||
-    !!dateRangeValue.from ||
-    !!dateRangeValue.to;
+  const hasDateFilter = !!fromDate || !!toDate;
+  const hasFilter = dateRangeFilter ? hasDateFilter : filterValue.length > 0;
+  const hasActiveState = !!sorted || hasFilter;
 
-  const [optionSearchState, setOptionSearchState] = React.useState("");
   const optionSearch = isHybrid ? filterValue : optionSearchState;
   const setOptionSearch = isHybrid
-    ? (value: string) => column.setFilterValue(value)
+    ? (value: string) => column.setFilterValue(value || undefined)
     : setOptionSearchState;
 
-  const visibleOptions = React.useMemo(() => {
-    if (!filterOptions) return [];
-    const term = normalize(optionSearch);
-    if (!term) return filterOptions;
-    return filterOptions.filter((option) =>
-      normalize(option.label).includes(term),
-    );
-  }, [filterOptions, optionSearch]);
+  const visibleOptions = !filterOptions
+    ? []
+    : normalize(optionSearch)
+      ? filterOptions.filter((option) =>
+          normalize(option.label).includes(normalize(optionSearch)),
+        )
+      : filterOptions;
 
-  const handleReset = () => {
-    column.clearSorting();
-    column.setFilterValue(undefined);
-  };
+  const canSort = column.getCanSort();
 
   const justify =
     align === "left"
@@ -151,22 +185,70 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
         ? "justify-end"
         : "justify-center";
 
-  const canSort = column.getCanSort();
-
-  // Sin orden ni filtro no hay menú que abrir: es solo un título. Copia la
-  // métrica del botón de las columnas que sí lo tienen (alto, padding, peso
-  // y tamaño de texto): si no, las columnas sin filtro se leen más pesadas
-  // que sus vecinas y la fila de encabezados queda despareja.
+  // Sin orden ni filtro: solo título plano con la misma métrica.
   if (!canSort && !filter && !hasOptions && !dateRangeFilter) {
     return (
       <div className={cn("flex items-center", justify, className)}>
-        <span className="flex h-8 items-center gap-2 px-2 text-[13px] font-medium normal-case">
-          {Icon ? <Icon className="h-4 w-4 opacity-70" /> : null}
+        <span className="flex h-8 items-center gap-1.5 px-2 text-[13px] font-medium normal-case">
+          {Icon ? <Icon className="size-4 opacity-70" /> : null}
           <span className="truncate">{title}</span>
         </span>
       </div>
     );
   }
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next && dateRangeFilter) {
+      setCalendarMonth(fromDate ?? companyNow());
+    }
+    if (!next && !isHybrid) {
+      setOptionSearchState("");
+    }
+  };
+
+  const handleReset = () => {
+    column.clearSorting();
+    column.setFilterValue(undefined);
+    setOptionSearchState("");
+  };
+
+  const applyRange = (range: DateRange | undefined) => {
+    if (!range?.from) {
+      column.setFilterValue(undefined);
+      return;
+    }
+    const end = range.to ?? range.from;
+    column.setFilterValue({
+      from: toCalendarPayload(range.from),
+      to: toCalendarPayload(end),
+    } satisfies DateRangeFilterValue);
+    setCalendarMonth(range.from);
+  };
+
+  const applyPreset = (start: Date, end: Date) => {
+    column.setFilterValue({
+      from: toCalendarPayload(start),
+      to: toCalendarPayload(end),
+    } satisfies DateRangeFilterValue);
+    setCalendarMonth(start);
+  };
+
+  const rangeLabel = () => {
+    if (!fromDate) return "Seleccione un día o un rango de fechas.";
+    if (!toDate || fromDate.getTime() === toDate.getTime()) {
+      return format(fromDate, "dd MMM yyyy", { locale: es });
+    }
+    return `${format(fromDate, "dd MMM", { locale: es })} — ${format(toDate, "dd MMM yyyy", { locale: es })}`;
+  };
+
+  const toggleSort = (desc: boolean) => {
+    if ((desc && sorted === "desc") || (!desc && sorted === "asc")) {
+      column.clearSorting();
+    } else {
+      column.toggleSorting(desc);
+    }
+  };
 
   const SortIcon =
     sorted === "desc"
@@ -175,239 +257,410 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
         ? ArrowUpIcon
         : ArrowDownNarrowWide;
 
-  // El input de escritura se muestra con `filter` (texto libre puro) y también
-  // con listas que pidieron buscador — en híbrido es a la vez el filtro de la
-  // tabla y el buscador de la lista de abajo.
-  const showTextInput = filter || (hasOptions && searchableOptions);
+  const showSearchableList =
+    hasOptions &&
+    (isHybrid || searchableOptions || (filterOptions?.length ?? 0) >= 8);
+  const showCompactSelect = hasOptions && !showSearchableList;
+  const ALL_OPTION_VALUE = "__all__";
 
   return (
     <div className={cn("flex items-center", justify, className)}>
-      <DropdownMenu
-        onOpenChange={(open) => !open && !isHybrid && setOptionSearch("")}
-      >
-        <DropdownMenuTrigger asChild>
+      <Popover open={open} onOpenChange={handleOpenChange}>
+        <PopoverTrigger asChild>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-8 px-2 text-[13px] normal-case data-[state=open]:bg-accent"
+            className={cn(
+              "relative h-8 gap-1.5 px-2 text-[13px] font-medium normal-case transition-colors data-[state=open]:bg-accent",
+              hasActiveState && "text-primary hover:text-primary",
+            )}
           >
-            {Icon ? <Icon className="mr-2 h-4 w-4 opacity-70" /> : null}
+            {Icon ? <Icon className="size-4 opacity-70" /> : null}
             <span className="truncate">{title}</span>
-            {canSort ? <SortIcon className="ml-2 h-4 w-4 opacity-80" /> : null}
-          </Button>
-        </DropdownMenuTrigger>
-
-        <DropdownMenuContent
-          align="start"
-          className="max-h-105 w-72 overflow-y-auto"
-          // El typeahead de Radix roba las letras: escribir "A" saltaba a
-          // "Ascendente" en vez de llegar al input de filtro.
-          onKeyDown={(event) => event.stopPropagation()}
-        >
-          {/* 1. Escritura: lo primero, es lo que más se usa. */}
-          {showTextInput ? (
-            <>
-              <div className="p-2">
-                <div className="relative">
-                  <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={isHybrid ? optionSearch : filterValue}
-                    onChange={(e) =>
-                      isHybrid
-                        ? setOptionSearch(e.target.value)
-                        : column.setFilterValue(e.target.value)
-                    }
-                    placeholder={`Filtrar ${title.toLowerCase()}...`}
-                    className="h-9 pl-8 pr-8"
-                    // Radix devuelve el foco al item activo al abrir; sin esto
-                    // la primera tecla se pierde.
-                    onKeyDown={(e) => e.stopPropagation()}
-                  />
-                  {filterValue.length > 0 ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
-                      onClick={() => column.setFilterValue("")}
-                      aria-label="Limpiar filtro"
-                    >
-                      <X className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                  ) : null}
-                </div>
-                {!hasOptions ? (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {filterHint ?? "Escribe para filtrar esta columna."}
-                  </p>
+            {dateRangeFilter ? (
+              <span className="inline-flex shrink-0 items-center gap-0.5">
+                <CalendarDays
+                  className={cn(
+                    "size-3.5 shrink-0",
+                    hasActiveState ? "text-primary" : "opacity-70",
+                  )}
+                />
+                {sorted ? (
+                  <SortIcon className="size-3 shrink-0 text-primary" />
                 ) : null}
-              </div>
-              <DropdownMenuSeparator />
-            </>
-          ) : null}
+              </span>
+            ) : canSort ? (
+              <SortIcon
+                className={cn(
+                  "size-3.5 shrink-0",
+                  hasActiveState ? "text-primary" : "opacity-70",
+                )}
+              />
+            ) : null}
+            {hasFilter && !dateRangeFilter ? (
+              <span
+                aria-hidden
+                className="size-1.5 shrink-0 rounded-full bg-primary"
+              />
+            ) : null}
+          </Button>
+        </PopoverTrigger>
 
-          {/* 1b. Rango de fechas: el calendario vive dentro de su propio
-              popover, no desplegado dentro del menú. */}
+        <PopoverContent
+          align="center"
+          side="bottom"
+          sideOffset={8}
+          collisionPadding={12}
+          onOpenAutoFocus={(e) => {
+            // Evita enfocar el primer botón (dispararía tooltips como el de 7D).
+            if (dateRangeFilter || (!filter && !showSearchableList)) {
+              e.preventDefault();
+            }
+          }}
+          onInteractOutside={(event) => {
+            const target = event.target as HTMLElement | null;
+            if (
+              target?.closest("[data-radix-select-viewport], [role='listbox']")
+            ) {
+              event.preventDefault();
+            }
+          }}
+          className={cn(
+            "max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 p-3 shadow-lg dark:border-slate-700/60",
+            dateRangeFilter ? "w-auto" : "w-68",
+          )}
+        >
+          {/* ── MODO FECHA (referencia RequisitionDateFilter) ── */}
           {dateRangeFilter ? (
             <>
-              <div className="p-2">
-                <Popover>
-                  <PopoverTrigger asChild>
+              <div className="mb-2 flex items-center justify-center gap-1">
+                {[
+                  {
+                    label: "7D",
+                    tooltip: "Últimos 7 días",
+                    fn: () => {
+                      const end = companyNow();
+                      const start = companyNow();
+                      start.setDate(end.getDate() - 6);
+                      applyPreset(start, end);
+                    },
+                  },
+                  {
+                    label: "30D",
+                    tooltip: "Últimos 30 días",
+                    fn: () => {
+                      const end = companyNow();
+                      const start = companyNow();
+                      start.setDate(end.getDate() - 29);
+                      applyPreset(start, end);
+                    },
+                  },
+                  {
+                    label: "Mes",
+                    tooltip: "Mes actual",
+                    fn: () => {
+                      const today = companyNow();
+                      applyPreset(
+                        new Date(today.getFullYear(), today.getMonth(), 1),
+                        today,
+                      );
+                    },
+                  },
+                ].map((preset) => (
+                  <TooltipProvider key={preset.label} delayDuration={100}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                          onClick={preset.fn}
+                        >
+                          {preset.label}
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent className="text-xs" sideOffset={6}>
+                        {preset.tooltip}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                ))}
+
+                <TooltipProvider delayDuration={100}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="size-7 text-muted-foreground hover:text-foreground"
+                        disabled={!hasDateFilter}
+                        aria-label="Limpiar filtro de fecha"
+                        onClick={() => column.setFilterValue(undefined)}
+                      >
+                        <CalendarX className="size-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent className="text-xs" sideOffset={6}>
+                      Limpiar fecha
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+
+              <Calendar
+                mode="range"
+                locale={es}
+                selected={{ from: fromDate, to: toDate }}
+                month={calendarMonth}
+                onMonthChange={setCalendarMonth}
+                onSelect={applyRange}
+              />
+
+              <p className="mt-1.5 text-center text-xs text-muted-foreground">
+                {rangeLabel()}
+              </p>
+
+              {canSort ? (
+                <>
+                  <div className="my-2.5 h-px bg-border/60" />
+                  <div className="grid grid-cols-2 gap-1.5">
                     <Button
                       type="button"
-                      variant="outline"
-                      className="h-9 w-full justify-start gap-2 px-3 font-normal"
-                    >
-                      <CalendarIcon className="h-4 w-4 shrink-0 opacity-60" />
-                      <span className="truncate">
-                        {dateRangeValue.from || dateRangeValue.to
-                          ? `${dateRangeValue.from ? format(parseISO(dateRangeValue.from), "dd/MM/yy") : "…"} — ${dateRangeValue.to ? format(parseISO(dateRangeValue.to), "dd/MM/yy") : "…"}`
-                          : "Elegir rango..."}
-                      </span>
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="z-100 w-auto rounded-xl border-slate-400/60 p-0 shadow-lg dark:border-slate-600/60"
-                    align="start"
-                    sideOffset={8}
-                    // Los selectores de mes/año se montan en su propio portal:
-                    // elegir uno cuenta como clic fuera y cerraría el popover.
-                    onInteractOutside={(event) => {
-                      const target = event.target as HTMLElement | null;
-                      if (target?.closest("[data-radix-select-viewport]")) {
-                        event.preventDefault();
-                      }
-                    }}
-                  >
-                    <Calendar
-                      mode="range"
-                      locale={es}
-                      selected={{
-                        from: dateRangeValue.from
-                          ? parseISO(dateRangeValue.from)
-                          : undefined,
-                        to: dateRangeValue.to
-                          ? parseISO(dateRangeValue.to)
-                          : undefined,
-                      }}
-                      onSelect={(range: DateRange | undefined) =>
-                        column.setFilterValue(
-                          range
-                            ? {
-                                from: range.from
-                                  ? format(range.from, "yyyy-MM-dd")
-                                  : undefined,
-                                to: range.to
-                                  ? format(range.to, "yyyy-MM-dd")
-                                  : undefined,
-                              }
-                            : undefined,
-                        )
-                      }
-                      captionLayout="dropdown"
-                      startMonth={new Date(1900, 0)}
-                      endMonth={new Date(new Date().getFullYear() + 5, 11)}
-                      autoFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {filterHint ?? "Deja un extremo sin elegir para no acotarlo."}
-                </p>
-              </div>
-              <DropdownMenuSeparator />
-            </>
-          ) : null}
-
-          {/* 2. Orden. */}
-          {canSort ? (
-            <>
-              <DropdownMenuItem onClick={() => column.toggleSorting(false)}>
-                <ArrowUpIcon className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" />
-                <span className={sorted === "asc" ? "font-bold" : undefined}>
-                  Ascendente
-                </span>
-              </DropdownMenuItem>
-
-              <DropdownMenuItem onClick={() => column.toggleSorting(true)}>
-                <ArrowDownIcon className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" />
-                <span className={sorted === "desc" ? "font-bold" : undefined}>
-                  Descendente
-                </span>
-              </DropdownMenuItem>
-
-              <DropdownMenuSeparator />
-            </>
-          ) : null}
-
-          {/* 3. Lista de opciones. */}
-          {hasOptions ? (
-            <>
-              <DropdownMenuItem
-                onSelect={(e) => {
-                  e.preventDefault();
-                  column.setFilterValue(undefined);
-                }}
-              >
-                <span
-                  className={cn(
-                    "flex-1",
-                    filterValue ? "font-medium" : "font-bold",
-                  )}
-                >
-                  Todas
-                </span>
-                {!filterValue ? <Check className="ml-2 h-3.5 w-3.5" /> : null}
-              </DropdownMenuItem>
-
-              {visibleOptions.length ? (
-                visibleOptions.map((option) => (
-                  <DropdownMenuItem
-                    key={option.value}
-                    onSelect={(e) => {
-                      e.preventDefault();
-                      column.setFilterValue(option.value);
-                    }}
-                  >
-                    <span
+                      size="sm"
+                      variant={sorted === "desc" ? "secondary" : "ghost"}
                       className={cn(
-                        "flex-1",
-                        filterValue === option.value ? "font-bold" : undefined,
+                        "h-7 px-2 text-xs",
+                        sorted === "desc" &&
+                          "bg-primary/10 font-semibold text-primary hover:bg-primary/15",
                       )}
+                      onClick={() => toggleSort(true)}
                     >
-                      {option.label}
-                    </span>
-                    {filterValue === option.value ? (
-                      <Check className="ml-2 h-3.5 w-3.5" />
-                    ) : null}
-                  </DropdownMenuItem>
-                ))
-              ) : (
-                <p className="px-2 py-3 text-center text-xs text-muted-foreground">
-                  Sin coincidencias.
-                </p>
-              )}
-              <DropdownMenuSeparator />
+                      <ArrowDownIcon className="mr-1 size-3.5 shrink-0" />
+                      Más recientes
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={sorted === "asc" ? "secondary" : "ghost"}
+                      className={cn(
+                        "h-7 px-2 text-xs",
+                        sorted === "asc" &&
+                          "bg-primary/10 font-semibold text-primary hover:bg-primary/15",
+                      )}
+                      onClick={() => toggleSort(false)}
+                    >
+                      <ArrowUpIcon className="mr-1 size-3.5 shrink-0" />
+                      Más antiguas
+                    </Button>
+                  </div>
+                </>
+              ) : null}
             </>
-          ) : null}
+          ) : (
+            <div className="space-y-2.5">
+              {/* ── SELECT COMPACTO (Estados, Tipos, Categorías) ── */}
+              {showCompactSelect ? (
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-medium text-muted-foreground select-none">
+                    Filtrar por {title.toLowerCase()}
+                  </span>
+                  <Select
+                    value={filterValue || ALL_OPTION_VALUE}
+                    onValueChange={(value) => {
+                      column.setFilterValue(
+                        value === ALL_OPTION_VALUE ? undefined : value,
+                      );
+                      setOpen(false);
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-full rounded-lg border-slate-200/80 bg-white/80 text-xs shadow-xs dark:border-slate-700/70 dark:bg-slate-900/60">
+                      <SelectValue placeholder="Todas" />
+                    </SelectTrigger>
+                    <SelectContent position="popper" sideOffset={4}>
+                      <SelectItem value={ALL_OPTION_VALUE} className="text-xs">
+                        Todas
+                      </SelectItem>
+                      {filterOptions!.map((option) => (
+                        <SelectItem
+                          key={option.value}
+                          value={option.value}
+                          className="text-xs"
+                        >
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
 
+              {/* ── BUSCADOR (texto libre o listas largas con búsqueda) ── */}
+              {filter || showSearchableList ? (
+                <div className="space-y-1.5">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      value={
+                        isHybrid
+                          ? optionSearch
+                          : filter
+                            ? filterValue
+                            : optionSearch
+                      }
+                      onChange={(e) => {
+                        if (isHybrid) {
+                          setOptionSearch(e.target.value);
+                        } else if (filter) {
+                          column.setFilterValue(e.target.value || undefined);
+                        } else {
+                          setOptionSearchState(e.target.value);
+                        }
+                      }}
+                      placeholder={`Buscar ${title.toLowerCase()}...`}
+                      className="h-8 rounded-lg border-slate-200/80 bg-white/80 pr-8 pl-8 text-xs shadow-xs dark:border-slate-700/70 dark:bg-slate-900/60"
+                    />
+                    {(filter ? filterValue : optionSearch).length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (filter) {
+                            column.setFilterValue(undefined);
+                          } else {
+                            setOptionSearchState("");
+                          }
+                        }}
+                        aria-label="Limpiar búsqueda"
+                        className="absolute top-1/2 right-1.5 grid size-5 -translate-y-1/2 place-items-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    ) : null}
+                  </div>
+                  {filterHint && !hasOptions ? (
+                    <p className="text-xs text-muted-foreground">{filterHint}</p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {/* ── LISTA CON BÚSQUEDA (listas largas ≥ 8 opciones o híbridas) ── */}
+              {showSearchableList ? (
+                <div className="max-h-52 space-y-0.5 overflow-y-auto rounded-lg border border-border/60 bg-muted/20 p-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      column.setFilterValue(undefined);
+                      if (!isHybrid) setOpen(false);
+                    }}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors",
+                      !filterValue
+                        ? "bg-primary/10 font-semibold text-primary"
+                        : "text-foreground/80 hover:bg-muted/70",
+                    )}
+                  >
+                    <span className="truncate">Todas</span>
+                    {!filterValue ? (
+                      <Check className="size-3.5 shrink-0" />
+                    ) : null}
+                  </button>
+
+                  {visibleOptions.length > 0 ? (
+                    visibleOptions.map((option) => {
+                      const active = filterValue === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => {
+                            column.setFilterValue(
+                              active ? undefined : option.value,
+                            );
+                            if (!isHybrid) setOpen(false);
+                          }}
+                          className={cn(
+                            "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors",
+                            active
+                              ? "bg-primary/10 font-semibold text-primary"
+                              : "text-foreground/80 hover:bg-muted/70",
+                          )}
+                        >
+                          <span className="truncate">{option.label}</span>
+                          {active ? (
+                            <Check className="size-3.5 shrink-0" />
+                          ) : null}
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <p className="px-2 py-3 text-center text-xs text-muted-foreground">
+                      Sin coincidencias.
+                    </p>
+                  )}
+                </div>
+              ) : null}
+
+              {/* ── ORDEN ASCENDENTE / DESCENDENTE ── */}
+              {canSort ? (
+                <div className="space-y-1.5">
+                  {filter || hasOptions ? (
+                    <div className="h-px bg-border/60" />
+                  ) : null}
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={sorted === "asc" ? "secondary" : "ghost"}
+                      className={cn(
+                        "h-7 px-2 text-xs",
+                        sorted === "asc" &&
+                          "bg-primary/10 font-semibold text-primary hover:bg-primary/15",
+                      )}
+                      onClick={() => toggleSort(false)}
+                    >
+                      <ArrowUpIcon className="mr-1 size-3.5 shrink-0" />
+                      Ascendente
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={sorted === "desc" ? "secondary" : "ghost"}
+                      className={cn(
+                        "h-7 px-2 text-xs",
+                        sorted === "desc" &&
+                          "bg-primary/10 font-semibold text-primary hover:bg-primary/15",
+                      )}
+                      onClick={() => toggleSort(true)}
+                    >
+                      <ArrowDownIcon className="mr-1 size-3.5 shrink-0" />
+                      Descendente
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          {/* ── PIE: LIMPIAR FILTRO / ORDEN ── */}
           {hasActiveState ? (
             <>
-              <DropdownMenuItem onClick={handleReset}>
-                <RotateCcw className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" />
-                Restablecer columna
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
+              <div className="my-2.5 h-px bg-border/60" />
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 w-full justify-center px-2 text-xs text-muted-foreground hover:text-foreground"
+                onClick={handleReset}
+              >
+                <RotateCcw className="mr-1.5 size-3.5 shrink-0" />
+                {hasFilter ? "Limpiar filtros" : "Limpiar orden"}
+              </Button>
             </>
           ) : null}
-
-          <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
-            <EyeOff className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" />
-            Ocultar columna
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

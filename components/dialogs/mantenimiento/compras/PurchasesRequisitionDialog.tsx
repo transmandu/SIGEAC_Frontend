@@ -52,7 +52,7 @@ export function PurchasesRequisitionDialog() {
         description="Cree solicitudes de compra según el tipo de operación."
       >
         <SegmentedTabs defaultValue="AERONAUTICAL">
-          <SegmentedTabsList className="mb-4 max-sm:flex-col max-sm:items-stretch">
+          <SegmentedTabsList className="mb-4">
             <SegmentedTabsTrigger value="AERONAUTICAL">
               <Plane className="size-4" />
               Aeronáutica

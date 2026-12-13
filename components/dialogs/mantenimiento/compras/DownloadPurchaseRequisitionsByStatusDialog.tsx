@@ -12,7 +12,7 @@ import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent
 import { cn } from "@/lib/utils";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { useDownloadPurchaseRequisitionsByStatusPdf } from "@/hooks/mantenimiento/compras/useDownloadPurchaseRequisitionsByStatusPdf";
-import { toCalendarPayload } from "@/lib/date";
+import { companyNow, toCalendarPayload } from "@/lib/date";
 import { notifyError } from "@/lib/notify-error";
 
 /**
@@ -126,7 +126,7 @@ export function DownloadPurchaseRequisitionsByStatusDialog({ type }: Props) {
       const anchor = document.createElement("a");
 
       anchor.href = url;
-      anchor.download = `requisiciones-por-estado-${(toCalendarPayload(new Date()) ?? "").replace(/-/g, "")}.pdf`;
+      anchor.download = `requisiciones-por-estado-${(toCalendarPayload(companyNow()) ?? "").replace(/-/g, "")}.pdf`;
 
       // El ancla debe estar en el documento: Firefox ignora el click sobre un
       // elemento suelto y la descarga no ocurre.

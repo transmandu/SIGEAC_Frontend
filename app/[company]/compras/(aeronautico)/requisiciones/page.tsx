@@ -54,6 +54,10 @@ const RequisitionsPageContent = () => {
     setSearch,
     filters,
     setFilter,
+    columnFilters,
+    setColumnFilters,
+    sorting,
+    setSorting,
     hasNextPage,
     hasPrevPage,
     nextPage,
@@ -150,6 +154,15 @@ const RequisitionsPageContent = () => {
                   )}
                   canExpandRow={(row) => !!row.original.quotes?.length}
                   getRowMark={rowMark}
+                  getRowPriority={(row) => row.priority}
+                  serverFilters={{
+                    value: columnFilters,
+                    onChange: setColumnFilters,
+                  }}
+                  serverSorting={{
+                    value: sorting,
+                    onChange: setSorting,
+                  }}
                   loading={isLoading}
                   overflowVisible
                   // Agrupar parte en bloques la página ya recibida: cada bloque
@@ -175,6 +188,15 @@ const RequisitionsPageContent = () => {
             )}
             canExpandRow={(row) => !!row.original.quotes?.length}
             getRowMark={rowMark}
+            getRowPriority={(row) => row.priority}
+            serverFilters={{
+              value: columnFilters,
+              onChange: setColumnFilters,
+            }}
+            serverSorting={{
+              value: sorting,
+              onChange: setSorting,
+            }}
             loading={isLoading}
             cursorPagination={cursorPagination}
           />

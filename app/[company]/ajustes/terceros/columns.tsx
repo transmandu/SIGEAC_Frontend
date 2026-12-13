@@ -1,7 +1,11 @@
 "use client";
 
 import { type AppColumnDef } from "@/lib/table";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import ThirdPartyDropdownActions from "@/components/dropdowns/general/ThirdPartyDropdownActions";
 import { ThirdParty } from "@/types";
 import { getThirdPartyTypeLabel } from "@/lib/utils";
@@ -48,11 +52,21 @@ export const columns: AppColumnDef<ThirdParty>[] = [
 
   {
     accessorKey: "type",
+    filterFn: exactOptionFilterFn,
     size: 200,
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader filter column={column} title="Tipo" />
+        <DataTableColumnHeader
+          column={column}
+          title="Tipo"
+          filterOptions={THIRD_PARTY_TYPES.map(
+            (value): FilterOption => ({
+              value,
+              label: getThirdPartyTypeLabel(value),
+            }),
+          )}
+        />
       </div>
     ),
 
@@ -72,6 +86,8 @@ export const columns: AppColumnDef<ThirdParty>[] = [
   {
     id: "actions",
     size: 100,
+    enableSorting: false,
+    enableHiding: false,
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">

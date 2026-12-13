@@ -14,7 +14,11 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
 import { DetermineDestinationDialog } from "./_components/DetermineDestinationDialog";
 
@@ -143,12 +147,25 @@ export const columns: AppColumnDef<DestinationArticle>[] = [
 
   {
     id: "category",
+    accessorFn: (row) => row.batch?.category ?? "",
+    filterFn: exactOptionFilterFn,
     size: 140,
     meta: { title: "Tipo", mobile: "corner" },
 
     header: ({ column }) => (
       <div className="flex w-full justify-center">
-        <DataTableColumnHeader column={column} title="Tipo" />
+        <DataTableColumnHeader
+          column={column}
+          title="Tipo"
+          filterOptions={
+            [
+              { value: "CONSUMABLE", label: "Consumible" },
+              { value: "COMPONENT", label: "Componente" },
+              { value: "TOOL", label: "Herramienta" },
+              { value: "PART", label: "Parte" },
+            ] satisfies FilterOption[]
+          }
+        />
       </div>
     ),
 
@@ -162,7 +179,7 @@ export const columns: AppColumnDef<DestinationArticle>[] = [
 
       return (
         <div className="flex w-full items-center justify-center gap-2">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted/60">
+          <div className="grid size-7 shrink-0 place-items-center rounded-md bg-muted/60">
             <Icon className="size-3.5 text-muted-foreground" />
           </div>
           <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
@@ -174,13 +191,14 @@ export const columns: AppColumnDef<DestinationArticle>[] = [
   },
 
   {
-    accessorKey: "batch",
+    id: "batch",
+    accessorFn: (row) => row.batch?.name ?? "",
     size: 210,
     meta: { title: "Descripción", mobile: "wide" },
 
     header: ({ column }) => (
       <div className="flex w-full items-center justify-center text-center">
-        <DataTableColumnHeader column={column} title="Descripción" />
+        <DataTableColumnHeader filter column={column} title="Descripción" />
       </div>
     ),
 
@@ -200,7 +218,7 @@ export const columns: AppColumnDef<DestinationArticle>[] = [
 
     header: ({ column }) => (
       <div className="flex w-full justify-center">
-        <DataTableColumnHeader column={column} title="Serial" />
+        <DataTableColumnHeader filter column={column} title="Serial" />
       </div>
     ),
 
@@ -219,6 +237,7 @@ export const columns: AppColumnDef<DestinationArticle>[] = [
 
   {
     id: "quantity",
+    accessorFn: (row) => Number(row.quantity ?? 0),
     size: 120,
     meta: { title: "Cantidad" },
 
@@ -247,12 +266,13 @@ export const columns: AppColumnDef<DestinationArticle>[] = [
     // aportaba nada. Dónde está el artículo sí: es lo que decide si resolverlo
     // es un pase a recepción o un traslado.
     id: "location",
+    accessorFn: (row) => row.batch?.warehouse?.location?.address ?? "",
     size: 140,
     meta: { title: "Ubicación actual" },
 
     header: ({ column }) => (
       <div className="flex w-full justify-center">
-        <DataTableColumnHeader column={column} title="Ubicación actual" />
+        <DataTableColumnHeader filter column={column} title="Ubicación actual" />
       </div>
     ),
 

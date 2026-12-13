@@ -2,7 +2,11 @@
 
 import { type AppColumnDef } from "@/lib/table";
 import { ChevronRight } from "lucide-react";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import { TagBadge } from "@/components/misc/TagBadge";
 import { cn } from "@/lib/utils";
 import { ShippingAgency } from "@/types";
@@ -56,7 +60,7 @@ export const columns: AppColumnDef<ShippingAgency>[] = [
     size: 180,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Código" />
+        <DataTableColumnHeader filter column={column} title="Código" />
       </div>
     ),
     meta: { title: "Código" },
@@ -73,7 +77,7 @@ export const columns: AppColumnDef<ShippingAgency>[] = [
     size: 420,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Descripción" />
+        <DataTableColumnHeader filter column={column} title="Descripción" />
       </div>
     ),
     meta: { title: "Descripción" },
@@ -90,10 +94,20 @@ export const columns: AppColumnDef<ShippingAgency>[] = [
   },
   {
     accessorKey: "type",
+    filterFn: exactOptionFilterFn,
     size: 180,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Tipo" />
+        <DataTableColumnHeader
+          column={column}
+          title="Tipo"
+          filterOptions={
+            [
+              { value: "NATIONAL", label: "Nacional" },
+              { value: "INTERNATIONAL", label: "Internacional" },
+            ] satisfies FilterOption[]
+          }
+        />
       </div>
     ),
     meta: { title: "Tipo" },

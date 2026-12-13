@@ -1,17 +1,17 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { InfoSection } from "@/components/misc/InfoSection";
+import { AlertTriangle, Globe, Inbox, MessageSquareText, Truck } from "lucide-react";
+
+import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
+import { PanelSection } from "@/components/forms/PanelSection";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { EmptyState } from "@/components/misc/EmptyState";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
 import { useGetTransitUpdates } from "@/hooks/mantenimiento/compras/useGetTransitUpdates";
 import { formatInstant } from "@/lib/date";
-import { Globe, MessageSquareText, Truck } from "lucide-react";
 
 interface Props {
   articleId: number;
@@ -22,10 +22,8 @@ interface Props {
 }
 
 /**
- * Bitácora de tránsito de un artículo, solo para consulta: la escribe compras
- * desde su pantalla. Almacén la ve para saber por dónde venía lo que esperaba.
- * Con el aspecto de la ficha de detalle del almacén (placa y secciones), no el
- * de los diálogos de compras.
+ * Bitácora de tránsito de un artículo en solo consulta: la registra compras
+ * mientras el envío está en camino y la consultan solicitantes y almacén.
  */
 export function TransitUpdatesReadOnlyDialog({
   articleId,
@@ -34,7 +32,10 @@ export function TransitUpdatesReadOnlyDialog({
   description,
 }: Props) {
   const timeZone = useCompanyTimezone();
-  const { data, isLoading, isError } = useGetTransitUpdates(articleId, open);
+  const { data, isLoading, isError, refetch } = useGetTransitUpdates(
+    articleId,
+    open,
+  );
 
   const partNumber = data?.article.part_number;
   const orderNumber = data?.article.purchase_order_number;
@@ -52,100 +53,123 @@ export function TransitUpdatesReadOnlyDialog({
     },
   ].filter((item) => !!item.value);
 
+  const subtitleParts = [
+    description ?? "Novedades registradas durante el envío",
+    orderNumber ? `Orden ${orderNumber}` : null,
+  ].filter(Boolean);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="flex max-h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
-        onOpenAutoFocus={(e) => e.preventDefault()}
+      <FormDialogContent
+        className="sm:max-w-2xl"
+        icon={Truck}
+        title={partNumber ? `Bitácora de tránsito · ${partNumber}` : "Bitácora de tránsito"}
+        description={subtitleParts.join(" · ")}
+        lockOutside={false}
+        footer={
+          <DialogButton
+            tone="secondary"
+            onClick={() => onOpenChange(false)}
+          >
+            Cerrar
+          </DialogButton>
+        }
       >
-        <DialogTitle className="sr-only">
-          Bitácora de tránsito{partNumber ? ` del artículo ${partNumber}` : ""}
-        </DialogTitle>
-        <DialogDescription className="sr-only">
-          Novedades que compras registró sobre el envío del artículo
-        </DialogDescription>
-
-        {/* Placa de identificación */}
-        <div className="shrink-0 border-b bg-muted/40 px-6 py-5 pr-14">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-            Bitácora de tránsito
-          </p>
-          <p className="mt-1 truncate font-mono text-2xl font-bold leading-tight tracking-tight">
-            {partNumber ?? "—"}
-          </p>
-          <p className="truncate text-sm text-muted-foreground">
-            {description ?? "Novedades del envío"}
-            {orderNumber && ` · Orden ${orderNumber}`}
-          </p>
-        </div>
-
-        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+        <div className="space-y-4">
           {isLoading ? (
             <div className="space-y-3">
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-20 w-full rounded-xl" />
+              <Skeleton className="h-24 w-full rounded-xl" />
             </div>
           ) : isError || !data ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              No se pudo cargar la bitácora.
-            </p>
+            <EmptyState
+              icon={AlertTriangle}
+              tone="error"
+              title="No se pudo cargar la bitácora"
+              description="Ocurrió un inconveniente al consultar las novedades del envío."
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => refetch()}
+                >
+                  Reintentar
+                </Button>
+              }
+            />
           ) : (
             <>
               {tracking.length > 0 && (
-                <InfoSection icon={Truck} title="Seguimiento del envío">
-                  <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+                <PanelSection
+                  compact
+                  icon={Truck}
+                  title="Seguimiento del envío"
+                >
+                  <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
                     {tracking.map(({ label, icon: Icon, value }) => (
                       <div key={label} className="min-w-0">
-                        <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                          <Icon className="size-3" />
+                        <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                          <Icon className="size-3.5 shrink-0" />
                           {label}
-                        </p>
-                        <p className="mt-0.5 break-all font-mono text-[13px] font-semibold leading-snug">
+                        </dt>
+                        <dd className="mt-1 font-mono text-sm font-medium text-foreground wrap-anywhere">
                           {value}
-                        </p>
+                        </dd>
                       </div>
                     ))}
-                  </div>
-                </InfoSection>
+                  </dl>
+                </PanelSection>
               )}
 
-              <InfoSection
+              <PanelSection
+                compact
                 icon={MessageSquareText}
                 title={`Novedades (${data.data.length})`}
-                hint="Lo que compras fue anotando mientras el artículo venía en camino."
+                hint="Registro de seguimiento anotado por compras mientras el artículo viene en camino."
               >
                 {data.data.length === 0 ? (
-                  <p className="text-sm text-muted-foreground/60">
-                    Compras no registró novedades de este envío.
-                  </p>
+                  <EmptyState
+                    icon={Inbox}
+                    title="Sin novedades registradas"
+                    description="Compras no ha registrado novedades para este envío."
+                    className="py-6"
+                  />
                 ) : (
-                  <ol className="space-y-3">
+                  <ol className="divide-y divide-border/60">
                     {data.data.map((update) => (
                       <li
                         key={update.id}
-                        className="border-l-2 border-sky-300 pl-3 dark:border-sky-700/60"
+                        className="py-3 first:pt-0 last:pb-0"
                       >
-                        <p className="whitespace-pre-wrap text-[13px] leading-snug wrap-anywhere">
-                          {update.note}
-                        </p>
-                        <p className="mt-1 text-[11px] text-muted-foreground">
-                          {update.registered_by} ·{" "}
-                          {formatInstant(
-                            update.occurred_at,
-                            timeZone,
-                            "dateTime",
-                          )}
-                          {update.edited_at && " · editada"}
-                        </p>
+                        <div className="border-l-2 border-primary/40 pl-3">
+                          <p className="whitespace-pre-wrap text-sm leading-snug text-foreground wrap-anywhere">
+                            {update.note}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            <span className="font-medium text-foreground/80">
+                              {update.registered_by}
+                            </span>
+                            {" · "}
+                            <span className="tabular-nums">
+                              {formatInstant(
+                                update.occurred_at,
+                                timeZone,
+                                "dateTime",
+                              )}
+                            </span>
+                            {update.edited_at && " · Editada"}
+                          </p>
+                        </div>
                       </li>
                     ))}
                   </ol>
                 )}
-              </InfoSection>
+              </PanelSection>
             </>
           )}
         </div>
-      </DialogContent>
+      </FormDialogContent>
     </Dialog>
   );
 }

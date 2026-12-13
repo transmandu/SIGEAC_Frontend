@@ -1,7 +1,11 @@
 "use client";
 
 import { type AppColumnDef } from "@/lib/table";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import { TagBadge, type TagTone } from "@/components/misc/TagBadge";
 import ManufacturerDropdownActions from "@/components/dropdowns/general/ManufacturerDropdownActions";
 import { Manufacturer } from "@/types";
@@ -57,10 +61,17 @@ export const columns: AppColumnDef<Manufacturer>[] = [
   },
   {
     accessorKey: "type",
+    filterFn: exactOptionFilterFn,
     size: 200,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Tipo" />
+        <DataTableColumnHeader
+          column={column}
+          title="Tipo"
+          filterOptions={Object.entries(MANUFACTURER_TYPE_LABELS).map(
+            ([value, label]): FilterOption => ({ value, label }),
+          )}
+        />
       </div>
     ),
     meta: { title: "Tipo" },
@@ -75,6 +86,8 @@ export const columns: AppColumnDef<Manufacturer>[] = [
   {
     id: "actions",
     size: 100,
+    enableSorting: false,
+    enableHiding: false,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
         <DataTableColumnHeader column={column} title="Acciones" />

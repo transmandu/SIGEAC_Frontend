@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Calendar as CalendarIcon } from "lucide-react";
@@ -42,6 +43,8 @@ export function DateTimeField({
   clearable?: boolean;
   emptyLabel?: string;
 }) {
+  const [open, setOpen] = useState(false);
+
   const handleDateSelect = (day: Date | undefined) => {
     if (!day) return;
     const next = new Date(day);
@@ -49,6 +52,7 @@ export function DateTimeField({
     // en 00:00 para no inventar una hora que el usuario no eligió.
     next.setHours(value?.getHours() ?? 0, value?.getMinutes() ?? 0, 0, 0);
     onChange(next);
+    setOpen(false);
   };
 
   const handleTimeChange = (raw: string) => {
@@ -70,11 +74,12 @@ export function DateTimeField({
       <Label className={labelClass}>{label}</Label>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Popover>
+        <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button
               type="button"
               variant="outline"
+              aria-expanded={open}
               aria-invalid={invalid || undefined}
               className={cn(
                 triggerButtonClass,

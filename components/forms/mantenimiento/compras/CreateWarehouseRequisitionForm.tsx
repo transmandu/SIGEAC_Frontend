@@ -53,7 +53,7 @@ import { AdditionalInfoSection } from "./_components/AdditionalInfoSection";
 import { isHigherPriority, type Priority } from "./_components/priorityUtils";
 import { getStoragePathFromUrl } from "./_components/imageUtils";
 import { canAddRequisitionArticle } from "@/lib/purchases/requisition-article-limit";
-import { toCalendarPayload } from "@/lib/date";
+import { companyNow, toCalendarPayload } from "@/lib/date";
 import FormActions from "@/components/forms/mantenimiento/compras/_components/FormActions";
 import { fullName } from "@/lib/person-name";
 
@@ -625,7 +625,7 @@ export function CreateWarehouseRequisitionForm({
         ...prev,
         {
           description: article.description,
-          requested_date: toCalendarPayload(new Date()),
+          requested_date: toCalendarPayload(companyNow()),
           variant_type: article.variant_type,
           brand_model: article.brand_model,
           quantity: 0,
@@ -673,7 +673,7 @@ export function CreateWarehouseRequisitionForm({
         ...prev,
         {
           description: "",
-          requested_date: toCalendarPayload(new Date()),
+          requested_date: toCalendarPayload(companyNow()),
           variant_type: "",
           quantity: 0,
           unit_id: undefined,

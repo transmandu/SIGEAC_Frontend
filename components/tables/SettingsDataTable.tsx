@@ -3,6 +3,7 @@
 import React, { useMemo, useState, type ComponentProps } from "react";
 import {
   ColumnFiltersState,
+  ColumnVisibilityState,
   ExpandedState,
   flexRender,
   type RowData,
@@ -171,6 +172,8 @@ export function SettingsDataTable<TData extends RowData>({
   const sorting = serverSorting ? serverSorting.value : localSorting;
   const setSorting = serverSorting ? serverSorting.onChange : setLocalSorting;
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] =
+    useState<ColumnVisibilityState>({});
   const [expanded, setExpanded] = useState<ExpandedState>({});
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize });
 
@@ -193,13 +196,16 @@ export function SettingsDataTable<TData extends RowData>({
     manualPagination: !!serverPagination,
     manualFiltering: !!serverFilters,
     manualSorting: !!serverSorting,
+    autoResetPageIndex: false,
     pageCount: serverPagination?.pageCount,
     state: {
       sorting,
       columnFilters: serverFilters ? serverFilters.value : columnFilters,
+      columnVisibility,
       pagination: activePagination,
       expanded,
     },
+    onColumnVisibilityChange: setColumnVisibility,
     onSortingChange: (updater) =>
       setSorting(typeof updater === "function" ? updater(sorting) : updater),
     onColumnFiltersChange: (updater) => {
@@ -210,6 +216,9 @@ export function SettingsDataTable<TData extends RowData>({
         serverFilters.onChange(next);
       } else {
         setColumnFilters(next);
+        setPagination((prev) =>
+          prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 },
+        );
       }
     },
     onPaginationChange: (updater) => {
@@ -225,6 +234,22 @@ export function SettingsDataTable<TData extends RowData>({
     onExpandedChange: setExpanded,
     getRowCanExpand: () => !!renderSubRow,
   });
+
+  // Con `autoResetPageIndex: false` editar un registro mantiene la página
+  // actual; si eliminar o buscar reduce las páginas por debajo de la vigente,
+  // ajustamos a la última válida para no mostrar una página vacía.
+  const computedPageCount = table.getPageCount();
+  if (
+    !serverPagination &&
+    !loading &&
+    pagination.pageIndex > 0 &&
+    pagination.pageIndex >= computedPageCount
+  ) {
+    setPagination((prev) => ({
+      ...prev,
+      pageIndex: Math.max(0, computedPageCount - 1),
+    }));
+  }
 
   const rows = table.getRowModel().rows;
   const activeFilters = serverFilters ? serverFilters.value : columnFilters;

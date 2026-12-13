@@ -34,10 +34,8 @@ const QuotePage = () => {
   const { selectedCompany } = useCompanyStore();
   const { quote_number } = useParams<{ quote_number: string }>();
 
-  const { data, isLoading, isError, refetch } = useGetQuoteByQuoteNumber(
-    selectedCompany?.slug ?? null,
-    quote_number,
-  );
+  const { data, isLoading, isPending, isError, refetch } =
+    useGetQuoteByQuoteNumber(selectedCompany?.slug ?? null, quote_number);
 
   const generalArticles = data?.general_article_quote_order ?? [];
 
@@ -55,9 +53,10 @@ const QuotePage = () => {
     ),
   );
 
-  if (isLoading) return <LoadingPage />;
+  if (!selectedCompany?.slug || isLoading || (isPending && !isError))
+    return <LoadingPage />;
 
-  if (isError)
+  if (isError || !data)
     return (
       <DetailLoadError
         title="Cotización General"

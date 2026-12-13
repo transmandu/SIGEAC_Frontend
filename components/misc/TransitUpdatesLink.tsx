@@ -45,7 +45,7 @@ export default function TransitUpdatesLink({
             onClick={() => setOpen(true)}
             className="flex shrink-0 items-center text-muted-foreground transition-colors hover:text-foreground"
           >
-            <NotebookPen className="h-4 w-4" />
+            <NotebookPen className="size-4" />
           </button>
         </TooltipTrigger>
         <TooltipContent side="top" className="max-w-70 text-xs">

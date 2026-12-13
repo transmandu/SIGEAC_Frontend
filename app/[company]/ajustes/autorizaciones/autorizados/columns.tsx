@@ -110,7 +110,8 @@ export const columns: AppColumnDef<AuthorizedEmployee>[] = [
   },
 
   {
-    accessorKey: "from_company_db",
+    id: "from_company_db",
+    accessorFn: (row) => row.from_company_name ?? row.from_company_db ?? "",
     size: 220,
 
     header: ({ column }) => (

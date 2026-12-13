@@ -3,7 +3,8 @@ import axios from "@/lib/axios";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import type { MyRequisition, RequisitionType } from "@/types/purchase";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import type { ColumnFiltersState, SortingState } from "@tanstack/react-table";
+import { useCallback, useState } from "react";
 
 interface CursorPage {
   data: MyRequisition[];
@@ -29,6 +30,8 @@ export type MyRequisitionStatusFilter =
   | "QUOTED"
   | "APPROVED"
   | "REJECTED";
+
+export type MyRequisitionSortDir = "desc" | "asc";
 
 const EMPTY_COUNTS: MyRequisitionCounts = {
   all: 0,
@@ -57,11 +60,43 @@ export const useGetMyRequisitions = () => {
     useState<MyRequisitionTypeFilter>("ALL");
   const [statusFilter, setStatusFilterState] =
     useState<MyRequisitionStatusFilter>("ALL");
+  const [dateFrom, setDateFromState] = useState<string | undefined>(undefined);
+  const [dateTo, setDateToState] = useState<string | undefined>(undefined);
+  const [sortDir, setSortDirState] = useState<MyRequisitionSortDir>("desc");
+  const [columnFilters, setColumnFiltersState] = useState<ColumnFiltersState>(
+    [],
+  );
+  const [sorting, setSortingState] = useState<SortingState>([]);
   const [pageSize, setPageSizeState] = useState(15);
   const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
   const cursor = cursorStack[cursorStack.length - 1];
 
-  const resetPaging = () => setCursorStack([null]);
+  const resetPaging = useCallback(() => setCursorStack([null]), []);
+
+  const rawOrderNumber =
+    typeof columnFilters.find((f) => f.id === "order_number")?.value === "string"
+      ? (columnFilters.find((f) => f.id === "order_number")?.value as string).trim()
+      : "";
+  const rawRequestedBy =
+    typeof columnFilters.find((f) => f.id === "requested_by")?.value === "string"
+      ? (columnFilters.find((f) => f.id === "requested_by")?.value as string).trim()
+      : "";
+  const rawJustification =
+    typeof columnFilters.find((f) => f.id === "justification")?.value === "string"
+      ? (columnFilters.find((f) => f.id === "justification")?.value as string).trim()
+      : "";
+
+  const orderNumber = useDebounce(rawOrderNumber, 350);
+  const requestedBy = useDebounce(rawRequestedBy, 350);
+  const justification = useDebounce(rawJustification, 350);
+
+  const activeSort = sorting[0];
+  const sortBy = activeSort?.id ?? undefined;
+  const effectiveSortDir: MyRequisitionSortDir = activeSort
+    ? activeSort.desc
+      ? "desc"
+      : "asc"
+    : sortDir;
 
   const enabled = !!selectedCompany && !!selectedStation;
   const isExternalTab = typeFilter === "EXTERNAL";
@@ -77,6 +112,13 @@ export const useGetMyRequisitions = () => {
       selectedStation,
       typeFilter,
       statusFilter,
+      dateFrom,
+      dateTo,
+      sortBy,
+      effectiveSortDir,
+      orderNumber,
+      requestedBy,
+      justification,
       cursor,
       debouncedSearch,
       pageSize,
@@ -91,10 +133,24 @@ export const useGetMyRequisitions = () => {
           ? {
               status,
               search: searchParam,
+              order_number: orderNumber || undefined,
+              requested_by: requestedBy || undefined,
+              justification: justification || undefined,
+              date_from: dateFrom,
+              date_to: dateTo,
+              sort_by: sortBy,
+              sort_dir: effectiveSortDir,
             }
           : {
               type,
               status,
+              order_number: orderNumber || undefined,
+              requested_by: requestedBy || undefined,
+              justification: justification || undefined,
+              date_from: dateFrom,
+              date_to: dateTo,
+              sort_by: sortBy,
+              sort_dir: effectiveSortDir,
               cursor: cursor ?? undefined,
               search: searchParam,
               per_page: pageSize,
@@ -107,7 +163,7 @@ export const useGetMyRequisitions = () => {
   });
 
   // Los conteos no dependen del tab activo ni del cursor: son el total de cada
-  // familia bajo la búsqueda vigente, que es lo que cada tab anuncia.
+  // familia bajo la búsqueda y filtros vigentes, que es lo que cada tab anuncia.
   const countsQuery = useQuery<MyRequisitionCounts>({
     queryKey: [
       "requisitions-orders",
@@ -115,12 +171,27 @@ export const useGetMyRequisitions = () => {
       selectedCompany?.slug,
       selectedStation,
       debouncedSearch,
+      orderNumber,
+      requestedBy,
+      justification,
       statusFilter,
+      dateFrom,
+      dateTo,
     ],
     queryFn: async () => {
       const { data } = await axios.get(
         `/${selectedCompany?.slug}/${selectedStation}/my-requisition-orders/counts`,
-        { params: { search: searchParam, status } },
+        {
+          params: {
+            search: searchParam,
+            order_number: orderNumber || undefined,
+            requested_by: requestedBy || undefined,
+            justification: justification || undefined,
+            status,
+            date_from: dateFrom,
+            date_to: dateTo,
+          },
+        },
       );
       return data;
     },
@@ -129,6 +200,24 @@ export const useGetMyRequisitions = () => {
   });
 
   const isTransitioning = query.isPlaceholderData;
+
+  const setDateRange = useCallback(
+    (from?: string, to?: string) => {
+      setDateFromState(from);
+      setDateToState(to);
+      resetPaging();
+    },
+    [resetPaging],
+  );
+
+  const setSortDir = useCallback(
+    (value: MyRequisitionSortDir) => {
+      setSortDirState(value);
+      setSortingState([]);
+      resetPaging();
+    },
+    [resetPaging],
+  );
 
   return {
     ...query,
@@ -162,8 +251,33 @@ export const useGetMyRequisitions = () => {
     statusFilter,
     setStatusFilter: (value: MyRequisitionStatusFilter) => {
       setStatusFilterState(value);
+      setColumnFiltersState((prev) => {
+        const rest = prev.filter((f) => f.id !== "status");
+        return value === "ALL" ? rest : [...rest, { id: "status", value }];
+      });
       resetPaging();
     },
+    columnFilters,
+    setColumnFilters: (next: ColumnFiltersState) => {
+      setColumnFiltersState(next);
+      const nextStatus = next.find((f) => f.id === "status")?.value;
+      setStatusFilterState(
+        typeof nextStatus === "string" && nextStatus
+          ? (nextStatus as MyRequisitionStatusFilter)
+          : "ALL",
+      );
+      resetPaging();
+    },
+    sorting,
+    setSorting: (next: SortingState) => {
+      setSortingState(next);
+      resetPaging();
+    },
+    dateFrom,
+    dateTo,
+    setDateRange,
+    sortDir,
+    setSortDir,
     pageSize,
     setPageSize: (value: number) => {
       setPageSizeState(value);

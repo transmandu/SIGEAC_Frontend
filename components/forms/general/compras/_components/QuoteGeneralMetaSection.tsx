@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { locationLabel } from "@/lib/locations";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,6 +74,7 @@ export function QuoteGeneralMetaSection({
   locations,
   retailers,
 }: QuoteGeneralMetaSectionProps) {
+  const [dateOpen, setDateOpen] = useState(false);
   return (
     <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
       <PanelSection
@@ -94,11 +96,12 @@ export function QuoteGeneralMetaSection({
                     <RequiredIndicator />
                   </PanelFieldLabel>
 
-                  <Popover>
+                  <Popover open={dateOpen} onOpenChange={setDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
                           variant="outline"
+                          aria-expanded={dateOpen}
                           className={cn(
                             triggerButtonClass,
                             controlClass,
@@ -118,7 +121,10 @@ export function QuoteGeneralMetaSection({
                       <Calendar
                         mode="single"
                         selected={field.value}
-                        onSelect={field.onChange}
+                        onSelect={(date) => {
+                          field.onChange(date);
+                          if (date) setDateOpen(false);
+                        }}
                         locale={es}
                         autoFocus
                       />

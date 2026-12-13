@@ -150,10 +150,11 @@ const RequisitionPage = () => {
   const { selectedCompany } = useCompanyStore();
   const { order_number } = useParams<{ order_number: string }>();
 
-  const { data, isLoading, isError, refetch } = useGetRequisitionByOrderNumber({
-    company: selectedCompany?.slug,
-    order_number,
-  });
+  const { data, isLoading, isPending, isError, refetch } =
+    useGetRequisitionByOrderNumber({
+      company: selectedCompany?.slug,
+      order_number,
+    });
   const batches = data?.batch ?? [];
   const generalArticles = data?.general_articles ?? [];
 
@@ -190,9 +191,10 @@ const RequisitionPage = () => {
     return Array.from(new Set(merged));
   }, [data]);
 
-  if (isLoading) return <LoadingPage />;
+  if (!selectedCompany?.slug || isLoading || (isPending && !isError))
+    return <LoadingPage />;
 
-  if (isError)
+  if (isError || !data)
     return (
       <DetailLoadError
         title="Solicitud de Compra"
@@ -351,21 +353,25 @@ const RequisitionPage = () => {
           </div>
 
           {/* ===================== BATCH ===================== */}
-          {batches.map((batch: any, batchIdx: number) => (
-            <div key={`${batch.name}-${batchIdx}`} className="space-y-2">
-              {(batch.batch_articles ?? []).map((article: any, idx: number) => (
-                <ArticleCard
-                  key={`${article.article_part_number}-${idx}`}
-                  article={article}
-                  batchName={batch.name}
-                  batchCategory={batch.category}
-                  onImageClick={setOpenImage}
-                  requisitionStatus={data?.status}
-                  requisitionId={data?.id}
-                />
-              ))}
-            </div>
-          ))}
+          <div className="w-full space-y-2.5 md:px-6 lg:px-8">
+            {batches.map((batch: any, batchIdx: number) => (
+              <div key={`${batch.name}-${batchIdx}`} className="space-y-2.5">
+                {(batch.batch_articles ?? []).map(
+                  (article: any, idx: number) => (
+                    <ArticleCard
+                      key={`${article.article_part_number}-${idx}`}
+                      article={article}
+                      batchName={batch.name}
+                      batchCategory={batch.category}
+                      onImageClick={setOpenImage}
+                      requisitionStatus={data?.status}
+                      requisitionId={data?.id}
+                    />
+                  ),
+                )}
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* ── Image Modal ───────────────────────────────────────── */}

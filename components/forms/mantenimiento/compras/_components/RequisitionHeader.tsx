@@ -97,7 +97,11 @@ export function RequisitionHeader({
   thirdParties,
   isThirdPartiesLoading,
 }: RequisitionHeaderProps) {
+  const [requesterOpen, setRequesterOpen] = useState(false);
+  const [aircraftOpen, setAircraftOpen] = useState(false);
   const [workOrderInputOpen, setWorkOrderInputOpen] = useState(false);
+  const [departmentOpen, setDepartmentOpen] = useState(false);
+  const [thirdPartyOpen, setThirdPartyOpen] = useState(false);
 
   const watchedAuthorizedEmployeeId = useWatch({
     control: form.control,
@@ -154,6 +158,8 @@ export function RequisitionHeader({
               if (allowAuthorizedEmployees) {
                 form.setValue("requested_by_authorized_employee_id", undefined);
               }
+              setEmployeeSearch("");
+              setRequesterOpen(false);
             };
 
             const selectAuthorizedEmployee = (
@@ -164,6 +170,8 @@ export function RequisitionHeader({
                 "requested_by_authorized_employee_id",
                 `${authorizedEmployee.id}`,
               );
+              setEmployeeSearch("");
+              setRequesterOpen(false);
             };
 
             // Un solo selector —propios y de otras empresas— y una sola búsqueda.
@@ -273,12 +281,19 @@ export function RequisitionHeader({
                 <FieldLabel preventClick>
                   Solicitante <RequiredIndicator />
                 </FieldLabel>
-                <Popover>
+                <Popover
+                  open={requesterOpen}
+                  onOpenChange={(open) => {
+                    setRequesterOpen(open);
+                    if (!open) setEmployeeSearch("");
+                  }}
+                >
                   <PopoverTrigger asChild>
                     <Button
                       disabled={employeesLoading}
                       variant="outline"
                       role="combobox"
+                      aria-expanded={requesterOpen}
                       className={cn(
                         requisitionTriggerClass,
                         !field.value && "text-muted-foreground",
@@ -295,7 +310,7 @@ export function RequisitionHeader({
                           </span>
                         </span>
                       ) : (
-                        <span>Elige al solicitante...</span>
+                        <span>Seleccione al solicitante...</span>
                       )}
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -343,12 +358,19 @@ export function RequisitionHeader({
                   <FieldLabel preventClick>
                     Aeronave <RequiredIndicator show={aircraftRequired} />
                   </FieldLabel>
-                  <Popover>
+                  <Popover
+                    open={aircraftOpen}
+                    onOpenChange={(open) => {
+                      setAircraftOpen(open);
+                      if (!open) setAircraftSearch?.("");
+                    }}
+                  >
                     <PopoverTrigger asChild>
                       <Button
                         disabled={isAircraftsLoading}
                         variant="outline"
                         role="combobox"
+                        aria-expanded={aircraftOpen}
                         className={cn(
                           requisitionTriggerClass,
                           !field.value && "text-muted-foreground",
@@ -383,6 +405,8 @@ export function RequisitionHeader({
                                 onSelect={(currentValue: string) => {
                                   const id = currentValue.split(" ")[0];
                                   form.setValue("aircraft_id", id);
+                                  setAircraftSearch?.("");
+                                  setAircraftOpen(false);
                                 }}
                               >
                                 <Check
@@ -550,12 +574,16 @@ export function RequisitionHeader({
               return (
                 <FormItem className="w-full">
                   <FieldLabel preventClick>Departamento</FieldLabel>
-                  <Popover>
+                  <Popover
+                    open={departmentOpen}
+                    onOpenChange={setDepartmentOpen}
+                  >
                     <PopoverTrigger asChild>
                       <Button
                         disabled={isDepartmentsLoading}
                         variant="outline"
                         role="combobox"
+                        aria-expanded={departmentOpen}
                         className={cn(
                           requisitionTriggerClass,
                           !field.value && "text-muted-foreground",
@@ -582,6 +610,7 @@ export function RequisitionHeader({
                                 value="clear"
                                 onSelect={() => {
                                   form.setValue("department_id", undefined);
+                                  setDepartmentOpen(false);
                                 }}
                               >
                                 Sin departamento
@@ -596,6 +625,7 @@ export function RequisitionHeader({
                                 onSelect={(currentValue: string) => {
                                   const id = currentValue.split(" ")[0];
                                   form.setValue("department_id", id);
+                                  setDepartmentOpen(false);
                                 }}
                               >
                                 <Check
@@ -633,12 +663,16 @@ export function RequisitionHeader({
               return (
                 <FormItem className="w-full">
                   <FieldLabel preventClick>Tercero</FieldLabel>
-                  <Popover>
+                  <Popover
+                    open={thirdPartyOpen}
+                    onOpenChange={setThirdPartyOpen}
+                  >
                     <PopoverTrigger asChild>
                       <Button
                         disabled={isThirdPartiesLoading}
                         variant="outline"
                         role="combobox"
+                        aria-expanded={thirdPartyOpen}
                         className={cn(
                           requisitionTriggerClass,
                           !field.value && "text-muted-foreground",
@@ -665,6 +699,7 @@ export function RequisitionHeader({
                                 value="clear"
                                 onSelect={() => {
                                   form.setValue("third_party_id", undefined);
+                                  setThirdPartyOpen(false);
                                 }}
                               >
                                 Sin tercero
@@ -679,6 +714,7 @@ export function RequisitionHeader({
                                 onSelect={(currentValue: string) => {
                                   const id = currentValue.split(" ")[0];
                                   form.setValue("third_party_id", id);
+                                  setThirdPartyOpen(false);
                                 }}
                               >
                                 <Check

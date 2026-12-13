@@ -4,7 +4,12 @@ import { ChevronRight } from "lucide-react";
 
 import EmployeesDropdownActions from "@/components/dropdowns/general/EmployeesDropdownActions";
 import { TagBadge } from "@/components/misc/TagBadge";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  dateRangeFilterFn,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import {
   Tooltip,
   TooltipContent,
@@ -145,11 +150,16 @@ const buildEmployeeColumns = (mode: EmployeeMode): AppColumnDef<Employee>[] => [
   mode === "active"
     ? {
         accessorKey: "start_date",
+        filterFn: dateRangeFilterFn,
         size: 130,
         meta: { title: "Ingreso" },
         header: ({ column }) => (
           <div className={center}>
-            <DataTableColumnHeader column={column} title="Ingreso" />
+            <DataTableColumnHeader
+              dateRangeFilter
+              column={column}
+              title="Ingreso"
+            />
           </div>
         ),
         cell: ({ row }) => (
@@ -162,11 +172,16 @@ const buildEmployeeColumns = (mode: EmployeeMode): AppColumnDef<Employee>[] => [
       }
     : {
         accessorKey: "end_date",
+        filterFn: dateRangeFilterFn,
         size: 130,
         meta: { title: "Egreso" },
         header: ({ column }) => (
           <div className={center}>
-            <DataTableColumnHeader column={column} title="Egreso" />
+            <DataTableColumnHeader
+              dateRangeFilter
+              column={column}
+              title="Egreso"
+            />
           </div>
         ),
         cell: ({ row }) => (
@@ -186,13 +201,19 @@ const buildEmployeeColumns = (mode: EmployeeMode): AppColumnDef<Employee>[] => [
             employee.period?.end_type
               ? END_TYPE_META[employee.period.end_type].label
               : "",
+          filterFn: exactOptionFilterFn,
           meta: { title: "Motivo de egreso" },
           header: ({ column }) => (
             <div className={center}>
               <DataTableColumnHeader
-                filter
                 column={column}
                 title="Motivo de egreso"
+                filterOptions={Object.values(END_TYPE_META).map(
+                  (meta): FilterOption => ({
+                    value: meta.label,
+                    label: meta.label,
+                  }),
+                )}
               />
             </div>
           ),

@@ -37,7 +37,7 @@ import { AdditionalInfoSection } from "./_components/AdditionalInfoSection";
 import { isHigherPriority, type Priority } from "./_components/priorityUtils";
 import { getStoragePathFromUrl } from "./_components/imageUtils";
 import { canAddRequisitionArticle } from "@/lib/purchases/requisition-article-limit";
-import { toCalendarPayload } from "@/lib/date";
+import { companyNow, toCalendarPayload } from "@/lib/date";
 import { useResettingState } from "@/hooks/useResettingState";
 import FormActions from "@/components/forms/mantenimiento/compras/_components/FormActions";
 import { fullName } from "@/lib/person-name";
@@ -339,7 +339,8 @@ export function CreateGeneralRequisitionForm({
         : undefined,
       general_articles: data.general_articles.map((article) => ({
         ...article,
-        requested_date: article.requested_date ?? toCalendarPayload(new Date()),
+        requested_date:
+          article.requested_date ?? toCalendarPayload(companyNow()),
         // `image` solo lleva un File nuevo, o la URL del catálogo para la vista
         // previa. El backend rechaza todo lo que no sea archivo subido, así que
         // una imagen reutilizada viaja únicamente por existing_image_path.

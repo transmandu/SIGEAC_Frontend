@@ -151,10 +151,11 @@ const RequisitionPage = () => {
   const { selectedCompany } = useCompanyStore();
   const { order_number } = useParams<{ order_number: string }>();
 
-  const { data, isLoading, isError, refetch } = useGetRequisitionByOrderNumber({
-    company: selectedCompany?.slug,
-    order_number,
-  });
+  const { data, isLoading, isPending, isError, refetch } =
+    useGetRequisitionByOrderNumber({
+      company: selectedCompany?.slug,
+      order_number,
+    });
   const batches = data?.batch ?? [];
   const generalArticles = data?.general_articles ?? [];
 
@@ -191,9 +192,10 @@ const RequisitionPage = () => {
     return Array.from(new Set(merged));
   }, [data]);
 
-  if (isLoading) return <LoadingPage />;
+  if (!selectedCompany?.slug || isLoading || (isPending && !isError))
+    return <LoadingPage />;
 
-  if (isError)
+  if (isError || !data)
     return (
       <DetailLoadError
         title="Solicitud de Compra General"
@@ -364,7 +366,7 @@ const RequisitionPage = () => {
 
           {/* ===================== GENERAL ARTICLES ===================== */}
           {generalArticles?.length > 0 && (
-            <div className="space-y-2">
+            <div className="w-full space-y-2.5 md:px-6 lg:px-8">
               {generalArticles.map((article: any, idx: number) => (
                 <GeneralArticleCard
                   key={idx}
