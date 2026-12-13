@@ -1,3 +1,7 @@
+## v4.139.0 — 2026-12-13
+
+- feat: enhance data table functionality with column visibility and pag… (#471)
+
 ## v4.138.2 — 2026-12-12
 
 - fix: update lucide-react dependency to version 1.88.0
