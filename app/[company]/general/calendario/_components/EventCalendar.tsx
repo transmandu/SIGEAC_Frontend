@@ -305,16 +305,14 @@ export function EventCalendar() {
 
   const handleDragStart = (e: DragStartEvent) => {
     const data = e.active.data.current as
-      | { kind: "move" | "resize"; event: LocalCalendarEvent }
-      | undefined;
+      { kind: "move" | "resize"; event: LocalCalendarEvent } | undefined;
     if (data) setActiveDrag(data);
   };
 
   const handleDragEnd = (e: DragEndEvent) => {
     setActiveDrag(undefined);
     const data = e.active.data.current as
-      | { kind: "move" | "resize"; event: LocalCalendarEvent }
-      | undefined;
+      { kind: "move" | "resize"; event: LocalCalendarEvent } | undefined;
     const targetDayKey = e.over?.id as string | undefined;
     if (!data || !targetDayKey || !companySlug) return;
 
@@ -422,7 +420,9 @@ export function EventCalendar() {
                         className="size-7"
                         onClick={() =>
                           goToMonth(
-                            startOfMonth(addDays(startOfMonth(currentMonth), -1)),
+                            startOfMonth(
+                              addDays(startOfMonth(currentMonth), -1),
+                            ),
                           )
                         }
                       >
@@ -707,7 +707,9 @@ export function EventCalendar() {
                                 event.color ?? "hsl(var(--muted-foreground))",
                             }}
                           />
-                          <p className="truncate leading-tight">{event.title}</p>
+                          <p className="truncate leading-tight">
+                            {event.title}
+                          </p>
                         </div>
                         <p className="mt-1 pl-4 text-xs text-muted-foreground">
                           {formatSidebarTime(event)}

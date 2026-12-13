@@ -42,7 +42,10 @@ const formSchema = z.object({
   color: z
     .string()
     .trim()
-    .regex(/^#[0-9a-fA-F]{6}$/, "Ingrese un color hexadecimal válido (ej: #2563eb)."),
+    .regex(
+      /^#[0-9a-fA-F]{6}$/,
+      "Ingrese un color hexadecimal válido (ej: #2563eb).",
+    ),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -148,10 +151,7 @@ function EventTypeFormBody({
       }
     >
       <Form {...form}>
-        <form
-          id="event-type-form"
-          onSubmit={form.handleSubmit(onSubmit)}
-        >
+        <form id="event-type-form" onSubmit={form.handleSubmit(onSubmit)}>
           <PanelSection icon={Palette} title="Identidad del tipo" compact>
             <div className="space-y-4">
               <FormField

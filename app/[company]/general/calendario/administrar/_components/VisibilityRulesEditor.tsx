@@ -235,7 +235,10 @@ export function VisibilityRulesEditor({
           }}
         >
           <SelectTrigger
-            className={cn(selectTriggerClass, "h-9 min-w-0 text-sm max-sm:h-10 max-sm:text-base")}
+            className={cn(
+              selectTriggerClass,
+              "h-9 min-w-0 text-sm max-sm:h-10 max-sm:text-base",
+            )}
           >
             <SelectValue />
           </SelectTrigger>
@@ -253,7 +256,10 @@ export function VisibilityRulesEditor({
         {NEEDS_DEPARTMENT.includes(grantType) && (
           <Select value={departmentId} onValueChange={setDepartmentId}>
             <SelectTrigger
-              className={cn(selectTriggerClass, "h-9 min-w-0 text-sm max-sm:h-10 max-sm:text-base")}
+              className={cn(
+                selectTriggerClass,
+                "h-9 min-w-0 text-sm max-sm:h-10 max-sm:text-base",
+              )}
             >
               <SelectValue placeholder="Seleccione un departamento" />
             </SelectTrigger>

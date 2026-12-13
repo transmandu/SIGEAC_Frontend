@@ -88,8 +88,7 @@ export function EventPill({
 
   const color = event.color?.trim() || DEFAULT_NEUTRAL_COLOR;
   const bg = hexToRgba(color, isMarker ? 0.1 : 0.14) ?? "hsl(var(--muted))";
-  const borderTint =
-    hexToRgba(color, isMarker ? 0.24 : 0.28) ?? "transparent";
+  const borderTint = hexToRgba(color, isMarker ? 0.24 : 0.28) ?? "transparent";
 
   const pillEl = (
     <div

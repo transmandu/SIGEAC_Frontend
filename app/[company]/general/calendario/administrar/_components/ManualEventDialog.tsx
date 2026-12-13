@@ -203,7 +203,8 @@ function buildDefaultValues(
   timeZone: string,
 ): FormValues {
   const baseDay = defaultDate ?? companyNow();
-  const baseDateStr = toCalendarPayload(baseDay) ?? format(baseDay, "yyyy-MM-dd");
+  const baseDateStr =
+    toCalendarPayload(baseDay) ?? format(baseDay, "yyyy-MM-dd");
 
   const defaultStartDt = new Date(
     baseDay.getFullYear(),
@@ -251,7 +252,11 @@ function buildDefaultValues(
     : (toZonedWallClock(event.start_at, timeZone) ?? defaultStartDt);
   if (event.all_day) {
     const parsed = parseCalendarDate(startDateStr) ?? baseDay;
-    startDt.setFullYear(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    startDt.setFullYear(
+      parsed.getFullYear(),
+      parsed.getMonth(),
+      parsed.getDate(),
+    );
     startDt.setHours(8, 0, 0, 0);
   }
 
@@ -262,7 +267,11 @@ function buildDefaultValues(
     : (toZonedWallClock(event.end_at, timeZone) ?? defaultEndDt);
   if (event.all_day) {
     const parsed = parseCalendarDate(endDateStr) ?? baseDay;
-    endDt.setFullYear(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    endDt.setFullYear(
+      parsed.getFullYear(),
+      parsed.getMonth(),
+      parsed.getDate(),
+    );
     endDt.setHours(17, 0, 0, 0);
   }
 
@@ -308,7 +317,10 @@ function ManualEventFormBody({
   });
 
   const allDay = useWatch({ control: form.control, name: "all_day" });
-  const notifyInApp = useWatch({ control: form.control, name: "notify_in_app" });
+  const notifyInApp = useWatch({
+    control: form.control,
+    name: "notify_in_app",
+  });
   const notifyBeforeEnabled = useWatch({
     control: form.control,
     name: "notify_before_enabled",
@@ -602,9 +614,7 @@ function ManualEventFormBody({
                   <SwitchRow
                     id="manual-event-notify-in-app"
                     checked={field.value}
-                    onCheckedChange={(checked) =>
-                      field.onChange(checked)
-                    }
+                    onCheckedChange={(checked) => field.onChange(checked)}
                     label="Activar notificación in-app"
                     description="Envía un aviso en la bandeja de notificaciones del sistema."
                   />
@@ -662,7 +672,9 @@ function ManualEventFormBody({
                                 value={field.value}
                                 onChange={(e) =>
                                   field.onChange(
-                                    e.target.value.replace(/\D/g, "").slice(0, 2),
+                                    e.target.value
+                                      .replace(/\D/g, "")
+                                      .slice(0, 2),
                                   )
                                 }
                               />
@@ -673,10 +685,14 @@ function ManualEventFormBody({
                                   key={preset}
                                   type="button"
                                   onClick={() =>
-                                    form.setValue("notify_days_before", preset, {
-                                      shouldDirty: true,
-                                      shouldValidate: true,
-                                    })
+                                    form.setValue(
+                                      "notify_days_before",
+                                      preset,
+                                      {
+                                        shouldDirty: true,
+                                        shouldValidate: true,
+                                      },
+                                    )
                                   }
                                   className={cn(
                                     "rounded-md border px-2 py-1 text-xs font-medium transition-colors",

@@ -17,11 +17,7 @@ import { TagBadge } from "@/components/misc/TagBadge";
 import { Dialog } from "@/components/ui/dialog";
 import { LocalCalendarEvent } from "./types";
 
-function formatModalDateRange(
-  start: Date,
-  end: Date,
-  allDay: boolean,
-): string {
+function formatModalDateRange(start: Date, end: Date, allDay: boolean): string {
   if (allDay) {
     return isSameDay(start, end)
       ? `${format(start, "d 'de' MMMM, yyyy", { locale: es })} · Todo el día`
