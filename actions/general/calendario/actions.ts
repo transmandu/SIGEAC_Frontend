@@ -10,10 +10,19 @@ import { notifyError } from "@/lib/notify-error";
 export interface ManualCalendarEventData {
   calendar_event_type_id?: number | null;
   title: string;
-  description?: string;
+  description?: string | null;
   start_at: string;
   end_at: string;
   all_day?: boolean;
+  notify_in_app?: boolean;
+  notify_same_day?: boolean;
+  notify_days_before?: number | null;
+}
+
+export interface CalendarNotificationSettingPayload {
+  notify_in_app: boolean;
+  notify_same_day: boolean;
+  notify_days_before: number | null;
 }
 
 const invalidateEvents = (queryClient: ReturnType<typeof useQueryClient>) => {
@@ -305,4 +314,42 @@ export const useDeleteCalendarVisibilityRule = () => {
   });
 
   return { deleteCalendarVisibilityRule: deleteMutation };
+};
+
+export const useUpdateCalendarNotificationSetting = () => {
+  const queryClient = useQueryClient();
+
+  const updateMutation = useMutation({
+    mutationFn: async ({
+      company,
+      sourceKey,
+      data,
+    }: {
+      company: string;
+      sourceKey: string;
+      data: CalendarNotificationSettingPayload;
+    }) => {
+      const { data: response } = await axiosInstance.put(
+        `/${company}/calendar-notification-settings/${sourceKey}`,
+        data,
+      );
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["calendar-notification-settings"],
+        exact: false,
+      });
+      toast.success("¡Guardado!", {
+        description: "La configuración de notificación in-app fue actualizada.",
+      });
+    },
+    onError: (error) => {
+      notifyError(error, {
+        action: "guardar la configuración de notificación",
+      });
+    },
+  });
+
+  return { updateCalendarNotificationSetting: updateMutation };
 };

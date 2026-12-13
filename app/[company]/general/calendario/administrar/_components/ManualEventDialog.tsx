@@ -1,25 +1,40 @@
 "use client";
 
-import { useEffect } from "react";
-import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { format } from "date-fns";
-import { CalendarPlus, Loader2 } from "lucide-react";
+import { Bell, CalendarDays, CalendarPlus, FileText, Save } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
 
-import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import {
+  ManualCalendarEventData,
+  useCreateCalendarEvent,
+  useUpdateCalendarEvent,
+} from "@/actions/general/calendario/actions";
+import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
+import {
+  fieldClass,
+  selectTriggerClass,
+  textareaClass,
+} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import {
+  PanelFieldLabel,
+  PanelSection,
+  SwitchRow,
+} from "@/components/forms/PanelSection";
+import { DateField } from "@/components/misc/DateField";
+import { DateTimeField } from "@/components/misc/DateTimeField";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { RequiredIndicator } from "@/components/misc/RequiredIndicator";
+import { Dialog } from "@/components/ui/dialog";
 import {
   Form,
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -27,60 +42,138 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  fieldClass,
-  labelClass,
-  SectionTitle,
-  selectTriggerClass,
-  textareaClass,
-} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
-import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
 import { useGetCalendarEventTypes } from "@/hooks/general/calendario/useGetCalendarEventTypes";
-import {
-  useCreateCalendarEvent,
-  useUpdateCalendarEvent,
-  ManualCalendarEventData,
-} from "@/actions/general/calendario/actions";
-import { ManualCalendarEvent } from "@/types";
 import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
-import { formatInstant, zonedWallClockToUtcIso } from "@/lib/date";
+import {
+  companyNow,
+  parseCalendarDate,
+  toCalendarPayload,
+  toZonedWallClock,
+  zonedWallClockToUtcIso,
+} from "@/lib/date";
+import { cn } from "@/lib/utils";
+import { ManualCalendarEvent } from "@/types";
+
+const NO_TYPE_VALUE = "__none__";
+
+export type EditableManualEvent = Pick<
+  ManualCalendarEvent,
+  | "calendar_event_type_id"
+  | "title"
+  | "description"
+  | "start_at"
+  | "end_at"
+  | "all_day"
+  | "notify_in_app"
+  | "notify_same_day"
+  | "notify_days_before"
+> & {
+  id: number | string;
+};
 
 const formSchema = z
   .object({
-    calendar_event_type_id: z.string().optional(),
-    title: z.string().min(1, "Ingrese un título"),
+    calendar_event_type_id: z.string(),
+    title: z.string().trim().min(1, "Ingrese un título para el evento."),
     description: z.string().optional(),
     all_day: z.boolean(),
-    start_at: z.string().min(1, "Seleccione cuándo empieza"),
-    end_at: z.string().min(1, "Seleccione cuándo termina"),
+    start_date: z.string(),
+    end_date: z.string(),
+    start_datetime: z.date().nullable(),
+    end_datetime: z.date().nullable(),
+    notify_in_app: z.boolean(),
+    notify_same_day: z.boolean(),
+    notify_before_enabled: z.boolean(),
+    notify_days_before: z.string(),
   })
-  .refine(
-    // Todo el día permite un evento de un solo día (mismo start y end); con
-    // hora, en cambio, tiene que haber un intervalo real.
-    (vals) =>
-      vals.all_day
-        ? new Date(vals.end_at) >= new Date(vals.start_at)
-        : new Date(vals.end_at) > new Date(vals.start_at),
-    { message: "Debe terminar después de que empieza", path: ["end_at"] },
-  );
+  .superRefine((vals, ctx) => {
+    if (vals.notify_in_app) {
+      const daysNum = Number(vals.notify_days_before);
+      const validDays =
+        vals.notify_before_enabled &&
+        Number.isInteger(daysNum) &&
+        daysNum >= 1 &&
+        daysNum <= 90;
+
+      if (vals.notify_before_enabled && !validDays) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Indique un número entero entre 1 y 90 días.",
+          path: ["notify_days_before"],
+        });
+      }
+
+      if (!vals.notify_same_day && !vals.notify_before_enabled) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "Active el aviso el mismo día, el recordatorio previo o ambos.",
+          path: ["notify_same_day"],
+        });
+      }
+    }
+
+    if (vals.all_day) {
+      if (!vals.start_date) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Seleccione la fecha de inicio.",
+          path: ["start_date"],
+        });
+      }
+      if (!vals.end_date) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Seleccione la fecha de fin.",
+          path: ["end_date"],
+        });
+      }
+      if (vals.start_date && vals.end_date && vals.end_date < vals.start_date) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "La fecha de fin debe ser igual o posterior al inicio.",
+          path: ["end_date"],
+        });
+      }
+      return;
+    }
+
+    if (!vals.start_datetime) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Seleccione cuándo empieza.",
+        path: ["start_datetime"],
+      });
+    }
+    if (!vals.end_datetime) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Seleccione cuándo termina.",
+        path: ["end_datetime"],
+      });
+    }
+    if (
+      vals.start_datetime &&
+      vals.end_datetime &&
+      vals.end_datetime <= vals.start_datetime
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Debe terminar después de la hora de inicio.",
+        path: ["end_datetime"],
+      });
+    }
+  });
 
 type FormValues = z.infer<typeof formSchema>;
-
-// Con hora = instante UTC: el input muestra la hora de pared de la compañía.
-const toDateTimeInputValue = (isoDate: string, timeZone: string) =>
-  formatInstant(isoDate, timeZone, "yyyy-MM-dd'T'HH:mm", "");
-// Todo el día = día de calendario: se toma tal cual, sin pasar por ninguna zona.
-const toDateInputValue = (isoDate: string) => isoDate.slice(0, 10);
-
-// El input datetime-local da la hora de pared sin zona; el backend guarda UTC.
-const toUtcPayload = (value: string, allDay: boolean, timeZone: string) =>
-  allDay ? value : zonedWallClockToUtcIso(new Date(value), timeZone);
 
 interface ManualEventDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   company: string;
-  event?: ManualCalendarEvent;
+  event?: EditableManualEvent;
+  defaultDate?: Date;
 }
 
 export function ManualEventDialog({
@@ -88,7 +181,122 @@ export function ManualEventDialog({
   onOpenChange,
   company,
   event,
+  defaultDate,
 }: ManualEventDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open && (
+        <ManualEventFormBody
+          company={company}
+          event={event}
+          defaultDate={defaultDate}
+          onClose={() => onOpenChange(false)}
+        />
+      )}
+    </Dialog>
+  );
+}
+
+function buildDefaultValues(
+  event: EditableManualEvent | undefined,
+  defaultDate: Date | undefined,
+  timeZone: string,
+): FormValues {
+  const baseDay = defaultDate ?? companyNow();
+  const baseDateStr = toCalendarPayload(baseDay) ?? format(baseDay, "yyyy-MM-dd");
+
+  const defaultStartDt = new Date(
+    baseDay.getFullYear(),
+    baseDay.getMonth(),
+    baseDay.getDate(),
+    8,
+    0,
+    0,
+    0,
+  );
+  const defaultEndDt = new Date(
+    baseDay.getFullYear(),
+    baseDay.getMonth(),
+    baseDay.getDate(),
+    9,
+    0,
+    0,
+    0,
+  );
+
+  if (!event) {
+    return {
+      calendar_event_type_id: NO_TYPE_VALUE,
+      title: "",
+      description: "",
+      all_day: false,
+      start_date: baseDateStr,
+      end_date: baseDateStr,
+      start_datetime: defaultStartDt,
+      end_datetime: defaultEndDt,
+      notify_in_app: false,
+      notify_same_day: true,
+      notify_before_enabled: false,
+      notify_days_before: "3",
+    };
+  }
+
+  const startDateStr = event.start_at.slice(0, 10);
+  const endDateStr = event.end_at.slice(0, 10);
+
+  const startDt = event.all_day
+    ? new Date(
+        ...(startDateStr.split("-").map(Number) as [number, number, number]),
+      )
+    : (toZonedWallClock(event.start_at, timeZone) ?? defaultStartDt);
+  if (event.all_day) {
+    const parsed = parseCalendarDate(startDateStr) ?? baseDay;
+    startDt.setFullYear(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    startDt.setHours(8, 0, 0, 0);
+  }
+
+  const endDt = event.all_day
+    ? new Date(
+        ...(endDateStr.split("-").map(Number) as [number, number, number]),
+      )
+    : (toZonedWallClock(event.end_at, timeZone) ?? defaultEndDt);
+  if (event.all_day) {
+    const parsed = parseCalendarDate(endDateStr) ?? baseDay;
+    endDt.setFullYear(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    endDt.setHours(17, 0, 0, 0);
+  }
+
+  return {
+    calendar_event_type_id: event.calendar_event_type_id
+      ? String(event.calendar_event_type_id)
+      : NO_TYPE_VALUE,
+    title: event.title,
+    description: event.description ?? "",
+    all_day: event.all_day,
+    start_date: startDateStr,
+    end_date: endDateStr,
+    start_datetime: startDt,
+    end_datetime: endDt,
+    notify_in_app: Boolean(event.notify_in_app),
+    notify_same_day: event.notify_same_day ?? true,
+    notify_before_enabled: Boolean(event.notify_days_before),
+    notify_days_before: event.notify_days_before
+      ? String(event.notify_days_before)
+      : "3",
+  };
+}
+
+function ManualEventFormBody({
+  company,
+  event,
+  defaultDate,
+  onClose,
+}: {
+  company: string;
+  event?: EditableManualEvent;
+  defaultDate?: Date;
+  onClose: () => void;
+}) {
   const timeZone = useCompanyTimezone();
   const { data: eventTypes = [] } = useGetCalendarEventTypes(company);
   const { createCalendarEvent } = useCreateCalendarEvent();
@@ -96,169 +304,141 @@ export function ManualEventDialog({
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      calendar_event_type_id: "",
-      title: "",
-      description: "",
-      all_day: false,
-      start_at: "",
-      end_at: "",
-    },
+    defaultValues: buildDefaultValues(event, defaultDate, timeZone),
   });
 
   const allDay = useWatch({ control: form.control, name: "all_day" });
-
-  useEffect(() => {
-    if (!open) return;
-    const isAllDay = event?.all_day ?? false;
-    const formatValue = (iso: string) =>
-      isAllDay ? toDateInputValue(iso) : toDateTimeInputValue(iso, timeZone);
-    form.reset({
-      calendar_event_type_id: event?.calendar_event_type_id
-        ? String(event.calendar_event_type_id)
-        : "",
-      title: event?.title ?? "",
-      description: event?.description ?? "",
-      all_day: isAllDay,
-      start_at: event ? formatValue(event.start_at) : "",
-      end_at: event ? formatValue(event.end_at) : "",
-    });
-  }, [open, event, form, timeZone]);
-
-  // Al cambiar el tipo de campo (fecha vs fecha+hora), el valor que ya
-  // estaba escrito queda con el formato viejo y el input lo rechaza en
-  // silencio — se reconvierte para que no se pierda lo que el usuario ya puso.
-  const handleAllDayChange = (checked: boolean) => {
-    form.setValue("all_day", checked);
-    const start = form.getValues("start_at");
-    const end = form.getValues("end_at");
-    if (!start && !end) return;
-
-    if (checked) {
-      if (start) form.setValue("start_at", start.slice(0, 10));
-      if (end) form.setValue("end_at", end.slice(0, 10));
-    } else {
-      if (start) form.setValue("start_at", `${start.slice(0, 10)}T00:00`);
-      if (end) form.setValue("end_at", `${end.slice(0, 10)}T23:59`);
-    }
-  };
-
+  const notifyInApp = useWatch({ control: form.control, name: "notify_in_app" });
+  const notifyBeforeEnabled = useWatch({
+    control: form.control,
+    name: "notify_before_enabled",
+  });
+  const isEditing = Boolean(event);
   const isPending =
     createCalendarEvent.isPending || updateCalendarEvent.isPending;
 
+  const handleAllDayChange = (checked: boolean) => {
+    form.setValue("all_day", checked, { shouldDirty: true });
+
+    if (checked) {
+      const startDt = form.getValues("start_datetime");
+      const endDt = form.getValues("end_datetime");
+      if (startDt) {
+        form.setValue("start_date", toCalendarPayload(startDt) ?? "", {
+          shouldDirty: true,
+        });
+      }
+      if (endDt) {
+        form.setValue("end_date", toCalendarPayload(endDt) ?? "", {
+          shouldDirty: true,
+        });
+      }
+    } else {
+      const startParsed = parseCalendarDate(form.getValues("start_date"));
+      const endParsed = parseCalendarDate(form.getValues("end_date"));
+      if (startParsed) {
+        const next = new Date(startParsed);
+        next.setHours(8, 0, 0, 0);
+        form.setValue("start_datetime", next, { shouldDirty: true });
+      }
+      if (endParsed) {
+        const next = new Date(endParsed);
+        next.setHours(17, 0, 0, 0);
+        form.setValue("end_datetime", next, { shouldDirty: true });
+      }
+    }
+  };
+
   const onSubmit = (values: FormValues) => {
+    const startAt = values.all_day
+      ? `${values.start_date} 00:00:00`
+      : zonedWallClockToUtcIso(values.start_datetime as Date, timeZone);
+    const endAt = values.all_day
+      ? `${values.end_date} 23:59:59`
+      : zonedWallClockToUtcIso(values.end_datetime as Date, timeZone);
+
     const data: ManualCalendarEventData = {
-      calendar_event_type_id: values.calendar_event_type_id
-        ? Number(values.calendar_event_type_id)
-        : null,
-      title: values.title,
-      description: values.description || undefined,
-      start_at: toUtcPayload(values.start_at, values.all_day, timeZone),
-      end_at: toUtcPayload(values.end_at, values.all_day, timeZone),
+      calendar_event_type_id:
+        values.calendar_event_type_id &&
+        values.calendar_event_type_id !== NO_TYPE_VALUE
+          ? Number(values.calendar_event_type_id)
+          : null,
+      title: values.title.trim(),
+      description: values.description?.trim() || null,
+      start_at: startAt,
+      end_at: endAt,
       all_day: values.all_day,
+      notify_in_app: values.notify_in_app,
+      notify_same_day: values.notify_in_app ? values.notify_same_day : true,
+      notify_days_before:
+        values.notify_in_app && values.notify_before_enabled
+          ? Number(values.notify_days_before)
+          : null,
     };
 
     if (event) {
       updateCalendarEvent.mutate(
         { id: event.id, company, data },
-        { onSuccess: () => onOpenChange(false) },
+        { onSuccess: onClose },
       );
     } else {
-      createCalendarEvent.mutate(
-        { company, data },
-        { onSuccess: () => onOpenChange(false) },
-      );
+      createCalendarEvent.mutate({ company, data }, { onSuccess: onClose });
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className={cn(
-          "sm:max-w-md border-slate-400/50 bg-linear-to-br from-background/95 to-background/90",
-          "backdrop-blur-xl dark:border-slate-600/50",
-        )}
-      >
-        <SectionTitle
-          icon={CalendarPlus}
-          title={event ? "Editar Evento Manual" : "Nuevo Evento Manual"}
-        />
-
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col gap-4"
+    <FormDialogContent
+      className="sm:max-w-xl"
+      icon={CalendarPlus}
+      title={isEditing ? "Editar evento manual" : "Nuevo evento manual"}
+      description={
+        isEditing
+          ? "Actualice los datos o el horario del evento en el calendario."
+          : "Registre un evento puntual para mostrarlo en el calendario de la empresa."
+      }
+      footer={
+        <>
+          <DialogButton tone="cancel" onClick={onClose} disabled={isPending}>
+            Cancelar
+          </DialogButton>
+          <DialogButton
+            type="submit"
+            form="manual-event-form"
+            tone="primary"
+            icon={
+              isEditing ? (
+                <Save className="size-4" />
+              ) : (
+                <CalendarPlus className="size-4" />
+              )
+            }
+            busy={isPending}
+            disabled={isEditing && !form.formState.isDirty}
           >
-            <FormField
-              control={form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={labelClass}>Título</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Ej: Auditoría externa"
-                      className={fieldClass}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="calendar_event_type_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={labelClass}>Tipo</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger className={selectTriggerClass}>
-                        <SelectValue placeholder="Sin tipo" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {eventTypes.map((type) => (
-                        <SelectItem key={type.id} value={String(type.id)}>
-                          {type.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="all_day"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-center gap-2.5 space-y-0 rounded-lg border border-slate-400/40 bg-background/40 px-3.5 py-2.5 dark:border-slate-600/40">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={handleAllDayChange}
-                    />
-                  </FormControl>
-                  <FormLabel className="mt-0! font-normal">
-                    Todo el día
-                  </FormLabel>
-                </FormItem>
-              )}
-            />
-
+            {isEditing ? "Guardar cambios" : "Crear evento"}
+          </DialogButton>
+        </>
+      }
+    >
+      <Form {...form}>
+        <form
+          id="manual-event-form"
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-4"
+        >
+          <PanelSection icon={FileText} title="Detalles del evento" compact>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField
                 control={form.control}
-                name="start_at"
+                name="title"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className={labelClass}>Empieza</FormLabel>
+                  <FormItem className="sm:col-span-2">
+                    <PanelFieldLabel>
+                      Título <RequiredIndicator />
+                    </PanelFieldLabel>
                     <FormControl>
                       <Input
-                        type={allDay ? "date" : "datetime-local"}
+                        placeholder="Ej: Auditoría externa"
                         className={fieldClass}
                         {...field}
                       />
@@ -267,16 +447,51 @@ export function ManualEventDialog({
                   </FormItem>
                 )}
               />
+
               <FormField
                 control={form.control}
-                name="end_at"
+                name="calendar_event_type_id"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className={labelClass}>Termina</FormLabel>
+                  <FormItem className="sm:col-span-2">
+                    <PanelFieldLabel preventClick>Categoría</PanelFieldLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger className={selectTriggerClass}>
+                          <SelectValue placeholder="Sin categoría" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value={NO_TYPE_VALUE}>
+                          Sin categoría
+                        </SelectItem>
+                        {eventTypes.map((type) => (
+                          <SelectItem key={type.id} value={String(type.id)}>
+                            <span className="flex items-center gap-2">
+                              <span
+                                className="size-2.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: type.color }}
+                              />
+                              <span>{type.label}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <PanelFieldLabel>Descripción</PanelFieldLabel>
                     <FormControl>
-                      <Input
-                        type={allDay ? "date" : "datetime-local"}
-                        className={fieldClass}
+                      <Textarea
+                        placeholder="Notas adicionales o contexto del evento (opcional)"
+                        className={cn(textareaClass, "min-h-20")}
                         {...field}
                       />
                     </FormControl>
@@ -285,39 +500,207 @@ export function ManualEventDialog({
                 )}
               />
             </div>
+          </PanelSection>
 
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={labelClass}>
-                    Descripción{" "}
-                    <span className="text-muted-foreground text-xs">
-                      (Opcional)
-                    </span>
-                  </FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="..."
-                      className={textareaClass}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+          <PanelSection icon={CalendarDays} title="Fecha y horario" compact>
+            <div className="space-y-4">
+              <SwitchRow
+                id="manual-event-all-day"
+                checked={allDay}
+                onCheckedChange={handleAllDayChange}
+                label="Todo el día"
+                description="El evento ocupa días completos sin hora de inicio ni fin."
+              />
+
+              {allDay ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="start_date"
+                    render={({ field }) => (
+                      <FormItem>
+                        <PanelFieldLabel preventClick>
+                          Fecha de inicio <RequiredIndicator />
+                        </PanelFieldLabel>
+                        <FormControl>
+                          <DateField
+                            value={field.value}
+                            onChange={field.onChange}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="end_date"
+                    render={({ field }) => (
+                      <FormItem>
+                        <PanelFieldLabel preventClick>
+                          Fecha de fin <RequiredIndicator />
+                        </PanelFieldLabel>
+                        <FormControl>
+                          <DateField
+                            value={field.value}
+                            onChange={field.onChange}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="start_datetime"
+                    render={({ field, fieldState }) => (
+                      <FormItem>
+                        <DateTimeField
+                          label="Empieza *"
+                          value={field.value}
+                          onChange={field.onChange}
+                          invalid={!!fieldState.error}
+                        />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="end_datetime"
+                    render={({ field, fieldState }) => (
+                      <FormItem>
+                        <DateTimeField
+                          label="Termina *"
+                          value={field.value}
+                          onChange={field.onChange}
+                          invalid={!!fieldState.error}
+                        />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               )}
-            />
+            </div>
+          </PanelSection>
 
-            <DialogFooter>
-              <ActionTriggerButton type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-                {event ? "Guardar Cambios" : "Crear"}
-              </ActionTriggerButton>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+          <PanelSection
+            icon={Bell}
+            title="Notificación in-app"
+            hint="Se envía a los usuarios con visibilidad sobre este evento."
+            compact
+          >
+            <div className="space-y-3">
+              <FormField
+                control={form.control}
+                name="notify_in_app"
+                render={({ field }) => (
+                  <SwitchRow
+                    id="manual-event-notify-in-app"
+                    checked={field.value}
+                    onCheckedChange={(checked) =>
+                      field.onChange(checked)
+                    }
+                    label="Activar notificación in-app"
+                    description="Envía un aviso en la bandeja de notificaciones del sistema."
+                  />
+                )}
+              />
+
+              {notifyInApp && (
+                <div className="space-y-3 border-t border-border/60 pt-3">
+                  <FormField
+                    control={form.control}
+                    name="notify_same_day"
+                    render={({ field }) => (
+                      <FormItem>
+                        <SwitchRow
+                          id="manual-event-notify-same-day"
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          label="Avisar el mismo día"
+                          description="Notifica la mañana de la fecha de inicio del evento."
+                        />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="notify_before_enabled"
+                    render={({ field }) => (
+                      <SwitchRow
+                        id="manual-event-notify-before"
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        label="Recordatorio días antes"
+                        description="Envía un aviso anticipado antes de la fecha del evento."
+                      />
+                    )}
+                  />
+
+                  {notifyBeforeEnabled && (
+                    <FormField
+                      control={form.control}
+                      name="notify_days_before"
+                      render={({ field }) => (
+                        <FormItem>
+                          <PanelFieldLabel>
+                            Días de anticipación <RequiredIndicator />
+                          </PanelFieldLabel>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <FormControl>
+                              <Input
+                                inputMode="numeric"
+                                placeholder="3"
+                                className={cn(fieldClass, "w-24 tabular-nums")}
+                                value={field.value}
+                                onChange={(e) =>
+                                  field.onChange(
+                                    e.target.value.replace(/\D/g, "").slice(0, 2),
+                                  )
+                                }
+                              />
+                            </FormControl>
+                            <div className="flex items-center gap-1.5">
+                              {["1", "3", "7", "15"].map((preset) => (
+                                <button
+                                  key={preset}
+                                  type="button"
+                                  onClick={() =>
+                                    form.setValue("notify_days_before", preset, {
+                                      shouldDirty: true,
+                                      shouldValidate: true,
+                                    })
+                                  }
+                                  className={cn(
+                                    "rounded-md border px-2 py-1 text-xs font-medium transition-colors",
+                                    field.value === preset
+                                      ? "border-primary/40 bg-primary/10 text-primary"
+                                      : "border-border/60 text-muted-foreground hover:text-foreground",
+                                  )}
+                                >
+                                  {preset} {preset === "1" ? "día" : "días"}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          </PanelSection>
+        </form>
+      </Form>
+    </FormDialogContent>
   );
 }

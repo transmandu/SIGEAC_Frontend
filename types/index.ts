@@ -1105,11 +1105,15 @@ export type CalendarEventDisplay = "event" | "marker";
 export type CalendarEventDto = {
   id: string;
   source_key: string | null;
+  calendar_event_type_id?: number | null;
   title: string;
   description?: string | null;
   start: string;
   end: string;
   all_day: boolean;
+  notify_in_app?: boolean;
+  notify_same_day?: boolean;
+  notify_days_before?: number | null;
   url?: string | null;
   color?: string | null;
   display: CalendarEventDisplay;
@@ -1165,8 +1169,21 @@ export type ManualCalendarEvent = {
   start_at: string;
   end_at: string;
   all_day: boolean;
+  notify_in_app?: boolean;
+  notify_same_day?: boolean;
+  notify_days_before?: number | null;
   registered_by?: string;
   updated_by?: string;
+};
+
+export type CalendarNotificationSetting = {
+  source_key: string;
+  label: string;
+  notify_in_app: boolean;
+  notify_same_day: boolean;
+  notify_days_before: number | null;
+  updated_by?: string | null;
+  updated_at?: string | null;
 };
 
 export type WorkOrderTaskEvent = {
