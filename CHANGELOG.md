@@ -1,3 +1,7 @@
+## v4.140.0 — 2026-12-13
+
+- feat: enhance calendar management with notification settings and impr… (#473)
+
 ## v4.139.1 — 2026-12-13
 
 - fix: add truncation to text elements for better UI consistency (#472)
