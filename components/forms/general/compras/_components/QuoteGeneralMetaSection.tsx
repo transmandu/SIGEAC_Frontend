@@ -109,10 +109,14 @@ export function QuoteGeneralMetaSection({
                             !field.value && "text-muted-foreground",
                           )}
                         >
-                          <CalendarIcon className="size-4 opacity-60" />
-                          {field.value
-                            ? format(field.value, "dd MMM yyyy", { locale: es })
-                            : "Seleccionar"}
+                          <CalendarIcon className="size-4 shrink-0 opacity-60" />
+                          <span className="min-w-0 truncate">
+                            {field.value
+                              ? format(field.value, "dd MMM yyyy", {
+                                  locale: es,
+                                })
+                              : "Seleccionar"}
+                          </span>
                         </Button>
                       </FormControl>
                     </PopoverTrigger>

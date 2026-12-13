@@ -651,9 +651,11 @@ export function GeneralArticlesSection({
                               "text-muted-foreground",
                           )}
                         >
-                          {selectedGeneralArticles.length > 0
-                            ? `${selectedGeneralArticles.length} arts. seleccionados`
-                            : "Selec. un artículo..."}
+                          <span className="min-w-0 truncate">
+                            {selectedGeneralArticles.length > 0
+                              ? `${selectedGeneralArticles.length} arts. seleccionados`
+                              : "Selec. un artículo..."}
+                          </span>
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
