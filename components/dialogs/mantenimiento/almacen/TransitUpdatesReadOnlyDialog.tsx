@@ -1,6 +1,12 @@
 "use client";
 
-import { AlertTriangle, Globe, Inbox, MessageSquareText, Truck } from "lucide-react";
+import {
+  AlertTriangle,
+  Globe,
+  Inbox,
+  MessageSquareText,
+  Truck,
+} from "lucide-react";
 
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
 import { PanelSection } from "@/components/forms/PanelSection";
@@ -63,14 +69,15 @@ export function TransitUpdatesReadOnlyDialog({
       <FormDialogContent
         className="sm:max-w-2xl"
         icon={Truck}
-        title={partNumber ? `Bitácora de tránsito · ${partNumber}` : "Bitácora de tránsito"}
+        title={
+          partNumber
+            ? `Bitácora de tránsito · ${partNumber}`
+            : "Bitácora de tránsito"
+        }
         description={subtitleParts.join(" · ")}
         lockOutside={false}
         footer={
-          <DialogButton
-            tone="secondary"
-            onClick={() => onOpenChange(false)}
-          >
+          <DialogButton tone="secondary" onClick={() => onOpenChange(false)}>
             Cerrar
           </DialogButton>
         }
@@ -138,10 +145,7 @@ export function TransitUpdatesReadOnlyDialog({
                 ) : (
                   <ol className="divide-y divide-border/60">
                     {data.data.map((update) => (
-                      <li
-                        key={update.id}
-                        className="py-3 first:pt-0 last:pb-0"
-                      >
+                      <li key={update.id} className="py-3 first:pt-0 last:pb-0">
                         <div className="border-l-2 border-primary/40 pl-3">
                           <p className="whitespace-pre-wrap text-sm leading-snug text-foreground wrap-anywhere">
                             {update.note}

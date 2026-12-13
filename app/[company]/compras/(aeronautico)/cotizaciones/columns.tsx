@@ -133,7 +133,11 @@ export const columns: AppColumnDef<Quote>[] = [
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader filter column={column} title="Nro. Requisición" />
+        <DataTableColumnHeader
+          filter
+          column={column}
+          title="Nro. Requisición"
+        />
       </div>
     ),
 

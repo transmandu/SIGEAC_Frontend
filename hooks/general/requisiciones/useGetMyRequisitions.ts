@@ -74,16 +74,25 @@ export const useGetMyRequisitions = () => {
   const resetPaging = useCallback(() => setCursorStack([null]), []);
 
   const rawOrderNumber =
-    typeof columnFilters.find((f) => f.id === "order_number")?.value === "string"
-      ? (columnFilters.find((f) => f.id === "order_number")?.value as string).trim()
+    typeof columnFilters.find((f) => f.id === "order_number")?.value ===
+    "string"
+      ? (
+          columnFilters.find((f) => f.id === "order_number")?.value as string
+        ).trim()
       : "";
   const rawRequestedBy =
-    typeof columnFilters.find((f) => f.id === "requested_by")?.value === "string"
-      ? (columnFilters.find((f) => f.id === "requested_by")?.value as string).trim()
+    typeof columnFilters.find((f) => f.id === "requested_by")?.value ===
+    "string"
+      ? (
+          columnFilters.find((f) => f.id === "requested_by")?.value as string
+        ).trim()
       : "";
   const rawJustification =
-    typeof columnFilters.find((f) => f.id === "justification")?.value === "string"
-      ? (columnFilters.find((f) => f.id === "justification")?.value as string).trim()
+    typeof columnFilters.find((f) => f.id === "justification")?.value ===
+    "string"
+      ? (
+          columnFilters.find((f) => f.id === "justification")?.value as string
+        ).trim()
       : "";
 
   const orderNumber = useDebounce(rawOrderNumber, 350);

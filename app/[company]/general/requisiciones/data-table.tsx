@@ -65,10 +65,7 @@ const MOBILE_CELL_ORDER: Record<string, string> = {
   justification: "max-md:order-8 max-md:col-span-2",
 };
 
-const PRIORITY_RAIL: Record<
-  string,
-  { label: string; barCls: string }
-> = {
+const PRIORITY_RAIL: Record<string, { label: string; barCls: string }> = {
   HIGH: {
     label: "Prioridad alta",
     barCls:
@@ -156,8 +153,7 @@ export function DataTable({
 
   const setColumnFilters = (
     updater:
-      | ColumnFiltersState
-      | ((prev: ColumnFiltersState) => ColumnFiltersState),
+      ColumnFiltersState | ((prev: ColumnFiltersState) => ColumnFiltersState),
   ) => {
     const next =
       typeof updater === "function" ? updater(columnFilters) : updater;
@@ -187,7 +183,8 @@ export function DataTable({
 
   const rows = table.getRowModel().rows;
   const hasColumnFilters = columnFilters.length > 0;
-  const showPagination = !loading && !isError && (rows.length > 0 || hasPrevPage);
+  const showPagination =
+    !loading && !isError && (rows.length > 0 || hasPrevPage);
 
   useEffect(() => {
     const tableEl = tableRef.current;

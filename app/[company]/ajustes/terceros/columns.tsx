@@ -60,12 +60,10 @@ export const columns: AppColumnDef<ThirdParty>[] = [
         <DataTableColumnHeader
           column={column}
           title="Tipo"
-          filterOptions={THIRD_PARTY_TYPES.map(
-            (value): FilterOption => ({
-              value,
-              label: getThirdPartyTypeLabel(value),
-            }),
-          )}
+          filterOptions={THIRD_PARTY_TYPES.map((value): FilterOption => ({
+            value,
+            label: getThirdPartyTypeLabel(value),
+          }))}
         />
       </div>
     ),

@@ -20,10 +20,7 @@ import { cn } from "@/lib/utils";
 
 type TabType = "AERONAUTICAL" | "WAREHOUSE" | "GENERAL";
 
-const TAB_CONFIG: Record<
-  TabType,
-  { label: string; icon: typeof Plane }
-> = {
+const TAB_CONFIG: Record<TabType, { label: string; icon: typeof Plane }> = {
   AERONAUTICAL: { label: "Aeronáutica", icon: Plane },
   WAREHOUSE: { label: "Almacén", icon: Boxes },
   GENERAL: { label: "General", icon: Package },

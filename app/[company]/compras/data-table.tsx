@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useMemo, useState, useCallback, useEffect, useRef } from "react";
+import React, {
+  useMemo,
+  useState,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
 import {
   ColumnFiltersState,
   ExpandedState,
@@ -320,8 +326,7 @@ function DataTableInner<TData extends RowData>({
   const setColumnFilters = useCallback(
     (
       updater:
-        | ColumnFiltersState
-        | ((prev: ColumnFiltersState) => ColumnFiltersState),
+        ColumnFiltersState | ((prev: ColumnFiltersState) => ColumnFiltersState),
     ) => {
       const next =
         typeof updater === "function" ? updater(columnFilters) : updater;
@@ -542,7 +547,8 @@ function DataTableInner<TData extends RowData>({
                 "
               >
                 {headerGroup.headers.map((header) => {
-                  const sticky = header.column.columnDef.meta?.sticky === "right";
+                  const sticky =
+                    header.column.columnDef.meta?.sticky === "right";
                   return (
                     <TableHead
                       key={header.id}
@@ -638,7 +644,9 @@ function DataTableInner<TData extends RowData>({
             ) : (
               rows.map((row, rowIndex) => {
                 const canExpand = row.getCanExpand();
-                const priorityKey = getRowPriority?.(row.original)?.toUpperCase();
+                const priorityKey = getRowPriority?.(
+                  row.original,
+                )?.toUpperCase();
                 const priorityRail = priorityKey
                   ? PRIORITY_RAIL[priorityKey]
                   : undefined;

@@ -140,8 +140,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
   className,
 }: DataTableColumnHeaderProps<TData, TValue>) {
   const rawFilterValue = column.getFilterValue();
-  const filterValue =
-    typeof rawFilterValue === "string" ? rawFilterValue : "";
+  const filterValue = typeof rawFilterValue === "string" ? rawFilterValue : "";
   const dateRangeValue: DateRangeFilterValue =
     dateRangeFilter && rawFilterValue && typeof rawFilterValue === "object"
       ? (rawFilterValue as DateRangeFilterValue)
@@ -540,7 +539,9 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
                     ) : null}
                   </div>
                   {filterHint && !hasOptions ? (
-                    <p className="text-xs text-muted-foreground">{filterHint}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {filterHint}
+                    </p>
                   ) : null}
                 </div>
               ) : null}

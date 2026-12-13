@@ -109,8 +109,9 @@ function splitOuterMargins(className?: string): {
   return { outer: outer.join(" "), inner: inner.join(" ") };
 }
 
-interface SegmentedTabsListProps
-  extends ComponentPropsWithoutRef<typeof TabsList> {
+interface SegmentedTabsListProps extends ComponentPropsWithoutRef<
+  typeof TabsList
+> {
   size?: "md" | "sm";
 }
 

@@ -64,10 +64,7 @@ export default function RequisitionDateFilter({
     }
 
     const end = range.to ?? range.from;
-    onDateRangeChange(
-      toCalendarPayload(range.from),
-      toCalendarPayload(end),
-    );
+    onDateRangeChange(toCalendarPayload(range.from), toCalendarPayload(end));
     setCalendarMonth(range.from);
   };
 

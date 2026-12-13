@@ -68,8 +68,7 @@ const STAGE_CONFIG: Record<
   RECEIVED: {
     Icon: CheckCircle2,
     cls: "text-emerald-600 dark:text-emerald-400",
-    getText: () =>
-      "El artículo ya llegó a almacén y cerró su ciclo de compra.",
+    getText: () => "El artículo ya llegó a almacén y cerró su ciclo de compra.",
   },
 };
 
@@ -89,8 +88,9 @@ const ArticleLifecycleIcon = ({
   if (!config) return null;
 
   const canSeeWarehouseReception =
-    user?.roles?.some((role) => WAREHOUSE_RECEPTION_ROLES.includes(role.name)) ??
-    false;
+    user?.roles?.some((role) =>
+      WAREHOUSE_RECEPTION_ROLES.includes(role.name),
+    ) ?? false;
 
   const { Icon, cls, getText } = config;
   const text = getText(canSeeWarehouseReception);

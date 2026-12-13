@@ -94,8 +94,7 @@ const REQUISITION_STATUS_META: Record<
   },
   RECEIVED: {
     label: "Solicitud recibida",
-    badgeCls:
-      "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    badgeCls: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
   },
   IN_PROGRESS: {
     label: "Solicitud en proceso",
@@ -200,24 +199,26 @@ const LIFECYCLE_META: Record<
   },
 };
 
-const PRIORITY_BADGE_META: Record<string, { label: string; className: string }> =
-  {
-    HIGH: {
-      label: "Alta",
-      className:
-        "inline-flex items-center justify-center whitespace-nowrap rounded-md border h-7 w-24 text-xs font-medium border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300 select-none",
-    },
-    MEDIUM: {
-      label: "Media",
-      className:
-        "inline-flex items-center justify-center whitespace-nowrap rounded-md border h-7 w-24 text-xs font-medium border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 select-none",
-    },
-    LOW: {
-      label: "Baja",
-      className:
-        "inline-flex items-center justify-center whitespace-nowrap rounded-md border h-7 w-24 text-xs font-medium border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 select-none",
-    },
-  };
+const PRIORITY_BADGE_META: Record<
+  string,
+  { label: string; className: string }
+> = {
+  HIGH: {
+    label: "Alta",
+    className:
+      "inline-flex items-center justify-center whitespace-nowrap rounded-md border h-7 w-24 text-xs font-medium border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300 select-none",
+  },
+  MEDIUM: {
+    label: "Media",
+    className:
+      "inline-flex items-center justify-center whitespace-nowrap rounded-md border h-7 w-24 text-xs font-medium border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 select-none",
+  },
+  LOW: {
+    label: "Baja",
+    className:
+      "inline-flex items-center justify-center whitespace-nowrap rounded-md border h-7 w-24 text-xs font-medium border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 select-none",
+  },
+};
 
 const TYPE_SUBTITLE: Record<string, string> = {
   AERONAUTICAL: "Aeronáutica",
@@ -618,11 +619,7 @@ interface DestinationEntry {
   tooltip: string;
 }
 
-const DestinationChip = ({
-  icon: Icon,
-  value,
-  tooltip,
-}: DestinationEntry) => (
+const DestinationChip = ({ icon: Icon, value, tooltip }: DestinationEntry) => (
   <Tooltip>
     <TooltipTrigger asChild>
       <span className="inline-flex max-w-44 cursor-default items-center gap-1.5 rounded-md border border-border/50 bg-muted/35 px-2.5 py-1 text-xs transition-colors hover:bg-muted/60 dark:bg-slate-800/60">
@@ -1712,7 +1709,12 @@ const RequisitionPage = () => {
                       <span className="text-xs leading-none text-muted-foreground select-none">
                         Prioridad
                       </span>
-                      <span className={cn(priorityMeta.className, "h-6 w-auto px-2.5")}>
+                      <span
+                        className={cn(
+                          priorityMeta.className,
+                          "h-6 w-auto px-2.5",
+                        )}
+                      >
                         {priorityMeta.label}
                       </span>
                     </div>

@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { FileDown, MoreHorizontal, Tag, Trash2, type LucideIcon } from "lucide-react";
+import {
+  FileDown,
+  MoreHorizontal,
+  Tag,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 
 import { useDeleteRequisition } from "@/actions/mantenimiento/compras/requisiciones/actions";
 import { ConfirmDeleteDialog } from "@/components/dialogs/shared/ConfirmDeleteDialog";
@@ -81,11 +87,7 @@ export function canDeleteGeneralRequisition(
  * evitando mezclar responsabilidades ni exponer flujos de compras en el portal
  * de solicitantes.
  */
-export function GeneralRequisitionRowActions({
-  req,
-}: {
-  req: MyRequisition;
-}) {
+export function GeneralRequisitionRowActions({ req }: { req: MyRequisition }) {
   const { user } = useAuth();
   const { selectedCompany } = useCompanyStore();
   const { deleteRequisition } = useDeleteRequisition();
@@ -187,10 +189,7 @@ export function GeneralRequisitionRowActions({
                       </DropdownMenuItem>
                     </span>
                   </TooltipTrigger>
-                  <TooltipContent
-                    side="top"
-                    className="max-md:hidden"
-                  >
+                  <TooltipContent side="top" className="max-md:hidden">
                     {label}
                   </TooltipContent>
                 </Tooltip>

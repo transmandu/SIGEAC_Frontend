@@ -272,7 +272,11 @@ export const columns: AppColumnDef<DestinationArticle>[] = [
 
     header: ({ column }) => (
       <div className="flex w-full justify-center">
-        <DataTableColumnHeader filter column={column} title="Ubicación actual" />
+        <DataTableColumnHeader
+          filter
+          column={column}
+          title="Ubicación actual"
+        />
       </div>
     ),
 

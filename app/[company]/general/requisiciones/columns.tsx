@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Building2, ClipboardList, Handshake, Package, Plane } from "lucide-react";
+import {
+  Building2,
+  ClipboardList,
+  Handshake,
+  Package,
+  Plane,
+} from "lucide-react";
 
 import { TagBadge } from "@/components/misc/TagBadge";
 import {
@@ -98,14 +104,12 @@ export const getColumns = ({
             : `/${selectedCompany?.slug}/general/requisiciones/${row.original.order_number}`;
 
         const typeKey = row.original.type?.toUpperCase() as
-          | keyof typeof TYPE_META
-          | undefined;
+          keyof typeof TYPE_META | undefined;
         const typeMeta = typeKey ? TYPE_META[typeKey] : undefined;
         const TypeIcon = typeMeta?.icon;
 
         const priorityKey = row.original.priority?.toUpperCase() as
-          | keyof typeof PRIORITY_META
-          | undefined;
+          keyof typeof PRIORITY_META | undefined;
         const priorityMeta = priorityKey
           ? PRIORITY_META[priorityKey]
           : undefined;
@@ -178,7 +182,11 @@ export const getColumns = ({
       size: 175,
       header: ({ column }) => (
         <div className="flex w-full justify-center">
-          <DataTableColumnHeader filter column={column} title="Solicitado por" />
+          <DataTableColumnHeader
+            filter
+            column={column}
+            title="Solicitado por"
+          />
         </div>
       ),
       meta: { title: "Solicitado por" },

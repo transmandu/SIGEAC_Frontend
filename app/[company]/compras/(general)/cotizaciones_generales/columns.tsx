@@ -154,7 +154,11 @@ export const columns: AppColumnDef<Quote>[] = [
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader filter column={column} title="Nro. Requisición" />
+        <DataTableColumnHeader
+          filter
+          column={column}
+          title="Nro. Requisición"
+        />
       </div>
     ),
 
@@ -173,9 +177,8 @@ export const columns: AppColumnDef<Quote>[] = [
         new Set(
           [
             row.retailer?.name,
-            ...(row.general_article_quote_order?.map(
-              (a) => a.retailer?.name,
-            ) ?? []),
+            ...(row.general_article_quote_order?.map((a) => a.retailer?.name) ??
+              []),
           ].filter((name): name is string => !!name),
         ),
       ).join(", "),
