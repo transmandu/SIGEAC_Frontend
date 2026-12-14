@@ -2,26 +2,36 @@
 
 import { useMemo, useState } from "react";
 import {
+  AlertTriangle,
   BookDashed,
   BookOpen,
   Eye,
   History,
-  Loader2,
+  Inbox,
   Pencil,
+  RefreshCw,
   SearchX,
   Trash2,
   Wrench,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { DataTableSearchInput } from "@/components/tables/DataTableSearchInput";
-import { sectionClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
+import { EmptyState } from "@/components/misc/EmptyState";
+import { TagBadge } from "@/components/misc/TagBadge";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { STATUS_LABELS } from "@/lib/maintenanceCatalogLabels";
 import { cn } from "@/lib/utils";
 import type { CatalogManual } from "@/types/maintenanceCatalog";
 import type { ManualFilters } from "./catalog-filters";
 import { FilterMenu } from "./FilterMenu";
 import { ItemActions } from "./ItemActions";
+import { ToolbarSearch } from "./ToolbarSearch";
 
 /** Id del grupo virtual de servicios sin manual: ningún manual real es negativo. */
 export const NO_MANUAL_ID = -1;
@@ -32,28 +42,22 @@ const NO_MANUAL_LABEL = "Sin manual asignado";
 export type ManualAction = "details" | "edit" | "revision" | "delete";
 
 interface ManualListProps {
-  /** Ya ordenados: la pantalla elige el primero como selección por defecto. */
   manuals: CatalogManual[];
-  /** Cantidad de servicios sin manual; 0 oculta el grupo. */
   unassignedCount: number;
   loading: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   selectedId: number | null;
   onSelect: (id: number) => void;
   onAction: (id: number, action: ManualAction) => void;
   canManage: boolean;
   filters: ManualFilters;
   onFiltersChange: (filters: ManualFilters) => void;
-  /**
-   * Con filtros de servicio activos: cuántos servicios coinciden en cada
-   * manual (el grupo sin manual usa NO_MANUAL_ID). Reemplaza el total.
-   */
   matchCounts: Map<number, number> | null;
-  /** Hay filtros activos: cambia el mensaje de la lista vacía. */
   filtered: boolean;
+  className?: string;
 }
 
-// El buscador se arma sobre el texto que el usuario ve, no sobre los valores
-// guardados ("ACTIVE" nunca coincidiría con "vigente").
 const matches = (manual: CatalogManual, term: string) =>
   [
     manual.name,
@@ -65,11 +69,10 @@ const matches = (manual: CatalogManual, term: string) =>
 
 const cardClass = (selected: boolean) =>
   cn(
-    "group relative rounded-xl border transition-all duration-200",
-    "bg-linear-to-br from-background/70 to-background/40",
+    "group relative rounded-xl border transition-all duration-150",
     selected
-      ? "border-primary/50 bg-primary/5 shadow-sm ring-1 ring-primary/20"
-      : "border-slate-400/40 hover:border-primary/40 hover:shadow-sm dark:border-slate-600/40",
+      ? "border-primary/40 bg-primary/5 ring-1 ring-primary/15"
+      : "border-slate-200 bg-white hover:border-primary/30 hover:bg-muted/30 dark:border-slate-700/60 dark:bg-slate-900/60",
   );
 
 const IconTile = ({
@@ -81,7 +84,7 @@ const IconTile = ({
 }) => (
   <span
     className={cn(
-      "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+      "grid size-9 shrink-0 place-items-center rounded-lg transition-colors",
       selected
         ? "bg-primary text-primary-foreground"
         : "bg-primary/10 text-primary",
@@ -99,18 +102,21 @@ const MiniField = ({
   value?: string | null;
 }) => (
   <div className="min-w-0">
-    <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-      {label}
-    </p>
-    <p
-      className={cn(
-        "truncate text-xs font-medium",
-        !value && "text-muted-foreground/60",
-      )}
-      title={value ?? undefined}
-    >
-      {value || "—"}
-    </p>
+    <p className="text-xs font-medium text-muted-foreground">{label}</p>
+    {value ? (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <p className="truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
+            {value}
+          </p>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="text-xs">
+          {value}
+        </TooltipContent>
+      </Tooltip>
+    ) : (
+      <p className="text-xs text-muted-foreground/60">—</p>
+    )}
   </div>
 );
 
@@ -119,12 +125,11 @@ const ServicesCount = ({
   matched,
 }: {
   count: number;
-  /** Con filtros de servicio: se muestran las coincidencias, no el total. */
   matched?: boolean;
 }) => (
   <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-    <Wrench className="size-3" />
-    <span className="font-semibold text-foreground">{count}</span>
+    <Wrench className="size-3.5" />
+    <span className="font-semibold text-foreground tabular-nums">{count}</span>
     {matched
       ? count === 1
         ? "coincide"
@@ -139,6 +144,8 @@ export function ManualList({
   manuals,
   unassignedCount,
   loading,
+  isError = false,
+  onRetry,
   selectedId,
   onSelect,
   onAction,
@@ -147,6 +154,7 @@ export function ManualList({
   onFiltersChange,
   matchCounts,
   filtered,
+  className,
 }: ManualListProps) {
   const [search, setSearch] = useState("");
 
@@ -160,29 +168,34 @@ export function ManualList({
     (!term || NO_MANUAL_LABEL.toLowerCase().includes(term));
 
   return (
-    <aside
-      className={cn(
-        sectionClass,
-        "flex h-96 min-w-0 flex-col gap-3 lg:h-full lg:min-h-0",
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <BookOpen className="size-4 text-primary" />
-          Manuales
-        </h2>
-        <span className="text-xs text-muted-foreground">{manuals.length}</span>
-      </div>
+    <TooltipProvider delayDuration={300}>
+      <aside
+        className={cn(
+          "flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60 lg:h-full lg:min-h-0",
+          className,
+        )}
+      >
+        <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/30 px-4 py-2">
+          <h2 className="flex items-center gap-2 text-[13px] font-semibold text-foreground/80">
+            <BookOpen className="size-4 text-muted-foreground" />
+            Manuales
+          </h2>
+          <span className="text-xs font-medium text-muted-foreground tabular-nums">
+            {manuals.length}
+          </span>
+        </div>
 
-      <div className="flex items-center gap-2">
-        <DataTableSearchInput
+      <div className="flex items-center gap-2 border-b border-border/60 px-3 py-2.5">
+        <ToolbarSearch
           value={search}
           onChange={setSearch}
           placeholder="Buscar manual..."
+          ariaLabel="Buscar manuales"
           className="min-w-0 flex-1"
         />
         <FilterMenu
           iconOnly
+          onReset={() => onFiltersChange({ status: [], support: [] })}
           groups={[
             {
               title: "Estado",
@@ -206,26 +219,45 @@ export function ManualList({
         />
       </div>
 
-      <div className="-mr-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 lg:overflow-y-auto lg:overscroll-contain">
         {loading ? (
-          <div className="flex justify-center py-10">
-            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          <div className="space-y-2.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-28 w-full rounded-xl" />
+            ))}
+          </div>
+        ) : isError ? (
+          <div className="py-6">
+            <EmptyState
+              icon={AlertTriangle}
+              tone="error"
+              title="No se pudieron cargar los manuales"
+              description="Ocurrió un problema al consultar el catálogo."
+              action={
+                onRetry ? (
+                  <ActionTriggerButton type="button" onClick={onRetry}>
+                    <RefreshCw className="mr-2 size-4" />
+                    Reintentar
+                  </ActionTriggerButton>
+                ) : undefined
+              }
+            />
           </div>
         ) : visible.length === 0 && !showUnassigned ? (
-          <div className="flex flex-col items-center gap-2 py-8 text-center">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground">
-              <SearchX className="size-5" />
-            </span>
-            <p className="text-sm font-medium text-muted-foreground">
-              {manuals.length === 0 && !filtered
-                ? "Sin manuales registrados"
-                : "Sin resultados"}
-            </p>
-            {filtered && manuals.length === 0 && (
-              <p className="text-xs text-muted-foreground/70">
-                Ningún manual coincide con los filtros activos.
-              </p>
-            )}
+          <div className="py-6">
+            <EmptyState
+              icon={manuals.length === 0 && !filtered ? Inbox : SearchX}
+              title={
+                manuals.length === 0 && !filtered
+                  ? "Sin manuales registrados"
+                  : "Sin resultados"
+              }
+              description={
+                filtered && manuals.length === 0
+                  ? "Ningún manual coincide con los filtros activos."
+                  : "Intente con otro término de búsqueda."
+              }
+            />
           </div>
         ) : (
           <>
@@ -242,7 +274,7 @@ export function ManualList({
                   key={manual.id}
                   className={cn(
                     cardClass(selected),
-                    superseded && !selected && "opacity-70",
+                    superseded && !selected && "opacity-75",
                   )}
                 >
                   <button
@@ -251,21 +283,18 @@ export function ManualList({
                     aria-pressed={selected}
                     className="flex w-full min-w-0 flex-col gap-2.5 rounded-xl p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                   >
-                    {/* El padding derecho deja sitio al menú de tres puntos,
-                        que va superpuesto: un botón no puede contener otro. */}
                     <span className="flex items-start gap-2.5 pr-8">
                       <IconTile icon={BookOpen} selected={selected} />
                       <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 wrap-break-word text-sm font-semibold leading-snug">
+                        <span className="line-clamp-2 text-sm font-semibold leading-snug text-slate-800 wrap-anywhere dark:text-slate-100">
                           {manual.name}
                         </span>
                         {superseded && (
-                          <Badge
-                            variant="secondary"
-                            className="mt-1 text-[10px]"
-                          >
-                            {STATUS_LABELS.SUPERSEDED}
-                          </Badge>
+                          <span className="mt-1 inline-flex">
+                            <TagBadge tone="slate">
+                              {STATUS_LABELS.SUPERSEDED}
+                            </TagBadge>
+                          </span>
                         )}
                       </span>
                     </span>
@@ -275,7 +304,7 @@ export function ManualList({
                       <MiniField label="Revisión" value={manual.revision} />
                     </span>
 
-                    <span className="flex justify-center border-t border-slate-400/30 pt-2 dark:border-slate-600/30">
+                    <span className="flex justify-center border-t border-border/60 pt-2">
                       <ServicesCount
                         count={shownCount}
                         matched={matchCounts !== null}
@@ -283,7 +312,7 @@ export function ManualList({
                     </span>
                   </button>
 
-                  <div className="absolute right-1.5 top-1.5">
+                  <div className="absolute top-1.5 right-1.5">
                     <ItemActions
                       label={`Acciones de ${manual.name}`}
                       actions={[
@@ -302,12 +331,10 @@ export function ManualList({
                         {
                           label: "Nueva revisión",
                           icon: History,
-                          hidden: !canManage || superseded,
+                          hidden: !canManage || manual.status !== "ACTIVE",
                           onSelect: () => onAction(manual.id, "revision"),
                         },
                         {
-                          // Con servicios el backend rechaza el borrado: no se
-                          // ofrece en vez de mostrarlo y fallar.
                           label: "Eliminar manual",
                           icon: Trash2,
                           tone: "danger",
@@ -322,41 +349,46 @@ export function ManualList({
             })}
 
             {showUnassigned && (
-              <div
-                // Borde discontinuo: no es un manual, es el cajón de lo que
-                // todavía no tiene uno.
+              <button
+                type="button"
+                onClick={() => onSelect(NO_MANUAL_ID)}
+                aria-pressed={selectedId === NO_MANUAL_ID}
                 className={cn(
                   cardClass(selectedId === NO_MANUAL_ID),
-                  "border-dashed",
+                  "flex w-full min-w-0 flex-col gap-2.5 border-dashed p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
                 )}
               >
-                <button
-                  type="button"
-                  onClick={() => onSelect(NO_MANUAL_ID)}
-                  aria-pressed={selectedId === NO_MANUAL_ID}
-                  className="flex w-full min-w-0 flex-col gap-2.5 rounded-xl p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <IconTile
-                      icon={BookDashed}
-                      selected={selectedId === NO_MANUAL_ID}
-                    />
-                    <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">
+                <span className="flex items-start gap-2.5">
+                  <IconTile
+                    icon={BookDashed}
+                    selected={selectedId === NO_MANUAL_ID}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100">
                       {NO_MANUAL_LABEL}
                     </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      Servicios pendientes de asignar manual
+                    </span>
                   </span>
-                  <span className="flex justify-center border-t border-slate-400/30 pt-2 dark:border-slate-600/30">
-                    <ServicesCount
-                      count={unassignedCount}
-                      matched={matchCounts !== null}
-                    />
-                  </span>
-                </button>
-              </div>
+                </span>
+
+                <span className="flex justify-center border-t border-border/60 pt-2">
+                  <ServicesCount
+                    count={
+                      matchCounts
+                        ? (matchCounts.get(NO_MANUAL_ID) ?? unassignedCount)
+                        : unassignedCount
+                    }
+                    matched={matchCounts !== null}
+                  />
+                </span>
+              </button>
             )}
           </>
         )}
       </div>
-    </aside>
+      </aside>
+    </TooltipProvider>
   );
 }

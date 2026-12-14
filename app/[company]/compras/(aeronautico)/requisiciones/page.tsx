@@ -100,7 +100,16 @@ const RequisitionsPageContent = () => {
   );
 
   return (
-    <ContentLayout title="Solicitudes de Compra">
+    <ContentLayout
+      title="Solicitudes de Compra"
+      loading={!selectedCompany?.slug || (isLoading && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isLoading || isError),
+        total: 2,
+      }}
+    >
       <div className="flex flex-col gap-6">
         <PageHeader />
 

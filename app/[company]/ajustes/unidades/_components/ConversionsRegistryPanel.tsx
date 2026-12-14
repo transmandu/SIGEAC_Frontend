@@ -180,7 +180,6 @@ function EditConversionForm({
               }
               value={value}
               onChange={setValue}
-              type="number"
             />
           </div>
         </div>

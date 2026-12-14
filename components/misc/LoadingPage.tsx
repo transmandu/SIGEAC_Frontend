@@ -1,12 +1,26 @@
-import { Loader2 } from 'lucide-react'
-import React from 'react'
+"use client";
 
-const LoadingPage = () => {
+import { ContentLoader } from "@/components/misc/ContentLoader";
+
+const LoadingPage = ({
+  title,
+  label,
+  compact = false,
+  className,
+}: {
+  title?: string;
+  label?: string;
+  compact?: boolean;
+  className?: string;
+} = {}) => {
   return (
-    <div className='z-10 w-dvw h-dvh flex items-center justify-center'>
-        <Loader2 className='size-20 animate-spin' />
-    </div>
-  )
-}
+    <ContentLoader
+      title={title}
+      label={label}
+      compact={compact}
+      className={className}
+    />
+  );
+};
 
-export default LoadingPage
+export default LoadingPage;

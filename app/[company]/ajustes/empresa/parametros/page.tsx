@@ -423,6 +423,13 @@ const CompanyParametersPage = () => {
   return (
     <ProtectedLayout roles={["SUPERUSER"]}>
       <SettingsListPage
+        loading={!selectedCompany?.slug || (isLoading && !isError)}
+        loadingProgress={{
+          completed:
+            Number(Boolean(selectedCompany?.slug)) +
+            Number(!isLoading || isError),
+          total: 2,
+        }}
         title="Parámetros de la empresa"
         heading="Parámetros de la empresa"
         description="Reglas que rigen el cálculo y las alertas de todo el sistema, como el plazo de cuarentena, la anticipación de las alertas de planificación y la zona horaria. Solo un superusuario puede cambiarlas."

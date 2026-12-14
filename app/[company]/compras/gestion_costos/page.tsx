@@ -232,7 +232,16 @@ const CostManagementPage = () => {
   const cursorPagination = { ...listing.pagination, summary };
 
   return (
-    <ContentLayout title="Gestión de Costos">
+    <ContentLayout
+      title="Gestión de Costos"
+      loading={!selectedCompany?.slug || (listing.isLoading && !listing.isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!listing.isLoading || listing.isError),
+        total: 2,
+      }}
+    >
       <div className="flex flex-col gap-6">
         <PageHeader />
 

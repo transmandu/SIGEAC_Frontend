@@ -151,8 +151,20 @@ const RequisitionsPage = () => {
     setDateRange(undefined, undefined);
   };
 
+  const initialLoading =
+    !selectedCompany?.slug || (isLoading && !requisitions?.length && !isError);
+
   return (
-    <ContentLayout title="Solicitudes de Compra">
+    <ContentLayout
+      title="Solicitudes de Compra"
+      loading={initialLoading}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isLoading || isError),
+        total: 2,
+      }}
+    >
       <div className="flex flex-col gap-6">
         <PageHeader />
 

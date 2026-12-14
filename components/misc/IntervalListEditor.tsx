@@ -1,10 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { Plus, X } from "lucide-react";
 
+import {
+  fieldClass as defaultFieldClass,
+  selectTriggerClass as defaultSelectTriggerClass,
+} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { PanelStaticLabel } from "@/components/forms/PanelSection";
+import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -12,7 +18,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { COUNTING_METHOD_LABELS } from "@/lib/maintenanceCatalogLabels";
+import { parseDecimalInput } from "@/lib/formatNumber";
 import {
   CatalogCountingMethod,
   CatalogInterval,
@@ -31,6 +44,59 @@ interface IntervalListEditorProps {
   labelClass?: string;
 }
 
+/** Permite solo dígitos y a lo sumo un separador decimal (`.` o `,`). */
+function sanitizeDecimalDraft(raw: string): string {
+  const cleaned = raw.replace(/[^0-9.,]/g, "");
+  let seenSeparator = false;
+  let result = "";
+  for (const ch of cleaned) {
+    if (ch === "." || ch === ",") {
+      if (seenSeparator) continue;
+      seenSeparator = true;
+    }
+    result += ch;
+  }
+  return result;
+}
+
+function IntervalValueInput({
+  value,
+  onChange,
+  className,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  className?: string;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const display = draft ?? (value > 0 ? String(value) : "");
+
+  return (
+    <Input
+      type="text"
+      inputMode="decimal"
+      required
+      className={cn(className, "tabular-nums")}
+      value={display}
+      onChange={(e) => {
+        const sanitized = sanitizeDecimalDraft(e.target.value);
+        setDraft(sanitized);
+        if (!sanitized) {
+          onChange(0);
+          return;
+        }
+        const parsed = parseDecimalInput(sanitized);
+        if (parsed !== null && parsed >= 0) {
+          onChange(parsed);
+        }
+      }}
+      onBlur={() => setDraft(null)}
+      placeholder="Ej: 100"
+      aria-invalid={value <= 0 && draft !== null ? true : undefined}
+    />
+  );
+}
+
 /**
  * N intervalos de vencimiento (unidad + valor) para un servicio/tarea del
  * catálogo — vacío es válido (certificado estático sin periodicidad, o
@@ -40,9 +106,8 @@ interface IntervalListEditorProps {
 export function IntervalListEditor({
   intervals,
   onChange,
-  fieldClass,
-  selectTriggerClass,
-  labelClass,
+  fieldClass = defaultFieldClass,
+  selectTriggerClass = defaultSelectTriggerClass,
 }: IntervalListEditorProps) {
   const usedMethods = intervals.map((i) => i.counting_method);
   const canAdd = intervals.length < ALL_COUNTING_METHODS.length;
@@ -71,24 +136,25 @@ export function IntervalListEditor({
   };
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <Label className={labelClass}>Intervalos de vencimiento</Label>
-        <Button
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <PanelStaticLabel className="flex-1 pb-0">
+          Intervalos de vencimiento
+        </PanelStaticLabel>
+        <ActionTriggerButton
           type="button"
-          variant="outline"
           size="sm"
           disabled={!canAdd}
           onClick={addInterval}
-          className="gap-1.5"
+          className="h-8 shrink-0 px-2.5 text-xs max-sm:h-10 max-sm:text-sm"
         >
-          <Plus className="size-3.5" />
+          <Plus className="mr-1.5 size-3.5" />
           Agregar intervalo
-        </Button>
+        </ActionTriggerButton>
       </div>
 
       {intervals.length === 0 && (
-        <p className="text-xs italic text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Sin intervalos: certificado estático sin periodicidad recurrente.
         </p>
       )}
@@ -96,8 +162,8 @@ export function IntervalListEditor({
       {intervals.map((interval, index) => (
         <div key={index} className="flex items-center gap-2">
           {index > 0 && (
-            <span className="shrink-0 text-xs italic text-muted-foreground">
-              Ó
+            <span className="shrink-0 text-xs font-medium text-muted-foreground">
+              o
             </span>
           )}
 
@@ -110,7 +176,9 @@ export function IntervalListEditor({
             }
           >
             <SelectTrigger className={cn(selectTriggerClass, "w-32 shrink-0")}>
-              <SelectValue />
+              <span className="min-w-0 truncate">
+                <SelectValue />
+              </span>
             </SelectTrigger>
             <SelectContent>
               {ALL_COUNTING_METHODS.filter(
@@ -125,29 +193,29 @@ export function IntervalListEditor({
             </SelectContent>
           </Select>
 
-          <Input
-            type="number"
-            min={0}
-            step="any"
-            required
-            className={fieldClass}
+          <IntervalValueInput
             value={interval.interval_value}
-            onChange={(e) =>
-              updateInterval(index, { interval_value: Number(e.target.value) })
-            }
-            placeholder="Ej: 100"
+            onChange={(val) => updateInterval(index, { interval_value: val })}
+            className={fieldClass}
           />
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => removeInterval(index)}
-            aria-label="Quitar intervalo"
-            className="shrink-0 text-muted-foreground/70 hover:text-destructive"
-          >
-            <X className="size-3.5" />
-          </Button>
+          <TooltipProvider delayDuration={120}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => removeInterval(index)}
+                  aria-label="Quitar intervalo"
+                  className="size-8 shrink-0 text-muted-foreground hover:text-destructive max-sm:size-10"
+                >
+                  <X className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Quitar intervalo</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       ))}
     </div>

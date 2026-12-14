@@ -45,7 +45,6 @@ import DetailLoadError from "@/components/misc/DetailLoadError";
 import { DialogButton } from "@/components/misc/DialogButton";
 import ImageViewer from "@/components/misc/ImageViewer";
 import LinkifiedText from "@/components/misc/LinkifiedText";
-import LoadingPage from "@/components/misc/LoadingPage";
 import PriorityChangeNotice from "@/components/misc/PriorityChangeNotice";
 import RequisitionCycle from "@/components/misc/RequisitionCycle";
 import { Badge } from "@/components/ui/badge";
@@ -1483,7 +1482,11 @@ const RequisitionPage = () => {
   // y la query nace deshabilitada (`isLoading === false`, `isPending === true`).
   // Sin comprobar esto, pintaba `DetailLoadError` antes de lanzar la petición.
   if (!selectedCompany?.slug || isLoading || (isPending && !isError)) {
-    return <LoadingPage />;
+    return (
+      <ContentLayout title="Solicitud de Compra" loading>
+        <div />
+      </ContentLayout>
+    );
   }
 
   if (isError || !data) {
@@ -1503,6 +1506,20 @@ const RequisitionPage = () => {
 
   const userRoles = user?.roles?.map((r) => r.name) ?? [];
   const hasReceptionAccess = userRoles.some((r) => RECEPTION_ROLES.includes(r));
+  const isWarehouseOrSuperuser = userRoles.some((r) =>
+    ["SUPERUSER", "JEFE_ALMACEN", "ANALISTA_ALMACEN"].includes(r),
+  );
+  const isCreator =
+    data.created_by?.id != null &&
+    user?.id != null &&
+    data.created_by.id === user.id;
+  // Si el usuario no es SUPERUSER ni de almacén y tampoco creó la solicitud,
+  // llegó a ella porque otro usuario lo registró como solicitante.
+  const isRequesterOnly =
+    !isExternalReadOnly &&
+    !isWarehouseOrSuperuser &&
+    user?.id != null &&
+    !isCreator;
   const canChangePriority =
     !isExternalReadOnly &&
     userRoles.some((r) => ["JEFE_ALMACEN", "SUPERUSER"].includes(r)) &&
@@ -1753,6 +1770,26 @@ const RequisitionPage = () => {
                   Esta solicitud pertenece a otra empresa asociada donde usted
                   figura como solicitante. Vista únicamente de consulta; no
                   puede editarla ni eliminarla desde aquí.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {isRequesterOnly && (
+            <div className="flex items-start gap-3 rounded-xl border border-blue-500/30 bg-blue-500/8 px-4 py-3 text-sm text-blue-900 dark:text-blue-100">
+              <UserPlus className="mt-0.5 size-5 shrink-0 text-blue-600 dark:text-blue-400" />
+              <div>
+                <p className="font-semibold">
+                  Vista de consulta — usted figura como solicitante
+                </p>
+                <p className="text-xs text-blue-800/80 dark:text-blue-200/80">
+                  Esta solicitud fue registrada por{" "}
+                  <span className="font-medium">
+                    {data.created_by ? fullName(data.created_by) : "otro usuario"}
+                  </span>
+                  , a quien corresponde su gestión. Desde aquí puede consultar
+                  su detalle y seguimiento, sin permisos de modificación ni
+                  eliminación.
                 </p>
               </div>
             </div>

@@ -59,6 +59,13 @@ const VendorsPage = () => {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Proveedores"
       heading="Proveedores"
       description="Visualiza y administra los proveedores y beneficiarios registrados dentro de la configuración global del sistema."

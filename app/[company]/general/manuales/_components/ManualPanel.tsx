@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  AlertTriangle,
+  ArrowLeft,
   BookOpen,
   CalendarDays,
   ClipboardList,
@@ -13,30 +15,25 @@ import {
   Pencil,
   Plane,
   Plus,
+  RefreshCw,
+  SearchX,
   Trash2,
   Wrench,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
+import { useDeleteCatalogManual } from "@/actions/mantenimiento/catalogo/manuales/actions";
+import { useDeleteCatalogService } from "@/actions/mantenimiento/catalogo/servicios/actions";
+import { useDeleteCatalogTask } from "@/actions/mantenimiento/catalogo/tareas/actions";
 import { ManualDialog } from "@/components/dialogs/mantenimiento/catalogo/ManualDialog";
 import { ManualRevisionDialog } from "@/components/dialogs/mantenimiento/catalogo/ManualRevisionDialog";
 import { ServiceDialog } from "@/components/dialogs/mantenimiento/catalogo/ServiceDialog";
 import { TaskDialog } from "@/components/dialogs/mantenimiento/catalogo/TaskDialog";
-import { sectionClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
-import { useDeleteCatalogManual } from "@/actions/mantenimiento/catalogo/manuales/actions";
-import { useDeleteCatalogService } from "@/actions/mantenimiento/catalogo/servicios/actions";
-import { useDeleteCatalogTask } from "@/actions/mantenimiento/catalogo/tareas/actions";
+import { ConfirmDeleteDialog } from "@/components/dialogs/shared/ConfirmDeleteDialog";
+import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
+import { EmptyState } from "@/components/misc/EmptyState";
+import { TagBadge } from "@/components/misc/TagBadge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useOnChange } from "@/hooks/useOnChange";
 import { formatCalendarDate } from "@/lib/date";
 import { STATUS_LABELS } from "@/lib/maintenanceCatalogLabels";
 import { cn } from "@/lib/utils";
@@ -53,8 +50,8 @@ import {
 } from "./DetailDialogs";
 import { ItemActions } from "./ItemActions";
 import type { ManualAction } from "./ManualList";
+import { openManualFile } from "./open-manual-file";
 import { ServiceCard } from "./ServiceCard";
-import { useOnChange } from "@/hooks/useOnChange";
 
 /** Lo que está abierto sobre el panel: un único diálogo a la vez. */
 type Overlay =
@@ -67,7 +64,7 @@ type Overlay =
   | { kind: "service-edit"; service: CatalogService }
   | { kind: "service-delete"; service: CatalogService }
   | { kind: "task-new"; service: CatalogService }
-  | { kind: "task-details"; task: CatalogTask }
+  | { kind: "task-details"; service: CatalogService; task: CatalogTask }
   | { kind: "task-edit"; service: CatalogService; task: CatalogTask }
   | { kind: "task-delete"; service: CatalogService; task: CatalogTask };
 
@@ -75,28 +72,23 @@ type OverlayKind = Overlay["kind"];
 
 interface ManualPanelProps {
   manual: CatalogManual | undefined;
-  /**
-   * Los servicios sin manual asignado. Con valor, el panel muestra ese grupo
-   * en lugar de un manual: no hay datos de manual, archivo ni revisiones.
-   */
   unassignedServices: CatalogService[] | null;
   isLoading: boolean;
-  /** Aeronave que filtra: solo se muestran los servicios que le aplican. */
+  isError?: boolean;
+  onRetry?: () => void;
   aircraftId: number | null;
   aircraftAcronym: string | null;
-  /** Con búsqueda o filtros de servicio activos: los ids que coinciden. */
   matchedIds: Set<number> | null;
-  /** Búsqueda y filtros de servicios: van en el encabezado de su lista. */
   toolbar: ReactNode;
   canManage: boolean;
   isSuperuser: boolean;
   onSelectManual: (id: number) => void;
   onManualDeleted: () => void;
-  /** Limpia la aeronave y los filtros de servicio. */
   onClearFilters: () => void;
-  /** Acción pedida desde el menú de un manual de la lista. */
+  onBackToList?: () => void;
   request: { id: number; kind: ManualAction } | null;
   onRequestHandled: () => void;
+  className?: string;
 }
 
 const supportLabel = (manual: CatalogManual) =>
@@ -106,10 +98,15 @@ const supportLabel = (manual: CatalogManual) =>
       ? "Digital"
       : "Sin archivo";
 
+const SURFACE_CLASS =
+  "flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60 lg:h-full lg:min-h-0";
+
 export function ManualPanel({
   manual,
   unassignedServices,
   isLoading,
+  isError = false,
+  onRetry,
   aircraftId,
   aircraftAcronym,
   matchedIds,
@@ -119,17 +116,17 @@ export function ManualPanel({
   onSelectManual,
   onManualDeleted,
   onClearFilters,
+  onBackToList,
   request,
   onRequestHandled,
+  className,
 }: ManualPanelProps) {
   const { selectedCompany } = useCompanyStore();
   const { deleteCatalogManual } = useDeleteCatalogManual();
   const { deleteCatalogService } = useDeleteCatalogService();
   const { deleteCatalogTask } = useDeleteCatalogTask();
 
-  // `overlay` no se vacía al cerrar: el diálogo conserva sus datos hasta
-  // terminar la animación de salida, y vaciarlo de golpe lo dejaría parpadear
-  // sin contenido. Lo que gobierna la apertura es `visible`.
+  const [openingFile, setOpeningFile] = useState(false);
   const [overlay, setOverlayState] = useState<Overlay | null>(null);
   const [visible, setVisible] = useState(false);
   const shown = overlay;
@@ -144,8 +141,6 @@ export function ManualPanel({
     if (!open && overlay?.kind === kind) close();
   };
 
-  // Una acción pedida desde el menú de la lista espera a que el detalle de ese
-  // manual esté cargado: los diálogos de edición y de revisión parten de él.
   const requestReady = !!request && manual?.id === request.id;
 
   useOnChange([request, requestReady], () => {
@@ -159,47 +154,83 @@ export function ManualPanel({
   }, [requestReady, onRequestHandled]);
 
   const unassigned = unassignedServices !== null;
+  const company = selectedCompany?.slug;
 
-  if (isLoading || (!manual && !unassigned)) {
+  const handleOpenFile = async () => {
+    if (!company || !manual) return;
+    setOpeningFile(true);
+    try {
+      await openManualFile(company, manual.id);
+    } finally {
+      setOpeningFile(false);
+    }
+  };
+
+  if (isLoading || isError || (!manual && !unassigned)) {
     return (
       <section
         className={cn(
-          sectionClass,
-          "flex min-h-72 items-center justify-center lg:h-full",
+          SURFACE_CLASS,
+          "min-h-72 justify-center p-6",
+          className,
         )}
       >
+        {onBackToList && (
+          <div className="mb-4 lg:hidden">
+            <ActionTriggerButton
+              type="button"
+              size="sm"
+              onClick={onBackToList}
+            >
+              <ArrowLeft className="mr-1.5 size-4" />
+              Volver a los manuales
+            </ActionTriggerButton>
+          </div>
+        )}
+
         {isLoading ? (
-          <Loader2 className="size-6 animate-spin text-muted-foreground" />
+          <div className="space-y-4">
+            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+          </div>
+        ) : isError ? (
+          <EmptyState
+            icon={AlertTriangle}
+            tone="error"
+            title="No se pudo cargar el detalle del manual"
+            description="Ocurrió un problema al consultar los servicios y tareas."
+            action={
+              onRetry ? (
+                <ActionTriggerButton type="button" onClick={onRetry}>
+                  <RefreshCw className="mr-2 size-4" />
+                  Reintentar
+                </ActionTriggerButton>
+              ) : undefined
+            }
+          />
         ) : matchedIds !== null ? (
-          // Con filtros activos y sin ningún manual que coincida, la barra no
-          // puede desaparecer: sin ella no habría cómo cambiar la búsqueda.
-          <div className="flex flex-col items-center gap-3 text-center">
+          <div className="flex flex-col items-center gap-4 text-center">
             <div className="flex flex-wrap items-center justify-center gap-2">
               {toolbar}
             </div>
-            <p className="text-sm font-medium text-muted-foreground">
-              Ningún servicio coincide con los filtros activos.
-            </p>
-            <button
-              type="button"
-              onClick={onClearFilters}
-              className="text-xs font-medium text-primary hover:underline"
-            >
-              Limpiar filtros
-            </button>
+            <EmptyState
+              icon={SearchX}
+              title="Sin coincidencias"
+              description="Ningún servicio coincide con los filtros activos."
+              action={
+                <ActionTriggerButton type="button" onClick={onClearFilters}>
+                  Limpiar filtros
+                </ActionTriggerButton>
+              }
+            />
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-2 text-center">
-            <span className="flex size-11 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground">
-              <BookOpen className="size-5" />
-            </span>
-            <p className="text-sm font-medium text-muted-foreground">
-              Seleccione un manual
-            </p>
-            <p className="text-xs text-muted-foreground/70">
-              Sus servicios, certificados y tareas aparecen aquí.
-            </p>
-          </div>
+          <EmptyState
+            icon={BookOpen}
+            title="Seleccione un manual"
+            description="Sus servicios, certificados y tareas aparecerán aquí."
+          />
         )}
       </section>
     );
@@ -221,8 +252,6 @@ export function ManualPanel({
     .join(" y ");
   const canDeleteManual = canManage && (manual?.services_count ?? 0) === 0;
 
-  // Lo que el manual declara, sumado sobre todos sus servicios (sin el filtro
-  // de aeronave: es el resumen del manual, no de la vista).
   const tasksTotal = allServices.reduce(
     (sum, s) => sum + (s.tasks?.length ?? s.tasks_count ?? 0),
     0,
@@ -254,116 +283,123 @@ export function ManualPanel({
         },
       ]
     : [];
-  const company = selectedCompany?.slug;
 
-  // El detalle del manual no trae `service.manual`; el formulario lo necesita
-  // para preseleccionar el manual de referencia al editar.
   const withManual = (service: CatalogService): CatalogService => ({
     ...service,
     manual: manual ?? service.manual,
   });
 
   return (
-    <section
-      className={cn(
-        sectionClass,
-        "flex min-w-0 flex-col gap-4 lg:h-full lg:min-h-0",
-      )}
-    >
-      {!manual && (
-        <header className="space-y-1">
-          <h2 className="text-lg font-semibold leading-snug">
-            Sin manual asignado
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Servicios y certificados que aún no declaran un manual de
-            referencia. Asígnelos editando cada uno.
-          </p>
-        </header>
-      )}
-      {manual && (
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          {/* Contexto, no protagonista: el código y la revisión ya están en la
-              lista y la descripción en "Ver detalles"; aquí solo el título y
-              una línea de resumen para que los servicios ocupen el panel. */}
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <h2 className="wrap-break-word text-lg font-semibold leading-snug">
-                {manual.name}
-              </h2>
-              <Badge
-                variant={manual.status === "ACTIVE" ? "default" : "secondary"}
-                className="text-[10px]"
-              >
-                {STATUS_LABELS[manual.status]}
-              </Badge>
-            </div>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-              {summary.map(({ icon: Icon, text }) => (
-                <span key={text} className="inline-flex items-center gap-1.5">
-                  <Icon className="size-3.5" />
-                  {text}
-                </span>
-              ))}
+    <section className={cn(SURFACE_CLASS, className)}>
+      {/* Cabecera del panel */}
+      <header className="border-b border-border/60 bg-muted/30 px-4 py-3.5 sm:px-5">
+        {onBackToList && (
+          <div className="mb-3 lg:hidden">
+            <ActionTriggerButton
+              type="button"
+              size="sm"
+              className="h-8 px-2.5 text-xs max-sm:h-10 max-sm:text-sm"
+              onClick={onBackToList}
+            >
+              <ArrowLeft className="mr-1.5 size-3.5" />
+              Volver a los manuales
+            </ActionTriggerButton>
+          </div>
+        )}
+
+        {!manual ? (
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold leading-snug sm:text-lg">
+              Sin manual asignado
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Servicios y certificados que aún no declaran un manual de
+              referencia. Asígnelos editando cada uno.
             </p>
           </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {manual.file_url && (
-              <ActionTriggerButton asChild>
-                <a
-                  href={manual.file_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+        ) : (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold leading-snug text-slate-800 wrap-anywhere sm:text-lg dark:text-slate-100">
+                  {manual.name}
+                </h2>
+                <TagBadge
+                  tone={manual.status === "ACTIVE" ? "emerald" : "slate"}
                 >
-                  <ExternalLink className="mr-2 size-4" />
-                  Ver Archivo
-                </a>
-              </ActionTriggerButton>
-            )}
-            <ItemActions
-              label={`Acciones de ${manual.name}`}
-              actions={[
-                {
-                  label: "Ver detalles",
-                  icon: Eye,
-                  onSelect: () => setOverlay({ kind: "manual-details" }),
-                },
-                {
-                  label: "Editar manual",
-                  icon: Pencil,
-                  tone: "primary",
-                  hidden: !canManage,
-                  onSelect: () => setOverlay({ kind: "manual-edit" }),
-                },
-                {
-                  label: "Nueva revisión",
-                  icon: History,
-                  hidden: !canManage || manual.status !== "ACTIVE",
-                  onSelect: () => setOverlay({ kind: "manual-revision" }),
-                },
-                {
-                  // Un manual con servicios no se puede borrar (el backend lo
-                  // rechaza): no se ofrece en vez de mostrarla y fallar.
-                  label: "Eliminar manual",
-                  icon: Trash2,
-                  tone: "danger",
-                  hidden: !canDeleteManual,
-                  onSelect: () => setOverlay({ kind: "manual-delete" }),
-                },
-              ]}
-            />
-          </div>
-        </header>
-      )}
+                  {STATUS_LABELS[manual.status]}
+                </TagBadge>
+              </div>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
+                {summary.map(({ icon: Icon, text }) => (
+                  <span key={text} className="inline-flex items-center gap-1.5">
+                    <Icon className="size-3.5 shrink-0" />
+                    {text}
+                  </span>
+                ))}
+              </p>
+            </div>
 
-      <div className="flex flex-col gap-3 border-t border-slate-400/30 pt-4 lg:min-h-0 lg:flex-1 dark:border-slate-600/30">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+            <div className="flex shrink-0 items-center gap-2">
+              {manual.file_url && (
+                <ActionTriggerButton
+                  type="button"
+                  size="sm"
+                  disabled={openingFile}
+                  onClick={handleOpenFile}
+                  className="h-8 px-3 text-xs max-sm:h-10 max-sm:flex-1"
+                >
+                  {openingFile ? (
+                    <Loader2 className="mr-1.5 size-3.5 motion-safe:animate-spin" />
+                  ) : (
+                    <ExternalLink className="mr-1.5 size-3.5" />
+                  )}
+                  Ver archivo
+                </ActionTriggerButton>
+              )}
+              <ItemActions
+                label={`Acciones de ${manual.name}`}
+                actions={[
+                  {
+                    label: "Ver detalles",
+                    icon: Eye,
+                    onSelect: () => setOverlay({ kind: "manual-details" }),
+                  },
+                  {
+                    label: "Editar manual",
+                    icon: Pencil,
+                    tone: "primary",
+                    hidden: !canManage,
+                    onSelect: () => setOverlay({ kind: "manual-edit" }),
+                  },
+                  {
+                    label: "Nueva revisión",
+                    icon: History,
+                    hidden: !canManage || manual.status !== "ACTIVE",
+                    onSelect: () => setOverlay({ kind: "manual-revision" }),
+                  },
+                  {
+                    label: "Eliminar manual",
+                    icon: Trash2,
+                    tone: "danger",
+                    hidden: !canDeleteManual,
+                    onSelect: () => setOverlay({ kind: "manual-delete" }),
+                  },
+                ]}
+              />
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Cuerpo: barra de servicios + lista desplazable */}
+      <div className="flex flex-col gap-3 p-4 sm:p-5 lg:min-h-0 lg:flex-1">
+        <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h3 className="flex items-center gap-2 text-base font-semibold">
+            <h3 className="flex items-center gap-2 text-sm font-semibold sm:text-base">
               <Wrench className="size-4 text-primary" />
-              Servicios y Certificados
-              <span className="text-xs font-normal text-muted-foreground">
+              Servicios y certificados
+              <span className="text-xs font-normal text-muted-foreground tabular-nums">
                 {filtering
                   ? `${services.length} de ${allServices.length}`
                   : allServices.length}
@@ -382,35 +418,43 @@ export function ManualPanel({
               </p>
             )}
           </div>
+
           <div className="flex flex-wrap items-center gap-2">
             {toolbar}
             {canManage && (!manual || manual.status === "ACTIVE") && (
               <ActionTriggerButton
                 type="button"
+                size="sm"
+                className="h-8 px-3 text-xs max-sm:h-10 max-sm:w-full"
                 onClick={() => setOverlay({ kind: "service-new" })}
               >
-                <Plus className="mr-2 size-4" />
-                Agregar Servicio
+                <Plus className="mr-1.5 size-3.5" />
+                Agregar servicio
               </ActionTriggerButton>
             )}
           </div>
         </div>
 
         {services.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-400/40 py-10 text-center dark:border-slate-600/40">
-            <Wrench className="size-6 text-muted-foreground/60" />
-            <p className="text-sm text-muted-foreground">
-              {allServices.length === 0
-                ? manual
-                  ? "Ningún servicio/certificado referencia este manual."
-                  : "Todos los servicios/certificados tienen manual asignado."
-                : `Ningún servicio de ${manual ? "este manual" : "este grupo"} cumple con los filtros activos.`}
-            </p>
+          <div className="rounded-xl border border-dashed border-slate-200 py-8 dark:border-slate-700/60">
+            <EmptyState
+              icon={filtering ? SearchX : Wrench}
+              title={
+                allServices.length === 0
+                  ? "Sin servicios registrados"
+                  : "Sin coincidencias"
+              }
+              description={
+                allServices.length === 0
+                  ? manual
+                    ? "Ningún servicio o certificado referencia este manual."
+                    : "Todos los servicios y certificados tienen manual asignado."
+                  : `Ningún servicio de ${manual ? "este manual" : "este grupo"} cumple con los filtros activos.`
+              }
+            />
           </div>
         ) : (
-          // El margen negativo compensa el relleno que evita recortar la sombra
-          // y el anillo de foco de las tarjetas al scrollear.
-          <div className="flex flex-col gap-3 lg:-m-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:p-1">
+          <div className="flex flex-col gap-3 lg:-m-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:p-1">
             {services.map((service) => (
               <ServiceCard
                 key={service.id}
@@ -424,7 +468,7 @@ export function ManualPanel({
                 onDelete={() => setOverlay({ kind: "service-delete", service })}
                 onNewTask={() => setOverlay({ kind: "task-new", service })}
                 onTaskDetails={(task) =>
-                  setOverlay({ kind: "task-details", task })
+                  setOverlay({ kind: "task-details", service, task })
                 }
                 onTaskEdit={(task) =>
                   setOverlay({ kind: "task-edit", service, task })
@@ -445,6 +489,9 @@ export function ManualPanel({
             onOpenChange={closeOn("manual-details")}
             manual={manual}
             onSelectManual={onSelectManual}
+            onEdit={
+              canManage ? () => setOverlay({ kind: "manual-edit" }) : undefined
+            }
           />
           <ManualDialog
             open={isOpen("manual-edit")}
@@ -470,6 +517,12 @@ export function ManualPanel({
           onOpenChange={closeOn("service-details")}
           service={shown.service}
           manual={manual}
+          onEdit={
+            canManage
+              ? () =>
+                  setOverlay({ kind: "service-edit", service: shown.service })
+              : undefined
+          }
         />
       )}
       {shown?.kind === "service-edit" && (
@@ -484,6 +537,16 @@ export function ManualPanel({
           open={isOpen("task-details")}
           onOpenChange={closeOn("task-details")}
           task={shown.task}
+          onEdit={
+            canManage
+              ? () =>
+                  setOverlay({
+                    kind: "task-edit",
+                    service: shown.service,
+                    task: shown.task,
+                  })
+              : undefined
+          }
         />
       )}
       {(shown?.kind === "task-new" || shown?.kind === "task-edit") && (
@@ -495,102 +558,56 @@ export function ManualPanel({
         />
       )}
 
-      <AlertDialog
+      <ConfirmDeleteDialog
         open={isOpen("manual-delete")}
         onOpenChange={closeOn("manual-delete")}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar este manual?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Se eliminará &quot;{manual?.name}&quot; y su archivo adjunto, si
-              tiene. Esta acción no se puede deshacer.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (!company || !manual) return;
-                deleteCatalogManual.mutate(
-                  { id: manual.id, company },
-                  { onSuccess: onManualDeleted },
-                );
-              }}
-            >
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Eliminar manual"
+        entityName={manual?.name}
+        warning="Se eliminará junto con su archivo adjunto, si tiene. Esta acción no se puede deshacer."
+        isPending={deleteCatalogManual.isPending}
+        onConfirm={async () => {
+          if (!company || !manual) return;
+          await deleteCatalogManual.mutateAsync({ id: manual.id, company });
+          onManualDeleted();
+        }}
+      />
 
-      <AlertDialog
+      <ConfirmDeleteDialog
         open={isOpen("service-delete")}
         onOpenChange={closeOn("service-delete")}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              ¿Eliminar este servicio/certificado?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Se eliminará &quot;
-              {shown?.kind === "service-delete" ? shown.service.name : ""}
-              &quot; con sus tareas y requisitos. Si ya se usó en un Control de
-              Mantenimiento o una Orden de Trabajo, el sistema lo rechazará: en
-              ese caso márquelo como superado. Esta acción no se puede deshacer.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (shown?.kind !== "service-delete" || !company) return;
-                deleteCatalogService.mutate({
-                  id: shown.service.id,
-                  company,
-                });
-              }}
-            >
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Eliminar servicio"
+        entityName={
+          shown?.kind === "service-delete" ? shown.service.name : undefined
+        }
+        warning="Se eliminará con sus tareas y requisitos. Si ya se usó en un control de mantenimiento o una orden de trabajo, el sistema lo rechazará: en ese caso márquelo como superado."
+        isPending={deleteCatalogService.isPending}
+        onConfirm={async () => {
+          if (shown?.kind !== "service-delete" || !company) return;
+          await deleteCatalogService.mutateAsync({
+            id: shown.service.id,
+            company,
+          });
+        }}
+      />
 
-      <AlertDialog
+      <ConfirmDeleteDialog
         open={isOpen("task-delete")}
         onOpenChange={closeOn("task-delete")}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar esta tarea?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Se eliminará &quot;
-              {shown?.kind === "task-delete" ? shown.task.description : ""}
-              &quot; y sus requisitos. Esta acción no se puede deshacer.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (shown?.kind !== "task-delete" || !company) return;
-                deleteCatalogTask.mutate({
-                  serviceId: shown.service.id,
-                  taskId: shown.task.id,
-                  company,
-                });
-              }}
-            >
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Eliminar tarea"
+        entityName={
+          shown?.kind === "task-delete" ? shown.task.description : undefined
+        }
+        warning="Se eliminará junto con sus requisitos e intervalos. Esta acción no se puede deshacer."
+        isPending={deleteCatalogTask.isPending}
+        onConfirm={async () => {
+          if (shown?.kind !== "task-delete" || !company) return;
+          await deleteCatalogTask.mutateAsync({
+            serviceId: shown.service.id,
+            taskId: shown.task.id,
+            company,
+          });
+        }}
+      />
     </section>
   );
 }

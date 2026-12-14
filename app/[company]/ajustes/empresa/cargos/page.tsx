@@ -35,6 +35,13 @@ const JobTitlePage = () => {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Cargos"
       heading="Gestión de Cargos"
       description="Administre los cargos que se asignan a los empleados."

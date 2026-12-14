@@ -67,7 +67,7 @@ export function MobileSortControl({
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent align="start" className="p-1.5" matchTriggerWidth>
+      <PopoverContent align="center" collisionPadding={12} className="p-1.5" matchTriggerWidth>
         <ul className="flex flex-col">
           {options.map((option) => {
             const selected = option.id === value?.id;

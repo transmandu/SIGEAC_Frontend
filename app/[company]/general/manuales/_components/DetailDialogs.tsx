@@ -1,34 +1,27 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  BookMarked,
   BookOpen,
-  CalendarDays,
   ClipboardList,
   Cpu,
   Droplets,
   ExternalLink,
-  GraduationCap,
-  Hash,
   History,
-  Hourglass,
-  Link2,
   Package,
+  Pencil,
   Plane,
-  Repeat,
   User,
   Wrench,
+  X,
   type LucideIcon,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
+import { PanelSection } from "@/components/forms/PanelSection";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { TagBadge } from "@/components/misc/TagBadge";
+import { Dialog } from "@/components/ui/dialog";
 import { formatCalendarDate } from "@/lib/date";
 import {
   CATEGORY_LABELS,
@@ -37,6 +30,7 @@ import {
   STATUS_LABELS,
 } from "@/lib/maintenanceCatalogLabels";
 import { cn } from "@/lib/utils";
+import { useCompanyStore } from "@/stores/CompanyStore";
 import type {
   CatalogManual,
   CatalogRequirementType,
@@ -45,8 +39,7 @@ import type {
 } from "@/types/maintenanceCatalog";
 import { formatIntervals } from "./catalog-format";
 import { IncompleteBadge } from "./IncompleteBadge";
-
-const divider = "border-slate-400/30 dark:border-slate-600/30";
+import { openManualFile } from "./open-manual-file";
 
 interface DialogProps {
   open: boolean;
@@ -54,153 +47,123 @@ interface DialogProps {
 }
 
 /**
- * Marco común de los tres detalles: cabecera con identidad (icono, tipo, título
- * y badges), cuerpo que scrollea y una franja de pie. Sin esto cada diálogo era
- * una lista de campos sueltos sobre fondo plano.
+ * Fila etiqueta/valor del molde de detalle de solo lectura (§6):
+ * etiqueta 13 px gris a la izquierda, valor 14 px medium a la derecha
+ * (`wrap-anywhere`); en móvil apiladas y valor a 16 px.
+ */
+function DetailRow({
+  label,
+  value,
+  tabular,
+}: {
+  label: string;
+  value: ReactNode;
+  tabular?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+      <dt className="shrink-0 text-[13px] text-muted-foreground">{label}</dt>
+      <dd
+        className={cn(
+          "wrap-anywhere text-sm font-medium sm:text-right max-sm:text-base",
+          tabular && "tabular-nums",
+        )}
+      >
+        {value ?? <span className="font-normal text-muted-foreground">—</span>}
+      </dd>
+    </div>
+  );
+}
+
+/**
+ * Marco común de los diálogos de detalle de solo lectura del catálogo (§6).
+ * Los badges de estado/tipo se integran en el título, el cuerpo usa
+ * `PanelSection compact` y el pie ofrece «Cerrar» + acciones primarias.
  */
 function DetailsShell({
   open,
   onOpenChange,
-  icon: Icon,
-  eyebrow,
+  icon,
+  description,
   title,
   badges,
-  footer,
+  audit,
+  secondaryAction,
+  editLabel,
+  onEdit,
   children,
 }: DialogProps & {
   icon: LucideIcon;
-  eyebrow: string;
+  description: string;
   title: string;
   badges?: ReactNode;
-  footer?: ReactNode;
+  audit?: ReactNode;
+  secondaryAction?: ReactNode;
+  editLabel?: string;
+  onEdit?: () => void;
   children: ReactNode;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        // Es un detalle de solo lectura: la cabecera ya nombra el diálogo.
-        aria-describedby={undefined}
-        className="gap-0 overflow-hidden bg-background p-0 sm:max-w-2xl"
-      >
-        <DialogHeader
-          className={cn(
-            "border-b bg-linear-to-br from-primary/5 to-transparent p-5 pr-12",
-            divider,
-          )}
-        >
-          <div className="flex items-start gap-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Icon className="size-5" />
-            </span>
-            <div className="min-w-0 flex-1 space-y-1.5 text-left">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                {eyebrow}
-              </p>
-              <DialogTitle className="wrap-break-word text-lg font-semibold leading-snug">
-                {title}
-              </DialogTitle>
-              {badges && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  {badges}
-                </div>
-              )}
-            </div>
-          </div>
-        </DialogHeader>
-
-        <div className="max-h-[60vh] space-y-5 overflow-y-auto p-5">
-          {children}
-        </div>
-
-        {footer && (
-          <div
-            className={cn(
-              "flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t bg-muted/30 px-5 py-2.5 text-xs text-muted-foreground",
-              divider,
+      <FormDialogContent
+        icon={icon}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="wrap-anywhere">{title}</span>
+            {badges}
+          </span>
+        }
+        description={description}
+        lockOutside={false}
+        className="sm:max-w-2xl"
+        footer={
+          <>
+            <DialogButton
+              tone="secondary"
+              icon={<X className="size-4" />}
+              onClick={() => onOpenChange(false)}
+            >
+              Cerrar
+            </DialogButton>
+            {secondaryAction}
+            {onEdit && editLabel && (
+              <DialogButton
+                tone="primary"
+                icon={<Pencil className="size-4" />}
+                className="min-w-35"
+                onClick={() => {
+                  onOpenChange(false);
+                  onEdit();
+                }}
+              >
+                {editLabel}
+              </DialogButton>
             )}
-          >
-            {footer}
-          </div>
-        )}
-      </DialogContent>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {children}
+
+          {audit && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-border/60 pt-3.5 text-xs text-muted-foreground">
+              {audit}
+            </div>
+          )}
+        </div>
+      </FormDialogContent>
     </Dialog>
   );
 }
 
-/** Un dato clave, con icono: lo que se busca de un vistazo. */
-const Stat = ({
-  icon: Icon,
-  label,
-  value,
-  className,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: ReactNode;
-  className?: string;
-}) => (
-  <div
-    className={cn(
-      "flex min-w-0 items-center gap-2.5 rounded-lg border bg-muted/20 px-3 py-2.5",
-      divider,
-      className,
-    )}
-  >
-    <span className="flex shrink-0 items-center justify-center text-primary/80">
-      <Icon className="size-4" />
-    </span>
-    <div className="min-w-0">
-      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </p>
-      <p className="wrap-break-word text-sm font-semibold">
-        {value || <span className="font-normal text-muted-foreground">—</span>}
-      </p>
-    </div>
-  </div>
-);
-
-const Block = ({
-  icon: Icon,
-  title,
-  count,
-  children,
-}: {
-  icon: LucideIcon;
-  title: string;
-  count?: number;
-  children: ReactNode;
-}) => (
-  <section className="space-y-2.5">
-    <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-      <Icon className="size-3.5" />
-      {title}
-      {count !== undefined && (
-        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal">
-          {count}
-        </span>
-      )}
-    </h4>
-    {children}
-  </section>
-);
-
-const TextCard = ({ children }: { children: ReactNode }) => (
-  <div
-    className={cn(
-      "wrap-break-word rounded-xl border bg-linear-to-br from-background/70 to-background/40 p-4 text-sm leading-relaxed",
-      divider,
-    )}
-  >
-    {children}
-  </div>
-);
-
 const Meta = ({ label, value }: { label: string; value?: string | null }) =>
   value ? (
     <span className="inline-flex items-center gap-1.5">
-      <User className="size-3.5" />
-      {label} <span className="font-medium text-foreground">{value}</span>
+      <User className="size-3.5 shrink-0" />
+      <span>
+        {label}{" "}
+        <span className="font-medium text-foreground">{value}</span>
+      </span>
     </span>
   ) : null;
 
@@ -216,11 +179,15 @@ export function ManualDetailsDialog({
   onOpenChange,
   manual,
   onSelectManual,
+  onEdit,
 }: DialogProps & {
   manual: CatalogManual;
   /** Salta a otra revisión del mismo manual y cierra el detalle. */
   onSelectManual: (id: number) => void;
+  onEdit?: () => void;
 }) {
+  const company = useCompanyStore((s) => s.selectedCompany?.slug);
+  const [openingFile, setOpeningFile] = useState(false);
   const previous = manual.previous_revisions ?? [];
 
   const jump = (id: number) => {
@@ -228,71 +195,103 @@ export function ManualDetailsDialog({
     onSelectManual(id);
   };
 
+  const handleOpenFile = async () => {
+    if (!company || !manual.file_url || openingFile) return;
+    setOpeningFile(true);
+    try {
+      await openManualFile(company, manual.id);
+    } finally {
+      setOpeningFile(false);
+    }
+  };
+
+  const hasAudit = Boolean(manual.registered_by || manual.updated_by);
+
   return (
     <DetailsShell
       open={open}
       onOpenChange={onOpenChange}
       icon={BookOpen}
-      eyebrow="Manual de mantenimiento"
+      description="Manual de mantenimiento"
       title={manual.name}
       badges={
         <>
-          <Badge variant={manual.status === "ACTIVE" ? "default" : "secondary"}>
+          <TagBadge tone={manual.status === "ACTIVE" ? "emerald" : "slate"}>
             {STATUS_LABELS[manual.status]}
-          </Badge>
-          <Badge variant="outline">{supportLabel(manual)}</Badge>
+          </TagBadge>
+          <TagBadge
+            tone={
+              manual.is_physical ? "amber" : manual.file_url ? "sky" : "slate"
+            }
+          >
+            {supportLabel(manual)}
+          </TagBadge>
         </>
       }
-      footer={
-        <>
-          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      audit={
+        hasAudit ? (
+          <>
             <Meta label="Registrado por" value={manual.registered_by} />
             <Meta label="Actualizado por" value={manual.updated_by} />
-          </span>
-          {manual.file_url && (
-            <a
-              href={manual.file_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
-            >
-              <ExternalLink className="size-3.5" />
-              Ver archivo
-            </a>
-          )}
-        </>
+          </>
+        ) : undefined
       }
+      secondaryAction={
+        manual.file_url && company ? (
+          <DialogButton
+            tone={onEdit ? "secondary" : "primary"}
+            icon={<ExternalLink className="size-4" />}
+            className={onEdit ? undefined : "min-w-35"}
+            busy={openingFile}
+            onClick={handleOpenFile}
+          >
+            Ver archivo
+          </DialogButton>
+        ) : undefined
+      }
+      editLabel="Editar manual"
+      onEdit={onEdit}
     >
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat icon={Hash} label="Código" value={manual.manual_code} />
-        <Stat icon={BookMarked} label="Revisión" value={manual.revision} />
-        <Stat
-          icon={CalendarDays}
-          label="Vigente desde"
-          value={
-            manual.effective_date
-              ? formatCalendarDate(manual.effective_date)
-              : null
-          }
-        />
-        <Stat
-          icon={Wrench}
-          label="Servicios"
-          value={manual.services?.length ?? manual.services_count ?? 0}
-        />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <PanelSection compact icon={BookOpen} title="Identificación">
+          <dl className="divide-y divide-border/60">
+            <DetailRow label="Código" value={manual.manual_code || null} />
+            <DetailRow label="Revisión" value={manual.revision || null} />
+          </dl>
+        </PanelSection>
+
+        <PanelSection compact icon={Wrench} title="Vigencia y contenido">
+          <dl className="divide-y divide-border/60">
+            <DetailRow
+              label="Vigente desde"
+              value={
+                manual.effective_date
+                  ? formatCalendarDate(manual.effective_date)
+                  : null
+              }
+            />
+            <DetailRow
+              label="Servicios"
+              value={manual.services?.length ?? manual.services_count ?? 0}
+              tabular
+            />
+          </dl>
+        </PanelSection>
       </div>
 
       {manual.description && (
-        <Block icon={BookOpen} title="Descripción">
-          <TextCard>{manual.description}</TextCard>
-        </Block>
+        <PanelSection compact icon={BookOpen} title="Descripción">
+          <p className="wrap-anywhere text-sm leading-relaxed">
+            {manual.description}
+          </p>
+        </PanelSection>
       )}
 
       {manual.superseded_by && (
         <button
           type="button"
           onClick={() => jump(manual.superseded_by!.id)}
-          className="flex w-full items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-left text-sm transition-colors hover:bg-amber-500/15"
+          className="flex w-full items-center gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-left text-sm transition-colors hover:bg-amber-500/15"
         >
           <History className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span className="min-w-0 flex-1">
@@ -308,24 +307,24 @@ export function ManualDetailsDialog({
       )}
 
       {previous.length > 0 && (
-        <Block
+        <PanelSection
+          compact
           icon={History}
           title="Historial de revisiones"
-          count={previous.length}
+          action={
+            <TagBadge tone="slate" className="tabular-nums">
+              {previous.length}
+            </TagBadge>
+          }
         >
-          {/* Línea de tiempo: el punto marca cada revisión y la línea las
-              encadena de la más reciente a la original. */}
-          <ol className={cn("ml-1.5 space-y-2 border-l pl-5", divider)}>
+          <ol className="ml-1.5 space-y-2 border-l border-border/70 pl-5">
             {previous.map((prev) => (
               <li key={prev.id} className="relative">
-                <span className="absolute left-[-1.6rem] top-4 size-2.5 rounded-full border-2 border-primary bg-background" />
+                <span className="absolute -left-[1.6rem] top-4 size-2.5 rounded-full border-2 border-primary bg-background" />
                 <button
                   type="button"
                   onClick={() => jump(prev.id)}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-3 rounded-xl border bg-linear-to-br from-background/70 to-background/40 p-3 text-left text-sm transition-all hover:border-primary/40 hover:shadow-sm",
-                    divider,
-                  )}
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left text-sm transition-colors hover:border-primary/40 hover:bg-muted/30 dark:border-slate-700/60 dark:bg-slate-900/60"
                 >
                   <span className="min-w-0 truncate font-medium">
                     {prev.revision || prev.name}
@@ -339,7 +338,7 @@ export function ManualDetailsDialog({
               </li>
             ))}
           </ol>
-        </Block>
+        </PanelSection>
       )}
     </DetailsShell>
   );
@@ -350,76 +349,98 @@ export function ServiceDetailsDialog({
   onOpenChange,
   service,
   manual,
-}: DialogProps & { service: CatalogService; manual?: CatalogManual }) {
+  onEdit,
+}: DialogProps & {
+  service: CatalogService;
+  manual?: CatalogManual;
+  onEdit?: () => void;
+}) {
   const aircrafts = service.aircrafts ?? [];
   const tasksCount = service.tasks?.length ?? service.tasks_count ?? 0;
+  const hasAudit = Boolean(service.registered_by || service.updated_by);
 
   return (
     <DetailsShell
       open={open}
       onOpenChange={onOpenChange}
       icon={Wrench}
-      eyebrow={[CATEGORY_LABELS[service.category], service.code]
+      description={[CATEGORY_LABELS[service.category], service.code]
         .filter(Boolean)
         .join(" · ")}
       title={service.name}
       badges={
         <>
-          <Badge
-            variant={service.status === "ACTIVE" ? "default" : "secondary"}
-          >
+          <TagBadge tone={service.status === "ACTIVE" ? "emerald" : "slate"}>
             {STATUS_LABELS[service.status]}
-          </Badge>
-          {manual ? (
-            <Badge variant="outline" className="gap-1.5">
-              <BookOpen className="size-3" />
-              {manual.name}
-              {manual.revision ? ` · Rev. ${manual.revision}` : ""}
-            </Badge>
-          ) : (
-            <Badge variant="secondary">Sin manual asignado</Badge>
-          )}
+          </TagBadge>
           <IncompleteBadge service={service} />
         </>
       }
-      footer={
-        <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <Meta label="Registrado por" value={service.registered_by} />
-          <Meta label="Actualizado por" value={service.updated_by} />
-        </span>
+      audit={
+        hasAudit ? (
+          <>
+            <Meta label="Registrado por" value={service.registered_by} />
+            <Meta label="Actualizado por" value={service.updated_by} />
+          </>
+        ) : undefined
       }
+      editLabel="Editar servicio"
+      onEdit={onEdit}
     >
-      <div className="grid grid-cols-2 gap-3">
-        <Stat
-          icon={Repeat}
-          label="Intervalo"
-          className="col-span-2"
-          value={
-            service.intervals.length > 0
-              ? `Cada ${formatIntervals(service.intervals)}`
-              : "Sin intervalo recurrente"
-          }
-        />
-        <Stat icon={ClipboardList} label="Tareas" value={tasksCount} />
-        <Stat icon={Plane} label="Aeronaves" value={aircrafts.length} />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <PanelSection compact icon={BookOpen} title="Referencia y periodicidad">
+          <dl className="divide-y divide-border/60">
+            <DetailRow
+              label="Manual"
+              value={
+                manual
+                  ? `${manual.name}${manual.revision ? ` · Rev. ${manual.revision}` : ""}`
+                  : "Sin manual asignado"
+              }
+            />
+            <DetailRow
+              label="Intervalo"
+              value={
+                service.intervals.length > 0
+                  ? `Cada ${formatIntervals(service.intervals)}`
+                  : "Sin intervalo recurrente"
+              }
+            />
+          </dl>
+        </PanelSection>
+
+        <PanelSection compact icon={ClipboardList} title="Alcance">
+          <dl className="divide-y divide-border/60">
+            <DetailRow label="Tareas" value={tasksCount} tabular />
+            <DetailRow label="Aeronaves" value={aircrafts.length} tabular />
+          </dl>
+        </PanelSection>
       </div>
 
       {service.description && (
-        <Block icon={BookOpen} title="Descripción">
-          <TextCard>{service.description}</TextCard>
-        </Block>
+        <PanelSection compact icon={BookOpen} title="Descripción">
+          <p className="wrap-anywhere text-sm leading-relaxed">
+            {service.description}
+          </p>
+        </PanelSection>
       )}
 
-      <Block icon={Plane} title="Aeronaves aplicables" count={aircrafts.length}>
+      <PanelSection
+        compact
+        icon={Plane}
+        title="Aeronaves aplicables"
+        action={
+          <TagBadge tone="slate" className="tabular-nums">
+            {aircrafts.length}
+          </TagBadge>
+        }
+      >
         {aircrafts.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {aircrafts.map((aircraft) => (
               <span
                 key={aircraft.id}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border bg-linear-to-br from-background/70 to-background/40 px-3 py-1 text-xs font-semibold",
-                  divider,
-                )}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-muted/30 px-2.5 py-1 text-xs font-semibold dark:border-slate-700/60"
               >
                 <Plane className="size-3 text-primary" />
                 {aircraft.acronym}
@@ -431,7 +452,7 @@ export function ServiceDetailsDialog({
             No aplica a ninguna aeronave todavía.
           </p>
         )}
-      </Block>
+      </PanelSection>
     </DetailsShell>
   );
 }
@@ -448,96 +469,107 @@ export function TaskDetailsDialog({
   open,
   onOpenChange,
   task,
-}: DialogProps & { task: CatalogTask }) {
+  onEdit,
+}: DialogProps & { task: CatalogTask; onEdit?: () => void }) {
   return (
     <DetailsShell
       open={open}
       onOpenChange={onOpenChange}
       icon={ClipboardList}
-      eyebrow={MSG3_TYPE_LABELS[task.msg3_type]}
+      description={MSG3_TYPE_LABELS[task.msg3_type]}
       title={
         task.task_number ? `Tarea ${task.task_number}` : "Detalle de la tarea"
       }
+      editLabel="Editar tarea"
+      onEdit={onEdit}
     >
-      <Block icon={ClipboardList} title="Descripción">
-        <TextCard>
-          <p className="text-base font-medium leading-relaxed">
-            {task.description}
-          </p>
-        </TextCard>
-      </Block>
+      <PanelSection compact icon={ClipboardList} title="Descripción">
+        <p className="wrap-anywhere text-sm font-medium leading-relaxed max-sm:text-base">
+          {task.description}
+        </p>
+      </PanelSection>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Stat icon={Hash} label="ATA" value={task.ata} />
-        <Stat
-          icon={Hourglass}
-          label="Horas-hombre"
-          value={
-            task.estimated_man_hours != null
-              ? `${task.estimated_man_hours} H-H`
-              : null
-          }
-        />
-        <Stat
-          icon={GraduationCap}
-          label="Especialidad"
-          value={task.required_skill}
-        />
-        <Stat icon={Link2} label="Referencia" value={task.reference} />
-        <Stat
-          icon={Repeat}
-          label="Intervalo"
-          className="col-span-2"
-          value={
-            task.intervals.length > 0
-              ? `Cada ${formatIntervals(task.intervals)}`
-              : "Hereda el del servicio"
-          }
-        />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <PanelSection compact icon={Wrench} title="Datos técnicos">
+          <dl className="divide-y divide-border/60">
+            <DetailRow label="ATA" value={task.ata || null} tabular />
+            <DetailRow
+              label="Horas-hombre"
+              value={
+                task.estimated_man_hours != null
+                  ? `${task.estimated_man_hours} H-H`
+                  : null
+              }
+              tabular
+            />
+            <DetailRow
+              label="Especialidad"
+              value={task.required_skill || null}
+            />
+          </dl>
+        </PanelSection>
+
+        <PanelSection compact icon={BookOpen} title="Referencia y periodicidad">
+          <dl className="divide-y divide-border/60">
+            <DetailRow label="Referencia" value={task.reference || null} />
+            <DetailRow
+              label="Intervalo"
+              value={
+                task.intervals.length > 0
+                  ? `Cada ${formatIntervals(task.intervals)}`
+                  : "Hereda el del servicio"
+              }
+            />
+          </dl>
+        </PanelSection>
       </div>
 
-      <Block icon={Package} title="Requisitos" count={task.requirements.length}>
+      <PanelSection
+        compact
+        icon={Package}
+        title="Requisitos"
+        action={
+          <TagBadge tone="slate" className="tabular-nums">
+            {task.requirements.length}
+          </TagBadge>
+        }
+      >
         {task.requirements.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             La tarea no declara requisitos.
           </p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="divide-y divide-border/60">
             {task.requirements.map((req) => {
               const Icon = REQUIREMENT_ICONS[req.requirement_type];
 
               return (
                 <li
                   key={req.id}
-                  className={cn(
-                    "flex items-start gap-3 rounded-xl border bg-linear-to-br from-background/70 to-background/40 p-3",
-                    divider,
-                  )}
+                  className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
                 >
-                  <span className="flex shrink-0 mt-0.5 items-center justify-center text-primary/80">
+                  <span className="mt-0.5 flex shrink-0 items-center justify-center text-muted-foreground">
                     <Icon className="size-4" />
                   </span>
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="wrap-break-word text-sm font-medium leading-snug">
+                    <p className="wrap-anywhere text-sm font-medium leading-snug">
                       {req.description}
                     </p>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="outline" className="text-[11px]">
+                      <TagBadge tone="slate">
                         {REQUIREMENT_TYPE_LABELS[req.requirement_type]}
-                      </Badge>
+                      </TagBadge>
                       {req.is_mandatory && (
-                        <Badge variant="secondary" className="text-[11px]">
-                          Obligatorio
-                        </Badge>
+                        <TagBadge tone="amber">Obligatorio</TagBadge>
                       )}
                       {req.part_number && (
-                        <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">
                           P/N {req.part_number}
                         </span>
                       )}
                     </div>
                     {req.notes && (
-                      <p className="wrap-break-word text-xs text-muted-foreground">
+                      <p className="wrap-anywhere text-xs text-muted-foreground">
                         {req.notes}
                       </p>
                     )}
@@ -548,7 +580,7 @@ export function TaskDetailsDialog({
                         {req.quantity}
                       </p>
                       {req.unit && (
-                        <p className="mt-1 text-[11px] text-muted-foreground">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           {req.unit.label}
                         </p>
                       )}
@@ -559,7 +591,7 @@ export function TaskDetailsDialog({
             })}
           </ul>
         )}
-      </Block>
+      </PanelSection>
     </DetailsShell>
   );
 }

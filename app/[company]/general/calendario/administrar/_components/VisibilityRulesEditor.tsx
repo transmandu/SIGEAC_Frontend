@@ -295,8 +295,10 @@ export function VisibilityRulesEditor({
               </Button>
             </PopoverTrigger>
             <PopoverContent
-              className="w-72 max-w-[calc(100vw-2rem)] p-0"
-              align="start"
+              matchTriggerWidth
+              align="center"
+              collisionPadding={12}
+              className="max-w-[calc(100vw-2rem)] overflow-hidden p-0"
             >
               <Command>
                 <CommandInput placeholder="Busque por nombre o usuario..." />

@@ -84,8 +84,9 @@ export function RetailerCombobox({
         </PopoverTrigger>
 
         <PopoverContent
-          className="w-[max(var(--radix-popover-trigger-width),220px)] p-0"
-          align="start"
+          align="center"
+          collisionPadding={12}
+          className="w-[max(var(--radix-popover-trigger-width),220px)] max-w-[calc(100vw-2rem)] overflow-hidden p-0"
         >
           <Command
             filter={(itemValue, search) =>

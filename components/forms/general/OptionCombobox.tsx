@@ -86,8 +86,9 @@ export function OptionCombobox({
       </PopoverTrigger>
 
       <PopoverContent
-        className="w-[max(var(--radix-popover-trigger-width),240px)] p-0"
-        align="start"
+        align="center"
+        collisionPadding={12}
+        className="w-[max(var(--radix-popover-trigger-width),240px)] max-w-[calc(100vw-2rem)] overflow-hidden p-0"
       >
         <Command
           // Se busca por el texto visible (keywords); el valor es el id, que no

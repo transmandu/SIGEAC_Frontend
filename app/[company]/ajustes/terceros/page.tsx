@@ -58,6 +58,7 @@ const ThirdPartiesPage = () => {
 
   return (
     <SettingsListPage
+      loading={isPending && !isError}
       title="Terceros"
       heading="Control de Terceros"
       description="Administre los terceros registrados en el sistema."

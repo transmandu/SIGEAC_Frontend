@@ -105,7 +105,7 @@ export function QuoteDraftEditorProvider({
               />
             )
           ) : isLoading ? (
-            <LoadingPage />
+            <LoadingPage compact />
           ) : (
             /* La lista llegó y el borrador no está: lo emitió o descartó otra
                  pestaña. Sin este caso el diálogo se quedaría cargando para

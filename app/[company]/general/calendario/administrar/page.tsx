@@ -5,7 +5,6 @@ import { Bell, CalendarPlus, Palette, ShieldCheck } from "lucide-react";
 import { ContentLayout } from "@/components/layout/ContentLayout";
 import { PageHeader } from "@/components/layout/PageHeader";
 import ProtectedLayout from "@/components/layout/ProtectedLayout";
-import LoadingPage from "@/components/misc/LoadingPage";
 import {
   SegmentedTabs,
   SegmentedTabsList,
@@ -59,15 +58,16 @@ const CalendarAdminPage = () => {
     "accesos",
   );
 
-  if (!company) return <LoadingPage />;
-
   const active =
     SECTIONS.find((section) => section.id === activeSection) ?? SECTIONS[0];
   const ActiveIcon = active.icon;
 
   return (
     <ProtectedLayout roles={["SUPERUSER"]}>
-      <ContentLayout title="Administrar Calendario de Eventos">
+      <ContentLayout
+        title="Administrar Calendario de Eventos"
+        loading={!company}
+      >
         <div className="flex flex-col gap-6 pb-8">
           <PageHeader />
 
@@ -111,16 +111,16 @@ const CalendarAdminPage = () => {
             </div>
 
             <div className="p-4 sm:p-5">
-              {activeSection === "accesos" && (
+              {company && activeSection === "accesos" && (
                 <SourceAccessPanel company={company} />
               )}
-              {activeSection === "notificaciones" && (
+              {company && activeSection === "notificaciones" && (
                 <NotificationSettingsPanel company={company} />
               )}
-              {activeSection === "tipos" && (
+              {company && activeSection === "tipos" && (
                 <EventTypesPanel company={company} />
               )}
-              {activeSection === "manuales" && (
+              {company && activeSection === "manuales" && (
                 <ManualEventsPanel company={company} />
               )}
             </div>

@@ -15,7 +15,6 @@ import { useTourContext } from "@/components/tour/TourProvider";
 import { ContentLayout } from "@/components/layout/ContentLayout";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
-import LoadingPage from "@/components/misc/LoadingPage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMyEmployee } from "@/hooks/sistema/usuario/useMyEmployee";
@@ -65,9 +64,7 @@ const AccountPage = () => {
     return fullName(employee);
   }, [employee]);
 
-  if (loading) return <LoadingPage />;
-
-  if (!user) {
+  if (!loading && !user) {
     return (
       <ContentLayout title="Mi Cuenta">
         <div className="flex flex-col gap-6">
@@ -81,8 +78,17 @@ const AccountPage = () => {
   }
 
   return (
-    <ContentLayout title="Mi Cuenta">
-      <div className="flex flex-col gap-6" data-tour="cuenta-title">
+    <ContentLayout
+      title="Mi Cuenta"
+      loading={loading || !user || employeeLoading}
+      loadingProgress={{
+        completed: Number(!loading && Boolean(user)) + Number(!employeeLoading),
+        total: 2,
+      }}
+    >
+      {user && (
+        <>
+          <div className="flex flex-col gap-6" data-tour="cuenta-title">
         <PageHeader />
 
         <div data-tour="cuenta-user-card" {...enter(0)}>
@@ -199,12 +205,14 @@ const AccountPage = () => {
         </div>
       </div>
 
-      {resetOpen && (
-        <RequestPasswordResetDialog
-          open={resetOpen}
-          onOpenChange={setResetOpen}
-          email={user.email}
-        />
+          {resetOpen && (
+            <RequestPasswordResetDialog
+              open={resetOpen}
+              onOpenChange={setResetOpen}
+              email={user.email}
+            />
+          )}
+        </>
       )}
     </ContentLayout>
   );

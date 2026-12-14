@@ -209,13 +209,16 @@ export function SettingsDataTable<TData extends RowData>({
     onSortingChange: (updater) =>
       setSorting(typeof updater === "function" ? updater(sorting) : updater),
     onColumnFiltersChange: (updater) => {
-      const current = serverFilters ? serverFilters.value : columnFilters;
-      const next = typeof updater === "function" ? updater(current) : updater;
-
       if (serverFilters) {
+        const next =
+          typeof updater === "function"
+            ? updater(serverFilters.value)
+            : updater;
         serverFilters.onChange(next);
       } else {
-        setColumnFilters(next);
+        setColumnFilters((prev) =>
+          typeof updater === "function" ? updater(prev) : updater,
+        );
         setPagination((prev) =>
           prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 },
         );

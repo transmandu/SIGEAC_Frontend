@@ -1,21 +1,20 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { Plane, PlusCircle } from "lucide-react";
+import { Plus } from "lucide-react";
 
+import { ManualDialog } from "@/components/dialogs/mantenimiento/catalogo/ManualDialog";
 import { ContentLayout } from "@/components/layout/ContentLayout";
 import { PageHeader } from "@/components/layout/PageHeader";
+import ProtectedLayout from "@/components/layout/ProtectedLayout";
 import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
-import { ManualDialog } from "@/components/dialogs/mantenimiento/catalogo/ManualDialog";
-import { DataTableSearchInput } from "@/components/tables/DataTableSearchInput";
 import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
-import { useGetMaintenanceAircrafts } from "@/hooks/mantenimiento/planificacion/useGetMaintenanceAircrafts";
 import { useCanManageCatalog } from "@/hooks/mantenimiento/catalogo/useCanManageCatalog";
 import { useGetCatalogManual } from "@/hooks/mantenimiento/catalogo/useGetCatalogManual";
 import { useGetCatalogManuals } from "@/hooks/mantenimiento/catalogo/useGetCatalogManuals";
 import { useGetCatalogServices } from "@/hooks/mantenimiento/catalogo/useGetCatalogServices";
+import { useGetMaintenanceAircrafts } from "@/hooks/mantenimiento/planificacion/useGetMaintenanceAircrafts";
 import { CATEGORY_LABELS, STATUS_LABELS } from "@/lib/maintenanceCatalogLabels";
-import { cn } from "@/lib/utils";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import {
   emptyManualFilters,
@@ -26,14 +25,17 @@ import {
   type ManualFilters,
   type ServiceFilters,
 } from "./_components/catalog-filters";
+import { AircraftFilter } from "./_components/AircraftFilter";
 import { FilterMenu } from "./_components/FilterMenu";
-import { HorizontalScroller } from "./_components/HorizontalScroller";
+import { ToolbarSearch } from "./_components/ToolbarSearch";
 import {
   ManualList,
   NO_MANUAL_ID,
   type ManualAction,
 } from "./_components/ManualList";
 import { ManualPanel } from "./_components/ManualPanel";
+
+const ALLOWED_ROLES = ["SUPERUSER"];
 
 const enumOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -46,6 +48,7 @@ const ManualsPage = () => {
 
   const [aircraftId, setAircraftId] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [mobileShowDetail, setMobileShowDetail] = useState(false);
   const [openCreate, setOpenCreate] = useState(false);
   const [serviceFilters, setServiceFilters] =
     useState<ServiceFilters>(emptyServiceFilters);
@@ -57,23 +60,30 @@ const ManualsPage = () => {
   } | null>(null);
   const clearRequest = useCallback(() => setRequest(null), []);
 
-  const { data: aircrafts = [] } = useGetMaintenanceAircrafts(company);
-  const { data: rawManuals = [], isLoading: loadingManuals } =
-    useGetCatalogManuals(company, { aircraftId: aircraftId ?? undefined });
+  const {
+    data: aircrafts = [],
+    isPending: pendingAircrafts,
+    isError: errorAircrafts,
+  } = useGetMaintenanceAircrafts(company);
+  const {
+    data: rawManuals = [],
+    isLoading: loadingManuals,
+    isPending: pendingManuals,
+    isError: errorManuals,
+    refetch: refetchManuals,
+  } = useGetCatalogManuals(company, { aircraftId: aircraftId ?? undefined });
 
-  // Los servicios sin manual no cuelgan de ninguno, así que ni el listado ni el
-  // detalle de manuales los alcanzan: se piden aparte y se muestran como un
-  // grupo más para que no se pierdan.
-  const { data: rawUnassigned = [], isLoading: loadingUnassigned } =
-    useGetCatalogServices(company, {
-      withoutManual: true,
-      withTasks: true,
-      aircraftId: aircraftId ?? undefined,
-    });
+  const {
+    data: rawUnassigned = [],
+    isLoading: loadingUnassigned,
+    isPending: pendingUnassigned,
+    isError: errorUnassigned,
+  } = useGetCatalogServices(company, {
+    withoutManual: true,
+    withTasks: true,
+    aircraftId: aircraftId ?? undefined,
+  });
 
-  // Buscar o filtrar servicios exige verlos todos (con sus tareas, para
-  // alcanzar ATA y número de tarea): la consulta solo se hace mientras hay un
-  // filtro activo, el resto del tiempo basta con el manual abierto.
   const filteringServices = isFilteringServices(serviceFilters);
   const { data: allServices = [], isLoading: loadingAllServices } =
     useGetCatalogServices(company, {
@@ -95,7 +105,6 @@ const ManualsPage = () => {
     () => (matched ? new Set(matched.map((service) => service.id)) : null),
     [matched],
   );
-  // Coincidencias por manual; el grupo sin manual cuenta bajo NO_MANUAL_ID.
   const matchCounts = useMemo(() => {
     if (!matched) return null;
     const counts = new Map<number, number>();
@@ -106,8 +115,6 @@ const ManualsPage = () => {
     return counts;
   }, [matched]);
 
-  // Vigentes primero: los superados son historia y no deben tapar al manual
-  // con el que se trabaja hoy.
   const manuals = useMemo(
     () =>
       rawManuals
@@ -125,9 +132,6 @@ const ManualsPage = () => {
     : rawUnassigned;
   const hasUnassigned = unassignedServices.length > 0;
 
-  // La selección vive como id y se valida contra lo visible: al filtrar, al
-  // borrar el manual o al cargar por primera vez, cae al primero en vez de
-  // apuntar a algo que ya no está.
   const activeId =
     selectedId === NO_MANUAL_ID && hasUnassigned
       ? NO_MANUAL_ID
@@ -136,7 +140,12 @@ const ManualsPage = () => {
         : (manuals[0]?.id ?? (hasUnassigned ? NO_MANUAL_ID : null));
   const unassignedActive = activeId === NO_MANUAL_ID;
 
-  const { data: manual, isLoading: loadingManual } = useGetCatalogManual(
+  const {
+    data: manual,
+    isLoading: loadingManual,
+    isError: errorManual,
+    refetch: refetchManual,
+  } = useGetCatalogManual(
     company,
     unassignedActive ? undefined : (activeId ?? undefined),
   );
@@ -149,39 +158,47 @@ const ManualsPage = () => {
     sortedAircrafts.find((aircraft) => aircraft.id === aircraftId)?.acronym ??
     null;
 
-  const loadingFilters = filteringServices && loadingAllServices;
+  const loadingList =
+    loadingManuals || (pendingManuals && !errorManuals) || (filteringServices && loadingAllServices);
   const anyFilter =
     aircraftId != null ||
     filteringServices ||
     manualFilters.status.length > 0 ||
     manualFilters.support.length > 0;
 
-  // Se muestra en el encabezado de la lista de servicios, no aquí arriba: son
-  // filtros de servicios. Aun así buscan en todos los manuales y la columna de
-  // la izquierda se reduce a donde hay coincidencias.
   const serviceToolbar = (
     <>
-      <DataTableSearchInput
+      <ToolbarSearch
         value={serviceFilters.search}
-        onChange={(search) => setServiceFilters({ ...serviceFilters, search })}
+        onChange={(search) =>
+          setServiceFilters((prev) => ({ ...prev, search }))
+        }
         placeholder="Buscar servicio, ATA o tarea..."
+        ariaLabel="Buscar servicios, ATA o tareas"
         className="w-full sm:w-64"
       />
       <FilterMenu
+        onReset={() =>
+          setServiceFilters((prev) => ({
+            ...prev,
+            category: [],
+            status: [],
+          }))
+        }
         groups={[
           {
             title: "Categoría",
             options: enumOptions(CATEGORY_LABELS),
             selected: serviceFilters.category,
             onChange: (category) =>
-              setServiceFilters({ ...serviceFilters, category }),
+              setServiceFilters((prev) => ({ ...prev, category })),
           },
           {
             title: "Estado del servicio",
             options: enumOptions(STATUS_LABELS),
             selected: serviceFilters.status,
             onChange: (status) =>
-              setServiceFilters({ ...serviceFilters, status }),
+              setServiceFilters((prev) => ({ ...prev, status })),
           },
         ]}
       />
@@ -191,114 +208,136 @@ const ManualsPage = () => {
   const clearFilters = () => {
     setAircraftId(null);
     setServiceFilters(emptyServiceFilters);
+    setManualFilters(emptyManualFilters);
   };
 
-  // Una revisión anterior puede quedar fuera de lo filtrado: al saltar a ella
-  // se limpia todo.
   const jumpToManual = (id: number) => {
     clearFilters();
-    setManualFilters(emptyManualFilters);
     setSelectedId(id);
+    setMobileShowDetail(true);
+  };
+
+  // Carga inicial real (primera visita o F5 sin caché): bloquea solo mientras
+  // no haya llegado la primera respuesta, nunca al cambiar de aeronave o filtrar.
+  const initialHydrationLoading =
+    !company ||
+    (aircraftId === null &&
+      ((pendingManuals && !errorManuals) ||
+        (pendingAircrafts && !errorAircrafts) ||
+        (pendingUnassigned && !errorUnassigned)));
+
+  const initialProgress = {
+    completed:
+      Number(Boolean(company)) +
+      Number(!pendingAircrafts || errorAircrafts) +
+      Number(!pendingManuals || errorManuals) +
+      Number(!pendingUnassigned || errorUnassigned),
+    total: 4,
   };
 
   return (
-    <ContentLayout title="Manuales de Mtto.">
-      {/* En escritorio el área de trabajo ocupa exactamente lo que queda bajo el
-          navbar (3.5rem) y el margen del layout (py-6 = 3rem): el encabezado
-          mide lo que mida y la rejilla toma el resto, así ninguna columna
-          depende de adivinar cuánto hay encima. */}
-      <div className="flex flex-col gap-6 lg:h-[calc(100vh-7rem)]">
-        <PageHeader />
+    <ProtectedLayout roles={ALLOWED_ROLES} requiresOmac>
+      <ContentLayout
+        title="Manuales de mantenimiento"
+        loading={initialHydrationLoading}
+        loadingProgress={initialProgress}
+      >
+        <div className="flex flex-col gap-6 lg:h-[calc(100dvh-8rem)]">
+          <PageHeader />
 
-        <div className="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-3xl font-semibold tracking-tight">
-              Manuales de Mtto.
+          <div className="flex shrink-0 flex-col gap-2 border-b pb-4">
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Manuales de mantenimiento
             </h1>
             <p className="text-sm text-muted-foreground">
-              Los manuales (AMM, MPD, CMM, directivas y boletines) con los
-              servicios, certificados y tareas que declara cada uno.
+              Consulte y administre los manuales (AMM, MPD, CMM, directivas y
+              boletines) junto con los servicios, certificados y tareas que
+              declara cada uno.
             </p>
           </div>
-          {canManage && (
-            <ActionTriggerButton
-              type="button"
-              onClick={() => setOpenCreate(true)}
-              className="shrink-0"
-            >
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Nuevo Manual
-            </ActionTriggerButton>
-          )}
-        </div>
 
-        {sortedAircrafts.length > 0 && (
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Aeronave
-            </span>
-            {/* Una sola fila: si no caben, se desplaza en horizontal. El
-                  w-max evita que el contenido se parta; el padding inferior
-                  deja sitio a la barra sin pisar los badges. */}
-            <HorizontalScroller className="min-w-0 flex-1">
-              <div className="flex w-max items-center gap-2 p-1 pb-3">
-                {[{ id: null, acronym: "Todas" }, ...sortedAircrafts].map(
-                  (aircraft) => {
-                    const selected = aircraft.id === aircraftId;
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-slate-200/40 bg-slate-200/40 px-3 py-2 backdrop-blur-md dark:border-slate-700/60 dark:bg-slate-800/70 max-sm:flex-col max-sm:items-stretch max-sm:gap-2 max-sm:p-2">
+            <div className="flex min-w-0 items-center gap-2">
+              {sortedAircrafts.length > 0 && (
+                <AircraftFilter
+                  aircrafts={sortedAircrafts}
+                  value={aircraftId}
+                  onChange={setAircraftId}
+                  className="w-56 max-sm:w-full"
+                />
+              )}
+              {anyFilter && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="shrink-0 text-xs font-medium text-primary hover:underline"
+                >
+                  Limpiar filtros
+                </button>
+              )}
+            </div>
 
-                    return (
-                      <button
-                        key={aircraft.id ?? "all"}
-                        type="button"
-                        onClick={() => setAircraftId(aircraft.id)}
-                        aria-pressed={selected}
-                        className={cn(
-                          "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold tracking-wide outline-none transition-all duration-200",
-                          "focus-visible:ring-2 focus-visible:ring-primary/30 active:scale-95",
-                          selected
-                            ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/25"
-                            : "border-slate-400/50 bg-linear-to-br from-background/70 to-background/40 text-foreground/80 backdrop-blur-md hover:border-primary/40 hover:text-primary hover:shadow-sm dark:border-slate-600/50",
-                        )}
-                      >
-                        {aircraft.id !== null && <Plane className="size-3.5" />}
-                        {aircraft.acronym}
-                      </button>
-                    );
-                  },
-                )}
-              </div>
-            </HorizontalScroller>
+            <div className="flex shrink-0 flex-wrap items-center gap-3 max-sm:justify-between">
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                {loadingList
+                  ? "—"
+                  : `${manuals.length} ${manuals.length === 1 ? "manual" : "manuales"}`}
+              </span>
+
+              {canManage && (
+                <ActionTriggerButton
+                  type="button"
+                  size="sm"
+                  onClick={() => setOpenCreate(true)}
+                  className="h-8 px-3 text-xs max-sm:h-10 max-sm:text-sm"
+                >
+                  <Plus className="mr-1.5 size-4" />
+                  Crear manual
+                </ActionTriggerButton>
+              )}
+            </div>
           </div>
-        )}
 
-        <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(16rem,1fr)_4fr] lg:grid-rows-[minmax(0,1fr)]">
-          <ManualList
-            manuals={manuals}
-            unassignedCount={unassignedServices.length}
-            loading={loadingManuals || loadingFilters}
-            selectedId={activeId}
-            onSelect={setSelectedId}
-            onAction={(id, kind) => {
-              setSelectedId(id);
-              setRequest({ id, kind });
-            }}
-            canManage={canManage}
-            filters={manualFilters}
-            onFiltersChange={setManualFilters}
-            matchCounts={matchCounts}
-            filtered={anyFilter}
-          />
-          <div className="min-w-0 lg:min-h-0">
+          {/* Maestro-detalle: en escritorio 2 columnas con scroll interno;
+              en móvil/tablet (< lg) una vista a la vez con "Volver a los manuales". */}
+          <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(17rem,1fr)_3.5fr] lg:grid-rows-[minmax(0,1fr)]">
+            <ManualList
+              manuals={manuals}
+              unassignedCount={unassignedServices.length}
+              loading={loadingList}
+              isError={errorManuals}
+              onRetry={() => refetchManuals()}
+              selectedId={activeId}
+              onSelect={(id) => {
+                setRequest(null);
+                setSelectedId(id);
+                setMobileShowDetail(true);
+                window.scrollTo({ top: 0 });
+              }}
+              onAction={(id, kind) => {
+                setSelectedId(id);
+                setMobileShowDetail(true);
+                setRequest({ id, kind });
+              }}
+              canManage={canManage}
+              filters={manualFilters}
+              onFiltersChange={setManualFilters}
+              matchCounts={matchCounts}
+              filtered={anyFilter}
+              className={mobileShowDetail ? "max-lg:hidden" : undefined}
+            />
+
             <ManualPanel
               manual={unassignedActive ? undefined : manual}
               unassignedServices={unassignedActive ? unassignedServices : null}
               isLoading={
-                loadingManuals ||
-                loadingFilters ||
+                loadingList ||
                 (unassignedActive
                   ? loadingUnassigned
                   : activeId != null && loadingManual)
               }
+              isError={!unassignedActive && errorManual}
+              onRetry={() => refetchManual()}
               aircraftId={aircraftId}
               aircraftAcronym={aircraftAcronym}
               matchedIds={matchedIds}
@@ -306,17 +345,22 @@ const ManualsPage = () => {
               canManage={canManage}
               isSuperuser={isSuperuser}
               onSelectManual={jumpToManual}
-              onManualDeleted={() => setSelectedId(null)}
+              onManualDeleted={() => {
+                setSelectedId(null);
+                setMobileShowDetail(false);
+              }}
               onClearFilters={clearFilters}
+              onBackToList={() => setMobileShowDetail(false)}
               request={request}
               onRequestHandled={clearRequest}
+              className={!mobileShowDetail ? "max-lg:hidden" : undefined}
             />
           </div>
-        </div>
-      </div>
 
-      <ManualDialog open={openCreate} onOpenChange={setOpenCreate} />
-    </ContentLayout>
+          <ManualDialog open={openCreate} onOpenChange={setOpenCreate} />
+        </div>
+      </ContentLayout>
+    </ProtectedLayout>
   );
 };
 

@@ -1,48 +1,53 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ChevronDown,
+  FileText,
   History,
-  Loader2,
   Wrench,
 } from "lucide-react";
+import { toast } from "sonner";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
-import { CalendarDateField } from "@/components/misc/CalendarDateField";
+import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
 import {
   fieldClass,
-  labelClass,
   textareaClass,
-  SectionTitle,
 } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
-import { RevisionServiceEditor } from "@/components/forms/mantenimiento/catalogo/RevisionServiceEditor";
 import {
-  useCreateManualRevision,
+  PanelSection,
+  PanelStaticLabel,
+  SwitchRow,
+} from "@/components/forms/PanelSection";
+import { RevisionServiceEditor } from "@/components/forms/mantenimiento/catalogo/RevisionServiceEditor";
+import { DateField } from "@/components/misc/DateField";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { FilePickerField } from "@/components/misc/FilePickerField";
+import { TagBadge } from "@/components/misc/TagBadge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
   ManualRevisionFormData,
   RevisionServiceFormData,
+  useCreateManualRevision,
 } from "@/actions/mantenimiento/catalogo/manuales/actions";
-import { toRevisionServiceFormData } from "@/lib/maintenanceCatalogForm";
-import { toCalendarPayload } from "@/lib/date";
-import { CATEGORY_LABELS } from "@/lib/maintenanceCatalogLabels";
-import { CatalogManual } from "@/types/maintenanceCatalog";
-import { useCompanyStore } from "@/stores/CompanyStore";
 import { useOnChange } from "@/hooks/useOnChange";
+import {
+  toRevisionServiceFormData,
+  validateServicePayload,
+} from "@/lib/maintenanceCatalogForm";
+import { CATEGORY_LABELS } from "@/lib/maintenanceCatalogLabels";
+import { cn } from "@/lib/utils";
+import { useCompanyStore } from "@/stores/CompanyStore";
+import { CatalogManual } from "@/types/maintenanceCatalog";
+
+const MANUAL_ACCEPTED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+const MANUAL_ACCEPTED_EXTENSIONS = ["pdf", "jpg", "jpeg", "png"];
+const MANUAL_MAX_BYTES = 10 * 1024 * 1024;
 
 interface ManualRevisionDialogProps {
   open: boolean;
@@ -52,6 +57,7 @@ interface ManualRevisionDialogProps {
 
 const emptyState: Omit<ManualRevisionFormData, "services"> = {
   revision: "",
+  effective_date: "",
   description: "",
   is_physical: false,
 };
@@ -61,11 +67,11 @@ export function ManualRevisionDialog({
   onOpenChange,
   manual,
 }: ManualRevisionDialogProps) {
+  const formId = useId();
+  const physicalSwitchId = useId();
   const { selectedCompany } = useCompanyStore();
   const { createManualRevision } = useCreateManualRevision();
   const [form, setForm] = useState(emptyState);
-  // Fecha de calendario: se lleva como Date y se serializa al enviar.
-  const [effectiveDate, setEffectiveDate] = useState<Date | undefined>();
   const [file, setFile] = useState<File | null>(null);
 
   // El contenido arrastrado se lleva aparte de la selección: destildar un
@@ -73,6 +79,11 @@ export function ManualRevisionDialog({
   const [services, setServices] = useState<RevisionServiceFormData[]>([]);
   const [selected, setSelected] = useState<Record<number, boolean>>({});
   const [expanded, setExpanded] = useState<number | null>(null);
+  const [invalidTarget, setInvalidTarget] = useState<{
+    sourceId: number;
+    taskIndex?: number;
+    nonce: number;
+  } | null>(null);
 
   // Un servicio ya superado en la revisión vigente no se arrastra: se retiró a
   // propósito y reponerlo en la revisión nueva lo revive sin quererlo.
@@ -85,13 +96,13 @@ export function ManualRevisionDialog({
   useOnChange([open, manual, sourceServices], () => {
     if (!open) return;
     setForm({ ...emptyState, description: manual.description ?? "" });
-    setEffectiveDate(undefined);
     setFile(null);
     setServices(sourceServices.map(toRevisionServiceFormData));
     setSelected(
       Object.fromEntries(sourceServices.map((service) => [service.id, true])),
     );
     setExpanded(null);
+    setInvalidTarget(null);
   });
 
   const selectedCount = services.filter(
@@ -113,6 +124,27 @@ export function ManualRevisionDialog({
     e.preventDefault();
     if (!selectedCompany?.slug) return;
 
+    const selectedServices = services.filter(
+      (s) => selected[s.source_service_id!],
+    );
+
+    for (const service of selectedServices) {
+      const validation = validateServicePayload(service);
+      if (validation) {
+        const sourceId = service.source_service_id!;
+        setExpanded(sourceId);
+        setInvalidTarget({
+          sourceId,
+          taskIndex: validation.invalidTaskIndex,
+          nonce: Date.now(),
+        });
+        toast.error(`${service.name || "Servicio"}: ${validation.message}`);
+        return;
+      }
+    }
+
+    setInvalidTarget(null);
+
     // Solo se cierra si guardó: ante un error el toast ya avisa y lo escrito
     // debe seguir en pantalla para corregirlo.
     try {
@@ -120,9 +152,8 @@ export function ManualRevisionDialog({
         id: manual.id,
         data: {
           ...form,
-          effective_date: toCalendarPayload(effectiveDate),
-          file,
-          services: services.filter((s) => selected[s.source_service_id!]),
+          file: form.is_physical ? null : file,
+          services: selectedServices,
         },
         company: selectedCompany.slug,
       });
@@ -132,201 +163,241 @@ export function ManualRevisionDialog({
     }
   };
 
+  const isPending = createManualRevision.isPending;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85vh] flex-col bg-linear-to-br from-background/95 to-background/90 backdrop-blur-xl sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle asChild>
-            <SectionTitle icon={History} title="Registrar Nueva Revisión" />
-          </DialogTitle>
-          <DialogDescription>
-            Crea un nuevo manual ({manual.name}) con la revisión indicada y
-            marca &quot;
-            {manual.revision || "esta"}&quot; como superada.
-          </DialogDescription>
-        </DialogHeader>
-
+      <FormDialogContent
+        icon={History}
+        title="Registrar nueva revisión"
+        description={`Crea un nuevo manual (${manual.name}) con la revisión indicada y marca «${manual.revision || "esta"}» como superada.`}
+        className="sm:max-w-3xl"
+        footer={
+          <>
+            <DialogButton
+              tone="cancel"
+              disabled={isPending}
+              onClick={() => onOpenChange(false)}
+            >
+              Cancelar
+            </DialogButton>
+            <DialogButton
+              tone="primary"
+              type="submit"
+              form={formId}
+              icon={<History className="size-4" />}
+              busy={isPending}
+              className="min-w-35"
+            >
+              Registrar revisión
+            </DialogButton>
+          </>
+        }
+      >
         <form
+          id={formId}
           onSubmit={handleSubmit}
-          className="flex flex-1 flex-col gap-5 overflow-y-auto px-1 py-1"
+          className="flex flex-col gap-4"
         >
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className={labelClass}>Nueva revisión</Label>
-              <Input
-                className={fieldClass}
-                value={form.revision}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, revision: e.target.value }))
-                }
-                placeholder="Ej: Rev. 13"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className={labelClass}>Vigente desde</Label>
-              <CalendarDateField
-                value={effectiveDate}
-                onChange={setEffectiveDate}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className={labelClass}>Descripción</Label>
-            <Textarea
-              rows={2}
-              className={textareaClass}
-              value={form.description}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, description: e.target.value }))
-              }
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="revision_is_physical"
-              checked={form.is_physical}
-              onCheckedChange={(checked) =>
-                setForm((f) => ({ ...f, is_physical: !!checked }))
-              }
-            />
-            <Label htmlFor="revision_is_physical" className={labelClass}>
-              Solo se tiene el documento físico (sin archivo digital)
-            </Label>
-          </div>
-
-          {!form.is_physical && (
-            <div className="space-y-1.5">
-              <Label className={labelClass}>Archivo (PDF/imagen)</Label>
-              <Input
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
-                className={fieldClass}
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              />
-            </div>
-          )}
-
-          {services.length > 0 && (
-            <div className="space-y-3 border-t pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <Label className={labelClass}>
-                    Contenido que pasa a la revisión nueva
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    Ajuste aquí lo que cambió en esta revisión. Lo que destilde
-                    no pasa: queda superado y deja de ofrecerse para nuevos
-                    controles y órdenes de trabajo.
-                  </p>
-                </div>
-                <Badge variant="secondary" className="shrink-0">
-                  {selectedCount} de {services.length}
-                </Badge>
+          <PanelSection icon={History} title="Datos de la nueva revisión">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <PanelStaticLabel>Nueva revisión</PanelStaticLabel>
+                <Input
+                  className={fieldClass}
+                  value={form.revision}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, revision: e.target.value }))
+                  }
+                  placeholder="Ej: Rev. 13"
+                />
               </div>
 
-              {selectedCount < services.length && (
-                <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-500" />
-                  <p>
-                    {services.length - selectedCount} servicio(s) no pasan a{" "}
-                    {form.revision || "la revisión nueva"}: quedarán superados y
-                    no podrán usarse en nuevos controles ni órdenes de trabajo.
-                    Los que ya se ejecutaron conservan su historial.
-                  </p>
+              <div>
+                <PanelStaticLabel>Vigente desde</PanelStaticLabel>
+                <DateField
+                  value={form.effective_date ?? ""}
+                  onChange={(effective_date) =>
+                    setForm((f) => ({ ...f, effective_date }))
+                  }
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <PanelStaticLabel>Descripción</PanelStaticLabel>
+                <Textarea
+                  rows={2}
+                  className={textareaClass}
+                  value={form.description}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, description: e.target.value }))
+                  }
+                />
+              </div>
+            </div>
+          </PanelSection>
+
+          <PanelSection icon={FileText} title="Soporte documental">
+            <div className="space-y-4">
+              <SwitchRow
+                id={physicalSwitchId}
+                checked={form.is_physical}
+                onCheckedChange={(checked) => {
+                  setForm((f) => ({ ...f, is_physical: checked }));
+                  if (checked) setFile(null);
+                }}
+                label="Solo se tiene el documento físico"
+                description="Active esta opción si esta revisión no cuenta con archivo digital."
+              />
+
+              {!form.is_physical && (
+                <div className="border-t border-border/60 pt-4">
+                  <PanelStaticLabel>Archivo digital</PanelStaticLabel>
+                  <FilePickerField
+                    file={file}
+                    onChange={(next) => setFile(next ?? null)}
+                    acceptedTypes={MANUAL_ACCEPTED_TYPES}
+                    acceptedExtensions={MANUAL_ACCEPTED_EXTENSIONS}
+                    typesLabel="PDF, JPG o PNG"
+                    maxBytes={MANUAL_MAX_BYTES}
+                  />
                 </div>
               )}
+            </div>
+          </PanelSection>
 
-              <div className="flex flex-col gap-2">
-                {services.map((service, index) => {
-                  const sourceId = service.source_service_id!;
-                  const isSelected = !!selected[sourceId];
-                  const isExpanded = expanded === sourceId;
+          <PanelSection
+            icon={Wrench}
+            title="Contenido que pasa a la revisión nueva"
+            hint="Ajuste aquí lo que cambió en esta revisión. Lo que destilde queda superado y deja de ofrecerse para nuevos controles y órdenes de trabajo."
+            action={
+              services.length > 0 ? (
+                <TagBadge tone="slate" className="tabular-nums">
+                  {selectedCount} de {services.length}
+                </TagBadge>
+              ) : undefined
+            }
+          >
+            {services.length === 0 ? (
+              <div className="flex flex-col items-center gap-1.5 rounded-xl border border-dashed border-border/70 bg-muted/20 py-7 text-center">
+                <Wrench className="size-5 text-muted-foreground/60" />
+                <p className="text-sm font-medium text-muted-foreground">
+                  Este manual no tiene servicios vigentes que arrastrar.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {selectedCount < services.length && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 text-xs leading-relaxed">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <p>
+                      {services.length - selectedCount}{" "}
+                      {services.length - selectedCount === 1
+                        ? "servicio no pasa"
+                        : "servicios no pasan"}{" "}
+                      a {form.revision || "la revisión nueva"}: quedarán
+                      superados y no podrán usarse en nuevos controles ni
+                      órdenes de trabajo. Los que ya se ejecutaron conservan su
+                      historial.
+                    </p>
+                  </div>
+                )}
 
-                  return (
-                    <div
-                      key={sourceId}
-                      className="rounded-xl border border-slate-400/40 bg-linear-to-br from-background/70 to-background/40 backdrop-blur-md dark:border-slate-600/40"
-                    >
-                      <div className="flex items-center gap-2 p-3">
-                        <Checkbox
-                          checked={isSelected}
-                          onCheckedChange={(checked) =>
-                            setSelected((current) => ({
-                              ...current,
-                              [sourceId]: !!checked,
-                            }))
-                          }
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">
-                            {service.name}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {CATEGORY_LABELS[service.category]}
-                            {` · ${service.tasks.length} tarea(s)`}
-                            {service.aircraft_ids.length > 0
-                              ? ` · ${service.aircraft_ids.length} aeronave(s)`
-                              : ""}
-                          </p>
+                <div className="flex flex-col gap-2">
+                  {services.map((service, index) => {
+                    const sourceId = service.source_service_id!;
+                    const isSelected = !!selected[sourceId];
+                    const isExpanded = expanded === sourceId;
+                    const isHighlighted =
+                      invalidTarget?.sourceId === sourceId &&
+                      isSelected &&
+                      validateServicePayload(service) !== null;
+
+                    return (
+                      <div
+                        key={sourceId}
+                        className={cn(
+                          "rounded-xl border bg-white transition-colors dark:bg-slate-900/60",
+                          isHighlighted
+                            ? "border-destructive/60 ring-1 ring-destructive/20"
+                            : "border-slate-200 dark:border-slate-700/60",
+                        )}
+                      >
+                        <div className="flex items-center gap-2.5 p-3">
+                          <Checkbox
+                            checked={isSelected}
+                            onCheckedChange={(checked) =>
+                              setSelected((current) => ({
+                                ...current,
+                                [sourceId]: !!checked,
+                              }))
+                            }
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="truncate text-sm font-medium">
+                                {service.name}
+                              </p>
+                              {isHighlighted && (
+                                <TagBadge tone="rose">Revisar datos</TagBadge>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground tabular-nums">
+                              {CATEGORY_LABELS[service.category]}
+                              {` · ${service.tasks.length} ${service.tasks.length === 1 ? "tarea" : "tareas"}`}
+                              {service.aircraft_ids.length > 0
+                                ? ` · ${service.aircraft_ids.length} ${service.aircraft_ids.length === 1 ? "aeronave" : "aeronaves"}`
+                                : ""}
+                            </p>
+                          </div>
+
+                          {isSelected && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 shrink-0 gap-1 text-xs max-sm:h-10 max-sm:text-sm"
+                              onClick={() =>
+                                setExpanded(isExpanded ? null : sourceId)
+                              }
+                            >
+                              {isExpanded ? "Cerrar" : "Revisar"}
+                              <ChevronDown
+                                className={cn(
+                                  "size-3.5 transition-transform",
+                                  isExpanded && "rotate-180",
+                                )}
+                              />
+                            </Button>
+                          )}
                         </div>
 
-                        {isSelected && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="shrink-0 gap-1 text-xs"
-                            onClick={() =>
-                              setExpanded(isExpanded ? null : sourceId)
-                            }
-                          >
-                            {isExpanded ? "Cerrar" : "Revisar"}
-                            <ChevronDown
-                              className={`size-3.5 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                        {isSelected && isExpanded && (
+                          <div className="border-t border-border/60 p-3.5">
+                            <RevisionServiceEditor
+                              value={service}
+                              onChange={(patch) => updateService(index, patch)}
+                              invalidTask={
+                                isHighlighted &&
+                                invalidTarget?.taskIndex !== undefined
+                                  ? {
+                                      index: invalidTarget.taskIndex,
+                                      nonce: invalidTarget.nonce,
+                                    }
+                                  : null
+                              }
                             />
-                          </Button>
+                          </div>
                         )}
                       </div>
-
-                      {isSelected && isExpanded && (
-                        <div className="border-t border-slate-400/30 p-3 dark:border-slate-600/30">
-                          <RevisionServiceEditor
-                            value={service}
-                            onChange={(patch) => updateService(index, patch)}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
-
-          {services.length === 0 && (
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-400/40 py-8 text-center dark:border-slate-600/40">
-              <Wrench className="size-5 text-muted-foreground/60" />
-              <p className="text-sm text-muted-foreground">
-                Este manual no tiene servicios vigentes que arrastrar.
-              </p>
-            </div>
-          )}
-
-          <DialogFooter className="mt-2">
-            <ActionTriggerButton
-              type="submit"
-              disabled={createManualRevision.isPending}
-            >
-              {createManualRevision.isPending ? (
-                <Loader2 className="mr-2 size-4 animate-spin" />
-              ) : null}
-              Registrar Revisión
-            </ActionTriggerButton>
-          </DialogFooter>
+            )}
+          </PanelSection>
         </form>
-      </DialogContent>
+      </FormDialogContent>
     </Dialog>
   );
 }

@@ -1,12 +1,21 @@
 "use client";
 
+import { useId, useState } from "react";
 import { ClipboardList, Plus, Trash2 } from "lucide-react";
 
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
+import { UnitCombobox } from "@/components/forms/general/compras/_components/UnitCombobox";
+import {
+  fieldClass,
+  numericFieldClass,
+  selectTriggerClass,
+  textareaClass,
+} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { PanelStaticLabel, SwitchRow } from "@/components/forms/PanelSection";
+import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
+import { IntervalListEditor } from "@/components/misc/IntervalListEditor";
+import { RequiredIndicator } from "@/components/misc/RequiredIndicator";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -14,33 +23,28 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { IntervalListEditor } from "@/components/misc/IntervalListEditor";
-import {
-  fieldClass,
-  labelClass,
-  textareaClass,
-  selectTriggerClass,
-} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
-import {
-  MSG3_TYPE_LABELS,
-  REQUIREMENT_TYPE_LABELS,
-} from "@/lib/maintenanceCatalogLabels";
-import {
-  CatalogRequirementType,
-  Msg3TaskType,
-} from "@/types/maintenanceCatalog";
 import {
   TaskFormData,
   TaskRequirementFormData,
 } from "@/actions/mantenimiento/catalogo/tareas/actions";
 import { useGetUnits } from "@/hooks/general/unidades/useGetPrimaryUnits";
+import { parseDecimalInput } from "@/lib/formatNumber";
+import {
+  MSG3_TYPE_LABELS,
+  REQUIREMENT_TYPE_LABELS,
+} from "@/lib/maintenanceCatalogLabels";
 import { useCompanyStore } from "@/stores/CompanyStore";
+import {
+  CatalogRequirementType,
+  Msg3TaskType,
+} from "@/types/maintenanceCatalog";
 
 export const emptyRequirement: TaskRequirementFormData = {
   requirement_type: "PART",
@@ -64,6 +68,56 @@ export const emptyTask: TaskFormData = {
   requirements: [],
 };
 
+function sanitizeDecimalDraft(raw: string): string {
+  const cleaned = raw.replace(/[^0-9.,]/g, "");
+  let seenSeparator = false;
+  let result = "";
+  for (const ch of cleaned) {
+    if (ch === "." || ch === ",") {
+      if (seenSeparator) continue;
+      seenSeparator = true;
+    }
+    result += ch;
+  }
+  return result;
+}
+
+function OptionalDecimalInput({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: number | null | undefined;
+  onChange: (value: number | null) => void;
+  placeholder?: string;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const display = draft ?? (value != null ? String(value) : "");
+
+  return (
+    <Input
+      type="text"
+      inputMode="decimal"
+      className={numericFieldClass}
+      value={display}
+      onChange={(e) => {
+        const sanitized = sanitizeDecimalDraft(e.target.value);
+        setDraft(sanitized);
+        if (!sanitized) {
+          onChange(null);
+          return;
+        }
+        const parsed = parseDecimalInput(sanitized);
+        if (parsed !== null && parsed >= 0) {
+          onChange(parsed);
+        }
+      }}
+      onBlur={() => setDraft(null)}
+      placeholder={placeholder}
+    />
+  );
+}
+
 interface TaskFieldsEditorProps {
   value: TaskFormData;
   onChange: (task: TaskFormData) => void;
@@ -76,6 +130,7 @@ interface TaskFieldsEditorProps {
  * que guardan de maneras distintas.
  */
 export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
+  const idPrefix = useId();
   const { selectedCompany } = useCompanyStore();
   const { data: units = [] } = useGetUnits(selectedCompany?.slug);
 
@@ -95,17 +150,17 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Los rótulos largos ocupan dos líneas: cada celda estira el rótulo y
-          ancla el campo abajo para que la fila quede pareja. */}
-      <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-2 [&>div]:flex [&>div]:flex-col [&>div]:gap-1.5 [&>div>label]:flex-1">
+      <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-2">
         <div>
-          <Label className={labelClass}>Tipo MSG-3</Label>
+          <PanelStaticLabel>Tipo MSG-3</PanelStaticLabel>
           <Select
             value={value.msg3_type}
             onValueChange={(v) => patch({ msg3_type: v as Msg3TaskType })}
           >
             <SelectTrigger className={selectTriggerClass}>
-              <SelectValue />
+              <span className="min-w-0 truncate">
+                <SelectValue />
+              </span>
             </SelectTrigger>
             <SelectContent>
               {Object.entries(MSG3_TYPE_LABELS).map(([key, label]) => (
@@ -118,7 +173,7 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
         </div>
 
         <div>
-          <Label className={labelClass}>ATA</Label>
+          <PanelStaticLabel>ATA</PanelStaticLabel>
           <Input
             className={fieldClass}
             value={value.ata}
@@ -128,7 +183,7 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
         </div>
 
         <div>
-          <Label className={labelClass}>N° de tarea (opcional)</Label>
+          <PanelStaticLabel>N° de tarea (opcional)</PanelStaticLabel>
           <Input
             className={fieldClass}
             value={value.task_number}
@@ -137,9 +192,9 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
         </div>
 
         <div>
-          <Label className={labelClass}>
+          <PanelStaticLabel>
             Referencia (sección/página del manual)
-          </Label>
+          </PanelStaticLabel>
           <Input
             className={fieldClass}
             value={value.reference}
@@ -148,26 +203,16 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
         </div>
 
         <div>
-          <Label className={labelClass}>Horas-hombre estimadas</Label>
-          <Input
-            type="number"
-            min={0}
-            step={0.5}
-            className={fieldClass}
-            value={value.estimated_man_hours ?? ""}
-            onChange={(e) =>
-              patch({
-                estimated_man_hours: e.target.value
-                  ? Number(e.target.value)
-                  : null,
-              })
-            }
+          <PanelStaticLabel>Horas-hombre estimadas</PanelStaticLabel>
+          <OptionalDecimalInput
+            value={value.estimated_man_hours}
+            onChange={(val) => patch({ estimated_man_hours: val })}
             placeholder="Ej: 2.5"
           />
         </div>
 
         <div>
-          <Label className={labelClass}>Especialidad requerida</Label>
+          <PanelStaticLabel>Especialidad requerida</PanelStaticLabel>
           <Input
             className={fieldClass}
             value={value.required_skill}
@@ -177,7 +222,10 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
         </div>
 
         <div className="md:col-span-2">
-          <Label className={labelClass}>Descripción</Label>
+          <PanelStaticLabel>
+            Descripción
+            <RequiredIndicator />
+          </PanelStaticLabel>
           <Textarea
             required
             rows={3}
@@ -188,64 +236,63 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
         </div>
       </div>
 
-      <div>
+      <div className="border-t border-border/60 pt-4">
         <IntervalListEditor
           intervals={value.intervals}
           onChange={(intervals) => patch({ intervals })}
           fieldClass={fieldClass}
           selectTriggerClass={selectTriggerClass}
-          labelClass={labelClass}
         />
-        <p className="mt-1 text-xs text-muted-foreground">
-          Vacío = la tarea hereda la periodicidad del servicio que la agrupa.
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          Si lo deja vacío, la tarea hereda la periodicidad del servicio que la
+          agrupa.
         </p>
       </div>
 
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <Label className={labelClass}>Requisitos</Label>
+      <div className="space-y-3 border-t border-border/60 pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <PanelStaticLabel className="pb-0.5">Requisitos</PanelStaticLabel>
             <p className="text-xs text-muted-foreground">
               Partes, herramientas, consumibles o mínimo general que exige el
               manual para esta tarea.
             </p>
           </div>
-          <Button
+          <ActionTriggerButton
             type="button"
-            variant="outline"
             size="sm"
-            className="shrink-0 gap-1.5"
+            className="h-8 shrink-0 px-2.5 text-xs max-sm:h-10 max-sm:text-sm"
             onClick={() =>
               patch({
                 requirements: [...value.requirements, { ...emptyRequirement }],
               })
             }
           >
-            <Plus className="size-3.5" />
-            Agregar
-          </Button>
+            <Plus className="mr-1.5 size-3.5" />
+            Agregar requisito
+          </ActionTriggerButton>
         </div>
 
         {value.requirements.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-400/40 py-8 text-center dark:border-slate-600/40">
+          <div className="flex flex-col items-center gap-1.5 rounded-xl border border-dashed border-border/70 bg-muted/20 py-7 text-center">
             <ClipboardList className="size-5 text-muted-foreground/60" />
-            <p className="text-sm text-muted-foreground">
-              Sin requisitos agregados.
+            <p className="text-sm font-medium text-muted-foreground">
+              Sin requisitos agregados
             </p>
-            <p className="text-xs text-muted-foreground/70">
-              Use &quot;Agregar&quot; para registrar partes, herramientas o
+            <p className="text-xs text-muted-foreground">
+              Use «Agregar requisito» para registrar partes, herramientas o
               consumibles.
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {value.requirements.map((req, index) => (
               <div
                 key={index}
-                className="rounded-xl border border-slate-400/40 bg-background/40 p-4 dark:border-slate-600/40"
+                className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700/60 dark:bg-slate-900/60"
               >
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <span className="text-xs font-semibold text-muted-foreground tabular-nums">
                     Requisito {index + 1}
                   </span>
                   <TooltipProvider delayDuration={120}>
@@ -255,7 +302,8 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="size-8 text-muted-foreground hover:text-destructive"
+                          aria-label="Quitar requisito"
+                          className="size-8 text-muted-foreground hover:text-destructive max-sm:size-10"
                           onClick={() =>
                             patch({
                               requirements: value.requirements.filter(
@@ -272,9 +320,9 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
                   </TooltipProvider>
                 </div>
 
-                <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-6 [&>div]:flex [&>div]:flex-col [&>div]:gap-1.5 [&>div>label]:flex-1">
+                <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-6">
                   <div className="sm:col-span-2">
-                    <Label className={labelClass}>Tipo</Label>
+                    <PanelStaticLabel>Tipo</PanelStaticLabel>
                     <Select
                       value={req.requirement_type}
                       onValueChange={(v) =>
@@ -284,7 +332,9 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
                       }
                     >
                       <SelectTrigger className={selectTriggerClass}>
-                        <SelectValue />
+                        <span className="min-w-0 truncate">
+                          <SelectValue />
+                        </span>
                       </SelectTrigger>
                       <SelectContent>
                         {Object.entries(REQUIREMENT_TYPE_LABELS).map(
@@ -299,7 +349,10 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
                   </div>
 
                   <div className="sm:col-span-4">
-                    <Label className={labelClass}>Descripción</Label>
+                    <PanelStaticLabel>
+                      Descripción
+                      <RequiredIndicator />
+                    </PanelStaticLabel>
                     <Input
                       required
                       className={fieldClass}
@@ -314,9 +367,9 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
                   </div>
 
                   <div className="sm:col-span-3">
-                    <Label className={labelClass}>
+                    <PanelStaticLabel>
                       N° de parte (referencial)
-                    </Label>
+                    </PanelStaticLabel>
                     <Input
                       className={fieldClass}
                       placeholder="Ej: P/N 1234-56"
@@ -330,49 +383,33 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
                   </div>
 
                   <div className="sm:col-span-1">
-                    <Label className={labelClass}>Cantidad</Label>
-                    <Input
-                      type="number"
-                      min={0}
-                      className={fieldClass}
-                      placeholder="Ej: 2"
-                      value={req.quantity ?? ""}
-                      onChange={(e) =>
-                        updateRequirement(index, {
-                          quantity: e.target.value
-                            ? Number(e.target.value)
-                            : null,
-                        })
+                    <PanelStaticLabel>Cantidad</PanelStaticLabel>
+                    <OptionalDecimalInput
+                      value={req.quantity}
+                      onChange={(val) =>
+                        updateRequirement(index, { quantity: val })
                       }
+                      placeholder="Ej: 2"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <Label className={labelClass}>Unidad</Label>
-                    <Select
-                      value={req.unit_id ? String(req.unit_id) : "none"}
-                      onValueChange={(v) =>
+                    <PanelStaticLabel>Unidad</PanelStaticLabel>
+                    <UnitCombobox
+                      clearable
+                      value={req.unit_id ? String(req.unit_id) : ""}
+                      onChange={(v) =>
                         updateRequirement(index, {
-                          unit_id: v === "none" ? null : Number(v),
+                          unit_id: v ? Number(v) : null,
                         })
                       }
-                    >
-                      <SelectTrigger className={selectTriggerClass}>
-                        <SelectValue placeholder="Sin unidad" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Sin unidad</SelectItem>
-                        {units.map((unit) => (
-                          <SelectItem key={unit.id} value={String(unit.id)}>
-                            {unit.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      units={units}
+                      placeholder="Sin unidad"
+                    />
                   </div>
 
                   <div className="sm:col-span-6">
-                    <Label className={labelClass}>Notas (opcional)</Label>
+                    <PanelStaticLabel>Notas (opcional)</PanelStaticLabel>
                     <Input
                       className={fieldClass}
                       placeholder="Ej: Sustituir solo con sello nuevo"
@@ -384,15 +421,16 @@ export function TaskFieldsEditor({ value, onChange }: TaskFieldsEditorProps) {
                   </div>
                 </div>
 
-                <label className="mt-4 flex w-fit items-center gap-2 text-sm text-muted-foreground">
-                  <Checkbox
+                <div className="mt-4 border-t border-border/50 pt-3">
+                  <SwitchRow
+                    id={`${idPrefix}-req-mandatory-${index}`}
                     checked={req.is_mandatory}
                     onCheckedChange={(checked) =>
-                      updateRequirement(index, { is_mandatory: !!checked })
+                      updateRequirement(index, { is_mandatory: checked })
                     }
+                    label="Obligatorio para cerrar la tarea"
                   />
-                  Obligatorio para cerrar la tarea
-                </label>
+                </div>
               </div>
             ))}
           </div>

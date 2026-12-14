@@ -73,9 +73,10 @@ export function SearchableCombobox<
       </PopoverTrigger>
       <PopoverContent
         matchTriggerWidth
-        align="start"
+        align="center"
         sideOffset={6}
-        className="overflow-hidden rounded-xl border-slate-400/60 p-0 shadow-lg dark:border-slate-600/60"
+        collisionPadding={12}
+        className="max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border-slate-400/60 p-0 shadow-lg dark:border-slate-600/60"
       >
         <Command>
           <CommandInput placeholder={searchPlaceholder} />

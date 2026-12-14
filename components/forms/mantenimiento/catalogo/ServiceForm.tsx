@@ -1,11 +1,24 @@
 "use client";
 
-import { BookOpen, Loader2, Wrench } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { BookOpen, ClipboardList, Plane, Save, Wrench } from "lucide-react";
+import { toast } from "sonner";
 
+import {
+  fieldClass,
+  selectTriggerClass,
+  textareaClass,
+} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { PanelSection, PanelStaticLabel } from "@/components/forms/PanelSection";
+import { ApplicableAircraftsPicker } from "@/components/forms/mantenimiento/catalogo/ApplicableAircraftsPicker";
+import {
+  InvalidTaskSignal,
+  ServiceTasksEditor,
+} from "@/components/forms/mantenimiento/catalogo/ServiceTasksEditor";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { IntervalListEditor } from "@/components/misc/IntervalListEditor";
+import { RequiredIndicator } from "@/components/misc/RequiredIndicator";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -13,37 +26,30 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
-import {
-  fieldClass,
-  labelClass,
-  textareaClass,
-  selectTriggerClass,
-  sectionClass,
-  SectionTitle,
-} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { Textarea } from "@/components/ui/textarea";
+import { ServiceFormData } from "@/actions/mantenimiento/catalogo/servicios/actions";
 import { useGetCatalogManuals } from "@/hooks/mantenimiento/catalogo/useGetCatalogManuals";
 import { useGetMaintenanceAircrafts } from "@/hooks/mantenimiento/planificacion/useGetMaintenanceAircrafts";
-import { IntervalListEditor } from "@/components/misc/IntervalListEditor";
-import { ServiceTasksEditor } from "@/components/forms/mantenimiento/catalogo/ServiceTasksEditor";
+import { useResettingState } from "@/hooks/useResettingState";
+import { validateServicePayload } from "@/lib/maintenanceCatalogForm";
 import { CATEGORY_LABELS, STATUS_LABELS } from "@/lib/maintenanceCatalogLabels";
+import { useCompanyStore } from "@/stores/CompanyStore";
 import {
   CatalogCategory,
   CatalogManual,
   CatalogService,
   CatalogStatus,
 } from "@/types/maintenanceCatalog";
-import { ServiceFormData } from "@/actions/mantenimiento/catalogo/servicios/actions";
-import { useCompanyStore } from "@/stores/CompanyStore";
-import { useResettingState } from "@/hooks/useResettingState";
 
 interface ServiceFormProps {
+  formId?: string;
   service?: CatalogService;
   isPending: boolean;
   onSubmit: (data: ServiceFormData) => void | Promise<void>;
-  submitLabel: string;
-  /** Dentro de un diálogo las tarjetas de sección anidan cristal sobre cristal. */
-  flat?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
+  submitLabel?: string;
+  /** Cuando el diálogo renderiza el pie con `FormDialogContent`, se oculta el botón interno. */
+  hideSubmit?: boolean;
   /**
    * Alta desde el detalle de un manual: el manual queda fijo (se muestra, no
    * se elige) y el formulario suma las tareas para crear todo de una vez.
@@ -64,11 +70,13 @@ const emptyState: ServiceFormData = {
 };
 
 export function ServiceForm({
+  formId,
   service,
   isPending,
   onSubmit,
-  submitLabel,
-  flat,
+  onDirtyChange,
+  submitLabel = "Guardar cambios",
+  hideSubmit = false,
   lockedManual,
 }: ServiceFormProps) {
   const { selectedCompany } = useCompanyStore();
@@ -79,9 +87,11 @@ export function ServiceForm({
   const { data: aircrafts = [] } = useGetMaintenanceAircrafts(
     selectedCompany?.slug,
   );
-  // Sin servicio el formulario es "nuevo": parte vacío en vez de conservar lo
-  // que quedó de una edición anterior.
-  const [form, setForm] = useResettingState<ServiceFormData>(
+  const [invalidTask, setInvalidTask] = useState<InvalidTaskSignal | null>(
+    null,
+  );
+
+  const initialForm = useMemo<ServiceFormData>(
     () =>
       service
         ? {
@@ -105,6 +115,20 @@ export function ServiceForm({
     [service, lockedManual],
   );
 
+  const [form, setForm] = useResettingState<ServiceFormData>(
+    () => initialForm,
+    [service, lockedManual],
+  );
+
+  const isDirty = useMemo(() => {
+    if (!service) return true;
+    return JSON.stringify(form) !== JSON.stringify(initialForm);
+  }, [service, form, initialForm]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
   // El select siempre ofrece los manuales vigentes; si el servicio ya
   // apuntaba a uno superado, se agrega aparte para no perder la referencia
   // ni que el select se vea "vacío" al editar.
@@ -113,31 +137,41 @@ export function ServiceForm({
       ? [...activeManuals, service.manual]
       : activeManuals;
 
-  const toggleAircraft = (id: number, checked: boolean) => {
-    setForm((f) => ({
-      ...f,
-      aircraft_ids: checked
-        ? [...f.aircraft_ids, id]
-        : f.aircraft_ids.filter((x) => x !== id),
-    }));
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed: ServiceFormData = {
+      ...form,
+      name: form.name.trim(),
+      code: form.code?.trim() ?? "",
+      description: form.description?.trim() ?? "",
+    };
+
+    const validation = validateServicePayload({
+      name: trimmed.name,
+      intervals: trimmed.intervals,
+      tasks: lockedManual && !service ? trimmed.tasks : undefined,
+    });
+
+    if (validation) {
+      setInvalidTask(
+        validation.invalidTaskIndex !== undefined
+          ? { index: validation.invalidTaskIndex, nonce: Date.now() }
+          : null,
+      );
+      toast.error(validation.message);
+      return;
+    }
+
+    setInvalidTask(null);
+    onSubmit(trimmed);
   };
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit(form);
-      }}
-      className="flex flex-col gap-5"
-    >
-      <section className={flat ? undefined : sectionClass}>
-        {!flat && (
-          <SectionTitle icon={Wrench} title="Datos del Servicio/Certificado" />
-        )}
-
+    <form id={formId} onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <PanelSection icon={Wrench} title="Datos del servicio o certificado">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label className={labelClass}>Categoría</Label>
+          <div>
+            <PanelStaticLabel>Categoría</PanelStaticLabel>
             <Select
               value={form.category}
               onValueChange={(v) =>
@@ -145,7 +179,9 @@ export function ServiceForm({
               }
             >
               <SelectTrigger className={selectTriggerClass}>
-                <SelectValue />
+                <span className="min-w-0 truncate">
+                  <SelectValue />
+                </span>
               </SelectTrigger>
               <SelectContent>
                 {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
@@ -157,14 +193,12 @@ export function ServiceForm({
             </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <Label className={labelClass}>Manual de referencia</Label>
+          <div>
+            <PanelStaticLabel>Manual de referencia</PanelStaticLabel>
             {lockedManual ? (
-              // Se entró desde el detalle de este manual: mostrarlo como un
-              // select abierto invita a cambiarlo y a salirse del contexto.
-              <div className="flex h-10 items-center gap-2 rounded-md border border-input bg-muted/40 px-3 text-sm">
+              <div className="flex h-10 cursor-not-allowed items-center gap-2 rounded-lg border border-slate-400/60 bg-muted/40 px-3 text-sm opacity-60 max-sm:text-base dark:border-slate-600/60">
                 <BookOpen className="size-4 shrink-0 text-muted-foreground" />
-                <span className="truncate">
+                <span className="min-w-0 truncate">
                   {lockedManual.name}
                   {lockedManual.revision ? ` (${lockedManual.revision})` : ""}
                 </span>
@@ -185,7 +219,9 @@ export function ServiceForm({
                 }
               >
                 <SelectTrigger className={selectTriggerClass}>
-                  <SelectValue placeholder="Sin manual" />
+                  <span className="min-w-0 truncate">
+                    <SelectValue placeholder="Sin manual" />
+                  </span>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Sin manual</SelectItem>
@@ -200,19 +236,22 @@ export function ServiceForm({
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <Label className={labelClass}>Nombre</Label>
+          <div>
+            <PanelStaticLabel>
+              Nombre
+              <RequiredIndicator />
+            </PanelStaticLabel>
             <Input
               required
               className={fieldClass}
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="Ej: Inspección 100 Horas"
+              placeholder="Ej: Inspección 100 horas"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <Label className={labelClass}>Código (opcional)</Label>
+          <div>
+            <PanelStaticLabel>Código (opcional)</PanelStaticLabel>
             <Input
               className={fieldClass}
               value={form.code}
@@ -221,21 +260,20 @@ export function ServiceForm({
             />
           </div>
 
-          <div className="space-y-1.5 md:col-span-2">
+          <div className="md:col-span-2">
             <IntervalListEditor
               intervals={form.intervals}
               onChange={(intervals) => setForm((f) => ({ ...f, intervals }))}
               fieldClass={fieldClass}
               selectTriggerClass={selectTriggerClass}
-              labelClass={labelClass}
             />
           </div>
 
           {/* Un servicio nuevo siempre nace vigente; el estado solo se ajusta
               después, cuando se cumple/reemplaza. */}
           {service && (
-            <div className="space-y-1.5">
-              <Label className={labelClass}>Estado</Label>
+            <div>
+              <PanelStaticLabel>Estado</PanelStaticLabel>
               <Select
                 value={form.status}
                 onValueChange={(v) =>
@@ -256,8 +294,8 @@ export function ServiceForm({
             </div>
           )}
 
-          <div className="space-y-1.5 md:col-span-2">
-            <Label className={labelClass}>Descripción</Label>
+          <div className="md:col-span-2">
+            <PanelStaticLabel>Descripción</PanelStaticLabel>
             <Textarea
               rows={2}
               className={textareaClass}
@@ -268,59 +306,60 @@ export function ServiceForm({
             />
           </div>
         </div>
-      </section>
+      </PanelSection>
 
-      <section className={flat ? undefined : sectionClass}>
-        {flat ? (
-          <div className="mb-2 space-y-1">
-            <Label className={labelClass}>Aeronaves aplicables</Label>
-            <p className="text-[13px] text-muted-foreground">
-              Solo las aeronaves marcadas verán este servicio/certificado en su
-              Control de Mantenimiento.
-            </p>
-          </div>
-        ) : (
-          <SectionTitle
-            icon={Wrench}
-            title="Aeronaves aplicables"
-            hint="Solo las aeronaves marcadas verán este servicio/certificado en su Control de Mantenimiento."
-          />
-        )}
-        <div className="grid max-h-64 grid-cols-2 gap-x-4 gap-y-2 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4">
-          {aircrafts.map((aircraft) => (
-            <label
-              key={aircraft.id}
-              className="flex items-center gap-2 text-sm"
-            >
-              <Checkbox
-                checked={form.aircraft_ids.includes(aircraft.id)}
-                onCheckedChange={(checked) =>
-                  toggleAircraft(aircraft.id, !!checked)
-                }
-              />
-              {aircraft.acronym}
-            </label>
-          ))}
-        </div>
-      </section>
+      <PanelSection
+        icon={Plane}
+        title="Aeronaves aplicables"
+        hint="Solo las aeronaves marcadas verán este servicio o certificado en su control de mantenimiento."
+      >
+        <ApplicableAircraftsPicker
+          aircrafts={aircrafts}
+          selectedIds={form.aircraft_ids}
+          onChange={(aircraft_ids) => setForm((f) => ({ ...f, aircraft_ids }))}
+        />
+      </PanelSection>
 
-      {/* Solo en el alta encadenada: al editar, las tareas se administran en
-          la página del servicio, que ya las guarda una por una. */}
+      {/* Solo en el alta encadenada: al editar, las tareas se administran
+          individualmente desde el panel del servicio. */}
       {lockedManual && !service && (
-        <section className={flat ? undefined : sectionClass}>
+        <PanelSection
+          icon={ClipboardList}
+          title="Tareas del servicio"
+          hint="Las tareas que se ejecutan cuando este servicio genera una orden de trabajo."
+        >
           <ServiceTasksEditor
+            hideHeader
             tasks={form.tasks ?? []}
-            onChange={(tasks) => setForm((f) => ({ ...f, tasks }))}
+            onChange={(tasks) => {
+              setForm((f) => ({ ...f, tasks }));
+              setInvalidTask(null);
+            }}
+            invalidTask={invalidTask}
           />
-        </section>
+        </PanelSection>
       )}
 
-      <div className="flex justify-end">
-        <ActionTriggerButton type="submit" disabled={isPending}>
-          {isPending ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
-          {submitLabel}
-        </ActionTriggerButton>
-      </div>
+      {!hideSubmit && (
+        <div className="flex justify-end max-sm:flex-col-reverse max-sm:[&>button]:w-full">
+          <DialogButton
+            type="submit"
+            tone="primary"
+            icon={
+              service ? (
+                <Save className="size-4" />
+              ) : (
+                <Wrench className="size-4" />
+              )
+            }
+            disabled={isPending || (!!service && !isDirty)}
+            busy={isPending}
+            className="min-w-35"
+          >
+            {submitLabel}
+          </DialogButton>
+        </div>
+      )}
     </form>
   );
 }

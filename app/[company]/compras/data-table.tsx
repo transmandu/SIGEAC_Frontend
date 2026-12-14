@@ -328,18 +328,22 @@ function DataTableInner<TData extends RowData>({
       updater:
         ColumnFiltersState | ((prev: ColumnFiltersState) => ColumnFiltersState),
     ) => {
-      const next =
-        typeof updater === "function" ? updater(columnFilters) : updater;
       if (serverFilters) {
+        const next =
+          typeof updater === "function"
+            ? updater(serverFilters.value)
+            : updater;
         serverFilters.onChange(next);
       } else {
-        setLocalColumnFilters(next);
+        setLocalColumnFilters((prev) =>
+          typeof updater === "function" ? updater(prev) : updater,
+        );
         setLocalPagination((prev) =>
           prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 },
         );
       }
     },
-    [columnFilters, serverFilters],
+    [serverFilters],
   );
   const [columnVisibility, setColumnVisibility] =
     useState<ColumnVisibilityState>({});
