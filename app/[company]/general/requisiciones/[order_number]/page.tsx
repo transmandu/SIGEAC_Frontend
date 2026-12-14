@@ -1785,7 +1785,9 @@ const RequisitionPage = () => {
                 <p className="text-xs text-blue-800/80 dark:text-blue-200/80">
                   Esta solicitud fue registrada por{" "}
                   <span className="font-medium">
-                    {data.created_by ? fullName(data.created_by) : "otro usuario"}
+                    {data.created_by
+                      ? fullName(data.created_by)
+                      : "otro usuario"}
                   </span>
                   , a quien corresponde su gestión. Desde aquí puede consultar
                   su detalle y seguimiento, sin permisos de modificación ni

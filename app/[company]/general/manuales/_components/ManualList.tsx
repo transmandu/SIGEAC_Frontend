@@ -185,209 +185,211 @@ export function ManualList({
           </span>
         </div>
 
-      <div className="flex items-center gap-2 border-b border-border/60 px-3 py-2.5">
-        <ToolbarSearch
-          value={search}
-          onChange={setSearch}
-          placeholder="Buscar manual..."
-          ariaLabel="Buscar manuales"
-          className="min-w-0 flex-1"
-        />
-        <FilterMenu
-          iconOnly
-          onReset={() => onFiltersChange({ status: [], support: [] })}
-          groups={[
-            {
-              title: "Estado",
-              options: Object.entries(STATUS_LABELS).map(([value, label]) => ({
-                value,
-                label,
-              })),
-              selected: filters.status,
-              onChange: (status) => onFiltersChange({ ...filters, status }),
-            },
-            {
-              title: "Soporte",
-              options: [
-                { value: "DIGITAL", label: "Digital" },
-                { value: "PHYSICAL", label: "Solo físico" },
-              ],
-              selected: filters.support,
-              onChange: (support) => onFiltersChange({ ...filters, support }),
-            },
-          ]}
-        />
-      </div>
+        <div className="flex items-center gap-2 border-b border-border/60 px-3 py-2.5">
+          <ToolbarSearch
+            value={search}
+            onChange={setSearch}
+            placeholder="Buscar manual..."
+            ariaLabel="Buscar manuales"
+            className="min-w-0 flex-1"
+          />
+          <FilterMenu
+            iconOnly
+            onReset={() => onFiltersChange({ status: [], support: [] })}
+            groups={[
+              {
+                title: "Estado",
+                options: Object.entries(STATUS_LABELS).map(
+                  ([value, label]) => ({
+                    value,
+                    label,
+                  }),
+                ),
+                selected: filters.status,
+                onChange: (status) => onFiltersChange({ ...filters, status }),
+              },
+              {
+                title: "Soporte",
+                options: [
+                  { value: "DIGITAL", label: "Digital" },
+                  { value: "PHYSICAL", label: "Solo físico" },
+                ],
+                selected: filters.support,
+                onChange: (support) => onFiltersChange({ ...filters, support }),
+              },
+            ]}
+          />
+        </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 lg:overflow-y-auto lg:overscroll-contain">
-        {loading ? (
-          <div className="space-y-2.5">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-28 w-full rounded-xl" />
-            ))}
-          </div>
-        ) : isError ? (
-          <div className="py-6">
-            <EmptyState
-              icon={AlertTriangle}
-              tone="error"
-              title="No se pudieron cargar los manuales"
-              description="Ocurrió un problema al consultar el catálogo."
-              action={
-                onRetry ? (
-                  <ActionTriggerButton type="button" onClick={onRetry}>
-                    <RefreshCw className="mr-2 size-4" />
-                    Reintentar
-                  </ActionTriggerButton>
-                ) : undefined
-              }
-            />
-          </div>
-        ) : visible.length === 0 && !showUnassigned ? (
-          <div className="py-6">
-            <EmptyState
-              icon={manuals.length === 0 && !filtered ? Inbox : SearchX}
-              title={
-                manuals.length === 0 && !filtered
-                  ? "Sin manuales registrados"
-                  : "Sin resultados"
-              }
-              description={
-                filtered && manuals.length === 0
-                  ? "Ningún manual coincide con los filtros activos."
-                  : "Intente con otro término de búsqueda."
-              }
-            />
-          </div>
-        ) : (
-          <>
-            {visible.map((manual) => {
-              const selected = manual.id === selectedId;
-              const superseded = manual.status === "SUPERSEDED";
-              const servicesCount = manual.services_count ?? 0;
-              const shownCount = matchCounts
-                ? (matchCounts.get(manual.id) ?? 0)
-                : servicesCount;
+        <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 lg:overflow-y-auto lg:overscroll-contain">
+          {loading ? (
+            <div className="space-y-2.5">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-28 w-full rounded-xl" />
+              ))}
+            </div>
+          ) : isError ? (
+            <div className="py-6">
+              <EmptyState
+                icon={AlertTriangle}
+                tone="error"
+                title="No se pudieron cargar los manuales"
+                description="Ocurrió un problema al consultar el catálogo."
+                action={
+                  onRetry ? (
+                    <ActionTriggerButton type="button" onClick={onRetry}>
+                      <RefreshCw className="mr-2 size-4" />
+                      Reintentar
+                    </ActionTriggerButton>
+                  ) : undefined
+                }
+              />
+            </div>
+          ) : visible.length === 0 && !showUnassigned ? (
+            <div className="py-6">
+              <EmptyState
+                icon={manuals.length === 0 && !filtered ? Inbox : SearchX}
+                title={
+                  manuals.length === 0 && !filtered
+                    ? "Sin manuales registrados"
+                    : "Sin resultados"
+                }
+                description={
+                  filtered && manuals.length === 0
+                    ? "Ningún manual coincide con los filtros activos."
+                    : "Intente con otro término de búsqueda."
+                }
+              />
+            </div>
+          ) : (
+            <>
+              {visible.map((manual) => {
+                const selected = manual.id === selectedId;
+                const superseded = manual.status === "SUPERSEDED";
+                const servicesCount = manual.services_count ?? 0;
+                const shownCount = matchCounts
+                  ? (matchCounts.get(manual.id) ?? 0)
+                  : servicesCount;
 
-              return (
-                <div
-                  key={manual.id}
+                return (
+                  <div
+                    key={manual.id}
+                    className={cn(
+                      cardClass(selected),
+                      superseded && !selected && "opacity-75",
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSelect(manual.id)}
+                      aria-pressed={selected}
+                      className="flex w-full min-w-0 flex-col gap-2.5 rounded-xl p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    >
+                      <span className="flex items-start gap-2.5 pr-8">
+                        <IconTile icon={BookOpen} selected={selected} />
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-2 text-sm font-semibold leading-snug text-slate-800 wrap-anywhere dark:text-slate-100">
+                            {manual.name}
+                          </span>
+                          {superseded && (
+                            <span className="mt-1 inline-flex">
+                              <TagBadge tone="slate">
+                                {STATUS_LABELS.SUPERSEDED}
+                              </TagBadge>
+                            </span>
+                          )}
+                        </span>
+                      </span>
+
+                      <span className="grid grid-cols-2 gap-x-3">
+                        <MiniField label="Código" value={manual.manual_code} />
+                        <MiniField label="Revisión" value={manual.revision} />
+                      </span>
+
+                      <span className="flex justify-center border-t border-border/60 pt-2">
+                        <ServicesCount
+                          count={shownCount}
+                          matched={matchCounts !== null}
+                        />
+                      </span>
+                    </button>
+
+                    <div className="absolute top-1.5 right-1.5">
+                      <ItemActions
+                        label={`Acciones de ${manual.name}`}
+                        actions={[
+                          {
+                            label: "Ver detalles",
+                            icon: Eye,
+                            onSelect: () => onAction(manual.id, "details"),
+                          },
+                          {
+                            label: "Editar manual",
+                            icon: Pencil,
+                            tone: "primary",
+                            hidden: !canManage,
+                            onSelect: () => onAction(manual.id, "edit"),
+                          },
+                          {
+                            label: "Nueva revisión",
+                            icon: History,
+                            hidden: !canManage || manual.status !== "ACTIVE",
+                            onSelect: () => onAction(manual.id, "revision"),
+                          },
+                          {
+                            label: "Eliminar manual",
+                            icon: Trash2,
+                            tone: "danger",
+                            hidden: !canManage || servicesCount > 0,
+                            onSelect: () => onAction(manual.id, "delete"),
+                          },
+                        ]}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+
+              {showUnassigned && (
+                <button
+                  type="button"
+                  onClick={() => onSelect(NO_MANUAL_ID)}
+                  aria-pressed={selectedId === NO_MANUAL_ID}
                   className={cn(
-                    cardClass(selected),
-                    superseded && !selected && "opacity-75",
+                    cardClass(selectedId === NO_MANUAL_ID),
+                    "flex w-full min-w-0 flex-col gap-2.5 border-dashed p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
                   )}
                 >
-                  <button
-                    type="button"
-                    onClick={() => onSelect(manual.id)}
-                    aria-pressed={selected}
-                    className="flex w-full min-w-0 flex-col gap-2.5 rounded-xl p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                  >
-                    <span className="flex items-start gap-2.5 pr-8">
-                      <IconTile icon={BookOpen} selected={selected} />
-                      <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 text-sm font-semibold leading-snug text-slate-800 wrap-anywhere dark:text-slate-100">
-                          {manual.name}
-                        </span>
-                        {superseded && (
-                          <span className="mt-1 inline-flex">
-                            <TagBadge tone="slate">
-                              {STATUS_LABELS.SUPERSEDED}
-                            </TagBadge>
-                          </span>
-                        )}
+                  <span className="flex items-start gap-2.5">
+                    <IconTile
+                      icon={BookDashed}
+                      selected={selectedId === NO_MANUAL_ID}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100">
+                        {NO_MANUAL_LABEL}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        Servicios pendientes de asignar manual
                       </span>
                     </span>
-
-                    <span className="grid grid-cols-2 gap-x-3">
-                      <MiniField label="Código" value={manual.manual_code} />
-                      <MiniField label="Revisión" value={manual.revision} />
-                    </span>
-
-                    <span className="flex justify-center border-t border-border/60 pt-2">
-                      <ServicesCount
-                        count={shownCount}
-                        matched={matchCounts !== null}
-                      />
-                    </span>
-                  </button>
-
-                  <div className="absolute top-1.5 right-1.5">
-                    <ItemActions
-                      label={`Acciones de ${manual.name}`}
-                      actions={[
-                        {
-                          label: "Ver detalles",
-                          icon: Eye,
-                          onSelect: () => onAction(manual.id, "details"),
-                        },
-                        {
-                          label: "Editar manual",
-                          icon: Pencil,
-                          tone: "primary",
-                          hidden: !canManage,
-                          onSelect: () => onAction(manual.id, "edit"),
-                        },
-                        {
-                          label: "Nueva revisión",
-                          icon: History,
-                          hidden: !canManage || manual.status !== "ACTIVE",
-                          onSelect: () => onAction(manual.id, "revision"),
-                        },
-                        {
-                          label: "Eliminar manual",
-                          icon: Trash2,
-                          tone: "danger",
-                          hidden: !canManage || servicesCount > 0,
-                          onSelect: () => onAction(manual.id, "delete"),
-                        },
-                      ]}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-
-            {showUnassigned && (
-              <button
-                type="button"
-                onClick={() => onSelect(NO_MANUAL_ID)}
-                aria-pressed={selectedId === NO_MANUAL_ID}
-                className={cn(
-                  cardClass(selectedId === NO_MANUAL_ID),
-                  "flex w-full min-w-0 flex-col gap-2.5 border-dashed p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
-                )}
-              >
-                <span className="flex items-start gap-2.5">
-                  <IconTile
-                    icon={BookDashed}
-                    selected={selectedId === NO_MANUAL_ID}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100">
-                      {NO_MANUAL_LABEL}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      Servicios pendientes de asignar manual
-                    </span>
                   </span>
-                </span>
 
-                <span className="flex justify-center border-t border-border/60 pt-2">
-                  <ServicesCount
-                    count={
-                      matchCounts
-                        ? (matchCounts.get(NO_MANUAL_ID) ?? unassignedCount)
-                        : unassignedCount
-                    }
-                    matched={matchCounts !== null}
-                  />
-                </span>
-              </button>
-            )}
-          </>
-        )}
-      </div>
+                  <span className="flex justify-center border-t border-border/60 pt-2">
+                    <ServicesCount
+                      count={
+                        matchCounts
+                          ? (matchCounts.get(NO_MANUAL_ID) ?? unassignedCount)
+                          : unassignedCount
+                      }
+                      matched={matchCounts !== null}
+                    />
+                  </span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </aside>
     </TooltipProvider>
   );

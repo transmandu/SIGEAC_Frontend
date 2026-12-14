@@ -234,7 +234,9 @@ const CostManagementPage = () => {
   return (
     <ContentLayout
       title="Gestión de Costos"
-      loading={!selectedCompany?.slug || (listing.isLoading && !listing.isError)}
+      loading={
+        !selectedCompany?.slug || (listing.isLoading && !listing.isError)
+      }
       loadingProgress={{
         completed:
           Number(Boolean(selectedCompany?.slug)) +

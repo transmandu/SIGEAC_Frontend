@@ -52,10 +52,7 @@ const RecepcionGeneralPage = () => {
   }, [intakes, deferredSearch]);
 
   return (
-    <ContentLayout
-      title="Recepción General"
-      loading={isLoading && !isError}
-    >
+    <ContentLayout title="Recepción General" loading={isLoading && !isError}>
       <div className="flex flex-col gap-6">
         <PageHeader />
 

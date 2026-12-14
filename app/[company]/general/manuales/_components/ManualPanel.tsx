@@ -169,19 +169,11 @@ export function ManualPanel({
   if (isLoading || isError || (!manual && !unassigned)) {
     return (
       <section
-        className={cn(
-          SURFACE_CLASS,
-          "min-h-72 justify-center p-6",
-          className,
-        )}
+        className={cn(SURFACE_CLASS, "min-h-72 justify-center p-6", className)}
       >
         {onBackToList && (
           <div className="mb-4 lg:hidden">
-            <ActionTriggerButton
-              type="button"
-              size="sm"
-              onClick={onBackToList}
-            >
+            <ActionTriggerButton type="button" size="sm" onClick={onBackToList}>
               <ArrowLeft className="mr-1.5 size-4" />
               Volver a los manuales
             </ActionTriggerButton>

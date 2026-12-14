@@ -161,8 +161,7 @@ const Meta = ({ label, value }: { label: string; value?: string | null }) =>
     <span className="inline-flex items-center gap-1.5">
       <User className="size-3.5 shrink-0" />
       <span>
-        {label}{" "}
-        <span className="font-medium text-foreground">{value}</span>
+        {label} <span className="font-medium text-foreground">{value}</span>
       </span>
     </span>
   ) : null;

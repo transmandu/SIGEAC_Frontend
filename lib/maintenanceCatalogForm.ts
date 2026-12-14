@@ -74,7 +74,11 @@ export function validateTaskFormData(task: TaskFormData): string | null {
     return "Ingrese la descripción de la tarea.";
   }
 
-  if (task.intervals.some((i) => !Number.isFinite(i.interval_value) || i.interval_value <= 0)) {
+  if (
+    task.intervals.some(
+      (i) => !Number.isFinite(i.interval_value) || i.interval_value <= 0,
+    )
+  ) {
     return "Todos los intervalos de la tarea deben tener un valor mayor a cero.";
   }
 

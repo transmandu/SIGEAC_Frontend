@@ -159,7 +159,9 @@ const ManualsPage = () => {
     null;
 
   const loadingList =
-    loadingManuals || (pendingManuals && !errorManuals) || (filteringServices && loadingAllServices);
+    loadingManuals ||
+    (pendingManuals && !errorManuals) ||
+    (filteringServices && loadingAllServices);
   const anyFilter =
     aircraftId != null ||
     filteringServices ||

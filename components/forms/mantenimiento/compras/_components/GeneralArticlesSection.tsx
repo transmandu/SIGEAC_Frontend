@@ -659,7 +659,10 @@ export function GeneralArticlesSection({
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="overflow-hidden p-0" matchTriggerWidth>
+                      <PopoverContent
+                        className="overflow-hidden p-0"
+                        matchTriggerWidth
+                      >
                         <Command shouldFilter={false}>
                           <CommandInput
                             placeholder="Buscar..."

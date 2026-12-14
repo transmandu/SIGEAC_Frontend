@@ -9,7 +9,10 @@ import {
   selectTriggerClass,
   textareaClass,
 } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
-import { PanelSection, PanelStaticLabel } from "@/components/forms/PanelSection";
+import {
+  PanelSection,
+  PanelStaticLabel,
+} from "@/components/forms/PanelSection";
 import { ApplicableAircraftsPicker } from "@/components/forms/mantenimiento/catalogo/ApplicableAircraftsPicker";
 import {
   InvalidTaskSignal,
