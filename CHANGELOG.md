@@ -1,3 +1,7 @@
+## v4.142.0 — 2026-12-14
+
+- feat(sms): add external audit questionnaire and audit minute screens (#475)
+
 ## v4.141.0 — 2026-12-14
 
 - feat: enhance loading experience with ContentLoader component (#474)
