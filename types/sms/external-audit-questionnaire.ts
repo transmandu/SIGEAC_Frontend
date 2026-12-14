@@ -50,15 +50,30 @@ export interface ExternalAuditQuestionnaireFinding {
   sort: number;
 }
 
+/** Empleado que realizó la auditoría. */
+export interface ExternalAuditQuestionnaireAuditor {
+  id: number;
+  first_name: string;
+  middle_name?: string | null;
+  last_name: string;
+  second_last_name?: string | null;
+}
+
 export interface ExternalAuditQuestionnaire {
   id: number;
   number: string;
   audit_date: string;
+  /** Empresa de la base maestra. */
+  audited_company_id: number | null;
   audited_company_name: string;
   audited_company_responsible: string;
   evaluated_area: string;
   audit_type: ExternalAuditQuestionnaireType;
+  /** Empleado auditor. */
+  auditor_employee_id: number | null;
+  /** Copia histórica del nombre del auditor. */
   auditor_name: string;
+  auditor_employee?: ExternalAuditQuestionnaireAuditor | null;
   evaluation_criterion: string;
   document: string | null;
   library_document_id: number | null;
@@ -88,11 +103,11 @@ export interface ExternalAuditQuestionnaireFindingPayload {
 export interface StoreExternalAuditQuestionnairePayload {
   number?: string;
   audit_date: string;
-  audited_company_name: string;
+  audited_company_id: number;
   audited_company_responsible: string;
   evaluated_area: string;
   audit_type: ExternalAuditQuestionnaireType;
-  auditor_name: string;
+  auditor_employee_id: number;
   evaluation_criterion: string;
   answers: ExternalAuditQuestionnaireAnswerPayload[];
   findings?: ExternalAuditQuestionnaireFindingPayload[];

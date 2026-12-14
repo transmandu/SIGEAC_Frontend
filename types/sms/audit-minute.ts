@@ -12,6 +12,7 @@ export interface AuditMinuteQuestionnaireSummary {
   id: number;
   number: string;
   audit_date: string;
+  audited_company_id: number | null;
   audited_company_name: string;
   evaluated_area: string;
 }

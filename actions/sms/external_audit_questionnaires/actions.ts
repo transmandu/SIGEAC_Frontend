@@ -37,8 +37,8 @@ function buildFormData(
 
   if (data.number) formData.append("number", data.number);
   if (data.audit_date) formData.append("audit_date", data.audit_date);
-  if (data.audited_company_name) {
-    formData.append("audited_company_name", data.audited_company_name);
+  if (data.audited_company_id != null) {
+    formData.append("audited_company_id", String(data.audited_company_id));
   }
   if (data.audited_company_responsible) {
     formData.append(
@@ -50,7 +50,9 @@ function buildFormData(
     formData.append("evaluated_area", data.evaluated_area);
   }
   if (data.audit_type) formData.append("audit_type", data.audit_type);
-  if (data.auditor_name) formData.append("auditor_name", data.auditor_name);
+  if (data.auditor_employee_id != null) {
+    formData.append("auditor_employee_id", String(data.auditor_employee_id));
+  }
   if (data.evaluation_criterion) {
     formData.append("evaluation_criterion", data.evaluation_criterion);
   }

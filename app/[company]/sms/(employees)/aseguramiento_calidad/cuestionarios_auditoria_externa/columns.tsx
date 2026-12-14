@@ -6,6 +6,7 @@ import { type AppColumnDef } from "@/lib/table";
 import { Badge } from "@/components/ui/badge";
 import ExternalAuditQuestionnaireActions from "@/components/dropdowns/aerolinea/sms/ExternalAuditQuestionnaireActions";
 import { EXTERNAL_AUDIT_QUESTIONNAIRE_TYPE_LABELS } from "@/lib/sms/external-audit-questionnaire";
+import { fullName } from "@/lib/person-name";
 import { dateFormat } from "@/lib/utils";
 
 export const columns: AppColumnDef<ExternalAuditQuestionnaire>[] = [
@@ -60,14 +61,16 @@ export const columns: AppColumnDef<ExternalAuditQuestionnaire>[] = [
     ),
   },
   {
-    accessorKey: "auditor_name",
+    id: "auditor",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Auditor" />
     ),
     meta: { title: "Auditor" },
     cell: ({ row }) => (
       <div className="max-w-48 truncate text-center">
-        {row.original.auditor_name}
+        {row.original.auditor_employee
+          ? fullName(row.original.auditor_employee, row.original.auditor_name)
+          : row.original.auditor_name}
       </div>
     ),
   },

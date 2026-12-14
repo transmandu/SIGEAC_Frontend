@@ -404,6 +404,20 @@ export function AuditMinuteForm({
       return;
     }
 
+    // Si el cuestionario ya guarda la empresa como FK, se usa directamente.
+    if (questionnaire?.audited_company_id) {
+      form.setValue(
+        "audited_company_id",
+        String(questionnaire.audited_company_id),
+        {
+          shouldValidate: true,
+        },
+      );
+      companyPrefilled.current = true;
+
+      return;
+    }
+
     const name = questionnaire?.audited_company_name?.trim().toLowerCase();
 
     if (!name || corporateUnits.length === 0) {

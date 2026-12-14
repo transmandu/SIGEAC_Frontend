@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { useGetExternalAuditQuestionnaire } from "@/hooks/sms/external_audit_questionnaires/useGetExternalAuditQuestionnaire";
 import { downloadDocumentFile } from "@/lib/Library/download-helper";
 import { notifyError } from "@/lib/notify-error";
+import { fullName } from "@/lib/person-name";
 import {
   EXTERNAL_AUDIT_QUESTIONNAIRE_FINDING_LABELS,
   EXTERNAL_AUDIT_QUESTIONNAIRE_TYPE_LABELS,
@@ -154,6 +155,10 @@ export function ExternalAuditQuestionnaireDetail({
     (finding) => finding.kind === "NONCONFORMITY",
   ).length;
 
+  const auditorName = questionnaire.auditor_employee
+    ? fullName(questionnaire.auditor_employee, questionnaire.auditor_name)
+    : questionnaire.auditor_name;
+
   const generalItems = [
     {
       icon: CalendarDays,
@@ -177,7 +182,7 @@ export function ExternalAuditQuestionnaireDetail({
     {
       icon: User,
       label: "Auditor",
-      value: questionnaire.auditor_name,
+      value: auditorName,
     },
     {
       icon: User,
@@ -249,7 +254,7 @@ export function ExternalAuditQuestionnaireDetail({
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <User className="size-4 shrink-0" />
-                {questionnaire.auditor_name}
+                {auditorName}
               </span>
             </div>
           </div>

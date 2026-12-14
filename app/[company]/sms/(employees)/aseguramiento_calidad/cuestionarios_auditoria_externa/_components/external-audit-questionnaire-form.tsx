@@ -21,6 +21,7 @@ import FolderSelect from "@/components/library/FolderSelect";
 import { RequiredIndicator } from "@/components/misc/RequiredIndicator";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ComboboxField } from "@/components/ui/ComboboxField";
 import { DatePickerField } from "@/components/ui/DatePickerField";
 import {
   Form,
@@ -45,8 +46,11 @@ import {
   useCreateExternalAuditQuestionnaire,
   useUpdateExternalAuditQuestionnaire,
 } from "@/actions/sms/external_audit_questionnaires/actions";
+import { useGetAllEmployeesByCompany } from "@/hooks/ajustes/empleados/useGetAllEmployees";
+import { useGetAuditCorporateUnits } from "@/hooks/sms/audit_minutes/useGetAuditCorporateUnits";
 import { useGetExternalAuditQuestionnaireCriteria } from "@/hooks/sms/external_audit_questionnaires/useGetExternalAuditQuestionnaireCriteria";
 import { useGetNextExternalAuditQuestionnaireNumber } from "@/hooks/sms/external_audit_questionnaires/useGetNextExternalAuditQuestionnaireNumber";
+import { fullName } from "@/lib/person-name";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import type {
   ExternalAuditQuestionnaire,
@@ -66,10 +70,7 @@ const formSchema = z
   .object({
     number: z.string().max(50, "Máximo 50 caracteres").optional(),
     audit_date: z.string().min(1, "La fecha es obligatoria"),
-    audited_company_name: z
-      .string()
-      .min(1, "La empresa auditada es obligatoria")
-      .max(255, "Máximo 255 caracteres"),
+    audited_company_id: z.string().min(1, "La empresa auditada es obligatoria"),
     audited_company_responsible: z
       .string()
       .min(1, "El responsable es obligatorio")
@@ -79,10 +80,7 @@ const formSchema = z
       .min(1, "El área evaluada es obligatoria")
       .max(255, "Máximo 255 caracteres"),
     audit_type: z.enum(["EXTERNA"]),
-    auditor_name: z
-      .string()
-      .min(1, "El nombre del auditor es obligatorio")
-      .max(255, "Máximo 255 caracteres"),
+    auditor_employee_id: z.string().min(1, "El auditor es obligatorio"),
     evaluation_criterion: z
       .string()
       .min(1, "El criterio a evaluar es obligatorio")
@@ -164,17 +162,19 @@ export function ExternalAuditQuestionnaireForm({
     useUpdateExternalAuditQuestionnaire();
   const { data: criteria, isLoading: isLoadingCriteria } =
     useGetExternalAuditQuestionnaireCriteria(company);
+  const { data: employees = [] } = useGetAllEmployeesByCompany(company);
+  const { data: corporateUnits = [] } = useGetAuditCorporateUnits(company);
 
   const form = useForm<ExternalAuditQuestionnaireFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       number: "",
       audit_date: toCalendarPayload(new Date()) ?? "",
-      audited_company_name: "",
+      audited_company_id: "",
       audited_company_responsible: "",
       evaluated_area: "",
       audit_type: "EXTERNA",
-      auditor_name: "",
+      auditor_employee_id: "",
       evaluation_criterion: "",
       answers: [],
       findings: [],
@@ -197,6 +197,25 @@ export function ExternalAuditQuestionnaireForm({
   const watchedAnswers = useWatch({ control: form.control, name: "answers" });
   const watchedFindings = useWatch({ control: form.control, name: "findings" });
   const answers = useMemo(() => watchedAnswers ?? [], [watchedAnswers]);
+
+  const auditedCompanyOptions = useMemo(
+    () =>
+      corporateUnits.map((unit) => ({
+        value: String(unit.id),
+        label: unit.acronym ? `${unit.name} (${unit.acronym})` : unit.name,
+      })),
+    [corporateUnits],
+  );
+
+  const auditorOptions = useMemo(
+    () =>
+      employees.map((employee) => ({
+        value: String(employee.id),
+        label: fullName(employee),
+        badge: employee.job_title?.name,
+      })),
+    [employees],
+  );
 
   const { data: nextNumber } = useGetNextExternalAuditQuestionnaireNumber(
     company,
@@ -237,11 +256,15 @@ export function ExternalAuditQuestionnaireForm({
       form.reset({
         number: questionnaire.number,
         audit_date: questionnaire.audit_date?.split("T")[0] ?? "",
-        audited_company_name: questionnaire.audited_company_name,
+        audited_company_id: questionnaire.audited_company_id
+          ? String(questionnaire.audited_company_id)
+          : "",
         audited_company_responsible: questionnaire.audited_company_responsible,
         evaluated_area: questionnaire.evaluated_area,
         audit_type: questionnaire.audit_type,
-        auditor_name: questionnaire.auditor_name,
+        auditor_employee_id: questionnaire.auditor_employee_id
+          ? String(questionnaire.auditor_employee_id)
+          : "",
         evaluation_criterion: questionnaire.evaluation_criterion,
         answers: auditAnswers,
         findings: questionnaire.findings.map((finding) => ({
@@ -314,11 +337,11 @@ export function ExternalAuditQuestionnaireForm({
     if (step === 1) {
       fieldsToValidate = [
         "audit_date",
-        "audited_company_name",
+        "audited_company_id",
         "audited_company_responsible",
         "evaluated_area",
         "audit_type",
-        "auditor_name",
+        "auditor_employee_id",
         "evaluation_criterion",
       ];
     } else if (step === 2) {
@@ -345,11 +368,11 @@ export function ExternalAuditQuestionnaireForm({
     const payload = {
       number: data.number?.trim() || undefined,
       audit_date: data.audit_date,
-      audited_company_name: data.audited_company_name.trim(),
+      audited_company_id: Number(data.audited_company_id),
       audited_company_responsible: data.audited_company_responsible.trim(),
       evaluated_area: data.evaluated_area.trim(),
       audit_type: data.audit_type,
-      auditor_name: data.auditor_name.trim(),
+      auditor_employee_id: Number(data.auditor_employee_id),
       evaluation_criterion: data.evaluation_criterion.trim(),
       answers: data.answers.map((answer) => ({
         id: answer.id,
@@ -493,20 +516,15 @@ export function ExternalAuditQuestionnaireForm({
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="audited_company_name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>
-                          Empresa auditada <RequiredIndicator />
-                        </FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                  <ComboboxField
+                    form={form}
+                    name="audited_company_id"
+                    label="Empresa auditada"
+                    placeholder="Seleccionar empresa..."
+                    searchPlaceholder="Buscar empresa..."
+                    emptyText="No se encontraron empresas."
+                    options={auditedCompanyOptions}
+                    required
                   />
 
                   <FormField
@@ -515,8 +533,7 @@ export function ExternalAuditQuestionnaireForm({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>
-                          Responsable de la empresa auditada{" "}
-                          <RequiredIndicator />
+                          Responsable <RequiredIndicator />
                         </FormLabel>
                         <FormControl>
                           <Input {...field} />
@@ -568,20 +585,15 @@ export function ExternalAuditQuestionnaireForm({
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="auditor_name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>
-                          Nombre del auditor <RequiredIndicator />
-                        </FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                  <ComboboxField
+                    form={form}
+                    name="auditor_employee_id"
+                    label="Auditor"
+                    placeholder="Seleccionar auditor..."
+                    searchPlaceholder="Buscar empleado..."
+                    emptyText="No se encontraron empleados."
+                    options={auditorOptions}
+                    required
                   />
                 </div>
 
@@ -594,7 +606,7 @@ export function ExternalAuditQuestionnaireForm({
                         Criterio a evaluar <RequiredIndicator />
                       </FormLabel>
                       <FormControl>
-                        <Textarea {...field} rows={3} />
+                        <Input {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
