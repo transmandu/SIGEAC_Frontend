@@ -8,7 +8,7 @@ import { parseISO } from "date-fns";
  * tiene nada de eso (se muestra vacío y se deja como está al guardar).
  */
 type CurrentCompliance = {
-  applied_date: string;
+  applied_date: string | null;
   applied_hours?: number | string | null;
   applied_cycles?: number | string | null;
   consumed_hours?: number | string | null;
@@ -20,7 +20,7 @@ const toNumber = (value: number | string | null | undefined) =>
   value === null || value === undefined ? undefined : Number(value);
 
 export const appliedDateOf = (compliance?: CurrentCompliance) =>
-  compliance ? parseISO(compliance.applied_date) : undefined;
+  compliance?.applied_date ? parseISO(compliance.applied_date) : undefined;
 
 /** La lectura de la unidad del intervalo (los días no se leen). */
 export const appliedReadingOf = (

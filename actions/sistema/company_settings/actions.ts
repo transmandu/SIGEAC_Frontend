@@ -8,6 +8,10 @@ import { notifyError } from "@/lib/notify-error";
 type UpdateCompanySettingsPayload = {
   quarantine_legal_days?: number;
   timezone?: string;
+  alert_advance_months?: number;
+  library_admin_user_ids?: number[];
+  library_max_storage_gb?: number;
+  library_max_video_mb?: number;
 };
 
 export const useUpdateCompanySettings = () => {
@@ -43,6 +47,28 @@ export const useUpdateCompanySettings = () => {
       // refresca todo para que no queden vistas cacheadas con la zona vieja.
       if (variables.timezone) {
         queryClient.invalidateQueries();
+      }
+
+      // La anticipación decide qué ítems de Planificación alertan: las tarjetas
+      // de alerta y los listados de los controles se calculan en el backend.
+      if (variables.alert_advance_months !== undefined) {
+        queryClient.invalidateQueries();
+      }
+
+      if (variables.library_admin_user_ids !== undefined) {
+        queryClient.invalidateQueries({ queryKey: ["library-documents"] });
+        queryClient.invalidateQueries({
+          queryKey: ["library-document-shares"],
+        });
+        queryClient.invalidateQueries({ queryKey: ["library-folder-shares"] });
+        queryClient.invalidateQueries({ queryKey: ["library-share-requests"] });
+      }
+
+      if (
+        variables.library_max_storage_gb !== undefined ||
+        variables.library_max_video_mb !== undefined
+      ) {
+        queryClient.invalidateQueries({ queryKey: ["library-storage-stats"] });
       }
 
       toast.success("¡Parámetros actualizados!", {

@@ -14,8 +14,10 @@ import { RetiredControlBanner } from "@/components/planificacion/controles/Retir
 const EditMaintenanceControlPage = () => {
   const { id } = useParams<{ id: string }>();
   const { selectedCompany } = useCompanyStore();
-  const { data, isLoading, isError, isFetchedAfterMount } =
-    useGetMaintenanceControl(selectedCompany?.slug, id);
+  const { data, isPending, isError, isFetchedAfterMount } =
+    useGetMaintenanceControl(selectedCompany?.slug, id, {
+      refetchOnMount: "always",
+    });
 
   return (
     <ContentLayout title="Editar Control de Mantenimiento">
@@ -36,7 +38,7 @@ const EditMaintenanceControlPage = () => {
           </div>
         </div>
 
-        {(isLoading || (data && !isFetchedAfterMount)) && <LoadingPage />}
+        {(isPending || (data && !isFetchedAfterMount)) && <LoadingPage />}
 
         {isError && (
           <Alert variant="destructive">

@@ -30,7 +30,9 @@ const ShippingAgenciesPage = () => {
 
   useEffect(() => {
     if (agencies && agencies.length > 0) {
-      registerTour("agencias-envio", "Agencias de Envío", agenciasEnvioSteps);
+      registerTour("agencias-envio", "Agentes de Envío", agenciasEnvioSteps, {
+        onlyVisible: true,
+      });
     }
 
     return () => unregisterTour("agencias-envio");
@@ -59,6 +61,13 @@ const ShippingAgenciesPage = () => {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Agentes de Envío"
       heading="Agentes de Envío"
       description="Visualiza y administra las agencias/agentes de envío registradas dentro de la configuración global del sistema."

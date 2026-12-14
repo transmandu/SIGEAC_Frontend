@@ -1,7 +1,11 @@
 "use client";
 
 import ConditionDropdownActions from "@/components/dropdowns/ajustes/ConditionDropdownActions";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import { TagBadge } from "@/components/misc/TagBadge";
 import { type AppColumnDef } from "@/lib/table";
 import { Condition } from "@/types";
@@ -51,11 +55,21 @@ export const columns: AppColumnDef<Condition>[] = [
 
   {
     accessorKey: "excluded_from_cost",
+    filterFn: exactOptionFilterFn,
     size: 180,
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="En reportes de costo" />
+        <DataTableColumnHeader
+          column={column}
+          title="En reportes de costo"
+          filterOptions={
+            [
+              { value: "true", label: "No suma al costo" },
+              { value: "false", label: "Suma al costo" },
+            ] satisfies FilterOption[]
+          }
+        />
       </div>
     ),
 
@@ -75,6 +89,8 @@ export const columns: AppColumnDef<Condition>[] = [
   {
     id: "actions",
     size: 100,
+    enableSorting: false,
+    enableHiding: false,
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">

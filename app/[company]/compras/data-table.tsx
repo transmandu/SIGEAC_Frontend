@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useMemo, useState, useCallback } from "react";
+import React, {
+  useMemo,
+  useState,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
 import {
   ColumnFiltersState,
   ExpandedState,
@@ -21,6 +27,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 import { AlertTriangle, SearchX } from "lucide-react";
 import { MobileSortControl } from "@/components/tables/MobileSortControl";
@@ -67,6 +79,33 @@ const MOBILE_LEFT =
 const MOBILE_FIELD_LABEL =
   "max-md:before:content-[attr(data-label)] max-md:before:text-[11px] max-md:before:font-semibold max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-muted-foreground";
 
+const STICKY_ACTIVE_EDGE_CLASS =
+  "md:border-l md:border-slate-200/70 md:shadow-[-8px_0_16px_-10px_rgba(15,23,42,0.14)] dark:md:border-slate-700/60 dark:md:shadow-[-8px_0_16px_-10px_rgba(0,0,0,0.45)]";
+
+const STICKY_HEAD_CLASS =
+  "md:sticky md:right-0 md:z-20 md:bg-slate-50 md:transition-shadow md:duration-150 dark:md:bg-slate-800";
+
+const STICKY_CELL_CLASS =
+  "md:sticky md:right-0 md:z-10 md:bg-white md:transition-[background-color,box-shadow] md:duration-150 md:group-hover/row:bg-slate-50 md:group-data-[mark=active]/row:group-hover/row:bg-white md:after:pointer-events-none md:after:absolute md:after:inset-0 md:after:transition-colors md:after:duration-150 md:group-data-[mark=active]/row:after:bg-primary/6 md:group-data-[mark=recent]/row:after:bg-primary/3 md:group-data-[mark=recent]/row:group-hover/row:after:bg-primary/5 md:group-data-[mark=fading]/row:after:bg-transparent md:group-data-[mark=fading]/row:after:duration-2500 dark:md:bg-slate-900 dark:md:group-hover/row:bg-slate-800 dark:md:group-data-[mark=active]/row:group-hover/row:bg-slate-900";
+
+const PRIORITY_RAIL: Record<string, { label: string; barCls: string }> = {
+  HIGH: {
+    label: "Prioridad alta",
+    barCls:
+      "bg-rose-500/75 group-hover/row:bg-rose-500 dark:bg-rose-500/70 dark:group-hover/row:bg-rose-400",
+  },
+  MEDIUM: {
+    label: "Prioridad media",
+    barCls:
+      "bg-amber-400/65 group-hover/row:bg-amber-400 dark:bg-amber-400/60 dark:group-hover/row:bg-amber-400",
+  },
+  LOW: {
+    label: "Prioridad baja",
+    barCls:
+      "bg-emerald-500/50 group-hover/row:bg-emerald-500/80 dark:bg-emerald-400/50 dark:group-hover/row:bg-emerald-400/80",
+  },
+};
+
 const CHROME_IDS = new Set([
   "expander",
   "preview",
@@ -108,7 +147,7 @@ function mobileCellClass({
   ) {
     return "max-md:absolute max-md:right-2 max-md:top-2 max-md:p-0 max-md:[&>div]:w-auto";
   }
-  if (columnId === "preview" || role === "preview") {
+  if ((columnId === "preview" && !hasOrder) || role === "preview") {
     return "max-md:absolute max-md:right-11 max-md:top-2.5 max-md:p-0 max-md:[&>div]:w-auto";
   }
   if (role === "corner") {
@@ -124,6 +163,7 @@ function mobileCellClass({
   }
   return cn(
     "max-md:flex max-md:min-w-0 max-md:flex-col max-md:gap-1 max-md:p-0",
+    columnId === "preview" && hasOrder && "max-md:justify-end",
     role === "wide" && "max-md:col-span-2",
     hasOrder && "max-md:order-(--mobile-order)",
     hasLabel && MOBILE_FIELD_LABEL,
@@ -147,6 +187,11 @@ export interface DataTableProps<TData extends RowData> {
    * y una barra en el borde izquierdo, que en "fading" se apagan poco a poco.
    */
   getRowMark?: (original: TData) => "active" | "recent" | "fading" | undefined;
+  /**
+   * Prioridad de la fila (`HIGH` | `MEDIUM` | `LOW`): pinta el filete lateral
+   * izquierdo al ras del borde, igual que en `general/requisiciones`.
+   */
+  getRowPriority?: (original: TData) => string | null | undefined;
   /** Pass arbitrary meta to the table instance (e.g. { costDrafts }) */
   meta?: Record<string, unknown>;
   /** Custom slot rendered above the table (e.g. toolbar buttons) */
@@ -157,6 +202,21 @@ export interface DataTableProps<TData extends RowData> {
   emptyText?: string;
   /** Whether the table container uses overflow-visible instead of overflow-hidden */
   overflowVisible?: boolean;
+  /**
+   * Filtros de columna gestionados en el servidor (útil con paginación por
+   * cursor): la tabla muestra y edita su estado; el padre traduce a query params.
+   */
+  serverFilters?: {
+    value: ColumnFiltersState;
+    onChange: (next: ColumnFiltersState) => void;
+  };
+  /**
+   * Orden gestionado en el servidor (útil con paginación por cursor).
+   */
+  serverSorting?: {
+    value: SortingState;
+    onChange: (next: SortingState) => void;
+  };
   /** Default page size */
   pageSize?: number;
   /** When set, the selected page size is persisted per-user (localStorage) under this key and restored on future visits, overriding `pageSize` */
@@ -206,6 +266,7 @@ function DataTableInner<TData extends RowData>({
   renderSubRow,
   canExpandRow,
   getRowMark,
+  getRowPriority,
   meta,
   toolbar,
   loadingText = "Cargando datos...",
@@ -219,6 +280,8 @@ function DataTableInner<TData extends RowData>({
   pageIndex,
   onPaginationChange,
   cursorPagination,
+  serverFilters,
+  serverSorting,
 }: DataTableProps<TData>) {
   const persistedSorting = useComprasPageSize((s) =>
     persistKey ? s.sortings?.[persistKey] : undefined,
@@ -230,21 +293,21 @@ function DataTableInner<TData extends RowData>({
   // tabla: así todas las instancias de la misma pantalla (p. ej. los grupos de
   // una vista agrupada) comparten un único orden, y sobrevive a recargas y al
   // cambio entre escritorio y móvil.
-  const sorting = persistKey ? (persistedSorting ?? NO_SORTING) : localSorting;
+  const sorting = serverSorting
+    ? serverSorting.value
+    : persistKey
+      ? (persistedSorting ?? NO_SORTING)
+      : localSorting;
 
   const setSorting = useCallback(
     (updater: SortingState | ((prev: SortingState) => SortingState)) => {
       const next = typeof updater === "function" ? updater(sorting) : updater;
-      if (persistKey) setPersistedSorting(persistKey, next);
+      if (serverSorting) serverSorting.onChange(next);
+      else if (persistKey) setPersistedSorting(persistKey, next);
       else setLocalSorting(next);
     },
-    [sorting, persistKey, setPersistedSorting],
+    [sorting, serverSorting, persistKey, setPersistedSorting],
   );
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] =
-    useState<ColumnVisibilityState>({});
-  const [expanded, setExpanded] = useState<ExpandedState>({});
-
   const persistedPageSize = useComprasPageSize((s) =>
     persistKey ? s.pageSizes[persistKey] : undefined,
   );
@@ -254,6 +317,37 @@ function DataTableInner<TData extends RowData>({
     pageIndex: 0,
     pageSize: persistedPageSize ?? pageSize,
   });
+
+  const [localColumnFilters, setLocalColumnFilters] =
+    useState<ColumnFiltersState>([]);
+  const columnFilters = serverFilters
+    ? serverFilters.value
+    : localColumnFilters;
+  const setColumnFilters = useCallback(
+    (
+      updater:
+        ColumnFiltersState | ((prev: ColumnFiltersState) => ColumnFiltersState),
+    ) => {
+      if (serverFilters) {
+        const next =
+          typeof updater === "function"
+            ? updater(serverFilters.value)
+            : updater;
+        serverFilters.onChange(next);
+      } else {
+        setLocalColumnFilters((prev) =>
+          typeof updater === "function" ? updater(prev) : updater,
+        );
+        setLocalPagination((prev) =>
+          prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 },
+        );
+      }
+    },
+    [serverFilters],
+  );
+  const [columnVisibility, setColumnVisibility] =
+    useState<ColumnVisibilityState>({});
+  const [expanded, setExpanded] = useState<ExpandedState>({});
 
   // El cursor también es paginación de servidor: sin declararlo, el row model
   // recortaría la página recibida a su propio pageSize por defecto y se verían
@@ -334,6 +428,9 @@ function DataTableInner<TData extends RowData>({
     // v9 trae el row model en el bundle de features: la paginación de
     // servidor se declara, no se logra omitiéndolo.
     manualPagination: isManual,
+    manualFiltering: !!serverFilters,
+    manualSorting: !!serverSorting,
+    autoResetPageIndex: false,
     rowCount: isManual ? (totalRows ?? 0) : undefined,
     pageCount: isManual ? (pageCount ?? 0) : undefined,
     getRowCanExpand: (row) => {
@@ -342,8 +439,49 @@ function DataTableInner<TData extends RowData>({
     },
   });
 
+  // Con `autoResetPageIndex: false` editar un registro mantiene la página
+  // actual; si eliminar o buscar reduce las páginas por debajo de la vigente,
+  // ajustamos a la última válida para no mostrar una página vacía.
+  const computedPageCount = table.getPageCount();
+  if (
+    !isManual &&
+    !loading &&
+    localPagination.pageIndex > 0 &&
+    localPagination.pageIndex >= computedPageCount
+  ) {
+    setLocalPagination((prev) => ({
+      ...prev,
+      pageIndex: Math.max(0, computedPageCount - 1),
+    }));
+  }
+
   const rows = table.getRowModel().rows;
   const isEmpty = rows.length === 0;
+  const tableRef = useRef<HTMLTableElement>(null);
+  const [isActionsStuck, setIsActionsStuck] = useState(false);
+
+  useEffect(() => {
+    const tableEl = tableRef.current;
+    const scroller = tableEl?.parentElement;
+    if (!tableEl || !scroller) return;
+
+    const update = () => {
+      const remaining =
+        scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft;
+      setIsActionsStuck(remaining > 2);
+    };
+
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+    observer.observe(tableEl);
+
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, [rows.length, loading]);
 
   // Encabeza la tarjeta móvil: la columna marcada con `mobileTitle` o, si no
   // hay, la primera visible con rótulo que no sea de controles.
@@ -400,41 +538,55 @@ function DataTableInner<TData extends RowData>({
           bg-white dark:bg-slate-900/60
           border-slate-200 dark:border-slate-700/60
           max-md:overflow-visible max-md:border-0 max-md:bg-transparent dark:max-md:bg-transparent
-          transition-opacity duration-200
-          ${cursorPagination?.isTransitioning ? "opacity-50 pointer-events-none" : "opacity-100"}
         `}
       >
-        <Table role="table" className="table-fixed max-md:block">
-          <TableHeader role="rowgroup" className="sticky top-0 max-md:hidden">
+        <Table ref={tableRef} role="table" className="max-md:block">
+          <TableHeader role="rowgroup" className="max-md:hidden">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
                 key={headerGroup.id}
                 className="
-                  bg-slate-50 dark:bg-slate-800/70
+                  bg-slate-50 hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-800
                   border-b border-slate-200 dark:border-slate-700/60
                 "
               >
-                {headerGroup.headers.map((header) => (
-                  <TableHead
-                    key={header.id}
-                    style={{ width: header.getSize() }}
-                    className="py-3 font-semibold text-muted-foreground"
-                  >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                ))}
+                {headerGroup.headers.map((header) => {
+                  const sticky =
+                    header.column.columnDef.meta?.sticky === "right";
+                  return (
+                    <TableHead
+                      key={header.id}
+                      style={{
+                        minWidth: header.getSize(),
+                        width: sticky ? header.getSize() : undefined,
+                      }}
+                      className={cn(
+                        "py-3 font-semibold text-muted-foreground",
+                        sticky && STICKY_HEAD_CLASS,
+                        sticky && isActionsStuck && STICKY_ACTIVE_EDGE_CLASS,
+                      )}
+                    >
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             ))}
           </TableHeader>
 
           <TableBody
             role="rowgroup"
-            className="max-md:flex max-md:flex-col max-md:gap-3"
+            className={cn(
+              "transition-opacity duration-200 max-md:flex max-md:flex-col max-md:gap-3",
+              cursorPagination?.isTransitioning
+                ? "pointer-events-none opacity-50"
+                : "opacity-100",
+            )}
           >
             {loading ? (
               Array.from({ length: SKELETON_ROWS }, (_, rowIndex) => (
@@ -496,6 +648,12 @@ function DataTableInner<TData extends RowData>({
             ) : (
               rows.map((row, rowIndex) => {
                 const canExpand = row.getCanExpand();
+                const priorityKey = getRowPriority?.(
+                  row.original,
+                )?.toUpperCase();
+                const priorityRail = priorityKey
+                  ? PRIORITY_RAIL[priorityKey]
+                  : undefined;
 
                 return (
                   <React.Fragment key={row.id}>
@@ -512,30 +670,34 @@ function DataTableInner<TData extends RowData>({
                         }
                       }}
                       className={cn(
-                        `border-b border-slate-200/70 dark:border-slate-700/50
+                        `group/row border-b border-slate-200/70 dark:border-slate-700/50
                         hover:bg-slate-50 dark:hover:bg-slate-800/60
                         transition-colors
                         [&>td:first-child]:transition-shadow [&>td:first-child]:duration-500
                         data-[mark=active]:bg-primary/6 data-[mark=active]:hover:bg-primary/6
                         data-[mark=recent]:bg-primary/3 data-[mark=recent]:hover:bg-primary/5
-                        md:data-[mark=active]:[&>td:first-child]:shadow-[inset_2px_0_0_0_var(--color-primary)]
-                        md:data-[mark=recent]:[&>td:first-child]:shadow-[inset_2px_0_0_0_color-mix(in_oklab,var(--color-primary)_45%,transparent)]
                         data-[mark=fading]:bg-transparent data-[mark=fading]:duration-2500
-                        md:data-[mark=fading]:[&>td:first-child]:shadow-[inset_2px_0_0_0_transparent] data-[mark=fading]:[&>td:first-child]:duration-2500
                         max-md:data-[mark=active]:border-primary/50! max-md:data-[mark=recent]:border-primary/30!`,
+                        !priorityRail &&
+                          `md:data-[mark=active]:[&>td:first-child]:shadow-[inset_2px_0_0_0_var(--color-primary)]
+                          md:data-[mark=recent]:[&>td:first-child]:shadow-[inset_2px_0_0_0_color-mix(in_oklab,var(--color-primary)_45%,transparent)]
+                          md:data-[mark=fading]:[&>td:first-child]:shadow-[inset_2px_0_0_0_transparent] data-[mark=fading]:[&>td:first-child]:duration-2500`,
                         canExpand && "cursor-pointer select-none",
                         canExpand && MOBILE_PRESS,
                         canExpand && !row.getIsExpanded() && MOBILE_PRESS_SCALE,
                         MOBILE_ROW,
+                        priorityRail && "max-md:overflow-hidden max-md:pl-5",
                         MOBILE_ENTER,
                         canExpand &&
                           row.getIsExpanded() &&
                           "max-md:rounded-b-none max-md:border-b-0!",
                       )}
                     >
-                      {row.getVisibleCells().map((cell) => {
+                      {row.getVisibleCells().map((cell, cellIndex) => {
                         const columnId = cell.column.id;
                         const meta = cell.column.columnDef.meta;
+                        const sticky = meta?.sticky === "right";
+                        const isFirstCell = cellIndex === 0;
                         const label =
                           CHROME_IDS.has(columnId) ||
                           meta?.mobile === "preview" ||
@@ -559,12 +721,20 @@ function DataTableInner<TData extends RowData>({
                             data-expanded={row.getIsExpanded()}
                             style={
                               {
-                                "--col-w": `${cell.column.getSize()}px`,
+                                minWidth: cell.column.getSize(),
+                                width: sticky
+                                  ? cell.column.getSize()
+                                  : undefined,
                                 "--mobile-order": meta?.mobileOrder,
                               } as React.CSSProperties
                             }
                             className={cn(
-                              "py-2 text-sm leading-tight md:w-(--col-w)",
+                              "py-3 text-sm leading-tight max-md:min-w-0!",
+                              isFirstCell && priorityRail && "md:relative",
+                              sticky && STICKY_CELL_CLASS,
+                              sticky &&
+                                isActionsStuck &&
+                                STICKY_ACTIVE_EDGE_CLASS,
                               mobileCellClass({
                                 columnId,
                                 role: meta?.mobile,
@@ -576,6 +746,48 @@ function DataTableInner<TData extends RowData>({
                               }),
                             )}
                           >
+                            {isFirstCell && priorityRail && (
+                              <TooltipProvider delayDuration={150}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span
+                                      aria-label={priorityRail.label}
+                                      className="absolute top-0 bottom-0 left-0 z-10 block w-2.5 cursor-default max-md:hidden"
+                                    >
+                                      <span
+                                        className={cn(
+                                          "block h-full w-0.5 transition-all duration-200 md:group-hover/row:w-1.5",
+                                          priorityRail.barCls,
+                                        )}
+                                      />
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent
+                                    side="right"
+                                    className="text-xs max-md:hidden"
+                                  >
+                                    {priorityRail.label}
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+
+                            {/* En móvil la columna 0 puede estar oculta (p. ej. `expander` sin subfilas),
+                                así que el filete móvil se monta en la celda título siempre visible. */}
+                            {isTitle && priorityRail && (
+                              <span
+                                aria-label={priorityRail.label}
+                                className="pointer-events-none absolute top-0 bottom-0 left-0 z-10 hidden max-md:block"
+                              >
+                                <span
+                                  className={cn(
+                                    "block h-full w-0.5",
+                                    priorityRail.barCls,
+                                  )}
+                                />
+                              </span>
+                            )}
+
                             {flexRender(
                               cell.column.columnDef.cell,
                               cell.getContext(),

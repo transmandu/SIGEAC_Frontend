@@ -1,219 +1,148 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs'
-import { useAuth } from '@/contexts/AuthContext'
-import { cn } from '@/lib/utils'
-import { CreateAeronauticalRequisitionForm } from '@/components/forms/mantenimiento/compras/CreateAeronauticalRequisitionForm'
-import { CreateWarehouseRequisitionForm } from '@/components/forms/mantenimiento/compras/CreateWarehouseRequisitionForm'
-import { CreateGeneralRequisitionForm } from '@/components/forms/mantenimiento/compras/CreateGeneralRequisitionForm'
+import { Boxes, FilePlus2, Package, Plane, Plus } from "lucide-react";
 
-type Role = string
+import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
+import { CreateAeronauticalRequisitionForm } from "@/components/forms/mantenimiento/compras/CreateAeronauticalRequisitionForm";
+import { CreateGeneralRequisitionForm } from "@/components/forms/mantenimiento/compras/CreateGeneralRequisitionForm";
+import { CreateWarehouseRequisitionForm } from "@/components/forms/mantenimiento/compras/CreateWarehouseRequisitionForm";
+import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
+import {
+  SegmentedTabs,
+  SegmentedTabsContent,
+  SegmentedTabsList,
+  SegmentedTabsTrigger,
+} from "@/components/misc/SegmentedTabs";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { useAuth } from "@/contexts/AuthContext";
+import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
+import { cn } from "@/lib/utils";
+
+type TabType = "AERONAUTICAL" | "WAREHOUSE" | "GENERAL";
+
+const TAB_CONFIG: Record<TabType, { label: string; icon: typeof Plane }> = {
+  AERONAUTICAL: { label: "Aeronáutica", icon: Plane },
+  WAREHOUSE: { label: "Almacén", icon: Boxes },
+  GENERAL: { label: "General", icon: Package },
+};
 
 export function GeneralModuleRequisitionDialog() {
-  const { user } = useAuth()
-  const [open, setOpen] = useState(false)
+  const { user } = useAuth();
+  const [open, setOpen] = useActionDialog("crear-solicitud");
 
-  const userRoles: Role[] = user?.roles?.map(role => role.name) || []
-
+  const userRoles = user?.roles?.map((role) => role.name) ?? [];
   const hasRole = (...roles: string[]) =>
-    roles.some(role => userRoles.includes(role))
+    roles.some((role) => userRoles.includes(role));
 
-  const isWarehouseUser = hasRole(
-    'JEFE_ALMACEN',
-    'ANALISTA_ALMACEN'
-  )
-
+  const isWarehouseUser = hasRole("JEFE_ALMACEN", "ANALISTA_ALMACEN");
   const isMaintenanceUser = hasRole(
-    'ANALISTA_PLANIFICACION',
-    'JEFE_PLANIFICACION',
-    'JEFE_MANTENIMIENTO',
-    'ENGINEERING'
-  )
-
+    "ANALISTA_PLANIFICACION",
+    "JEFE_PLANIFICACION",
+    "JEFE_MANTENIMIENTO",
+    "ENGINEERING",
+  );
   const isPurchasingUser = hasRole(
-    'SUPERUSER',
-    'ANALISTA_COMPRAS',
-    'JEFE_COMPRAS'
-  )
+    "SUPERUSER",
+    "ANALISTA_COMPRAS",
+    "JEFE_COMPRAS",
+  );
 
-  const showWarehouse = isWarehouseUser || isPurchasingUser
-  const showAeronautical = isMaintenanceUser || isPurchasingUser
-  const showGeneral = !isWarehouseUser || isPurchasingUser
+  const showWarehouse = isWarehouseUser || isPurchasingUser;
+  const showAeronautical = isMaintenanceUser || isPurchasingUser;
+  const showGeneral = !isWarehouseUser || isPurchasingUser;
 
-  const tabs = [
-    showAeronautical && {
-      value: 'AERONAUTICAL',
-      label: 'Aeronáutica',
-    },
-    showWarehouse && {
-      value: 'WAREHOUSE',
-      label: 'Almacén',
-    },
-    showGeneral && {
-      value: 'GENERAL',
-      label: 'General',
-    },
-  ].filter(Boolean) as { value: string; label: string }[]
+  const tabs: TabType[] = [
+    ...(showAeronautical ? (["AERONAUTICAL"] as const) : []),
+    ...(showWarehouse ? (["WAREHOUSE"] as const) : []),
+    ...(showGeneral ? (["GENERAL"] as const) : []),
+  ];
 
-  const defaultTab = tabs[0]?.value
-
-  const tabsGridClass =
-    tabs.length === 3
-      ? 'grid-cols-1 sm:grid-cols-3'
-      : tabs.length === 2
-      ? 'grid-cols-1 sm:grid-cols-2'
-      : 'grid-cols-1'
+  const defaultTab = tabs[0] ?? "GENERAL";
+  const singleWarehouse = tabs.length === 1 && showWarehouse;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          onClick={() => setOpen(true)}
-          variant="outline"
-          className="flex h-8 items-center justify-center gap-1.5 rounded-md border-border px-3 text-xs font-medium"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Nueva Solicitud
-        </Button>
+        <ActionTriggerButton className="max-sm:w-full">
+          <Plus className="mr-1.5 size-4" />
+          Nueva solicitud
+        </ActionTriggerButton>
       </DialogTrigger>
 
-      <DialogContent
-        className={cn(
-          `
-          w-[95vw]
-          max-w-[95vw]
-          sm:max-w-[860px]
-          max-h-[85vh]
-          p-0
-          overflow-hidden
-          flex
-          flex-col
-          `,
-          isWarehouseUser &&
-            'sm:max-w-[960px] max-h-[94vh]'
-        )}
+      <FormDialogContent
+        className={cn("sm:max-w-215", isWarehouseUser && "sm:max-w-240")}
+        icon={FilePlus2}
+        title="Nueva solicitud de compra"
+        description={
+          singleWarehouse
+            ? "Cree una solicitud para reponer artículos de almacén."
+            : "Seleccione el tipo de solicitud que desea crear."
+        }
       >
-        <DialogHeader className="space-y-2 px-6 pt-6 shrink-0">
-          <DialogTitle className="text-lg sm:text-xl">
-            Creación de Solicitud de Compra
-          </DialogTitle>
+        {tabs.length === 1 ? (
+          <>
+            {showWarehouse && (
+              <CreateWarehouseRequisitionForm
+                onClose={() => setOpen(false)}
+                itemLabelSize={isWarehouseUser ? "lg" : "default"}
+              />
+            )}
 
-          <DialogDescription>
-            {tabs.length === 1 && showWarehouse
-              ? 'Cree una solicitud para reponer artículos de almacén'
-              : 'Seleccione el tipo de solicitud que desea crear'
-            }
-          </DialogDescription>
-        </DialogHeader>
+            {!showWarehouse && showAeronautical && (
+              <CreateAeronauticalRequisitionForm
+                onClose={() => setOpen(false)}
+              />
+            )}
 
-        <div className="overflow-y-auto px-6 pb-6">
-          {/* ================= SINGLE FORM ================= */}
-          {tabs.length === 1 && (
-            <>
-              {showWarehouse && (
-                <CreateWarehouseRequisitionForm
-                  onClose={() => setOpen(false)}
-                  itemLabelSize={isWarehouseUser ? 'lg' : 'default'}
-                />
-              )}
+            {!showWarehouse && !showAeronautical && showGeneral && (
+              <CreateGeneralRequisitionForm
+                isEditing={false}
+                onClose={() => setOpen(false)}
+              />
+            )}
+          </>
+        ) : (
+          <SegmentedTabs defaultValue={defaultTab}>
+            <SegmentedTabsList className="mb-4">
+              {tabs.map((tab) => {
+                const { label, icon: Icon } = TAB_CONFIG[tab];
+                return (
+                  <SegmentedTabsTrigger key={tab} value={tab}>
+                    <Icon className="size-4" />
+                    {label}
+                  </SegmentedTabsTrigger>
+                );
+              })}
+            </SegmentedTabsList>
 
-              {!showWarehouse && showAeronautical && (
+            {showAeronautical && (
+              <SegmentedTabsContent value="AERONAUTICAL" className="mt-4">
                 <CreateAeronauticalRequisitionForm
                   onClose={() => setOpen(false)}
                 />
-              )}
+              </SegmentedTabsContent>
+            )}
 
-              {!showWarehouse &&
-                !showAeronautical &&
-                showGeneral && (
-                  <CreateGeneralRequisitionForm
-                    isEditing={false}
-                    onClose={() => setOpen(false)}
-                  />
-                )}
-            </>
-          )}
+            {showWarehouse && (
+              <SegmentedTabsContent value="WAREHOUSE" className="mt-4">
+                <CreateWarehouseRequisitionForm
+                  onClose={() => setOpen(false)}
+                  itemLabelSize={isWarehouseUser ? "lg" : "default"}
+                />
+              </SegmentedTabsContent>
+            )}
 
-          {/* ================= MULTIPLE TABS ================= */}
-          {tabs.length > 1 && (
-            <Tabs
-              defaultValue={defaultTab}
-              className="w-full overflow-hidden"
-            >
-              <TabsList
-                className={`
-                  grid
-                  w-full
-                  gap-2
-                  h-auto
-                  ${tabsGridClass}
-                `}
-              >
-                {tabs.map(tab => (
-                  <TabsTrigger
-                    key={tab.value}
-                    value={tab.value}
-                    className="
-                      justify-start
-                      sm:justify-center
-                    "
-                  >
-                    {tab.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-
-              {showAeronautical && (
-                <TabsContent
-                  value="AERONAUTICAL"
-                  className="mt-4"
-                >
-                  <CreateAeronauticalRequisitionForm
-                    onClose={() => setOpen(false)}
-                  />
-                </TabsContent>
-              )}
-
-              {showWarehouse && (
-                <TabsContent value="WAREHOUSE" className="mt-4">
-                  <CreateWarehouseRequisitionForm
-                    onClose={() => setOpen(false)}
-                    itemLabelSize={isWarehouseUser ? 'lg' : 'default'}
-                  />
-                </TabsContent>
-              )}
-
-              {showGeneral && (
-                <TabsContent
-                  value="GENERAL"
-                  className="mt-4"
-                >
-                  <CreateGeneralRequisitionForm
-                    isEditing={false}
-                    onClose={() => setOpen(false)}
-                  />
-                </TabsContent>
-              )}
-            </Tabs>
-          )}
-        </div>
-      </DialogContent>
+            {showGeneral && (
+              <SegmentedTabsContent value="GENERAL" className="mt-4">
+                <CreateGeneralRequisitionForm
+                  isEditing={false}
+                  onClose={() => setOpen(false)}
+                />
+              </SegmentedTabsContent>
+            )}
+          </SegmentedTabs>
+        )}
+      </FormDialogContent>
     </Dialog>
-  )
+  );
 }

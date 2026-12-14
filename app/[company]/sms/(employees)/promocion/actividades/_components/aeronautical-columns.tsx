@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { format } from "date-fns";
 
 import { type AppColumnDef } from "@/lib/table";
 import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
@@ -37,6 +38,14 @@ const ActivityNumberLink = ({ value }: { value?: string }) => {
       {value}
     </Link>
   );
+};
+
+const formatActivityDate = (value?: string | null) => {
+  if (!value) return "—";
+
+  const parsed = new Date(`${value.slice(0, 10)}T00:00:00`);
+
+  return Number.isNaN(parsed.getTime()) ? value : format(parsed, "dd/MM/yyyy");
 };
 
 const activityNumberSortFn = (
@@ -77,15 +86,23 @@ export const aeronauticalActivityColumns: AppColumnDef<AeronauticalActivity>[] =
       ),
     },
     {
+      accessorKey: "activity_date",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Fecha" />
+      ),
+      meta: { title: "Fecha" },
+      cell: ({ row }) => (
+        <span className="text-sm text-muted-foreground">
+          {formatActivityDate(row.original.activity_date)}
+        </span>
+      ),
+    },
+    {
       accessorKey: "activity_name",
       header: ({ column }) => (
-        <DataTableColumnHeader
-          filter
-          column={column}
-          title="Nombre de la actividad"
-        />
+        <DataTableColumnHeader filter column={column} title="Tema" />
       ),
-      meta: { title: "Nombre de la actividad" },
+      meta: { title: "Tema" },
       cell: ({ row }) => (
         <span className="font-medium">{row.original.activity_name}</span>
       ),

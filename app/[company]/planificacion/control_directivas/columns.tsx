@@ -14,6 +14,7 @@ import { DirectiveControl } from "@/types";
 import DirectiveControlDropdownActions from "@/components/dropdowns/mantenimiento/DirectiveControlDropdownActions";
 import {
   MaintenanceStatusSummary,
+  countStatus,
   emptyStatusCounts,
 } from "@/components/tables/MaintenanceStatusSummary";
 import { Plane, ShieldAlert, Clock } from "lucide-react";
@@ -22,8 +23,7 @@ import { Plane, ShieldAlert, Clock } from "lucide-react";
 function statusCounts(control: DirectiveControl) {
   const counts = emptyStatusCounts();
   for (const item of control.items ?? []) {
-    if (!item.computed?.status) continue;
-    counts[item.computed.status] += 1;
+    countStatus(counts, item.computed);
   }
   return counts;
 }

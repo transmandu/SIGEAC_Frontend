@@ -3,7 +3,11 @@
 import { type AppColumnDef } from "@/lib/table";
 import AircraftDropdownActions from "@/components/dropdowns/aerolinea/aeronaves/AircraftDropdownActions";
 import { TagBadge } from "@/components/misc/TagBadge";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import {
   AIRCRAFT_STATUS_LABELS,
   AIRCRAFT_STATUS_TONES,
@@ -97,7 +101,7 @@ export const columns: AppColumnDef<AirlineAircraft>[] = [
     size: 220,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Fabricante" />
+        <DataTableColumnHeader filter column={column} title="Fabricante" />
       </div>
     ),
     meta: { title: "Fabricante" },
@@ -116,7 +120,7 @@ export const columns: AppColumnDef<AirlineAircraft>[] = [
     size: 140,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Ubicación" />
+        <DataTableColumnHeader filter column={column} title="Ubicación" />
       </div>
     ),
     meta: { title: "Ubicación" },
@@ -130,10 +134,21 @@ export const columns: AppColumnDef<AirlineAircraft>[] = [
   },
   {
     accessorKey: "status",
+    filterFn: exactOptionFilterFn,
     size: 130,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Estado" />
+        <DataTableColumnHeader
+          column={column}
+          title="Estado"
+          filterOptions={
+            [
+              { value: "EN POSESION", label: "En posesión" },
+              { value: "RENTADO", label: "Rentado" },
+              { value: "VENDIDO", label: "Vendido" },
+            ] satisfies FilterOption[]
+          }
+        />
       </div>
     ),
     meta: { title: "Estado" },
@@ -148,6 +163,8 @@ export const columns: AppColumnDef<AirlineAircraft>[] = [
   {
     id: "actions",
     size: 90,
+    enableSorting: false,
+    enableHiding: false,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
         <DataTableColumnHeader column={column} title="Acciones" />

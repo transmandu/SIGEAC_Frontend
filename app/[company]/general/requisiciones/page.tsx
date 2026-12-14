@@ -1,12 +1,18 @@
 "use client";
 
-import { motion } from "motion/react";
 import { useMemo } from "react";
+import { Building2 } from "lucide-react";
 
+import { DownloadRequisitionsByStatusDialog } from "@/components/dialogs/general/DownloadRequisitionsByStatusDialog";
+import { GeneralModuleRequisitionDialog } from "@/components/dialogs/general/GeneralModuleRequisitionDialog";
 import { ContentLayout } from "@/components/layout/ContentLayout";
 import { PageHeader } from "@/components/layout/PageHeader";
-
-import { useCompanyStore } from "@/stores/CompanyStore";
+import {
+  SegmentedTabs,
+  SegmentedTabsList,
+  SegmentedTabsTrigger,
+} from "@/components/misc/SegmentedTabs";
+import { useAuth } from "@/contexts/AuthContext";
 import { useGetMyRequisitions } from "@/hooks/general/requisiciones/useGetMyRequisitions";
 import type {
   MyRequisitionStatusFilter,
@@ -14,19 +20,39 @@ import type {
 } from "@/hooks/general/requisiciones/useGetMyRequisitions";
 import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
 import { cn } from "@/lib/utils";
+import { useCompanyStore } from "@/stores/CompanyStore";
 
+import { RequisitionToolBar } from "./_components/RequisitionToolBar";
 import { getColumns } from "./columns";
 import { DataTable } from "./data-table";
 
+// El reporte es de almacén: solo su gente y el SUPERUSER lo descargan. El
+// backend aplica el mismo criterio y además acota lo que cada uno puede ver.
+const REPORT_ROLES = ["JEFE_ALMACEN", "ANALISTA_ALMACEN", "SUPERUSER"];
+
+const STATUS_TABS: {
+  value: MyRequisitionStatusFilter;
+  label: string;
+  dot: string;
+}[] = [
+  { value: "ALL", label: "Todos", dot: "bg-slate-400" },
+  { value: "CREATED", label: "Creada", dot: "bg-slate-500" },
+  { value: "RECEIVED", label: "Recibida", dot: "bg-sky-500" },
+  { value: "IN_PROGRESS", label: "En proceso", dot: "bg-yellow-500" },
+  { value: "QUOTED", label: "Cotizada", dot: "bg-amber-600" },
+  { value: "APPROVED", label: "Aprobada", dot: "bg-emerald-500" },
+  { value: "REJECTED", label: "No aprobada", dot: "bg-rose-500" },
+];
+
 const RequisitionsPage = () => {
+  const { user } = useAuth();
   const { selectedCompany } = useCompanyStore();
   const timeZone = useCompanyTimezone();
 
-  /**
-   * El alcance —todas las solicitudes, las de almacén o solo las propias— lo
-   * resuelve el servidor según el rol de quien consulta. Antes se decidía aquí,
-   * sobre una respuesta que ya traía las solicitudes de todos.
-   */
+  const canDownloadReport = (user?.roles ?? []).some((role) =>
+    REPORT_ROLES.includes(role.name),
+  );
+
   const {
     data: requisitions,
     counts,
@@ -41,6 +67,15 @@ const RequisitionsPage = () => {
     setTypeFilter,
     statusFilter,
     setStatusFilter,
+    columnFilters,
+    setColumnFilters,
+    sorting,
+    setSorting,
+    dateFrom,
+    dateTo,
+    setDateRange,
+    sortDir,
+    setSortDir,
     hasNextPage,
     hasPrevPage,
     nextPage,
@@ -51,137 +86,166 @@ const RequisitionsPage = () => {
   } = useGetMyRequisitions();
 
   const columns = useMemo(
-    () => getColumns(selectedCompany ?? undefined, timeZone),
-    [selectedCompany, timeZone],
+    () =>
+      getColumns({
+        selectedCompany: selectedCompany ?? undefined,
+        timeZone,
+        typeFilter,
+      }),
+    [selectedCompany, timeZone, typeFilter],
   );
 
-  const tabs = useMemo(
-    () =>
-      [
-        { value: "ALL", label: "Todas", count: counts.all },
-        {
-          value: "AERONAUTICAL",
-          label: "Aeronáutica",
-          count: counts.aeronautical,
-        },
-        { value: "GENERAL", label: "General", count: counts.general },
-      ] as { value: MyRequisitionTypeFilter; label: string; count: number }[],
+  const tableMeta = useMemo(
+    () => ({
+      dateFrom,
+      dateTo,
+      onDateRangeChange: setDateRange,
+      sortDir,
+      onSortDirChange: setSortDir,
+    }),
+    [dateFrom, dateTo, setDateRange, sortDir, setSortDir],
+  );
+
+  const typeTabs: {
+    value: MyRequisitionTypeFilter;
+    label: string;
+    count: number;
+  }[] = useMemo(
+    () => [
+      { value: "ALL", label: "Todas", count: counts.all },
+      {
+        value: "AERONAUTICAL",
+        label: "Aeronáutica",
+        count: counts.aeronautical,
+      },
+      { value: "GENERAL", label: "General", count: counts.general },
+      {
+        value: "EXTERNAL",
+        label: "En otras empresas",
+        count: counts.external ?? 0,
+      },
+    ],
     [counts],
   );
 
-  const statusTabs: {
-    value: MyRequisitionStatusFilter;
-    label: string;
-    dot: string;
-  }[] = [
-    { value: "ALL", label: "Todos", dot: "bg-foreground/40" },
-    { value: "CREATED", label: "Creada", dot: "bg-slate-500" },
-    { value: "RECEIVED", label: "Recibida", dot: "bg-sky-500" },
-    { value: "IN_PROGRESS", label: "En proceso", dot: "bg-yellow-500" },
-    { value: "QUOTED", label: "Cotizada", dot: "bg-amber-600" },
-    { value: "APPROVED", label: "Aprobada", dot: "bg-emerald-500" },
-    { value: "REJECTED", label: "No aprobada", dot: "bg-red-500" },
-  ];
+  const activeCount =
+    typeFilter === "ALL"
+      ? counts.all
+      : typeFilter === "AERONAUTICAL"
+        ? counts.aeronautical
+        : typeFilter === "GENERAL"
+          ? counts.general
+          : (counts.external ?? 0);
+
+  const hasActiveFilters =
+    search.trim().length > 0 ||
+    statusFilter !== "ALL" ||
+    columnFilters.length > 0 ||
+    Boolean(dateFrom) ||
+    Boolean(dateTo);
+
+  const handleClearFilters = () => {
+    setSearch("");
+    setStatusFilter("ALL");
+    setColumnFilters([]);
+    setDateRange(undefined, undefined);
+  };
+
+  const initialLoading =
+    !selectedCompany?.slug || (isLoading && !requisitions?.length && !isError);
 
   return (
-    <ContentLayout title="Solicitudes de Compra">
-      <div className="flex flex-col gap-y-2">
-        <PageHeader className="mb-4" />
+    <ContentLayout
+      title="Solicitudes de Compra"
+      loading={initialLoading}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isLoading || isError),
+        total: 2,
+      }}
+    >
+      <div className="flex flex-col gap-6">
+        <PageHeader />
 
-        <h1 className="text-4xl font-bold text-center">
-          Solicitudes de Compra
-        </h1>
-
-        <p className="text-sm text-muted-foreground text-center italic">
-          Aquí puede observar todas las solicitudes de compra generales.
-          <br />
-          Filtre y/o busque si desea una en específico.
-        </p>
-
-        <div className="flex flex-col gap-y-1.5">
-          <div className="flex items-center justify-center gap-x-3 rounded-lg border border-border bg-muted/40 p-1.5">
-            {tabs.map(({ value, label, count }) => {
-              const active = typeFilter === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setTypeFilter(value)}
-                  className={cn(
-                    "relative rounded-md border px-4 py-1 text-xs font-medium transition-colors active:scale-95",
-                    active
-                      ? "border-transparent text-foreground"
-                      : "border-border/60 bg-background/40 text-muted-foreground hover:bg-background/70",
-                  )}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="requisition-type-pill"
-                      className="absolute inset-0 rounded-md border border-border bg-background shadow-sm"
-                      transition={{
-                        type: "spring",
-                        stiffness: 500,
-                        damping: 36,
-                      }}
-                    />
-                  )}
-                  <span className="relative">
-                    {label}
-                    <span className="ml-1.5 inline-block min-w-[3ch] rounded bg-muted px-1 text-center text-[10px] font-semibold tabular-nums">
-                      {count}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-lg border border-border/60 bg-muted/20 p-1">
-            {statusTabs.map(({ value, label, dot }) => {
-              const active = statusFilter === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setStatusFilter(value)}
-                  className={cn(
-                    "relative flex items-center gap-x-1.5 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors active:scale-95",
-                    active
-                      ? "border-transparent text-foreground"
-                      : "border-border/40 text-muted-foreground hover:bg-background/60 hover:text-foreground",
-                  )}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="requisition-status-pill"
-                      className="absolute inset-0 rounded-full border border-border bg-background shadow-sm"
-                      transition={{
-                        type: "spring",
-                        stiffness: 500,
-                        damping: 36,
-                      }}
-                    />
-                  )}
-                  <span
-                    className={cn(
-                      "relative h-1.5 w-1.5 rounded-full transition-transform duration-200",
-                      dot,
-                      active && "scale-125",
-                    )}
-                  />
-                  <span className="relative">{label}</span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="flex flex-col gap-2 border-b pb-4">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            Solicitudes de Compra
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Consulte y haga seguimiento a sus solicitudes de compra. Filtre por
+            tipo, estado o fecha para ubicar una en específico.
+          </p>
         </div>
+
+        <div className="flex flex-col gap-2">
+          <SegmentedTabs
+            value={typeFilter}
+            onValueChange={(value) =>
+              setTypeFilter(value as MyRequisitionTypeFilter)
+            }
+          >
+            <SegmentedTabsList>
+              {typeTabs.map(({ value, label, count }) => (
+                <SegmentedTabsTrigger key={value} value={value}>
+                  <span>{label}</span>
+                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
+                    {count}
+                  </span>
+                </SegmentedTabsTrigger>
+              ))}
+            </SegmentedTabsList>
+          </SegmentedTabs>
+
+          <SegmentedTabs
+            value={statusFilter}
+            onValueChange={(value) =>
+              setStatusFilter(value as MyRequisitionStatusFilter)
+            }
+          >
+            <SegmentedTabsList size="sm" aria-label="Filtrar por estado">
+              {STATUS_TABS.map(({ value, label, dot }) => (
+                <SegmentedTabsTrigger key={value} value={value}>
+                  <span className={cn("size-2 shrink-0 rounded-full", dot)} />
+                  <span>{label}</span>
+                </SegmentedTabsTrigger>
+              ))}
+            </SegmentedTabsList>
+          </SegmentedTabs>
+        </div>
+
+        <RequisitionToolBar
+          search={search}
+          onSearchChange={setSearch}
+          isFetching={isFetching}
+          totalCount={isLoading ? undefined : activeCount}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onDateRangeChange={setDateRange}
+          sortDir={sortDir}
+          onSortDirChange={setSortDir}
+        />
+
+        <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+          <GeneralModuleRequisitionDialog />
+          {canDownloadReport && <DownloadRequisitionsByStatusDialog />}
+        </div>
+
+        {typeFilter === "EXTERNAL" && (
+          <div className="flex items-center gap-2.5 rounded-xl border border-blue-500/25 bg-blue-500/8 px-4 py-2.5 text-sm text-blue-800 dark:text-blue-200">
+            <Building2 className="size-4 shrink-0 text-blue-600 dark:text-blue-400" />
+            <span>
+              Solicitudes realizadas en otras empresas vinculadas donde usted
+              figura como solicitante. Vista únicamente de consulta.
+            </span>
+          </div>
+        )}
 
         <DataTable
           columns={columns}
           data={requisitions ?? []}
-          search={search}
-          onSearchChange={setSearch}
-          isFetching={isFetching}
+          hasActiveFilters={hasActiveFilters}
+          onClearFilters={handleClearFilters}
           loading={isLoading}
           isTransitioning={isTransitioning}
           isError={isError}
@@ -193,6 +257,15 @@ const RequisitionsPage = () => {
           pageIndex={pageIndex}
           pageSize={pageSize}
           onPageSizeChange={setPageSize}
+          serverFilters={{
+            value: columnFilters,
+            onChange: setColumnFilters,
+          }}
+          serverSorting={{
+            value: sorting,
+            onChange: setSorting,
+          }}
+          meta={tableMeta}
         />
       </div>
     </ContentLayout>

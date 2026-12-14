@@ -2,7 +2,6 @@
 
 import { CheckIcon, ListFilter, ListRestart } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -16,6 +15,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 export interface FilterMenuGroup {
@@ -25,17 +30,15 @@ export interface FilterMenuGroup {
   onChange: (selected: string[]) => void;
 }
 
-/**
- * El popover de filtros de las tablas (misma base visual), pero controlado: los
- * filtros de aquí no viven en columnas de TanStack. `iconOnly` lo reduce a un
- * botón cuadrado para las barras angostas.
- */
 export function FilterMenu({
   groups,
+  onReset,
   iconOnly,
   className,
 }: {
   groups: FilterMenuGroup[];
+  /** Limpia todos los grupos en una sola actualización atómica (evita pisar cierres de estado). */
+  onReset?: () => void;
   iconOnly?: boolean;
   className?: string;
 }) {
@@ -48,40 +51,58 @@ export function FilterMenu({
         : [...group.selected, value],
     );
 
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          aria-label="Filtros"
+  const trigger = (
+    <Button
+      type="button"
+      variant="outline"
+      aria-label="Filtros"
+      className={cn(
+        "relative h-8 shrink-0 rounded-md border-slate-200/80 bg-white/80 text-xs font-medium text-foreground shadow-xs transition-colors max-sm:h-10 max-sm:text-base dark:border-slate-700/60 dark:bg-slate-900/60",
+        "hover:border-primary/40 hover:bg-background hover:text-primary",
+        "focus-visible:ring-2 focus-visible:ring-primary/20",
+        iconOnly ? "size-8 px-0 max-sm:size-10" : "px-3",
+        active > 0 && "border-primary/40 text-primary",
+        className,
+      )}
+    >
+      <ListFilter className={cn("size-3.5", !iconOnly && "mr-1.5")} />
+      {!iconOnly && "Filtros"}
+      {active > 0 && (
+        <span
           className={cn(
-            "relative h-10 shrink-0 rounded-md border-border bg-background font-medium text-foreground shadow-sm transition-all duration-200",
-            "hover:border-primary/40 hover:bg-transparent hover:text-primary hover:shadow-md",
-            "focus-visible:ring-2 focus-visible:ring-primary/20",
-            iconOnly ? "w-10 px-0" : "px-4",
-            active > 0 && "border-primary/40 text-primary",
-            className,
+            "grid size-4 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground tabular-nums",
+            iconOnly ? "absolute -right-1 -top-1" : "ml-1.5",
           )}
         >
-          <ListFilter className={cn("size-4", !iconOnly && "mr-2")} />
-          {!iconOnly && "Filtros"}
-          {active > 0 &&
-            (iconOnly ? (
-              <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
-                {active}
-              </span>
-            ) : (
-              <Badge
-                variant="secondary"
-                className="ml-2 rounded-sm px-1.5 font-normal"
-              >
-                {active}
-              </Badge>
-            ))}
-        </Button>
-      </PopoverTrigger>
+          {active}
+        </span>
+      )}
+    </Button>
+  );
 
-      <PopoverContent className="w-60 p-0" align="end">
+  return (
+    <Popover>
+      {iconOnly ? (
+        <TooltipProvider delayDuration={150}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="text-xs max-md:hidden">
+              Filtros
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      ) : (
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      )}
+
+      <PopoverContent
+        className="w-60 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-popover p-0 shadow-lg dark:border-slate-700/60"
+        align="center"
+        sideOffset={8}
+        collisionPadding={12}
+      >
         <Command>
           <CommandList>
             {groups.map((group, index) => (
@@ -105,7 +126,7 @@ export function FilterMenu({
                               : "opacity-50 [&_svg]:invisible",
                           )}
                         >
-                          <CheckIcon className="size-4" aria-hidden="true" />
+                          <CheckIcon className="size-3.5" aria-hidden="true" />
                         </div>
                         {option.label}
                       </CommandItem>
@@ -120,11 +141,17 @@ export function FilterMenu({
                 <CommandSeparator />
                 <CommandGroup>
                   <CommandItem
-                    onSelect={() => groups.forEach((g) => g.onChange([]))}
+                    onSelect={() => {
+                      if (onReset) {
+                        onReset();
+                      } else {
+                        groups.forEach((g) => g.onChange([]));
+                      }
+                    }}
                     className="justify-center text-center"
                   >
                     <ListRestart className="mr-2 size-4" />
-                    Reiniciar filtros
+                    Restablecer filtros
                   </CommandItem>
                 </CommandGroup>
               </>

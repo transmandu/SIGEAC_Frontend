@@ -77,6 +77,7 @@ import {
   DIRECTIVE_AUTHORITY_LABELS,
   DIRECTIVE_COMPLIANCE_TYPE_LABELS,
 } from "@/lib/directiveControlLabels";
+import { SortableList } from "./_sortable";
 import {
   FormSection,
   fieldClass,
@@ -94,6 +95,9 @@ import {
   RemainingPercentageField,
   useParentOptions,
   useSuggestedControlTitle,
+  APPLIED_DATE_OPTIONAL_HINT,
+  APPLIED_DATE_REQUIRED_MESSAGE,
+  requiresAppliedDate,
   dirtyAt,
   notifyInvalidForm,
   withoutUnchangedApplication,
@@ -209,13 +213,6 @@ const formSchema = z
         const existing = item.id !== undefined;
 
         const isRecurrent = item.compliance_type === "RECURRENT";
-        if (!unchanged && isRecurrent && !item.applied_date) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: "Indique la fecha del último cumplimiento",
-            path: [...path, "applied_date"],
-          });
-        }
         if (isRecurrent && item.intervals.length === 0) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
@@ -223,16 +220,17 @@ const formSchema = z
             path: [...path, "intervals"],
           });
         }
+        // La fecha solo es obligatoria con un límite en días (recurrente, o de
+        // única vez que corre desde el último cumplimiento o la efectividad);
+        // en horas o ciclos manda la lectura (ver requiresAppliedDate).
         if (
           !unchanged &&
-          !isRecurrent &&
-          item.intervals.length > 0 &&
+          requiresAppliedDate(item.intervals) &&
           !item.applied_date
         ) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message:
-              "Indique la fecha del último cumplimiento desde la que corre el límite",
+            message: APPLIED_DATE_REQUIRED_MESSAGE,
             path: [...path, "applied_date"],
           });
         }
@@ -773,16 +771,20 @@ function DirectiveCard({
         </FormItem>
         <FormItem className="min-w-0 space-y-1">
           <FormLabel className={cn(labelClass, "flex items-center gap-1")}>
-            <span className="truncate">Último cump.</span>
+            <span className="truncate">
+              {`Último cump.${requiresAppliedDate(intervals) ? " *" : ""}`}
+            </span>
             <TooltipProvider disableHoverableContent>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <HelpCircle className="size-3 shrink-0 text-muted-foreground/60" />
                 </TooltipTrigger>
                 <TooltipContent className="max-w-56">
-                  {isRecurrent
-                    ? "Fecha en que se cumplió esta AD por última vez (el cumplimiento que está cargando, si es nuevo). Desde ahí se cuenta el próximo vencimiento."
-                    : "Fecha en que se cumplió esta AD. Si todavía no se cumplió, use la de efectividad: desde ahí corre su límite."}
+                  {`${
+                    isRecurrent
+                      ? "Fecha en que se cumplió esta AD por última vez (el cumplimiento que está cargando, si es nuevo). Desde ahí se cuenta el próximo vencimiento."
+                      : "Fecha en que se cumplió esta AD. Si todavía no se cumplió, use la de efectividad: desde ahí corre su límite."
+                  } ${APPLIED_DATE_OPTIONAL_HINT}`}
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
@@ -863,9 +865,15 @@ function DirectiveCard({
   );
 }
 
-function DirectivePartsSection({ control }: { control: Control<any> }) {
+function DirectivePartsSection({
+  control,
+  reorderable,
+}: {
+  control: Control<any>;
+  reorderable: boolean;
+}) {
   const { setValue } = useFormContext<FormValues>();
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove, replace, move } = useFieldArray({
     control,
     name: "part_items",
   });
@@ -984,16 +992,21 @@ function DirectivePartsSection({ control }: { control: Control<any> }) {
           return (
             <FormSection key={part.id} icon={Cog} title={part.label}>
               <div className="space-y-4">
-                {rows.map((row, position) => (
-                  <DirectiveCard
-                    key={row.id}
-                    control={control}
-                    arrayName="part_items"
-                    index={row.index}
-                    position={position}
-                    onRemove={() => remove(row.index)}
-                  />
-                ))}
+                <SortableList
+                  rows={rows}
+                  enabled={reorderable}
+                  onMove={move}
+                  renderRow={(row, position) => (
+                    <DirectiveCard
+                      key={row.id}
+                      control={control}
+                      arrayName="part_items"
+                      index={row.index}
+                      position={position}
+                      onRemove={() => remove(row.index)}
+                    />
+                  )}
+                />
                 {!rows.length && (
                   <p className={cn(hintClass, "italic")}>
                     Agregue al menos una AD para este conjunto.
@@ -1137,7 +1150,10 @@ export default function CreateDirectiveControlForm({
   const aircraftId = useWatch({ control, name: "aircraft_id" });
 
   useSuggestedControlTitle(form, "Directivas");
-  const { fields, append, remove } = useFieldArray({ control, name: "items" });
+  const { fields, append, remove, move } = useFieldArray({
+    control,
+    name: "items",
+  });
 
   const onSubmit = async (values: FormValues) => {
     // El backend recibe una sola lista; el conjunto afectado sale de en qué
@@ -1379,16 +1395,21 @@ export default function CreateDirectiveControlForm({
               hint="AD que afectan a la aeronave en su conjunto; las descartadas quedan con su motivo."
             >
               <div className="space-y-4">
-                {fields.map((field, index) => (
-                  <DirectiveCard
-                    key={field.id}
-                    control={control}
-                    arrayName="items"
-                    index={index}
-                    position={index}
-                    onRemove={() => remove(index)}
-                  />
-                ))}
+                <SortableList
+                  rows={fields.map((field, index) => ({ id: field.id, index }))}
+                  enabled={!isEditing}
+                  onMove={move}
+                  renderRow={(row) => (
+                    <DirectiveCard
+                      key={row.id}
+                      control={control}
+                      arrayName="items"
+                      index={row.index}
+                      position={row.index}
+                      onRemove={() => remove(row.index)}
+                    />
+                  )}
+                />
                 {fields.length === 0 && (
                   <p className={cn(hintClass, "italic")}>
                     Agregue las AD evaluadas para esta aeronave.
@@ -1412,7 +1433,10 @@ export default function CreateDirectiveControlForm({
               title="Partes de la Aeronave"
               hint="Motores, turbinas y hélices con AD propias; se miden contra el contador de esa parte."
             >
-              <DirectivePartsSection control={control} />
+              <DirectivePartsSection
+                control={control}
+                reorderable={!isEditing}
+              />
             </FormSection>
           </>
         ) : (

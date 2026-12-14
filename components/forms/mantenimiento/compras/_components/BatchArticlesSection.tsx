@@ -133,6 +133,8 @@ export function BatchArticlesSection({
   handleArticleSelect,
 }: BatchArticlesSectionProps) {
   const [isCreateBatchOpen, setIsCreateBatchOpen] = useState(false);
+  const [partNumberOpen, setPartNumberOpen] = useState(false);
+  const [openAircraftKey, setOpenAircraftKey] = useState<string | null>(null);
   // Crear renglones es de almacén: sin ese rol no se ofrece, aunque el formulario lo habilite.
   const canCreateBatch = useCanManageCatalog("batches") && enableCreateBatch;
   const isLg = size === "lg";
@@ -197,7 +199,10 @@ export function BatchArticlesSection({
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="p-0" matchTriggerWidth>
+                      <PopoverContent
+                        className="overflow-hidden p-0"
+                        matchTriggerWidth
+                      >
                         <Command shouldFilter={false}>
                           <CommandInput
                             placeholder="Buscar..."
@@ -269,21 +274,30 @@ export function BatchArticlesSection({
                 {handleArticleSelect && (
                   <FormItem className="flex w-full flex-col sm:w-55">
                     <FieldLabel preventClick>Buscar por P/N</FieldLabel>
-                    <Popover>
+                    <Popover
+                      open={partNumberOpen}
+                      onOpenChange={setPartNumberOpen}
+                    >
                       <PopoverTrigger asChild>
                         <Button
                           variant="outline"
                           role="combobox"
+                          aria-expanded={partNumberOpen}
                           className={cn(
                             requisitionTriggerClass,
                             "text-muted-foreground",
                           )}
                         >
-                          Buscar artículo...
+                          <span className="min-w-0 truncate">
+                            Buscar artículo...
+                          </span>
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="p-0" matchTriggerWidth>
+                      <PopoverContent
+                        className="overflow-hidden p-0"
+                        matchTriggerWidth
+                      >
                         <Command shouldFilter={false}>
                           <CommandInput
                             placeholder="P/N o P/N alterno..."
@@ -304,9 +318,14 @@ export function BatchArticlesSection({
                                   <CommandItem
                                     key={article.id}
                                     value={`${article.id}`}
-                                    onSelect={() =>
-                                      handleArticleSelect(result.batch, article)
-                                    }
+                                    onSelect={() => {
+                                      handleArticleSelect(
+                                        result.batch,
+                                        article,
+                                      );
+                                      setArticleSearch?.("");
+                                      setPartNumberOpen(false);
+                                    }}
                                   >
                                     <div className="flex flex-col">
                                       <span>{article.part_number}</span>
@@ -585,13 +604,28 @@ export function BatchArticlesSection({
                                 >
                                   Aeronave
                                 </label>
-                                <Popover>
+                                <Popover
+                                  open={
+                                    openAircraftKey ===
+                                    `${batch.batch}-${index}`
+                                  }
+                                  onOpenChange={(open) => {
+                                    setOpenAircraftKey(
+                                      open ? `${batch.batch}-${index}` : null,
+                                    );
+                                    if (!open) setAircraftSearch("");
+                                  }}
+                                >
                                   <PopoverTrigger asChild>
                                     <Button
                                       type="button"
                                       disabled={isAircraftsLoading}
                                       variant="outline"
                                       role="combobox"
+                                      aria-expanded={
+                                        openAircraftKey ===
+                                        `${batch.batch}-${index}`
+                                      }
                                       className={cn(
                                         rowTriggerClass,
                                         "text-muted-foreground",
@@ -626,14 +660,16 @@ export function BatchArticlesSection({
                                           <CommandGroup>
                                             <CommandItem
                                               value="clear"
-                                              onSelect={() =>
+                                              onSelect={() => {
                                                 handleBatchArticleChange(
                                                   batch.batch,
                                                   index,
                                                   "aircraft_id",
                                                   undefined,
-                                                )
-                                              }
+                                                );
+                                                setAircraftSearch("");
+                                                setOpenAircraftKey(null);
+                                              }}
                                             >
                                               Sin aeronave
                                             </CommandItem>
@@ -655,6 +691,8 @@ export function BatchArticlesSection({
                                                   "aircraft_id",
                                                   id,
                                                 );
+                                                setAircraftSearch("");
+                                                setOpenAircraftKey(null);
                                               }}
                                             >
                                               <Check

@@ -60,6 +60,13 @@ const MailRecipientsPage = () => {
   return (
     <ProtectedLayout roles={["SUPERUSER"]}>
       <SettingsListPage
+        loading={!selectedCompany?.slug || (isPending && !isError)}
+        loadingProgress={{
+          completed:
+            Number(Boolean(selectedCompany?.slug)) +
+            Number(!isPending || isError),
+          total: 2,
+        }}
         fill
         title="Destinatarios de correos"
         heading="Destinatarios de correos"

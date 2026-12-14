@@ -51,7 +51,16 @@ export default function UnknownDestinationPage() {
   }, [articles, deferredSearch]);
 
   return (
-    <ContentLayout title="Destino indeterminado">
+    <ContentLayout
+      title="Destino indeterminado"
+      loading={!selectedCompany?.slug || (isLoading && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isLoading || isError),
+        total: 2,
+      }}
+    >
       <div className="flex flex-col gap-6">
         {/* Breadcrumb */}
         <PageHeader />

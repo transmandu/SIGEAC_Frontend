@@ -78,6 +78,7 @@ export function DatePickerField({
     [value],
   );
   const [isInputMode, setIsInputMode] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [validationError, setValidationError] = useState("");
   // El id no puede salir del rótulo: hay formularios con dos fechas homónimas
   // (el "Fecha tope" de Life Limit y el de Hard Time) y ambas casillas
@@ -207,7 +208,10 @@ export function DatePickerField({
   const handleCalendarSelect = (date: Date | undefined) => {
     setTouched(true);
     setValue(date);
-    if (date) setInputValue(format(date, "dd/MM/yyyy"));
+    if (date) {
+      setInputValue(format(date, "dd/MM/yyyy"));
+      setCalendarOpen(false);
+    }
     setIsInputMode(false);
   };
 
@@ -216,6 +220,7 @@ export function DatePickerField({
     if (checked === true) {
       setValue(null);
       setInputValue("");
+      setCalendarOpen(false);
     } else {
       setValue(undefined);
       setInputValue("");
@@ -285,13 +290,14 @@ export function DatePickerField({
               <X className="h-3.5 w-3.5" />
             </button>
           )}
-          <Popover>
+          <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
             <PopoverTrigger asChild>
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => setTouched(true)}
                 aria-label="Abrir calendario"
+                aria-expanded={calendarOpen}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
               >
                 <CalendarIcon className="h-4 w-4" />

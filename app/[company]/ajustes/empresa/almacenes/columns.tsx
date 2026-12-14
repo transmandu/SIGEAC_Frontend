@@ -2,7 +2,11 @@
 
 import WarehouseDropdownActions from "@/components/dropdowns/ajustes/WarehouseDropdownActions";
 import { TagBadge } from "@/components/misc/TagBadge";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import { locationLabel } from "@/lib/locations";
 import { type AppColumnDef } from "@/lib/table";
 import { Warehouse } from "@/types";
@@ -57,10 +61,20 @@ export const columns: AppColumnDef<Warehouse>[] = [
     id: "type",
     size: 150,
     accessorFn: (warehouse) => warehouseTypeLabel(warehouse.type),
+    filterFn: exactOptionFilterFn,
     meta: { title: "Tipo" },
     header: ({ column }) => (
       <div className={center}>
-        <DataTableColumnHeader filter column={column} title="Tipo" />
+        <DataTableColumnHeader
+          column={column}
+          title="Tipo"
+          filterOptions={
+            [
+              { value: "Aeronáutico", label: "Aeronáutico" },
+              { value: "General", label: "General" },
+            ] satisfies FilterOption[]
+          }
+        />
       </div>
     ),
     cell: ({ row }) => {

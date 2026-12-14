@@ -44,7 +44,10 @@ const EnTransitoPage = () => {
   }, [articles, deferredSearch]);
 
   return (
-    <ContentLayout title="Artículos en Tránsito">
+    <ContentLayout
+      title="Artículos en Tránsito"
+      loading={isLoading && !isError}
+    >
       <div className="flex flex-col gap-6">
         <PageHeader />
 

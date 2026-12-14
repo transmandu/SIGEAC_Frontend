@@ -9,6 +9,7 @@ import { MaintenanceControl } from "@/types";
 import MaintenanceControlDropdownActions from "@/components/dropdowns/mantenimiento/MaintenanceControlDropdownActions";
 import {
   MaintenanceStatusSummary,
+  countStatus,
   emptyStatusCounts,
 } from "@/components/tables/MaintenanceStatusSummary";
 import { Plane, FileCheck2, Wrench, LucideIcon } from "lucide-react";
@@ -146,7 +147,7 @@ export const getColumns = (
         );
       const counts = emptyStatusCounts();
       for (const item of row.original.items ?? []) {
-        if (item.computed?.status) counts[item.computed.status] += 1;
+        countStatus(counts, item.computed);
       }
       return <MaintenanceStatusSummary counts={counts} />;
     },

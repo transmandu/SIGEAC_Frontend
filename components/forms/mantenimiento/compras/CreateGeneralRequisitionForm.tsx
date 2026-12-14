@@ -23,8 +23,8 @@ import {
 } from "@/hooks/mantenimiento/compras/useGetActiveGeneralArticleRequisitions";
 
 import { Form } from "@/components/ui/form";
-import { Button } from "@/components/ui/button";
-import { Loader2, Pencil, Send } from "lucide-react";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { Pencil, Send } from "lucide-react";
 import type { RequisitionGeneralArticleForm } from "@/types/purchase";
 import type { GeneralArticle } from "@/types";
 import { RequisitionHeader } from "./_components/RequisitionHeader";
@@ -37,7 +37,7 @@ import { AdditionalInfoSection } from "./_components/AdditionalInfoSection";
 import { isHigherPriority, type Priority } from "./_components/priorityUtils";
 import { getStoragePathFromUrl } from "./_components/imageUtils";
 import { canAddRequisitionArticle } from "@/lib/purchases/requisition-article-limit";
-import { toCalendarPayload } from "@/lib/date";
+import { companyNow, toCalendarPayload } from "@/lib/date";
 import { useResettingState } from "@/hooks/useResettingState";
 import FormActions from "@/components/forms/mantenimiento/compras/_components/FormActions";
 import { fullName } from "@/lib/person-name";
@@ -339,7 +339,8 @@ export function CreateGeneralRequisitionForm({
         : undefined,
       general_articles: data.general_articles.map((article) => ({
         ...article,
-        requested_date: article.requested_date ?? toCalendarPayload(new Date()),
+        requested_date:
+          article.requested_date ?? toCalendarPayload(companyNow()),
         // `image` solo lleva un File nuevo, o la URL del catálogo para la vista
         // previa. El backend rechaza todo lo que no sea archivo subido, así que
         // una imagen reutilizada viaja únicamente por existing_image_path.
@@ -433,18 +434,14 @@ export function CreateGeneralRequisitionForm({
         <AdditionalInfoSection form={form} />
 
         <FormActions>
-          <Button disabled={isPending} className="min-w-35 gap-2">
-            {isEditing ? (
-              <>
-                <Pencil className="size-4" /> Editar requisición
-              </>
-            ) : (
-              <>
-                <Send className="size-4" /> Generar requisición
-              </>
-            )}
-            {isPending && <Loader2 className="size-4 animate-spin" />}
-          </Button>
+          <DialogButton
+            type="submit"
+            busy={isPending}
+            icon={isEditing ? <Pencil /> : <Send />}
+            className="min-w-35"
+          >
+            {isEditing ? "Editar requisición" : "Generar requisición"}
+          </DialogButton>
         </FormActions>
       </form>
 

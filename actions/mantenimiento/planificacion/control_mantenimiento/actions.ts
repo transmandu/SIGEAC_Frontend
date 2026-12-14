@@ -163,6 +163,57 @@ export const useAddMaintenanceControlItem = () => {
   };
 };
 
+/**
+ * Guarda el orden de los ítems de UN grupo de un control (mantenimiento,
+ * componentes, aviónica o directivas; ver `PATCH .../items/order`).
+ */
+export type OrderableControlResource =
+  | "maintenance-controls"
+  | "component-controls"
+  | "avionics-controls"
+  | "directive-controls";
+
+export const useReorderControlItems = () => {
+  const queryClient = useQueryClient();
+
+  const reorderMutation = useMutation({
+    mutationFn: async ({
+      company,
+      resource,
+      controlId,
+      itemIds,
+    }: {
+      company: string;
+      resource: OrderableControlResource;
+      controlId: string | number;
+      itemIds: number[];
+    }) => {
+      await axiosInstance.patch(
+        `/${company}/${resource}/${controlId}/items/order`,
+        { item_ids: itemIds },
+      );
+    },
+    // Se espera la recarga: el panel se cierra al terminar la mutación y no
+    // debe dejar ver un instante el orden anterior.
+    onSuccess: async (_data, { resource }) => {
+      // Listado ("component-controls") y detalle ("component-control").
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: [resource], exact: false }),
+        queryClient.invalidateQueries({
+          queryKey: [resource.replace(/s$/, "")],
+          exact: false,
+        }),
+      ]);
+      toast.success("¡Orden guardado!");
+    },
+    onError: (error: unknown) => {
+      notifyError(error, { action: "guardar el orden" });
+    },
+  });
+
+  return { reorderControlItems: reorderMutation };
+};
+
 export const useLinkPendingWorkOrder = () => {
   const queryClient = useQueryClient();
 

@@ -54,6 +54,10 @@ const RequisitionsPageContent = () => {
     setSearch,
     filters,
     setFilter,
+    columnFilters,
+    setColumnFilters,
+    sorting,
+    setSorting,
     hasNextPage,
     hasPrevPage,
     nextPage,
@@ -96,7 +100,16 @@ const RequisitionsPageContent = () => {
   );
 
   return (
-    <ContentLayout title="Requisiciones Generales">
+    <ContentLayout
+      title="Requisiciones Generales"
+      loading={!selectedCompany?.slug || (isLoading && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isLoading || isError),
+        total: 2,
+      }}
+    >
       <div className="flex flex-col gap-6">
         <PageHeader />
 
@@ -150,6 +163,15 @@ const RequisitionsPageContent = () => {
                   )}
                   canExpandRow={(row) => !!row.original.quotes?.length}
                   getRowMark={rowMark}
+                  getRowPriority={(row) => row.priority}
+                  serverFilters={{
+                    value: columnFilters,
+                    onChange: setColumnFilters,
+                  }}
+                  serverSorting={{
+                    value: sorting,
+                    onChange: setSorting,
+                  }}
                   loading={isLoading}
                   overflowVisible
                   // Agrupar parte en bloques la página ya recibida: cada bloque
@@ -175,6 +197,15 @@ const RequisitionsPageContent = () => {
             )}
             canExpandRow={(row) => !!row.original.quotes?.length}
             getRowMark={rowMark}
+            getRowPriority={(row) => row.priority}
+            serverFilters={{
+              value: columnFilters,
+              onChange: setColumnFilters,
+            }}
+            serverSorting={{
+              value: sorting,
+              onChange: setSorting,
+            }}
             loading={isLoading}
             cursorPagination={cursorPagination}
           />

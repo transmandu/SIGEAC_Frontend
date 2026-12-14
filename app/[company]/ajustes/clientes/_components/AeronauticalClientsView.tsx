@@ -25,7 +25,9 @@ export function AeronauticalClientsView() {
 
   useEffect(() => {
     if (clients && clients.length > 0) {
-      registerTour("clientes", "Clientes", clientesSteps);
+      registerTour("clientes", "Clientes", clientesSteps, {
+        onlyVisible: true,
+      });
     }
     return () => unregisterTour("clientes");
   }, [registerTour, unregisterTour, clients]);
@@ -46,10 +48,18 @@ export function AeronauticalClientsView() {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Clientes"
       heading="Control de Clientes"
       description="Administre los clientes registrados en el sistema."
       tourPrefix="clientes"
+      toolbarTourId="clientes-toolbar"
       search={{
         value: search,
         onChange: setSearch,

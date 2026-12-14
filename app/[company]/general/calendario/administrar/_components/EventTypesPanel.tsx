@@ -1,30 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { Palette, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Palette, Pencil, Plus, Trash2 } from "lucide-react";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { useDeleteCalendarEventType } from "@/actions/general/calendario/actions";
+import { ConfirmDeleteDialog } from "@/components/dialogs/shared/ConfirmDeleteDialog";
 import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
+import { EmptyState } from "@/components/misc/EmptyState";
+import { TagBadge } from "@/components/misc/TagBadge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useGetCalendarEventTypes } from "@/hooks/general/calendario/useGetCalendarEventTypes";
-import { useDeleteCalendarEventType } from "@/actions/general/calendario/actions";
+import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
 import { CalendarEventType } from "@/types";
 import { EventTypeDialog } from "./EventTypeDialog";
 
@@ -33,24 +26,36 @@ interface EventTypesPanelProps {
 }
 
 export function EventTypesPanel({ company }: EventTypesPanelProps) {
-  const { data: eventTypes = [], isLoading } =
-    useGetCalendarEventTypes(company);
+  const {
+    data: eventTypes = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useGetCalendarEventTypes(company);
   const { deleteCalendarEventType } = useDeleteCalendarEventType();
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useActionDialog("crear-tipo");
   const [editing, setEditing] = useState<CalendarEventType | undefined>();
+  const [deleting, setDeleting] = useState<CalendarEventType | undefined>();
+
+  const handleConfirmDelete = async () => {
+    if (!deleting) return;
+    await deleteCalendarEventType.mutateAsync({ id: deleting.id, company });
+    setDeleting(undefined);
+  };
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex justify-end">
         <ActionTriggerButton
           type="button"
+          className="max-sm:w-full"
           onClick={() => {
             setEditing(undefined);
             setDialogOpen(true);
           }}
         >
           <Plus className="mr-2 size-4" />
-          Nuevo Tipo
+          Nuevo tipo
         </ActionTriggerButton>
       </div>
 
@@ -59,19 +64,30 @@ export function EventTypesPanel({ company }: EventTypesPanelProps) {
           <Skeleton className="h-16 w-full rounded-xl" />
           <Skeleton className="h-16 w-full rounded-xl" />
         </div>
+      ) : isError ? (
+        <EmptyState
+          icon={AlertTriangle}
+          tone="error"
+          title="No se pudieron cargar los tipos de evento"
+          description="Ocurrió un problema al consultar las categorías."
+          action={
+            <ActionTriggerButton type="button" onClick={() => refetch()}>
+              Reintentar
+            </ActionTriggerButton>
+          }
+        />
       ) : eventTypes.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-400/40 py-10 text-center dark:border-slate-600/40">
-          <Palette className="size-6 text-muted-foreground/60" />
-          <p className="text-sm text-muted-foreground">
-            Sin tipos de evento todavía.
-          </p>
-        </div>
+        <EmptyState
+          icon={Palette}
+          title="Sin tipos de evento todavía"
+          description="Cree un tipo para categorizar y distinguir por color los eventos manuales."
+        />
       ) : (
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {eventTypes.map((type) => (
             <div
               key={type.id}
-              className="flex items-center justify-between gap-2 rounded-xl border border-slate-400/40 bg-linear-to-br from-background/70 to-background/40 p-3.5 backdrop-blur-md shadow-sm dark:border-slate-600/40"
+              className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-700/60 dark:bg-slate-900/60"
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
@@ -81,11 +97,7 @@ export function EventTypesPanel({ company }: EventTypesPanelProps) {
                 <span className="truncate text-sm font-medium">
                   {type.label}
                 </span>
-                {type.is_system && (
-                  <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                    Sistema
-                  </span>
-                )}
+                {type.is_system && <TagBadge tone="slate">Sistema</TagBadge>}
               </div>
 
               <TooltipProvider disableHoverableContent>
@@ -96,7 +108,8 @@ export function EventTypesPanel({ company }: EventTypesPanelProps) {
                         type="button"
                         size="icon"
                         variant="ghost"
-                        className="size-7"
+                        aria-label={`Editar ${type.label}`}
+                        className="size-8"
                         onClick={() => {
                           setEditing(type);
                           setDialogOpen(true);
@@ -108,53 +121,22 @@ export function EventTypesPanel({ company }: EventTypesPanelProps) {
                     <TooltipContent>Editar</TooltipContent>
                   </Tooltip>
 
-                  {/* Los tipos de sistema no se pueden borrar (el backend lo
-                      rechaza) — no se renderiza el botón para no ofrecer una
-                      acción que va a fallar. */}
                   {!type.is_system && (
-                    <AlertDialog>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="ghost"
-                              className="size-7 text-muted-foreground hover:text-destructive"
-                            >
-                              <Trash2 className="size-3.5" />
-                            </Button>
-                          </AlertDialogTrigger>
-                        </TooltipTrigger>
-                        <TooltipContent>Eliminar</TooltipContent>
-                      </Tooltip>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>
-                            ¿Eliminar este tipo de evento?
-                          </AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Los eventos que usen &quot;{type.label}&quot;
-                            quedarán sin tipo (y sin su color). Esta acción no
-                            se puede deshacer.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                            onClick={() =>
-                              deleteCalendarEventType.mutate({
-                                id: type.id,
-                                company,
-                              })
-                            }
-                          >
-                            Eliminar
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Eliminar ${type.label}`}
+                          className="size-8 text-muted-foreground hover:text-destructive"
+                          onClick={() => setDeleting(type)}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Eliminar</TooltipContent>
+                    </Tooltip>
                   )}
                 </div>
               </TooltipProvider>
@@ -165,9 +147,22 @@ export function EventTypesPanel({ company }: EventTypesPanelProps) {
 
       <EventTypeDialog
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) setEditing(undefined);
+        }}
         company={company}
         eventType={editing}
+      />
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleting)}
+        onOpenChange={(open) => !open && setDeleting(undefined)}
+        title="Eliminar tipo de evento"
+        entityName={deleting?.label}
+        warning="Los eventos que usen este tipo quedarán sin categoría ni color. Esta acción no se puede deshacer."
+        onConfirm={handleConfirmDelete}
+        isPending={deleteCalendarEventType.isPending}
       />
     </div>
   );

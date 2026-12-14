@@ -23,9 +23,9 @@ const DirectiveControlPage = () => {
 
   const {
     data: directiveControls,
-    isLoading,
+    isPending,
     isError,
-  } = useGetDirectiveControls(companySlug, view === "retired");
+  } = useGetDirectiveControls(companySlug, view === "retired", true);
 
   const columns = useMemo(() => getColumns(companySlug), [companySlug]);
 
@@ -37,7 +37,7 @@ const DirectiveControlPage = () => {
     [directiveControls, view],
   );
 
-  if (isLoading) return <LoadingPage />;
+  if (isPending) return <LoadingPage />;
 
   return (
     <ProtectedLayout roles={["SUPERUSER"]}>

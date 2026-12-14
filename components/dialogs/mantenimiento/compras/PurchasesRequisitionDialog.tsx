@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-
+import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
 import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
@@ -23,7 +22,7 @@ import { CreateWarehouseRequisitionForm } from "@/components/forms/mantenimiento
 import { CreateGeneralRequisitionForm } from "@/components/forms/mantenimiento/compras/CreateGeneralRequisitionForm";
 
 export function PurchasesRequisitionDialog() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useActionDialog("crear-solicitud");
   const { user } = useAuth();
   const isSuperuser = useIsSuperuser();
 
@@ -53,7 +52,7 @@ export function PurchasesRequisitionDialog() {
         description="Cree solicitudes de compra según el tipo de operación."
       >
         <SegmentedTabs defaultValue="AERONAUTICAL">
-          <SegmentedTabsList className="mb-4 max-sm:flex-col max-sm:items-stretch">
+          <SegmentedTabsList className="mb-4">
             <SegmentedTabsTrigger value="AERONAUTICAL">
               <Plane className="size-4" />
               Aeronáutica

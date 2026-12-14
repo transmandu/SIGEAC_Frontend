@@ -60,7 +60,7 @@ export const generalCostColumns: AppColumnDef<GeneralCostRow>[] = [
     meta: { title: "Modelo / Marca" },
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Modelo / Marca" />
+        <DataTableColumnHeader filter column={column} title="Modelo / Marca" />
       </div>
     ),
     cell: ({ row }) => (
@@ -78,7 +78,11 @@ export const generalCostColumns: AppColumnDef<GeneralCostRow>[] = [
     meta: { title: "Present. / Especif." },
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Present. / Especif." />
+        <DataTableColumnHeader
+          filter
+          column={column}
+          title="Present. / Especif."
+        />
       </div>
     ),
     cell: ({ row }) => (
@@ -92,6 +96,8 @@ export const generalCostColumns: AppColumnDef<GeneralCostRow>[] = [
 
   {
     id: "unit_label",
+    accessorFn: (row) => row.general_primary_unit?.label ?? "",
+    enableSorting: false,
     size: 120,
     meta: { title: "Unidad" },
     header: ({ column }) => (
@@ -114,7 +120,7 @@ export const generalCostColumns: AppColumnDef<GeneralCostRow>[] = [
     meta: { title: "Costo Unitario" },
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader filter column={column} title="Costo Unitario" />
+        <DataTableColumnHeader column={column} title="Costo Unitario" />
       </div>
     ),
 

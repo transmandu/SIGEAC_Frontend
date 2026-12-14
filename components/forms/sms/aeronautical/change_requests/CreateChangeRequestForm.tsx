@@ -17,6 +17,7 @@ import {
   Plus,
   ShieldAlert,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 
@@ -360,36 +361,35 @@ function FilePicker({
   onFiles: (files: File[]) => void;
 }) {
   return (
-    <div className="rounded-lg border border-border/60 bg-background p-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-2">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-            <Paperclip className="size-4" />
-          </span>
-          <div>
-            <p className="text-sm font-medium">{label}</p>
-            <p className="text-xs text-muted-foreground">{hint}</p>
-          </div>
+    <div className="flex h-full flex-col gap-3 rounded-lg border border-border/60 bg-background p-3">
+      <div className="flex items-start gap-2">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+          <Paperclip className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-medium">{label}</p>
+          <p className="text-xs text-muted-foreground">{hint}</p>
         </div>
-
-        <label className="cursor-pointer rounded-md border bg-background px-3 py-1.5 text-xs font-medium shadow-xs transition-colors hover:bg-muted">
-          Seleccionar
-          <input
-            type="file"
-            accept={accept}
-            multiple={multiple}
-            className="sr-only"
-            onChange={(event) => {
-              const selected = Array.from(event.target.files ?? []);
-              onFiles(multiple ? selected : selected.slice(0, 1));
-              event.target.value = "";
-            }}
-          />
-        </label>
       </div>
 
+      <label className="mt-auto flex cursor-pointer items-center justify-center gap-2 rounded-md border bg-background px-3 py-1.5 text-xs font-medium shadow-xs transition-colors hover:bg-muted focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+        <Upload className="size-3.5" />
+        Seleccionar archivo{multiple ? "s" : ""}
+        <input
+          type="file"
+          accept={accept}
+          multiple={multiple}
+          className="sr-only"
+          onChange={(event) => {
+            const selected = Array.from(event.target.files ?? []);
+            onFiles(multiple ? selected : selected.slice(0, 1));
+            event.target.value = "";
+          }}
+        />
+      </label>
+
       {files.length > 0 ? (
-        <ul className="mt-3 space-y-1.5">
+        <ul className="space-y-1.5">
           {files.map((file, index) => (
             <li
               key={`${file.name}-${index}`}
@@ -401,7 +401,7 @@ function FilePicker({
                 onClick={() =>
                   onFiles(files.filter((_, fileIndex) => fileIndex !== index))
                 }
-                className="text-muted-foreground transition-colors hover:text-red-600"
+                className="shrink-0 text-muted-foreground transition-colors hover:text-red-600"
                 aria-label={`Quitar ${file.name}`}
               >
                 <X className="size-3.5" />
@@ -575,6 +575,13 @@ export function CreateChangeRequestForm({
   };
 
   const onSubmit = async (data: FormValues) => {
+    // Una pulsación de Enter en un paso intermedio no debe enviar la solicitud:
+    // sólo avanza al siguiente paso. El envío real ocurre en el último paso.
+    if (currentStep < STEPS.length - 1) {
+      await handleNext();
+      return;
+    }
+
     const reasonPayload: ChangeReasonPayload[] = data.reason_ids
       .map((id) => reasons.find((reason) => reason.id === id))
       .filter((reason): reason is ChangeReason => !!reason)
@@ -1027,7 +1034,8 @@ export function CreateChangeRequestForm({
         {currentStep === 1 ? (
           <FormSection
             icon={ShieldAlert}
-            title="SECCION 2 (DESCRIPCION DE LOS POSIBLES PELIGROS EMERGENTES DEL CAMBIO Y GESTION DE RIESGOS ASOCIADOS)"
+            title="Sección 2 — Peligros y riesgos"
+            hint="Identifique los peligros emergentes del cambio y su gestión de riesgo."
             action={
               <Button
                 type="button"
@@ -1054,8 +1062,8 @@ export function CreateChangeRequestForm({
                 <Info className="mt-0.5 size-4 shrink-0 text-primary" />
                 <div className="text-sm">
                   <p className="font-medium">
-                    PARA SER DILIGENCIADO POR LA GERENCIA DE SMS, EL DUENO DEL
-                    PROCESO, EL COMITE DE SMS Y EL GRUPO SAG (SI APLICA).
+                    Para ser diligenciado por la Gerencia de SMS, el dueño del
+                    proceso, el comité de SMS y el grupo SAG (si aplica).
                   </p>
                 </div>
               </div>
@@ -1298,7 +1306,11 @@ export function CreateChangeRequestForm({
         ) : null}
 
         {currentStep === 2 ? (
-          <FormSection icon={Paperclip} title="Documento y evidencia">
+          <FormSection
+            icon={Paperclip}
+            title="Sección 3 — Documento y evidencia"
+            hint="Adjunte el documento de soporte y el registro fotográfico del antes y el después."
+          >
             <div className="flex flex-col gap-4">
               {isEditing &&
               initialData?.photographic_records &&
@@ -1381,7 +1393,7 @@ export function CreateChangeRequestForm({
           </FormSection>
         ) : null}
 
-        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-xl border border-border/60 bg-background/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+        <div className="z-10 flex flex-col gap-2 rounded-xl border border-border/60 bg-background/95 p-3 shadow-lg backdrop-blur sm:sticky sm:bottom-0 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
             Paso {currentStep + 1} de {STEPS.length} ·{" "}
             <span className="font-semibold text-destructive">*</span>{" "}
@@ -1391,6 +1403,7 @@ export function CreateChangeRequestForm({
             <Button
               type="button"
               variant="outline"
+              className="flex-1 sm:flex-none"
               onClick={() => router.back()}
               disabled={isPending}
             >
@@ -1401,6 +1414,7 @@ export function CreateChangeRequestForm({
               <Button
                 type="button"
                 variant="outline"
+                className="flex-1 sm:flex-none"
                 onClick={() => goToStep(currentStep - 1)}
                 disabled={isPending}
               >
@@ -1410,12 +1424,30 @@ export function CreateChangeRequestForm({
             ) : null}
 
             {currentStep < STEPS.length - 1 ? (
-              <Button type="button" onClick={handleNext}>
+              <Button
+                // La key distinta obliga a React a montar un <button> nuevo al
+                // cambiar de paso. Sin ella reutiliza el mismo nodo, lo muta de
+                // type="button" a type="submit" dentro del propio click y el
+                // navegador envía el formulario antes de mostrar el último paso
+                // (por eso se saltaba "Documento y evidencia").
+                key="step-next"
+                type="button"
+                className="w-full sm:w-auto"
+                onClick={(event) => {
+                  event.preventDefault();
+                  void handleNext();
+                }}
+              >
                 Siguiente
                 <ArrowRight className="ml-2 size-4" />
               </Button>
             ) : (
-              <Button type="submit" disabled={isPending}>
+              <Button
+                key="step-submit"
+                type="submit"
+                className="w-full sm:w-auto"
+                disabled={isPending}
+              >
                 {isPending ? (
                   <Loader2 className="mr-2 size-4 animate-spin" />
                 ) : (

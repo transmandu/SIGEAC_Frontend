@@ -1351,3 +1351,188 @@ export const useDetermineArticleDestination = () => {
 
   return { determineDestination: mutation };
 };
+
+/** Solo viajan los campos que cambiaron; `reason` es obligatorio. */
+export interface IncomingCorrectionPayload {
+  id: number | string;
+  reason: string;
+  part_number?: string;
+  serial?: string | null;
+  lot_number?: string | null;
+  manufacturer_id?: number;
+  condition_id?: number;
+  description?: string;
+}
+
+export interface IncomingCorrectionResult {
+  id: number;
+  /**
+   * Artículo al que quedó unido tras corregirlo: coincidió con otra llegada de
+   * su misma compra que esperaba en Incoming. Su ficha ya no es inspeccionable;
+   * la que sigue es la de este.
+   */
+  merged_into: number | null;
+}
+
+/**
+ * Corrección de datos de un artículo que espera la inspección de calidad
+ * (jefe de Control de Calidad). Va aparte de `useEditArticle`: no arrastra el
+ * formulario completo, y la descripción mueve el artículo de renglón en vez de
+ * renombrarlo.
+ */
+export const useCorrectIncomingData = () => {
+  const { selectedCompany } = useCompanyStore();
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation<
+    IncomingCorrectionResult,
+    Error,
+    IncomingCorrectionPayload
+  >({
+    mutationKey: ["incoming-correction"],
+
+    mutationFn: async ({ id, ...body }) => {
+      if (!selectedCompany?.slug) {
+        throw new Error("Company no seleccionada");
+      }
+
+      const { data } = await axiosInstance.patch<IncomingCorrectionResult>(
+        `/${selectedCompany.slug}/articles/${id}/incoming-correction`,
+        body,
+      );
+
+      return data;
+    },
+
+    onSuccess: (result) => {
+      const merged = !!result?.merged_into;
+
+      // La ficha abierta se refresca ya, salvo que el artículo se haya unido a
+      // otro: pedirla de nuevo mostraría un instante "ya no está pendiente"
+      // antes de que la pantalla vaya a la ficha del que sigue.
+      queryClient.invalidateQueries({
+        queryKey: ["article"],
+        refetchType: merged ? "none" : "active",
+      });
+      queryClient.invalidateQueries({ queryKey: ["articles"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-articles"] });
+      queryClient.invalidateQueries({ queryKey: ["incoming-articles"] });
+      // La corrección deja un movimiento nuevo en la cronología.
+      queryClient.invalidateQueries({ queryKey: ["article-status-history"] });
+
+      if (merged) {
+        toast.info("¡Datos corregidos y artículo unido!", {
+          description:
+            "Ahora coincide con otra llegada de su misma compra: se inspeccionan juntas, una sola vez y con la cantidad total.",
+        });
+        return;
+      }
+
+      toast.success("¡Datos corregidos!", {
+        description: "La corrección quedó registrada en el historial.",
+      });
+    },
+
+    onError: (error) => {
+      notifyError(error, { action: "corregir los datos del artículo" });
+    },
+  });
+
+  return { correctIncomingData: mutation };
+};
+
+/**
+ * Qué pasó con lo que sobra al bajar la cantidad de un artículo de compra:
+ * `MISSING` no llegó (vuelve a tránsito); `DIFFERENT` llegó pero es otra cosa
+ * (otro lote, fabricante…) y se separa en un artículo aparte.
+ */
+export type QuantityDifference = "MISSING" | "DIFFERENT";
+
+export interface IncomingQuantityPayload {
+  id: number | string;
+  quantity: number;
+  reason: string;
+  difference?: QuantityDifference | null;
+  /** Datos del artículo nuevo cuando es `DIFFERENT`; lo que no se indica se hereda. */
+  split?: {
+    lot_number?: string | null;
+    manufacturer_id?: number | null;
+    condition_id?: number | null;
+    expiration_date?: string | null;
+  };
+}
+
+export interface IncomingQuantityResult {
+  id: number;
+  /** El artículo nuevo (en tránsito o dividido), si la corrección lo generó. */
+  other_article_id: number | null;
+  kind: QuantityDifference | null;
+}
+
+/**
+ * Corrección de la cantidad de un consumible en Incoming (inspector y jefe de
+ * calidad). El servidor decide qué admite según el origen del artículo.
+ */
+export const useCorrectIncomingQuantity = () => {
+  const { selectedCompany } = useCompanyStore();
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation<
+    IncomingQuantityResult,
+    Error,
+    IncomingQuantityPayload
+  >({
+    mutationKey: ["incoming-quantity"],
+
+    mutationFn: async ({ id, ...body }) => {
+      if (!selectedCompany?.slug) {
+        throw new Error("Company no seleccionada");
+      }
+
+      const { data } = await axiosInstance.patch<IncomingQuantityResult>(
+        `/${selectedCompany.slug}/articles/${id}/incoming-quantity`,
+        body,
+      );
+
+      return data;
+    },
+
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["article"] });
+      queryClient.invalidateQueries({ queryKey: ["articles"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-articles"] });
+      queryClient.invalidateQueries({ queryKey: ["incoming-articles"] });
+      // La corrección deja un movimiento nuevo en la cronología.
+      queryClient.invalidateQueries({ queryKey: ["article-status-history"] });
+
+      if (result.kind === "MISSING") {
+        // El faltante nace como artículo en tránsito: lo ve compras en su tablero.
+        queryClient.invalidateQueries({ queryKey: ["in-transit-articles"] });
+        queryClient.invalidateQueries({ queryKey: ["transit-updates"] });
+        toast.info("¡Cantidad corregida!", {
+          description:
+            "Lo que faltaba volvió a tránsito y se avisó a compras para que le dé seguimiento.",
+        });
+        return;
+      }
+
+      if (result.kind === "DIFFERENT") {
+        toast.success("¡Cantidad corregida!", {
+          description:
+            "Lo que sobraba se separó en otro artículo, que sigue pendiente de inspección.",
+        });
+        return;
+      }
+
+      toast.success("¡Cantidad corregida!", {
+        description: "La corrección quedó registrada en el historial.",
+      });
+    },
+
+    onError: (error) => {
+      notifyError(error, { action: "corregir la cantidad del artículo" });
+    },
+  });
+
+  return { correctIncomingQuantity: mutation };
+};

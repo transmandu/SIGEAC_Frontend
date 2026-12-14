@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import axios from "@/lib/axios";
 import type { CompanyScope, ExternalEmployee } from "./types";
 
@@ -28,4 +28,5 @@ export const useGetExternalEmployees = (
       return data;
     },
     enabled: !!companySlug,
+    placeholderData: keepPreviousData,
   });

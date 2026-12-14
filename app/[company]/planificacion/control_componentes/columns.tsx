@@ -7,9 +7,9 @@ import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
 import { Badge } from "@/components/ui/badge";
 import { ComponentControl } from "@/types";
 import ComponentControlDropdownActions from "@/components/dropdowns/mantenimiento/ComponentControlDropdownActions";
-import { computeMaintenanceItem } from "@/lib/maintenanceControlCalc";
 import {
   MaintenanceStatusSummary,
+  countStatus,
   emptyStatusCounts,
 } from "@/components/tables/MaintenanceStatusSummary";
 import { Plane, Cog } from "lucide-react";
@@ -19,8 +19,7 @@ function statusCounts(control: ComponentControl) {
   const counts = emptyStatusCounts();
   for (const item of control.items ?? []) {
     if (item.retired_at) continue;
-    const { status } = computeMaintenanceItem(item);
-    if (status !== "NONE") counts[status] += 1;
+    countStatus(counts, item.computed);
   }
   return counts;
 }

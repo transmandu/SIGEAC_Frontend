@@ -32,7 +32,11 @@ import { cn } from "@/lib/utils";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { ComponentAction, MaintenanceCountingMethod } from "@/types";
 import { format } from "date-fns";
-import { NumericInput } from "./_shared";
+import {
+  APPLIED_DATE_OPTIONAL_HINT,
+  APPLIED_DATE_REQUIRED_MESSAGE,
+  NumericInput,
+} from "./_shared";
 import {
   SearchableSelect,
   fieldClass,
@@ -58,11 +62,13 @@ export const readingsFor = (units: MaintenanceCountingMethod[]) => ({
 export const buildStartSchema = (units: MaintenanceCountingMethod[]) =>
   z
     .object({
+      // Obligatoria solo con un límite en días (ver superRefine).
       applied_date: z
-        .date({ error: "Seleccione una fecha" })
+        .date()
         .refine((date) => startOfDay(date) <= startOfDay(companyNow()), {
           message: "No puede iniciarse con fecha futura",
-        }),
+        })
+        .optional(),
       applied_hours: optionalNumber,
       applied_cycles: optionalNumber,
       maintenance_provider_id: z.string().min(1, "Seleccione quién lo realiza"),
@@ -75,6 +81,14 @@ export const buildStartSchema = (units: MaintenanceCountingMethod[]) =>
     })
     .superRefine((values, ctx) => {
       const { hours, cycles } = readingsFor(units);
+
+      if (units.includes("DAYS") && !values.applied_date) {
+        ctx.addIssue({
+          code: "custom",
+          message: APPLIED_DATE_REQUIRED_MESSAGE,
+          path: ["applied_date"],
+        });
+      }
 
       if (hours && values.applied_hours === undefined) {
         ctx.addIssue({
@@ -123,7 +137,9 @@ export const toStartPayload = (
 ): StartPayload => {
   const payload: StartPayload = {
     maintenance_provider_id: values.maintenance_provider_id,
-    applied_date: format(values.applied_date, "yyyy-MM-dd"),
+    applied_date: values.applied_date
+      ? format(values.applied_date, "yyyy-MM-dd")
+      : undefined,
     applied_hours: values.applied_hours ?? null,
     applied_cycles: values.applied_cycles ?? null,
     work_order_id: values.work_order_id || undefined,
@@ -191,7 +207,10 @@ export function ComplianceStartFields({
               value={field.value}
               setValue={(date) => field.onChange(date ?? undefined)}
               maxDate={new Date()}
-              required
+              markRequired={units.includes("DAYS")}
+              description={
+                units.includes("DAYS") ? undefined : APPLIED_DATE_OPTIONAL_HINT
+              }
             />
             <FormMessage />
           </FormItem>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useEffectEvent, useState } from "react";
+import React, { useEffect, useEffectEvent, useMemo, useState } from "react";
 import {
   ColumnFiltersState,
   flexRender,
@@ -12,6 +12,9 @@ import {
 import { appTableFeatures, type AppColumnDef } from "@/lib/table";
 
 import { DataTablePagination } from "@/components/tables/DataTablePagination";
+import { Search, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { DataTableViewOptions } from "@/components/tables/DataTableViewOptions";
 import {
   Table,
@@ -28,7 +31,20 @@ interface QueueDataTableProps<TData extends RowData> {
   onSelectionChange?: (rows: TData[]) => void;
   toolbar?: React.ReactNode;
   getRowId?: (row: TData) => string;
+  /**
+   * Textos de cada fila contra los que busca la barra de búsqueda. Sin esto la
+   * tabla no muestra barra.
+   */
+  searchText?: (row: TData) => (string | null | undefined)[];
+  searchPlaceholder?: string;
 }
+
+/** Minúsculas y sin tildes: "inspección" se encuentra escribiendo "inspeccion". */
+const normalizeSearch = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
 /**
  * Tabla de las colas de Control de Calidad. Si se pide, avisa de la selección
@@ -40,14 +56,34 @@ export function QueueDataTable<TData extends RowData>({
   onSelectionChange,
   toolbar,
   getRowId,
+  searchText,
+  searchPlaceholder,
 }: QueueDataTableProps<TData>) {
+  const [search, setSearch] = useState("");
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
+  // Cada palabra escrita debe aparecer en alguno de los textos de la fila.
+  // `searchText` debe ser estable (una constante del módulo): si cambiara en
+  // cada render, `rows` también y la selección se reavisaría sin parar.
+  const rows = useMemo(() => {
+    const terms = normalizeSearch(search).split(/\s+/).filter(Boolean);
+    if (!searchText || !terms.length) return data;
+
+    return data.filter((row) => {
+      const haystack = normalizeSearch(
+        searchText(row)
+          .filter((text): text is string => !!text)
+          .join(" "),
+      );
+      return terms.every((term) => haystack.includes(term));
+    });
+  }, [data, search, searchText]);
+
   const table = useTable({
     features: appTableFeatures,
-    data,
+    data: rows,
     columns,
     getRowId: getRowId as any,
     onSortingChange: setSorting,
@@ -71,17 +107,48 @@ export function QueueDataTable<TData extends RowData>({
 
   useEffect(() => {
     notifySelection();
-  }, [rowSelection, data]);
+  }, [rowSelection, rows]);
 
   return (
     <div>
-      <div className="flex items-center justify-between py-4 gap-3">
-        <DataTableViewOptions table={table} />
-        {toolbar ? (
-          <div className="flex items-center gap-2">{toolbar}</div>
-        ) : null}
-      </div>
-
+      {searchText ? (
+        // Con búsqueda: el buscador a la izquierda y, a la derecha, las
+        // acciones de la tabla y "Ver". Misma altura que el botón "Ver".
+        <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+          <div className="relative w-full sm:max-w-md sm:flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={searchPlaceholder ?? "Buscar..."}
+              className="h-8 pl-8 pr-8"
+            />
+            {search && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setSearch("")}
+                className="absolute right-1 top-1/2 size-6 -translate-y-1/2 text-muted-foreground"
+                aria-label="Limpiar búsqueda"
+              >
+                <X className="size-3.5" />
+              </Button>
+            )}
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            {toolbar}
+            <DataTableViewOptions table={table} />
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between py-4 gap-3">
+          <DataTableViewOptions table={table} />
+          {toolbar ? (
+            <div className="flex items-center gap-2">{toolbar}</div>
+          ) : null}
+        </div>
+      )}
       <div className="rounded-md border mb-4">
         <Table>
           <TableHeader>

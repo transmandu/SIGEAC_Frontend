@@ -40,6 +40,7 @@ const InformationSourcePage = () => {
 
   return (
     <SettingsListPage
+      loading={isPending && !isError}
       title="Fuentes de Información"
       heading="Fuentes de Información"
       description="Administre las fuentes desde las que se identifican los peligros del SMS."

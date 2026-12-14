@@ -18,16 +18,16 @@ export const statusBadgeCls = (status?: string) => {
   const pending = status === "PENDING";
 
   return cn(
-    "rounded-md border h-6 px-2.5 text-xs font-medium transition-colors duration-150 cursor-default hover:scale-100 hover:translate-y-0 select-none",
+    "rounded-md border h-6 px-2.5 text-xs font-semibold transition-colors duration-150 cursor-default hover:scale-100 hover:translate-y-0 select-none",
 
     approved &&
-      "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 dark:hover:text-emerald-200",
+      "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/12 dark:text-emerald-300",
 
     rejected &&
-      "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300 hover:bg-red-500/15 dark:hover:text-red-200",
+      "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:border-rose-400/35 dark:bg-rose-400/12 dark:text-rose-300",
 
     pending &&
-      "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 dark:hover:text-amber-200",
+      "border-yellow-500/35 bg-yellow-500/10 text-yellow-700 dark:border-yellow-400/35 dark:bg-yellow-400/12 dark:text-yellow-300",
   );
 };
 

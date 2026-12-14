@@ -59,6 +59,13 @@ const CompanyLoansPage = () => {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Convenios entre Empresas"
       heading="Convenios entre Empresas"
       description="Defina qué módulos de esta empresa puede usar cada empresa del convenio (salidas de almacén, compras, minutas, SMS…). Es en un solo sentido: habilitar a una empresa no le da acceso a la suya. En los convenios recibidos, elija qué personas y departamentos suyos usan cada alcance."

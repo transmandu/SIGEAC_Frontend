@@ -77,6 +77,7 @@ import {
   labelClass,
   selectTriggerClass,
 } from "./_theme";
+import { SortableList } from "./_sortable";
 import {
   AircraftSelect,
   CatalogManualField,
@@ -85,6 +86,9 @@ import {
   ProviderSelect,
   RemainingPercentageField,
   useSuggestedControlTitle,
+  APPLIED_DATE_OPTIONAL_HINT,
+  APPLIED_DATE_REQUIRED_MESSAGE,
+  requiresAppliedDate,
   dirtyAt,
   notifyInvalidForm,
   withoutUnchangedApplication,
@@ -183,10 +187,16 @@ const formSchema = z
         // deja como está y no se le exige lo que solo pide iniciar uno.
         const unchanged = task.id !== undefined && !task.applied_date;
 
-        if (!unchanged && !task.applied_date) {
+        // La fecha solo es obligatoria con un límite en días; en horas o
+        // ciclos manda la lectura (ver requiresAppliedDate).
+        if (
+          !unchanged &&
+          requiresAppliedDate(task.intervals) &&
+          !task.applied_date
+        ) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: "Indique la fecha del último evento",
+            message: APPLIED_DATE_REQUIRED_MESSAGE,
             path: [...path, "applied_date"],
           });
         }
@@ -626,13 +636,13 @@ function TaskCard({
         </FormItem>
         <FormItem className="min-w-0 space-y-1">
           <FieldLabel
-            tooltip={
+            tooltip={`${
               neverPerformed
                 ? "Fecha desde la que se empieza a contar el límite: la tarea aún no se ha realizado."
                 : "Fecha en que se cumplió esta tarea por última vez (el cumplimiento que está cargando, si es nuevo). Desde ahí se cuenta el próximo vencimiento."
-            }
+            } ${APPLIED_DATE_OPTIONAL_HINT}`}
           >
-            {neverPerformed ? "Fecha de inicio" : "Último cump."}
+            {`${neverPerformed ? "Fecha de inicio" : "Último cump."}${requiresAppliedDate(intervals) ? " *" : ""}`}
           </FieldLabel>
           <CompactDateField
             control={control}
@@ -995,7 +1005,10 @@ export default function CreateAvionicsControlForm({
   const controlPercentage = useWatch({ control, name: "remaining_percentage" });
 
   useSuggestedControlTitle(form, "Aviónica");
-  const { fields, append, remove } = useFieldArray({ control, name: "items" });
+  const { fields, append, remove, move } = useFieldArray({
+    control,
+    name: "items",
+  });
 
   const onSubmit = async (values: FormValues) => {
     const payload = {
@@ -1234,14 +1247,19 @@ export default function CreateAvionicsControlForm({
             hint='La mayoría va "por condición" (solo se lista y verifica); los que tienen plazo llevan sus tareas con fecha e intervalos.'
           >
             <div className="space-y-4">
-              {fields.map((field, index) => (
-                <DeviceCard
-                  key={field.id}
-                  control={control}
-                  index={index}
-                  onRemove={() => remove(index)}
-                />
-              ))}
+              <SortableList
+                rows={fields.map((field, index) => ({ id: field.id, index }))}
+                enabled={!isEditing}
+                onMove={move}
+                renderRow={(row) => (
+                  <DeviceCard
+                    key={row.id}
+                    control={control}
+                    index={row.index}
+                    onRemove={() => remove(row.index)}
+                  />
+                )}
+              />
               {fields.length === 0 && (
                 <p className={cn(hintClass, "italic")}>
                   Agregue los equipos de aviónica instalados en esta aeronave.

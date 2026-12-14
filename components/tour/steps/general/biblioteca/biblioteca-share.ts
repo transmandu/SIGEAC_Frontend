@@ -18,7 +18,8 @@ export const bibliotecaShareSteps: StepType[] = [
   },
   {
     selector: '[data-tour="biblioteca-share-duracion"]',
-    content: "Defina por cuánto tiempo estará disponible el acceso.",
+    content:
+      "Defina el rango de fechas (desde y hasta) en que estará disponible el acceso.",
     position: "bottom",
   },
   {

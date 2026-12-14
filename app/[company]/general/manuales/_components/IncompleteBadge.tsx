@@ -1,6 +1,14 @@
+"use client";
+
 import { AlertTriangle } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { TagBadge } from "@/components/misc/TagBadge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { MISSING_FIELD_LABELS } from "@/lib/maintenanceCatalogLabels";
 import { cn } from "@/lib/utils";
 import type { CatalogService } from "@/types/maintenanceCatalog";
@@ -14,19 +22,25 @@ export function IncompleteBadge({
 }) {
   if (!service.is_incomplete) return null;
 
+  const missingText = service.missing_fields
+    .map((field) => MISSING_FIELD_LABELS[field])
+    .join(", ");
+
   return (
-    <Badge
-      variant="outline"
-      title={`Falta: ${service.missing_fields
-        .map((field) => MISSING_FIELD_LABELS[field])
-        .join(", ")}`}
-      className={cn(
-        "gap-1 border-amber-500/50 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-400",
-        className,
-      )}
-    >
-      <AlertTriangle className="size-3" />
-      Incompleto
-    </Badge>
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex">
+            <TagBadge tone="amber" className={cn("gap-1", className)}>
+              <AlertTriangle className="size-3 shrink-0" />
+              Incompleto
+            </TagBadge>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="text-xs">
+          Falta: {missingText}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

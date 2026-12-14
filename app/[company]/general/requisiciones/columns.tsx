@@ -1,267 +1,413 @@
 "use client";
 
-import { type AppColumnDef } from "@/lib/table";
-
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
-
-import RequisitionsDropdownActions from "@/components/dropdowns/mantenimiento/compras/RequisitionDropdownActions";
-
-import { cn } from "@/lib/utils";
-import {
-  DEFAULT_TIMEZONE,
-  formatInstant,
-  instantToCalendarDay,
-} from "@/lib/date";
-import type { MyRequisition } from "@/types/purchase";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import Link from "next/link";
-import { Plane, ClipboardList, Building2, Handshake } from "lucide-react";
+import {
+  Building2,
+  ClipboardList,
+  Handshake,
+  Package,
+  Plane,
+} from "lucide-react";
 
+import { TagBadge } from "@/components/misc/TagBadge";
+import {
+  DataTableColumnHeader,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import type {
+  MyRequisitionSortDir,
+  MyRequisitionTypeFilter,
+} from "@/hooks/general/requisiciones/useGetMyRequisitions";
+import { formatInstant } from "@/lib/date";
+import type { AppColumnDef } from "@/lib/table";
+import { cn } from "@/lib/utils";
+import type { MyRequisition } from "@/types/purchase";
+
+import { GeneralRequisitionRowActions } from "./_components/GeneralRequisitionRowActions";
 import RequisitionArticlesPopover from "./_components/RequisitionArticlesPopover";
+import RequisitionDateFilter from "./_components/RequisitionDateFilter";
 import RequisitionStatusCell from "./_components/RequisitionStatusCell";
-import RequisitionDateFilter, {
-  type DateFilterValue,
-} from "./_components/RequisitionDateFilter";
 
-// This type is used to define the shape of our data.
-// You can use a Zod schema here if you want.
-// interface BatchesWithCountProp extends Batch {
-//   article_count: number,
-// }
+export interface RequisitionTableMeta {
+  dateFrom?: string;
+  dateTo?: string;
+  onDateRangeChange: (from?: string, to?: string) => void;
+  sortDir: MyRequisitionSortDir;
+  onSortDirChange: (dir: MyRequisitionSortDir) => void;
+}
 
-export const getColumns = (
-  selectedCompany: { slug: string } | undefined,
-  timeZone: string,
-): AppColumnDef<MyRequisition>[] => [
-  {
-    accessorKey: "order_number",
-    size: 210,
-    header: ({ column }) => (
-      <DataTableColumnHeader filter column={column} title="Nro. Req." />
-    ),
-    meta: { title: "Nro. Req." },
-    cell: ({ row }) => {
-      return (
-        <div className="flex justify-center items-center">
-          <Link
-            href={`/${selectedCompany?.slug}/general/requisiciones/${row.original.order_number}`}
-            className="text-center font-bold"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {row.original.order_number}
-          </Link>
+interface ColumnOptions {
+  selectedCompany?: { slug: string };
+  timeZone: string;
+  typeFilter: MyRequisitionTypeFilter;
+}
+
+const TYPE_META = {
+  AERONAUTICAL: {
+    label: "Aeronáutica",
+    tooltip: "Solicitud aeronáutica",
+    icon: Plane,
+  },
+  GENERAL: {
+    label: "General",
+    tooltip: "Solicitud general",
+    icon: Package,
+  },
+} as const;
+
+const PRIORITY_META = {
+  HIGH: { label: "Prioridad alta", short: "Alta", dot: "bg-rose-500" },
+  MEDIUM: { label: "Prioridad media", short: "Media", dot: "bg-amber-400" },
+  LOW: { label: "Prioridad baja", short: "Baja", dot: "bg-emerald-500" },
+} as const;
+
+const STATUS_FILTER_OPTIONS: FilterOption[] = [
+  { value: "CREATED", label: "Creada" },
+  { value: "RECEIVED", label: "Recibida" },
+  { value: "IN_PROGRESS", label: "En proceso" },
+  { value: "QUOTED", label: "Cotizada" },
+  { value: "APPROVED", label: "Aprobada" },
+  { value: "REJECTED", label: "No aprobada" },
+];
+
+export const getColumns = ({
+  selectedCompany,
+  timeZone,
+  typeFilter,
+}: ColumnOptions): AppColumnDef<MyRequisition>[] => {
+  // En pestañas mixtas (Todas / En otras empresas) conviven ambos tipos, así
+  // que se muestra el subtítulo discreto; en pestañas de un solo tipo basta el
+  // icono para no repetir texto en todas las filas.
+  const showTypeSubtitle = typeFilter === "ALL" || typeFilter === "EXTERNAL";
+
+  return [
+    {
+      accessorKey: "order_number",
+      size: 270,
+      header: ({ column }) => (
+        <div className="flex w-full justify-center">
+          <DataTableColumnHeader filter column={column} title="Nro. Req." />
         </div>
-      );
-    },
-  },
-  {
-    accessorKey: "requested_by",
-    size: 120,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Solicitado por" />
-    ),
-    meta: { title: "Solicitado por" },
-    cell: ({ row }) => (
-      <p className="flex text-center justify-center items-center font-bold">
-        {row.original.requested_by ?? "-"}
-      </p>
-    ),
-  },
-  {
-    accessorKey: "status",
-    // Cabe el badge de ancho fijo (6.5rem) mas el hueco del icono de compra.
-    size: 150,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Estado" />
-    ),
-    meta: { title: "Estado" },
-    cell: ({ row }) => <RequisitionStatusCell requisition={row.original} />,
-  },
-  {
-    accessorKey: "justification",
-    size: 220,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Justificación" />
-    ),
-    meta: { title: "Justificación" },
-    cell: ({ row }) => (
-      <p className="text-center flex justify-center text-muted-foreground italic">
-        {row.original.justification ?? "N/A"}
-      </p>
-    ),
-  },
-  {
-    id: "articles",
-    size: 20,
-    header: () => null,
-    cell: ({ row }) => (
-      <div
-        className="flex justify-center px-0"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <RequisitionArticlesPopover requisition={row.original} />
-      </div>
-    ),
-    enableSorting: false,
-    enableHiding: false,
-  },
-  {
-    accessorKey: "type",
-    size: 80,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Tipo de Req." />
-    ),
-    meta: { title: "Tipo de Req." },
-    cell: ({ row }) => <p className="text-center">{row.original.type}</p>,
-  },
-  {
-    accessorKey: "priority",
-    size: 60,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Prioridad" />
-    ),
-    meta: { title: "Prioridad" },
-    cell: ({ row }) => {
-      const priority = row.original.priority?.toUpperCase();
+      ),
+      meta: { title: "Nro. Req.", mobileTitle: true },
+      cell: ({ row }) => {
+        const sourceSlug = row.original.source_company?.slug;
+        const href =
+          row.original.is_external_agreement && sourceSlug
+            ? `/${selectedCompany?.slug}/general/requisiciones/${row.original.order_number}?source=${encodeURIComponent(sourceSlug)}`
+            : `/${selectedCompany?.slug}/general/requisiciones/${row.original.order_number}`;
 
-      const config = {
-        HIGH: { label: "ALTA", dot: "bg-red-500" },
-        MEDIUM: { label: "MEDIA", dot: "bg-yellow-500" },
-        LOW: { label: "BAJA", dot: "bg-green-500" },
-      } as const;
+        const typeKey = row.original.type?.toUpperCase() as
+          keyof typeof TYPE_META | undefined;
+        const typeMeta = typeKey ? TYPE_META[typeKey] : undefined;
+        const TypeIcon = typeMeta?.icon;
 
-      const value = config[priority as keyof typeof config] ?? {
-        label: "N/A",
-        dot: "bg-gray-400",
-      };
+        const priorityKey = row.original.priority?.toUpperCase() as
+          keyof typeof PRIORITY_META | undefined;
+        const priorityMeta = priorityKey
+          ? PRIORITY_META[priorityKey]
+          : undefined;
 
-      return (
-        <div className="flex justify-center">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className={cn("h-1.5 w-1.5 rounded-full", value.dot)} />
-            <span>{value.label}</span>
-          </div>
-        </div>
-      );
-    },
-  },
-  {
-    accessorKey: "aircraft",
-    size: 140,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Destino" />
-    ),
-    meta: { title: "Destino" },
-    cell: ({ row }) => {
-      const { aircraft, work_order, department, third_party } = row.original;
+        const tooltipText = [typeMeta?.tooltip, priorityMeta?.label]
+          .filter(Boolean)
+          .join(" · ");
 
-      const entries = [
-        aircraft?.acronym && {
-          key: "aircraft",
-          label: "Aeronave",
-          value: aircraft.acronym,
-          icon: Plane,
-        },
-        // El backend ya resuelve la orden de trabajo a texto (el número de la
-        // orden enlazada, o el que se escribió a mano). Antes se leía como si
-        // fuese un objeto, así que esta entrada nunca llegaba a mostrarse.
-        work_order && {
-          key: "work_order",
-          label: "O.T.",
-          value: work_order,
-          icon: ClipboardList,
-        },
-        department?.name && {
-          key: "department",
-          label: "Dpto",
-          value: department.acronym || department.name,
-          icon: Building2,
-        },
-        third_party?.name && {
-          key: "third_party",
-          label: "Tercero",
-          value: third_party.name,
-          icon: Handshake,
-        },
-      ].filter(Boolean) as {
-        key: string;
-        label: string;
-        value: string;
-        icon: typeof Plane;
-      }[];
-
-      if (entries.length === 0) {
         return (
-          <div className="flex items-center justify-center font-medium">
-            <span>N/A</span>
+          <div className="mx-auto grid w-fit grid-cols-[1.25rem_auto] items-center gap-x-2 md:pl-2 max-md:mx-0">
+            {typeMeta && TypeIcon ? (
+              <TooltipProvider delayDuration={150}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="grid size-5 shrink-0 place-items-center self-center rounded-md bg-muted/70 text-muted-foreground ring-1 ring-inset ring-border/60 transition-colors duration-200 group-hover/row:text-foreground dark:bg-slate-800 dark:text-slate-400">
+                      <TypeIcon className="size-3" aria-hidden />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="text-xs">
+                    {tooltipText}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            ) : (
+              <span className="size-5 shrink-0" aria-hidden />
+            )}
+
+            <div className="flex flex-col gap-0.5">
+              <Link
+                href={href}
+                className="whitespace-nowrap text-left text-sm font-semibold text-slate-700 tabular-nums transition-colors hover:text-primary hover:underline dark:text-slate-200"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {row.original.order_number}
+              </Link>
+
+              {(showTypeSubtitle && typeMeta) || priorityMeta ? (
+                <div className="flex w-full flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground max-md:justify-start">
+                  {showTypeSubtitle && typeMeta && (
+                    <span>{typeMeta.label}</span>
+                  )}
+
+                  {/* En móvil no hay hover para el filete de prioridad: se muestra
+                      junto al subtítulo para leerla de inmediato sin tocar nada. */}
+                  {priorityMeta && (
+                    <span className="hidden items-center gap-1 max-md:inline-flex">
+                      {showTypeSubtitle && typeMeta && (
+                        <span aria-hidden className="opacity-50">
+                          ·
+                        </span>
+                      )}
+                      <span
+                        className={cn(
+                          "size-1.5 shrink-0 rounded-full",
+                          priorityMeta.dot,
+                        )}
+                      />
+                      <span>{priorityMeta.short}</span>
+                    </span>
+                  )}
+                </div>
+              ) : null}
+            </div>
           </div>
         );
-      }
-
-      return (
-        <div className="flex flex-col items-center justify-center gap-1">
-          {entries.map(({ key, label, value, icon: Icon }) => (
-            <div
-              key={key}
-              title={`${label}: ${value}`}
-              className="flex items-center justify-center gap-1.5"
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-              <span className="whitespace-nowrap text-xs font-medium">
-                {value}
-              </span>
-            </div>
-          ))}
+      },
+    },
+    {
+      accessorKey: "requested_by",
+      size: 175,
+      header: ({ column }) => (
+        <div className="flex w-full justify-center">
+          <DataTableColumnHeader
+            filter
+            column={column}
+            title="Solicitado por"
+          />
         </div>
-      );
+      ),
+      meta: { title: "Solicitado por" },
+      cell: ({ row }) => (
+        <p className="text-center text-sm font-semibold text-slate-700 wrap-anywhere dark:text-slate-200 max-md:text-left">
+          {row.original.requested_by?.toUpperCase() || "—"}
+        </p>
+      ),
     },
-  },
-  {
-    accessorKey: "submission_date",
-    size: 150,
-    header: ({ column }) => (
-      <RequisitionDateFilter column={column} title="Fecha de Creación" />
-    ),
-    meta: { title: "Fecha de Creación" },
-    filterFn: (row, columnId, filterValue: DateFilterValue) => {
-      if (!filterValue?.from && !filterValue?.to) return true;
-
-      const raw = row.getValue<string>(columnId);
-      if (!raw) return false;
-
-      // Se compara en texto ISO (yyyy-MM-dd) contra el día en la zona de la
-      // compañía: filtrar por el día del navegador movería el rango.
-      const value = instantToCalendarDay(raw, timeZone);
-
-      if (!value) return false;
-
-      if (filterValue.from && value < filterValue.from) return false;
-      if (filterValue.to && value > filterValue.to) return false;
-
-      return true;
+    {
+      accessorKey: "status",
+      size: 145,
+      header: ({ column }) => (
+        <div className="flex w-full justify-center">
+          <DataTableColumnHeader
+            column={column}
+            title="Estado"
+            filterOptions={STATUS_FILTER_OPTIONS}
+          />
+        </div>
+      ),
+      meta: { title: "Estado" },
+      cell: ({ row }) => <RequisitionStatusCell requisition={row.original} />,
     },
-    cell: ({ row }) => (
-      <p className="text-center text-sm text-slate-600 dark:text-slate-300 font-medium tracking-wide uppercase">
-        {formatInstant(row.original.submission_date, timeZone, "short")}
-      </p>
-    ),
-  },
-  {
-    id: "actions",
-    // El minWidth inline pisa el de .table-sticky-right (100px), asi que el
-    // ancho de la columna anclada se fija aqui.
-    size: 100,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Acciones" />
-    ),
-    // La tabla no cabe a lo ancho; anclar acciones evita tener que scrollear
-    // hasta el final para abrir el menu de cada fila.
-    meta: { title: "Acciones", sticky: "right" },
-    cell: ({ row }) => (
-      <div className="flex justify-center" onClick={(e) => e.stopPropagation()}>
-        <RequisitionsDropdownActions req={row.original} />
-      </div>
-    ),
-  },
-];
+    {
+      id: "articles",
+      size: 105,
+      enableSorting: false,
+      enableHiding: false,
+      header: ({ column }) => (
+        <div className="flex w-full justify-center">
+          <DataTableColumnHeader column={column} title="Artículos" />
+        </div>
+      ),
+      meta: { title: "Artículos" },
+      cell: ({ row }) => (
+        <div
+          className="flex justify-center max-md:justify-start"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <RequisitionArticlesPopover requisition={row.original} />
+        </div>
+      ),
+    },
+    ...(typeFilter === "EXTERNAL"
+      ? [
+          {
+            id: "source_company",
+            accessorFn: (row: MyRequisition) => row.source_company?.name ?? "",
+            size: 160,
+            enableSorting: false,
+            header: ({ column }) => (
+              <div className="flex w-full justify-center">
+                <DataTableColumnHeader column={column} title="Empresa" />
+              </div>
+            ),
+            meta: { title: "Empresa" },
+            cell: ({ row }) => {
+              const companyName = row.original.source_company?.name;
+              if (!companyName) {
+                return (
+                  <p className="text-center text-sm text-muted-foreground/60 max-md:text-left">
+                    —
+                  </p>
+                );
+              }
+
+              return (
+                <div className="flex justify-center max-md:justify-start">
+                  <TagBadge tone="blue" className="gap-1.5">
+                    <Building2 className="size-3 shrink-0" />
+                    <span className="max-w-36 truncate">{companyName}</span>
+                  </TagBadge>
+                </div>
+              );
+            },
+          } satisfies AppColumnDef<MyRequisition>,
+        ]
+      : []),
+    {
+      accessorKey: "justification",
+      size: 270,
+      header: ({ column }) => (
+        <div className="flex w-full justify-center">
+          <DataTableColumnHeader filter column={column} title="Justificación" />
+        </div>
+      ),
+      meta: { title: "Justificación" },
+      cell: ({ row }) => (
+        <p className="line-clamp-2 text-center text-sm text-slate-600 wrap-anywhere dark:text-slate-300 max-md:text-left">
+          {row.original.justification || "—"}
+        </p>
+      ),
+    },
+    {
+      accessorKey: "aircraft",
+      size: 150,
+      enableSorting: false,
+      header: ({ column }) => (
+        <div className="flex w-full justify-center">
+          <DataTableColumnHeader column={column} title="Destino" />
+        </div>
+      ),
+      meta: { title: "Destino" },
+      cell: ({ row }) => {
+        const { aircraft, work_order, department, third_party } = row.original;
+
+        const entries = [
+          aircraft?.acronym && {
+            key: "aircraft",
+            label: "Aeronave",
+            value: aircraft.acronym,
+            icon: Plane,
+          },
+          work_order && {
+            key: "work_order",
+            label: "Orden de trabajo",
+            value: work_order,
+            icon: ClipboardList,
+          },
+          department?.name && {
+            key: "department",
+            label: "Departamento",
+            value: department.acronym || department.name,
+            fullValue: department.name,
+            icon: Building2,
+          },
+          third_party?.name && {
+            key: "third_party",
+            label: "Tercero",
+            value: third_party.name,
+            icon: Handshake,
+          },
+        ].filter(Boolean) as {
+          key: string;
+          label: string;
+          value: string;
+          fullValue?: string;
+          icon: typeof Plane;
+        }[];
+
+        if (entries.length === 0) {
+          return (
+            <div className="flex items-center justify-center text-sm text-muted-foreground/60 max-md:justify-start">
+              —
+            </div>
+          );
+        }
+
+        return (
+          <TooltipProvider delayDuration={150}>
+            <div className="flex flex-col items-center justify-center gap-1 max-md:items-start">
+              {entries.map(({ key, label, value, fullValue, icon: Icon }) => (
+                <Tooltip key={key}>
+                  <TooltipTrigger asChild>
+                    <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+                      <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+                      <span className="whitespace-nowrap text-xs font-medium">
+                        {value}
+                      </span>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="text-xs">
+                    {label}: {fullValue ?? value}
+                  </TooltipContent>
+                </Tooltip>
+              ))}
+            </div>
+          </TooltipProvider>
+        );
+      },
+    },
+    {
+      accessorKey: "submission_date",
+      size: 165,
+      enableSorting: false,
+      header: ({ table }) => {
+        const meta = table.options.meta as RequisitionTableMeta | undefined;
+        if (!meta) return null;
+        return (
+          <RequisitionDateFilter
+            title="Fecha de creación"
+            dateFrom={meta.dateFrom}
+            dateTo={meta.dateTo}
+            onDateRangeChange={meta.onDateRangeChange}
+            sortDir={meta.sortDir}
+            onSortDirChange={meta.onSortDirChange}
+          />
+        );
+      },
+      meta: { title: "Fecha de creación" },
+      cell: ({ row }) => (
+        <p className="whitespace-nowrap text-center text-sm font-medium text-slate-600 tabular-nums dark:text-slate-300 max-md:text-left">
+          {formatInstant(row.original.submission_date, timeZone, "short")}
+        </p>
+      ),
+    },
+    {
+      id: "actions",
+      size: 90,
+      enableSorting: false,
+      header: ({ column }) => (
+        <div className="flex w-full justify-center">
+          <DataTableColumnHeader column={column} title="Acciones" />
+        </div>
+      ),
+      meta: { title: "Acciones", sticky: "right" },
+      cell: ({ row }) => {
+        if (row.original.read_only || row.original.is_external_agreement) {
+          return null;
+        }
+
+        return (
+          <div
+            className="flex justify-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <GeneralRequisitionRowActions req={row.original} />
+          </div>
+        );
+      },
+    },
+  ];
+};

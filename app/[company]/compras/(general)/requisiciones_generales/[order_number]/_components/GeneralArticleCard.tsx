@@ -46,12 +46,14 @@ interface DestinationEntry {
 const DestinationChip = ({ icon: Icon, value, tooltip }: DestinationEntry) => (
   <Tooltip>
     <TooltipTrigger asChild>
-      <span className="inline-flex items-center justify-center gap-1 text-xs text-muted-foreground bg-background/60 border border-border/40 rounded-md px-2 py-1 w-fit max-w-37.5 cursor-default">
-        <Icon className="size-3 shrink-0 opacity-70" />
-        <span className="truncate font-medium text-foreground/80">{value}</span>
+      <span className="inline-flex max-w-44 cursor-default items-center gap-1.5 rounded-md border border-border/50 bg-muted/35 px-2.5 py-1 text-xs transition-colors hover:bg-muted/60 dark:bg-slate-800/60">
+        <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="truncate font-medium text-foreground">{value}</span>
       </span>
     </TooltipTrigger>
-    <TooltipContent side="top">{tooltip}</TooltipContent>
+    <TooltipContent side="top" className="text-xs">
+      {tooltip}
+    </TooltipContent>
   </Tooltip>
 );
 
@@ -60,19 +62,25 @@ const DestinationChip = ({ icon: Icon, value, tooltip }: DestinationEntry) => (
 // un popover con la lista completa evita que la card crezca o se desborde.
 const DestinationChips = ({
   entries,
-  wrap = false,
+  alignStart = false,
 }: {
   entries: DestinationEntry[];
-  wrap?: boolean;
+  alignStart?: boolean;
 }) => {
-  if (entries.length === 0) return null;
+  if (entries.length === 0) {
+    return (
+      <span className="text-xs text-muted-foreground/60 select-none">
+        Sin destino específico
+      </span>
+    );
+  }
 
   if (entries.length <= 2) {
     return (
       <div
         className={cn(
-          "flex items-center gap-1.5",
-          wrap ? "flex-wrap" : "flex-col",
+          "flex max-w-64 flex-wrap items-center gap-1.5",
+          alignStart ? "justify-start" : "justify-center",
         )}
       >
         {entries.map((entry) => (
@@ -87,22 +95,26 @@ const DestinationChips = ({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center justify-center gap-1 text-xs text-muted-foreground bg-background/60 border border-border/40 rounded-md px-2 py-1 w-fit cursor-pointer hover:bg-muted/60 transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/35 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
         >
-          <MapPin className="size-3 shrink-0 opacity-70" />
-          <span className="font-medium text-foreground/80">
-            {entries.length} destinos
-          </span>
+          <MapPin className="size-3.5 shrink-0 opacity-75" />
+          <span>{entries.length} destinos</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="center" className="w-auto p-2 space-y-1.5">
+      <PopoverContent
+        align="center"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        className="w-64 max-w-[calc(100vw-2rem)] space-y-2 rounded-xl p-3"
+      >
         {entries.map((entry) => (
-          <div key={entry.key} className="flex items-center gap-1.5 text-xs">
-            <entry.icon className="size-3.5 shrink-0 text-muted-foreground" />
-            <span className="font-medium text-foreground/80">
-              {entry.label}:
-            </span>
-            <span className="text-muted-foreground">{entry.value}</span>
+          <div key={entry.key} className="flex items-start gap-2 text-xs">
+            <entry.icon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <span className="block text-muted-foreground">{entry.label}</span>
+              <span className="block font-medium text-foreground wrap-anywhere">
+                {entry.value}
+              </span>
+            </div>
           </div>
         ))}
       </PopoverContent>
@@ -171,8 +183,11 @@ const GeneralArticleCard = ({
     },
   ].filter(Boolean) as DestinationEntry[];
 
+  const statusUI = articleStatusUI(article.status);
+  const priorityUI = priorityCardBadgeCls(article.priority);
+
   return (
-    <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60 overflow-hidden mx-3">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60">
       <div className="relative">
         <AnimatePresence>
           {isRejected && (
@@ -197,14 +212,14 @@ const GeneralArticleCard = ({
 
         <div className={cn(isRejected && "opacity-40")}>
           {/* HEADER GENERAL */}
-          <div className="flex items-center justify-between border-b border-border/50 bg-muted/25 px-3 py-1.5">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 bg-muted/25 px-3.5 py-2">
+            <div className="flex min-w-0 items-center gap-2">
               <span className="truncate text-sm font-medium text-foreground">
-                GENERAL
+                General
               </span>
             </div>
             {article.requested_date && (
-              <div className="flex items-center gap-1 shrink-0 text-xs text-muted-foreground">
+              <div className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
                 <CalendarDays className="size-3 opacity-70" />
                 <span>
                   Solicitado el{" "}
@@ -215,16 +230,16 @@ const GeneralArticleCard = ({
           </div>
 
           {/* BODY */}
-          <div className="px-3 py-3">
-            {/* Desktop & Tablet: side-by-side layout */}
-            <div className="hidden md:grid grid-cols-[1fr_auto] gap-5 items-center">
+          <div className="px-4 py-3.5">
+            {/* Escritorio: Izquierda (Descripción) · Centro (Destino) · Derecha 2 filas · Imagen */}
+            <div className="hidden grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-6 xl:grid">
               {/* IZQUIERDA */}
               <div className="min-w-0 space-y-2.5">
                 <div className="space-y-1">
                   <span className="text-xs text-muted-foreground">
                     Descripción
                   </span>
-                  <div className="w-75 text-sm bg-muted/40 border border-border/40 rounded px-2 py-1 truncate">
+                  <div className="w-64 truncate rounded border border-border/40 bg-muted/40 px-2 py-1 text-sm lg:w-72">
                     {article.description}
                   </div>
                 </div>
@@ -233,130 +248,108 @@ const GeneralArticleCard = ({
                   <span className="text-xs text-muted-foreground">
                     Presentación / especificación
                   </span>
-                  <div className="w-75 text-xs border border-dashed border-border/40 rounded px-2 py-1 truncate text-muted-foreground">
+                  <div className="w-64 truncate rounded border border-dashed border-border/40 px-2 py-1 text-xs text-muted-foreground lg:w-72">
                     {article.variant_type ?? "N/A"}
                   </div>
                 </div>
               </div>
 
-              {/* DERECHA */}
-              <div className="flex flex-col gap-2 shrink-0">
-                {/* FILA 1 */}
-                <div className="flex items-start gap-4">
-                  {/* DESTINO */}
-                  {destinationEntries.length > 0 && (
-                    <div className="flex flex-col items-center min-w-22.5">
-                      <span className="h-4 w-full flex items-center justify-center text-xs text-muted-foreground mb-2 select-none">
-                        Destino
-                      </span>
-                      <DestinationChips entries={destinationEntries} />
-                    </div>
-                  )}
+              {/* CENTRO: Destino */}
+              <div className="flex min-w-0 flex-col items-center justify-center">
+                <span className="mb-1.5 text-xs text-muted-foreground select-none">
+                  Destino
+                </span>
+                <DestinationChips entries={destinationEntries} />
+              </div>
 
-                  {/* ESTATUS */}
-                  <div className="flex flex-col items-center min-w-22.5">
-                    <span className="h-4 w-full flex items-center justify-center text-xs text-muted-foreground mb-2 select-none">
-                      Estatus
-                    </span>
-                    <div className="flex items-center justify-center w-full">
-                      <Badge
-                        className={articleStatusUI(article.status).className}
-                      >
-                        {articleStatusUI(article.status).label}
-                      </Badge>
-                    </div>
-                  </div>
-
-                  {/* PRIORIDAD */}
-                  <div className="flex flex-col items-center min-w-22.5">
-                    <span className="h-4 w-full flex items-center justify-center text-xs text-muted-foreground mb-2 select-none">
-                      Prioridad
-                    </span>
-                    <div className="flex items-center justify-center w-full">
-                      <Badge
-                        className={
-                          priorityCardBadgeCls(article.priority).className
-                        }
-                      >
-                        {priorityCardBadgeCls(article.priority).label}
-                      </Badge>
-                    </div>
-                  </div>
-
-                  {/* CANTIDAD */}
-                  <div className="flex flex-col items-center min-w-13.75">
-                    {showQuantityApproval ? (
-                      <>
-                        <span className="h-4 w-full flex items-center justify-center text-xs text-muted-foreground select-none">
-                          Cantidad solicitada
-                        </span>
-                        <span className="text-sm tabular-nums leading-none">
-                          {article.quantity}
-                        </span>
-                        <span className="h-4 w-full flex items-center justify-center text-xs text-muted-foreground mt-1 select-none">
-                          Cantidad aprobada
-                        </span>
-                        <span className="text-sm tabular-nums leading-none">
-                          {article.approved_quantity ?? "—"}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="h-4 w-full flex items-center justify-center text-xs text-muted-foreground mb-2 select-none">
-                          Cantidad
-                        </span>
-                        <div className="flex items-center justify-center w-full">
-                          <span className="text-sm tabular-nums leading-none">
-                            {article.quantity}
-                          </span>
-                        </div>
-                      </>
+              {/* DERECHA: 2 filas (arriba Estado + Prioridad; abajo Cantidad + Unidad) */}
+              <div className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-3">
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-xs leading-none text-muted-foreground select-none">
+                    Estado
+                  </span>
+                  <Badge
+                    className={cn(
+                      "inline-grid h-7 w-28 place-items-center rounded-md px-2 text-xs font-medium",
+                      statusUI.className,
                     )}
-                  </div>
-
-                  {/* UNIDAD */}
-                  <div className="flex flex-col items-center min-w-18.75">
-                    <span className="h-4 w-full flex items-center justify-center text-xs text-muted-foreground mb-2 select-none">
-                      Unidad
-                    </span>
-                    <div className="flex items-center justify-center w-full">
-                      <span className="text-sm text-muted-foreground leading-none">
-                        {article.unit?.label ?? "—"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* IMAGEN */}
-                  <div className="flex flex-col items-center">
-                    <span className="h-4 w-full flex items-center justify-center text-xs text-muted-foreground mb-2 select-none">
-                      Imagen
-                    </span>
-                    <div className="flex items-center justify-center w-full">
-                      {imageSrc ? (
-                        <div
-                          className="relative w-12 h-12 rounded-md overflow-hidden border border-border/40 bg-muted/20 cursor-pointer hover:opacity-80 transition"
-                          onClick={() => onImageClick(imageSrc)}
-                        >
-                          <Image
-                            src={imageSrc}
-                            alt="Imagen artículo general"
-                            fill
-                            className="object-contain"
-                          />
-                        </div>
-                      ) : (
-                        <div className="w-12 h-12 rounded-md border border-border/40 bg-muted/10 flex items-center justify-center">
-                          <ImageIcon className="size-4 text-muted-foreground/40" />
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  >
+                    {statusUI.label}
+                  </Badge>
                 </div>
+
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-xs leading-none text-muted-foreground select-none">
+                    Prioridad
+                  </span>
+                  <Badge
+                    className={cn(
+                      "inline-grid h-7 min-w-20 place-items-center rounded-md px-2 text-xs font-medium",
+                      priorityUI.className,
+                    )}
+                  >
+                    {priorityUI.label}
+                  </Badge>
+                </div>
+
+                <div className="flex flex-col items-center gap-1">
+                  {showQuantityApproval ? (
+                    <>
+                      <span className="text-xs leading-none text-muted-foreground select-none">
+                        Solic. / Aprob.
+                      </span>
+                      <span className="text-sm font-semibold text-foreground tabular-nums">
+                        {article.quantity} / {article.approved_quantity ?? "—"}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-xs leading-none text-muted-foreground select-none">
+                        Cantidad
+                      </span>
+                      <span className="text-sm font-semibold text-foreground tabular-nums">
+                        {article.quantity ?? "—"}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-xs leading-none text-muted-foreground select-none">
+                    Unidad
+                  </span>
+                  <span className="text-sm font-medium text-muted-foreground">
+                    {article.unit?.label ?? "—"}
+                  </span>
+                </div>
+              </div>
+
+              {/* EXTREMO DERECHO: Imagen independiente */}
+              <div className="flex shrink-0 items-center justify-center">
+                {imageSrc ? (
+                  <button
+                    type="button"
+                    onClick={() => onImageClick(imageSrc)}
+                    aria-label={`Ampliar imagen de ${article.description ?? "artículo general"}`}
+                    className="relative size-20 overflow-hidden rounded-lg border border-border/50 bg-muted/20 transition hover:border-primary/40 hover:opacity-90"
+                  >
+                    <Image
+                      src={imageSrc}
+                      alt="Imagen artículo general"
+                      fill
+                      className="object-contain"
+                    />
+                  </button>
+                ) : (
+                  <div className="grid size-20 place-items-center rounded-lg border border-border/50 bg-muted/15">
+                    <ImageIcon className="size-5 text-muted-foreground/40" />
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Mobile: stacked layout */}
-            <div className="md:hidden space-y-4">
+            <div className="space-y-4 xl:hidden">
               {/* Info section */}
               <div className="space-y-3">
                 {/* DESCRIPCIÓN */}
@@ -364,7 +357,7 @@ const GeneralArticleCard = ({
                   <span className="text-xs text-muted-foreground">
                     Descripción
                   </span>
-                  <div className="flex-1 text-sm bg-muted/40 border border-border/40 rounded px-2 py-1 truncate">
+                  <div className="rounded border border-border/40 bg-muted/40 px-2 py-1 text-sm wrap-anywhere">
                     {article.description}
                   </div>
                 </div>
@@ -374,75 +367,84 @@ const GeneralArticleCard = ({
                   <span className="text-xs text-muted-foreground">
                     Presentación / especificación
                   </span>
-                  <div className="flex-1 text-xs border border-dashed border-border/40 rounded px-2 py-1 truncate text-muted-foreground">
+                  <div className="rounded border border-dashed border-border/40 px-2 py-1 text-xs text-muted-foreground wrap-anywhere">
                     {article.variant_type ?? "N/A"}
                   </div>
                 </div>
 
                 {destinationEntries.length > 0 && (
-                  <div className="space-y-1">
-                    <span className="text-xs text-muted-foreground">
+                  <div className="space-y-1.5">
+                    <span className="block text-xs text-muted-foreground">
                       Destino
                     </span>
-                    <DestinationChips entries={destinationEntries} wrap />
+                    <DestinationChips entries={destinationEntries} alignStart />
                   </div>
                 )}
               </div>
 
               {/* Attributes grid */}
-              <div className="grid grid-cols-3 gap-3">
-                {/* ESTATUS */}
-                <div className="flex flex-col items-center">
-                  <span className="text-xs text-muted-foreground mb-1.5 select-none">
-                    Estatus
+              <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg bg-muted/25 p-3">
+                {/* ESTADO */}
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-xs text-muted-foreground select-none">
+                    Estado
                   </span>
-                  <Badge className={articleStatusUI(article.status).className}>
-                    {articleStatusUI(article.status).label}
+                  <Badge
+                    className={cn(
+                      "inline-grid h-7 w-28 place-items-center rounded-md px-2 text-xs font-medium",
+                      statusUI.className,
+                    )}
+                  >
+                    {statusUI.label}
                   </Badge>
                 </div>
 
                 {/* PRIORIDAD */}
-                <div className="flex flex-col items-center">
-                  <span className="text-xs text-muted-foreground mb-1.5 select-none">
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-xs text-muted-foreground select-none">
                     Prioridad
                   </span>
                   <Badge
-                    className={priorityCardBadgeCls(article.priority).className}
+                    className={cn(
+                      "inline-grid h-7 min-w-20 place-items-center rounded-md px-2 text-xs font-medium",
+                      priorityUI.className,
+                    )}
                   >
-                    {priorityCardBadgeCls(article.priority).label}
+                    {priorityUI.label}
                   </Badge>
                 </div>
 
-                {/* CANTIDAD / UNIDAD combined */}
-                <div className="flex flex-col items-center justify-center">
-                  <span className="text-xs text-muted-foreground mb-1.5 select-none">
-                    {showQuantityApproval ? "Solicitada" : "Cant."}
+                {/* CANTIDAD */}
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-xs text-muted-foreground select-none">
+                    {showQuantityApproval ? "Solic. / Aprob." : "Cantidad"}
                   </span>
-                  <span className="text-sm tabular-nums leading-none">
-                    {article.quantity}
+                  <span className="text-sm font-semibold tabular-nums">
+                    {showQuantityApproval
+                      ? `${article.quantity} / ${article.approved_quantity ?? "—"}`
+                      : (article.quantity ?? "—")}
                   </span>
-                  <span className="text-xs text-muted-foreground leading-none mt-0.5">
+                </div>
+
+                {/* UNIDAD */}
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-xs text-muted-foreground select-none">
+                    Unidad
+                  </span>
+                  <span className="text-sm font-medium text-muted-foreground">
                     {article.unit?.label ?? "—"}
                   </span>
-                  {showQuantityApproval && (
-                    <>
-                      <span className="text-xs text-muted-foreground mb-1.5 mt-1.5 select-none">
-                        Aprobada
-                      </span>
-                      <span className="text-sm tabular-nums leading-none">
-                        {article.approved_quantity ?? "—"}
-                      </span>
-                    </>
-                  )}
                 </div>
               </div>
 
               {/* Image */}
-              <div className="flex justify-center pt-1">
-                {imageSrc ? (
-                  <div
-                    className="relative w-16 h-16 rounded-md overflow-hidden border border-border/40 bg-muted/20 cursor-pointer hover:opacity-80 transition"
+              {imageSrc && (
+                <div className="flex justify-center pt-1">
+                  <button
+                    type="button"
                     onClick={() => onImageClick(imageSrc)}
+                    aria-label={`Ampliar imagen de ${article.description ?? "artículo general"}`}
+                    className="relative size-20 overflow-hidden rounded-lg border border-border/50 bg-muted/20 transition hover:opacity-90"
                   >
                     <Image
                       src={imageSrc}
@@ -450,13 +452,9 @@ const GeneralArticleCard = ({
                       fill
                       className="object-contain"
                     />
-                  </div>
-                ) : (
-                  <div className="w-16 h-16 rounded-md border border-border/40 bg-muted/10 flex items-center justify-center">
-                    <ImageIcon className="size-5 text-muted-foreground/40" />
-                  </div>
-                )}
-              </div>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -468,16 +466,16 @@ const GeneralArticleCard = ({
         lineId={article.id}
         kind="general"
         bare
-        className="border-t border-border/50 bg-muted/20 px-3 py-1.5"
+        className="border-t border-border/50 bg-muted/20 px-3.5 py-1.5"
       />
 
       {/* JUSTIFICACIÓN */}
       {article.justification && (
-        <div className="border-t border-border/50 bg-muted/20 px-3 py-1.5">
+        <div className="border-t border-border/50 bg-muted/20 px-3.5 py-1.5">
           <span className="select-none text-xs leading-none text-muted-foreground">
             Justificación
           </span>
-          <p className="mt-0.5 text-xs text-foreground/80">
+          <p className="mt-0.5 text-xs text-foreground/80 wrap-anywhere">
             {article.justification}
           </p>
         </div>

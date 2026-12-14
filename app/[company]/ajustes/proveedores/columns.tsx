@@ -2,7 +2,11 @@
 
 import { type AppColumnDef } from "@/lib/table";
 import { ChevronRight } from "lucide-react";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import { TagBadge } from "@/components/misc/TagBadge";
 import { cn } from "@/lib/utils";
 import { Vendor } from "@/types";
@@ -57,7 +61,7 @@ export const columns: AppColumnDef<Vendor>[] = [
     size: 240,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Correo" />
+        <DataTableColumnHeader filter column={column} title="Correo" />
       </div>
     ),
     meta: { title: "Correo" },
@@ -88,10 +92,20 @@ export const columns: AppColumnDef<Vendor>[] = [
   },
   {
     accessorKey: "type",
+    filterFn: exactOptionFilterFn,
     size: 160,
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Tipo" />
+        <DataTableColumnHeader
+          column={column}
+          title="Tipo"
+          filterOptions={
+            [
+              { value: "VENDOR", label: "Proveedor" },
+              { value: "BENEFICIARY", label: "Beneficiario" },
+            ] satisfies FilterOption[]
+          }
+        />
       </div>
     ),
     meta: { title: "Tipo" },

@@ -11,7 +11,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  dateRangeFilterFn,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import axiosInstance from "@/lib/axios";
 import { cn } from "@/lib/utils";
 import { useCompanyStore } from "@/stores/CompanyStore";
@@ -357,13 +362,19 @@ export const columns: AppColumnDef<GeneralArticleIntake>[] = [
   },
 
   {
-    accessorKey: "purchase_order",
+    id: "purchase_order",
+    accessorFn: (row) =>
+      row.purchase_order?.quote_order?.requisition_order?.order_number ?? "",
     size: 180,
     meta: { title: "Solicitud de Compra" },
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Solicitud de Compra" />
+        <DataTableColumnHeader
+          filter
+          column={column}
+          title="Solicitud de Compra"
+        />
       </div>
     ),
 
@@ -386,12 +397,17 @@ export const columns: AppColumnDef<GeneralArticleIntake>[] = [
 
   {
     accessorKey: "arrived_at",
+    filterFn: dateRangeFilterFn,
     size: 180,
     meta: { title: "Llegada" },
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Llegada" />
+        <DataTableColumnHeader
+          dateRangeFilter
+          column={column}
+          title="Llegada"
+        />
       </div>
     ),
 
@@ -405,7 +421,7 @@ export const columns: AppColumnDef<GeneralArticleIntake>[] = [
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Entrega" />
+        <DataTableColumnHeader filter column={column} title="Entrega" />
       </div>
     ),
 
@@ -437,12 +453,24 @@ export const columns: AppColumnDef<GeneralArticleIntake>[] = [
 
   {
     accessorKey: "status",
+    filterFn: exactOptionFilterFn,
     size: 160,
     meta: { title: "Estado" },
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Estado" />
+        <DataTableColumnHeader
+          column={column}
+          title="Estado"
+          filterOptions={
+            [
+              { value: "PENDING", label: "Pendiente" },
+              { value: "REJECTED", label: "Rechazada" },
+              { value: "DELIVERED", label: "Entregada" },
+              { value: "CONFIRMED", label: "Confirmada" },
+            ] satisfies FilterOption[]
+          }
+        />
       </div>
     ),
 
@@ -487,7 +515,7 @@ export const columns: AppColumnDef<GeneralArticleIntake>[] = [
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Confirmación" />
+        <DataTableColumnHeader filter column={column} title="Confirmación" />
       </div>
     ),
 

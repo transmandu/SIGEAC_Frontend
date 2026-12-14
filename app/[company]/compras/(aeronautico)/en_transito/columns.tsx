@@ -21,7 +21,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
+import {
+  DataTableColumnHeader,
+  dateRangeFilterFn,
+  exactOptionFilterFn,
+  type FilterOption,
+} from "@/components/tables/DataTableHeader";
 import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
 import {
   blockingPendingRequirements,
@@ -593,7 +598,8 @@ export const columns: AppColumnDef<TransitArticle>[] = [
   },
 
   {
-    accessorKey: "batch",
+    id: "batch",
+    accessorFn: (row) => row.batch?.name ?? "",
     size: 210,
     meta: {
       title: "Descripción",
@@ -604,7 +610,7 @@ export const columns: AppColumnDef<TransitArticle>[] = [
 
     header: ({ column }) => (
       <div className="flex justify-center items-center w-full text-center">
-        <DataTableColumnHeader column={column} title="Descripción" />
+        <DataTableColumnHeader filter column={column} title="Descripción" />
       </div>
     ),
 
@@ -652,13 +658,19 @@ export const columns: AppColumnDef<TransitArticle>[] = [
   },
 
   {
-    accessorKey: "status_date",
+    id: "status_date",
+    accessorFn: (row) => row.status_since ?? row.reception_date ?? "",
+    filterFn: dateRangeFilterFn,
     size: 180,
     meta: { title: "Fecha de Movimiento", mobileOrder: 3 },
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Fecha de Movimiento" />
+        <DataTableColumnHeader
+          dateRangeFilter
+          column={column}
+          title="Fecha de Movimiento"
+        />
       </div>
     ),
 
@@ -666,13 +678,14 @@ export const columns: AppColumnDef<TransitArticle>[] = [
   },
 
   {
-    accessorKey: "location",
+    id: "location",
+    accessorFn: (row) => row.batch?.warehouse?.location?.address ?? "",
     size: 150,
     meta: { title: "Ubicación", mobileOrder: 5 },
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Ubicación" />
+        <DataTableColumnHeader filter column={column} title="Ubicación" />
       </div>
     ),
 
@@ -696,12 +709,22 @@ export const columns: AppColumnDef<TransitArticle>[] = [
 
   {
     accessorKey: "status",
+    filterFn: exactOptionFilterFn,
     size: 150,
     meta: { title: "Estado", mobileOrder: 2 },
 
     header: ({ column }) => (
       <div className="flex justify-center w-full">
-        <DataTableColumnHeader column={column} title="Estado" />
+        <DataTableColumnHeader
+          column={column}
+          title="Estado"
+          filterOptions={
+            [
+              { value: "TRANSIT", label: "En tránsito" },
+              { value: "RECEPTION", label: "En recepción" },
+            ] satisfies FilterOption[]
+          }
+        />
       </div>
     ),
 

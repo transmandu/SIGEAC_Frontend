@@ -86,7 +86,18 @@ const QuotesOrdersPageContent = () => {
   useQuotePreviewSync(filteredQuotes);
 
   return (
-    <ContentLayout title="Cotizaciones Generales">
+    <ContentLayout
+      title="Cotizaciones Generales"
+      loading={
+        !selectedCompany?.slug || !selectedStation || (isLoading && !isError)
+      }
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug && selectedStation)) +
+          Number(!isLoading || isError),
+        total: 2,
+      }}
+    >
       <div className="flex flex-col gap-6">
         <PageHeader />
 

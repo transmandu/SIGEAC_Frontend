@@ -1,8 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { Radio } from "lucide-react";
+import { AlertTriangle, Radio } from "lucide-react";
 
+import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
+import { EmptyState } from "@/components/misc/EmptyState";
+import { TagBadge } from "@/components/misc/TagBadge";
 import {
   Accordion,
   AccordionContent,
@@ -10,27 +13,18 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useGetCalendarEventSources } from "@/hooks/general/calendario/useGetCalendarEventSources";
 import { useGetAllCalendarVisibilityRules } from "@/hooks/general/calendario/useGetAllCalendarVisibilityRules";
+import { useGetCalendarEventSources } from "@/hooks/general/calendario/useGetCalendarEventSources";
 import { VisibilityRulesEditor } from "./VisibilityRulesEditor";
 
-// AccordionItem trae "border-b" de base (pensado para la lista plana
-// original) — misma propiedad que mi borde completo, así que sin !important
-// es una moneda al aire cuál gana. Con !border se fuerza siempre.
 const ACCORDION_ITEM_CLASS =
-  "rounded-xl !border !border-slate-400/40 bg-linear-to-br from-background/70 to-background/40 backdrop-blur-md shadow-sm dark:!border-slate-600/40";
+  "rounded-xl border! border-slate-200! bg-white dark:border-slate-700/60! dark:bg-slate-900/60";
 
-/**
- * El comportamiento sin reglas (deny/allow/own) lo declara cada provider y
- * VisibilityRulesEditor lo muestra solo. Acá quedan únicamente las fuentes
- * cuyo default 'own' necesita explicar CUÁL es su regla propia — eso sí es
- * conocimiento del módulo, no algo derivable del enum.
- */
 const SOURCE_HINTS: Record<string, string> = {
   employee_birthday:
-    "Cada quien ya ve los cumpleaños de su propio departamento y su árbol. Las reglas de acá son una EXCEPCIÓN que eleva a ver TODOS los cumpleaños (ej. Presidencia, RRHH).",
+    "Todos los miembros de la empresa ven los cumpleaños de los compañeros de su localidad. Las reglas configuradas aquí permiten elevar el acceso para ver todas las localidades (por ejemplo, Presidencia o RRHH) o excluir usuarios puntuales.",
   sms_course:
-    "Los ve quien esté afiliado a SMS Y esté inscrito en ese curso puntual. La inscripción real manda: no hace falta configurar reglas acá.",
+    "Los visualiza el personal afiliado a SMS que esté inscrito en ese curso puntual. La inscripción real determina el acceso, por lo que no suele requerir reglas aquí.",
 };
 
 interface SourceAccessPanelProps {
@@ -38,8 +32,12 @@ interface SourceAccessPanelProps {
 }
 
 export function SourceAccessPanel({ company }: SourceAccessPanelProps) {
-  const { data: sources = [], isLoading: isLoadingSources } =
-    useGetCalendarEventSources(company);
+  const {
+    data: sources = [],
+    isLoading: isLoadingSources,
+    isError: isErrorSources,
+    refetch: refetchSources,
+  } = useGetCalendarEventSources(company);
   const { data: allRules = [], isLoading: isLoadingRules } =
     useGetAllCalendarVisibilityRules(company);
 
@@ -54,55 +52,75 @@ export function SourceAccessPanel({ company }: SourceAccessPanelProps) {
 
   if (isLoadingSources) {
     return (
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <Skeleton className="h-14 w-full rounded-xl" />
         <Skeleton className="h-14 w-full rounded-xl" />
         <Skeleton className="h-14 w-full rounded-xl" />
       </div>
+    );
+  }
+
+  if (isErrorSources) {
+    return (
+      <EmptyState
+        icon={AlertTriangle}
+        tone="error"
+        title="No se pudieron cargar las fuentes"
+        description="Ocurrió un problema al consultar las fuentes del calendario."
+        action={
+          <ActionTriggerButton type="button" onClick={() => refetchSources()}>
+            Reintentar
+          </ActionTriggerButton>
+        }
+      />
     );
   }
 
   if (sources.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-400/40 py-10 text-center dark:border-slate-600/40">
-        <Radio className="size-6 text-muted-foreground/60" />
-        <p className="text-sm text-muted-foreground">
-          No hay fuentes de sistema disponibles en esta empresa.
-        </p>
-      </div>
+      <EmptyState
+        icon={Radio}
+        title="Sin fuentes disponibles"
+        description="No hay fuentes de sistema activas en esta empresa."
+      />
     );
   }
 
   return (
     <Accordion type="multiple" className="flex flex-col gap-2.5">
-      {sources.map((source) => (
-        <AccordionItem
-          key={source.key}
-          value={source.key}
-          className={ACCORDION_ITEM_CLASS}
-        >
-          <AccordionTrigger className="px-4 py-3.5 text-sm font-semibold hover:no-underline [&[data-state=open]]:pb-2">
-            <span className="flex items-center gap-2.5">
-              <Radio className="size-4 text-primary" />
-              {source.label}
-            </span>
-          </AccordionTrigger>
-          {/* AccordionContent trae pt-0 de base — el halo de foco de lo
-              primero adentro (el Select) queda pegado al borde superior con
-              overflow-hidden (el propio wrapper de Radix, para la animación)
-              y se corta. !pt-2 le da margen real. */}
-          <AccordionContent className="px-4 pb-4 !pt-2">
-            <VisibilityRulesEditor
-              company={company}
-              subject={{ sourceKey: source.key }}
-              rules={rulesBySource[source.key] ?? []}
-              isLoading={isLoadingRules}
-              visibilityDefault={source.visibility_default}
-              hint={SOURCE_HINTS[source.key]}
-            />
-          </AccordionContent>
-        </AccordionItem>
-      ))}
+      {sources.map((source) => {
+        const count = (rulesBySource[source.key] ?? []).length;
+
+        return (
+          <AccordionItem
+            key={source.key}
+            value={source.key}
+            className={ACCORDION_ITEM_CLASS}
+          >
+            <AccordionTrigger className="px-4 py-3.5 text-sm font-semibold hover:no-underline data-[state=open]:pb-2">
+              <span className="flex flex-wrap items-center gap-2.5">
+                <Radio className="size-4 shrink-0 text-primary" />
+                <span>{source.label}</span>
+                {count > 0 && (
+                  <TagBadge tone="blue">
+                    {count} {count === 1 ? "regla" : "reglas"}
+                  </TagBadge>
+                )}
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="px-4 pb-4 pt-2!">
+              <VisibilityRulesEditor
+                company={company}
+                subject={{ sourceKey: source.key }}
+                rules={rulesBySource[source.key] ?? []}
+                isLoading={isLoadingRules}
+                visibilityDefault={source.visibility_default}
+                hint={SOURCE_HINTS[source.key]}
+              />
+            </AccordionContent>
+          </AccordionItem>
+        );
+      })}
     </Accordion>
   );
 }

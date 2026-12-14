@@ -1,3 +1,128 @@
+## v4.141.0 — 2026-12-14
+
+- feat: enhance loading experience with ContentLoader component (#474)
+
+## v4.140.0 — 2026-12-13
+
+- feat: enhance calendar management with notification settings and impr… (#473)
+
+## v4.139.1 — 2026-12-13
+
+- fix: add truncation to text elements for better UI consistency (#472)
+
+## v4.139.0 — 2026-12-13
+
+- feat: enhance data table functionality with column visibility and pag… (#471)
+
+## v4.138.2 — 2026-12-12
+
+- fix: update lucide-react dependency to version 1.88.0
+
+## v4.138.1 — 2026-12-12
+
+- chore: update Node.js setup action to v7.2.0 and bump package depende… (#469)
+
+## v4.138.0 — 2026-12-12
+
+- feat: update Node.js version to 26 LTS and adjust dependencies accord… (#460)
+
+## v4.137.0 — 2026-12-12
+
+- feat: update video storage handling to support dynamic labels and loc… (#459)
+
+## v4.136.0 — 2026-12-09
+
+- feat: add video support in library components (#458)
+
+## v4.135.0 — 2026-12-08
+
+- feat: improve employee filtering logic and enhance user role checks
+
+## v4.134.0 — 2026-12-08
+
+- feat: enhance user management by integrating user data and improving … (#457)
+
+## v4.133.0 — 2026-12-08
+
+- feat: implement library admin user management and update related comp… (#456)
+
+## v4.132.1 — 2026-12-08
+
+- fix(SecureFileViewer): improve body style restoration logic for modal dialogs
+
+## v4.132.0 — 2026-12-08
+
+- feat: add share apps strip component for sharing links via various apps (#455)
+
+## v4.131.0 — 2026-12-08
+
+- feat(sms): enhance aeronautical activities and meeting minutes (#454)
+
+## v4.130.0 — 2026-12-07
+
+- feat(requisitions): enhance requisition handling for external agreeme… (#453)
+
+## v4.129.3 — 2026-12-07
+
+- fix(roles): add SOPORTE_TECNICO role to general and quick action menus (#452)
+
+## v4.129.2 — 2026-12-04
+
+- fix(roles): add ENGINEERING role to warehouse roles
+
+## v4.129.1 — 2026-12-03
+
+- fix(sms): count dashboard open/closed reports by status (#450)
+
+## v4.129.0 — 2026-12-02
+
+- feat: add quantity correction functionality and dialogs for incoming … (#449)
+
+## v4.128.0 — 2026-12-02
+
+- feat(sms): make PDF report statistics selectable (#448)
+
+## v4.127.0 — 2026-12-02
+
+- feat(sms): include survey statistics in dashboard PDF report (#447)
+
+## v4.126.0 — 2026-12-02
+
+- feat: implement data correction functionality for incoming articles a… (#446)
+
+## v4.125.0 — 2026-12-02
+
+- feat(sms): add survey responses PDF downloads (#445)
+
+## v4.124.0 — 2026-12-01
+
+- feat: update compliance date handling and alerting logic (#444)
+
+## v4.123.1 — 2026-12-01
+
+- chore: update dependencies in package.json and pnpm-lock.yaml (#442)
+
+## v4.123.0 — 2026-11-30
+
+- feat: add refetchOnMount option to control hooks for fresh data on edit (#435)
+
+## v4.122.0 — 2026-11-30
+
+- feat: implement sortable lists for maintenance control forms and reor… (#434)
+
+## v4.121.1 — 2026-11-30
+
+- fix: format and scroll in library (#433)
+
+## v4.121.0 — 2026-11-28
+
+- feat: new add for system (#432)
+
+## v4.120.0 — 2026-11-28
+
+- Merge pull request #431 from transmandu/feat/add-prefix-filter-reports-sms
+- feat: add prefix filter functions for obligatory and voluntary report columns
+
 ## v4.119.0 — 2026-11-26
 
 - feat: new fuctions mix 2 (#430)

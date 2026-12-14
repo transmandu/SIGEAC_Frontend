@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useCallback } from "react";
+import type { ColumnFiltersState, SortingState } from "@tanstack/react-table";
 import { toast } from "sonner";
 
 import { ContentLayout } from "@/components/layout/ContentLayout";
@@ -80,6 +81,8 @@ const CostManagementPage = () => {
   const [category, setCategory] = useState<Category>("all");
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search.trim(), 350);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [sorting, setSorting] = useState<SortingState>([]);
 
   const [groupBy, setGroupBy] = useState<string>("NONE");
 
@@ -91,28 +94,69 @@ const CostManagementPage = () => {
         ? "ARTICLE"
         : selectedType;
 
-  // La agrupación y la búsqueda de un tipo no aplican al otro.
+  // La agrupación, búsqueda, filtros y orden de un tipo no aplican al otro.
   const handleTypeChange = (next: CostType) => {
     setSelectedType(next);
     setGroupBy("NONE");
     setSearch("");
+    setColumnFilters([]);
+    setSorting([]);
   };
 
-  // Búsqueda y agrupación las resuelve el servidor: con cursor el cliente
-  // solo tiene la página actual. Al agrupar, cada página trae grupos
-  // completos, así que "replicar costo" alcanza a todas las filas del grupo.
-  const filters = {
+  const getColFilter = (id: string) => {
+    const val = columnFilters.find((f) => f.id === id)?.value;
+    return typeof val === "string" ? val.trim() : "";
+  };
+
+  const debouncedPartNumber = useDebounce(getColFilter("part_number"), 350);
+  const debouncedBatchName = useDebounce(getColFilter("batch_name"), 350);
+  const debouncedSerial = useDebounce(getColFilter("serial"), 350);
+  const debouncedCondition = useDebounce(getColFilter("condition"), 350);
+  const debouncedDescription = useDebounce(getColFilter("description"), 350);
+  const debouncedBrandModel = useDebounce(getColFilter("brand_model"), 350);
+  const debouncedVariantType = useDebounce(getColFilter("variant_type"), 350);
+
+  const activeSort = sorting[0];
+  const sort_by = activeSort?.id ?? undefined;
+  const sort_dir: "asc" | "desc" | undefined = activeSort
+    ? activeSort.desc
+      ? "desc"
+      : "asc"
+    : undefined;
+
+  const isFlat = groupBy === "NONE";
+
+  // Búsqueda, filtros por columna, orden y agrupación los resuelve el servidor:
+  // con cursor el cliente solo tiene la página actual. En modo agrupado los
+  // filtros/orden por columna no aplican al cursor de grupos.
+  const articleFilters = {
     search: debouncedSearch || undefined,
-    group_by: groupBy === "NONE" ? undefined : groupBy,
+    group_by: isFlat ? undefined : groupBy,
+    part_number: isFlat ? debouncedPartNumber || undefined : undefined,
+    batch_name: isFlat ? debouncedBatchName || undefined : undefined,
+    serial: isFlat ? debouncedSerial || undefined : undefined,
+    condition: isFlat ? debouncedCondition || undefined : undefined,
+    sort_by: isFlat ? sort_by : undefined,
+    sort_dir: isFlat ? sort_dir : undefined,
+  };
+
+  const generalFilters = {
+    search: debouncedSearch || undefined,
+    group_by: isFlat ? undefined : groupBy,
+    description: isFlat ? debouncedDescription || undefined : undefined,
+    brand_model: isFlat ? debouncedBrandModel || undefined : undefined,
+    variant_type: isFlat ? debouncedVariantType || undefined : undefined,
+    sort_by: isFlat ? sort_by : undefined,
+    sort_dir: isFlat ? sort_dir : undefined,
   };
 
   const articles = useArticleCosts(
-    { ...filters, category },
+    { ...articleFilters, category },
     type === "ARTICLE" && canViewArticleCosts,
   );
 
   const generals = useGeneralArticleCosts(
-    filters,
+    generalFilters,
     type === "GENERAL" && canViewGeneralCosts,
   );
 
@@ -188,7 +232,18 @@ const CostManagementPage = () => {
   const cursorPagination = { ...listing.pagination, summary };
 
   return (
-    <ContentLayout title="Gestión de Costos">
+    <ContentLayout
+      title="Gestión de Costos"
+      loading={
+        !selectedCompany?.slug || (listing.isLoading && !listing.isError)
+      }
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!listing.isLoading || listing.isError),
+        total: 2,
+      }}
+    >
       <div className="flex flex-col gap-6">
         <PageHeader />
 
@@ -256,6 +311,14 @@ const CostManagementPage = () => {
             meta={tableMeta}
             overflowVisible
             cursorPagination={cursorPagination}
+            serverFilters={{
+              value: columnFilters,
+              onChange: setColumnFilters,
+            }}
+            serverSorting={{
+              value: sorting,
+              onChange: setSorting,
+            }}
           />
         )}
       </div>

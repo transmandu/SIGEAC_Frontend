@@ -66,12 +66,19 @@ const ArticleDocumentsSelector = ({
   onChange,
   disabled,
   consignedRequirements,
+  lockedTypeIds,
 }: {
   value: ArticleDocumentSelection[];
   onChange: (value: ArticleDocumentSelection[]) => void;
   disabled?: boolean;
   /** Requerimientos ya consignados de este artículo (modo edición). */
   consignedRequirements?: ArticleDocumentRequirementSummary[];
+  /**
+   * Tipos que ya están registrados y no se pueden quitar desde aquí: se puede
+   * consignar o reemplazar su documento, pero no borrar lo que otra área
+   * declaró como exigido.
+   */
+  lockedTypeIds?: number[];
 }) => {
   const [open, setOpen] = useState(false);
   const [replacingTypeIds, setReplacingTypeIds] = useState<Set<number>>(
@@ -96,7 +103,16 @@ const ArticleDocumentsSelector = ({
   const isSelected = (typeId: number) =>
     value.some((doc) => doc.typeId === typeId);
 
+  const isLocked = (typeId: number) => !!lockedTypeIds?.includes(typeId);
+
   const toggleType = (typeId: number) => {
+    if (isSelected(typeId) && isLocked(typeId)) {
+      toast.info("Este documento ya está registrado", {
+        description: "Puede consignarlo o reemplazarlo, pero no quitarlo.",
+      });
+      return;
+    }
+
     if (isSelected(typeId)) {
       onChange(value.filter((doc) => doc.typeId !== typeId));
       setReplacingTypeIds((prev) => {
@@ -259,15 +275,17 @@ const ArticleDocumentsSelector = ({
                       {typeName(doc.typeId)}
                     </span>
                   </Label>
-                  <button
-                    type="button"
-                    onClick={() => toggleType(doc.typeId)}
-                    disabled={disabled}
-                    className="text-muted-foreground hover:text-red-500"
-                    aria-label={`Quitar ${typeName(doc.typeId)}`}
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+                  {!isLocked(doc.typeId) && (
+                    <button
+                      type="button"
+                      onClick={() => toggleType(doc.typeId)}
+                      disabled={disabled}
+                      className="text-muted-foreground hover:text-red-500"
+                      aria-label={`Quitar ${typeName(doc.typeId)}`}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between gap-2 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-800/60 dark:bg-emerald-950/40">
@@ -337,15 +355,17 @@ const ArticleDocumentsSelector = ({
                       Cancelar
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => toggleType(doc.typeId)}
-                    disabled={disabled}
-                    className="text-muted-foreground hover:text-red-500"
-                    aria-label={`Quitar ${typeName(doc.typeId)}`}
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+                  {!isLocked(doc.typeId) && (
+                    <button
+                      type="button"
+                      onClick={() => toggleType(doc.typeId)}
+                      disabled={disabled}
+                      className="text-muted-foreground hover:text-red-500"
+                      aria-label={`Quitar ${typeName(doc.typeId)}`}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
               </div>
               <div className="relative h-10 w-full">
