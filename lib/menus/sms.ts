@@ -99,7 +99,6 @@ export function buildSmsGroup({
       {
         href: "",
         label: "Aseguramiento de la Calidad",
-        requiresTables: ["change_requests"],
         active: isPathWithin(
           pathname,
           `/${currentCompany?.slug}/sms/aseguramiento_calidad`,
@@ -145,9 +144,6 @@ export function buildSmsGroup({
               "GERENTE_SMS",
               "PRESIDENCIA",
             ],
-            active: pathname.includes(
-              `/${currentCompany?.slug}/sms/aseguramiento_calidad/cuestionarios_auditoria_externa`,
-            ),
           },
         ],
       },
