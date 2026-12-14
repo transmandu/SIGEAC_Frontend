@@ -99,7 +99,6 @@ export function buildSmsGroup({
       {
         href: "",
         label: "Aseguramiento de la Calidad",
-        requiresTables: ["change_requests"],
         active: isPathWithin(
           pathname,
           `/${currentCompany?.slug}/sms/aseguramiento_calidad`,
@@ -120,6 +119,23 @@ export function buildSmsGroup({
           {
             href: `/${currentCompany?.slug}/sms/aseguramiento_calidad/gestion_de_cambio`,
             label: "Gestión de Cambio",
+            requiresTables: ["change_requests"],
+            roles: [
+              "SUPERUSER",
+              "JEFE_SMS",
+              "ANALISTA_SMS",
+              "COORDINADOR_SMS",
+              "GERENTE_SMS",
+              "PRESIDENCIA",
+            ],
+          },
+          {
+            href: `/${currentCompany?.slug}/sms/aseguramiento_calidad/cuestionarios_auditoria_externa`,
+            label: "Cuestionario de Auditoría Externa",
+            requiresTables: ["external_audit_questionnaires"],
+            // El cuestionario de auditoría externa de SMS es solo para
+            // aerolínea.
+            requiresOmac: false,
             roles: [
               "SUPERUSER",
               "JEFE_SMS",
