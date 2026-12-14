@@ -1,3 +1,7 @@
+## v4.141.0 — 2026-12-14
+
+- feat: enhance loading experience with ContentLoader component (#474)
+
 ## v4.140.0 — 2026-12-13
 
 - feat: enhance calendar management with notification settings and impr… (#473)
