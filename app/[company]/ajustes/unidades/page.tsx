@@ -78,6 +78,13 @@ const UnitsPage = () => {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Unidades"
       heading="Control de Unidades"
       description="Catálogo de unidades del almacén. Cada artículo es dueño de sus equivalencias, porque dependen de su presentación: una CAJA de un artículo no contiene lo mismo que la de otro. El catálogo ofrece las que se repiten para copiarlas sin volver a teclearlas."

@@ -12,8 +12,9 @@ import {
   Wrench,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
+import { EmptyState } from "@/components/misc/EmptyState";
+import { TagBadge } from "@/components/misc/TagBadge";
 import {
   Collapsible,
   CollapsibleContent,
@@ -42,15 +43,15 @@ const CardField = ({
   children: ReactNode;
 }) => (
   <span className={cn("flex min-w-0 flex-col gap-0.5", className)}>
-    <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-      {label}
+    <span className="text-xs font-medium text-muted-foreground">{label}</span>
+    <span className="text-xs font-semibold text-slate-700 wrap-anywhere dark:text-slate-200">
+      {children}
     </span>
-    <span className="wrap-break-word text-xs font-semibold">{children}</span>
   </span>
 );
 
 const cardClass =
-  "rounded-xl border border-slate-400/40 bg-linear-to-br from-background/70 to-background/40 shadow-sm backdrop-blur-md dark:border-slate-600/40";
+  "rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60";
 
 interface ServiceCardProps {
   service: CatalogService;
@@ -87,40 +88,33 @@ export function ServiceCard({
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className={cardClass}>
-      <div className="flex items-start gap-1 p-3">
+      <div className="flex items-start gap-1 p-3.5">
         <CollapsibleTrigger asChild>
           <button
             type="button"
             aria-label={open ? "Contraer tareas" : "Ver tareas"}
             className="flex min-w-0 flex-1 items-start gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
               <CategoryIcon className="size-4" />
             </span>
 
             <span className="flex min-w-0 flex-1 flex-col gap-2.5">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="min-w-0 wrap-break-word text-sm font-semibold leading-snug">
+                <span className="min-w-0 text-sm font-semibold leading-snug text-slate-800 wrap-anywhere dark:text-slate-100">
                   {service.name}
                 </span>
-                <Badge
-                  variant={
-                    service.category === "CERTIFICATE" ? "secondary" : "outline"
-                  }
-                  className="text-[10px]"
+                <TagBadge
+                  tone={service.category === "CERTIFICATE" ? "violet" : "blue"}
                 >
                   {CATEGORY_LABELS[service.category]}
-                </Badge>
+                </TagBadge>
                 {service.status === "SUPERSEDED" && (
-                  <Badge variant="secondary" className="text-[10px]">
-                    {STATUS_LABELS.SUPERSEDED}
-                  </Badge>
+                  <TagBadge tone="slate">{STATUS_LABELS.SUPERSEDED}</TagBadge>
                 )}
                 <IncompleteBadge service={service} />
               </span>
 
-              {/* Solo lo primordial: el resto (código, descripción, requisitos,
-                  auditoría) vive en "Ver detalles". */}
               <span className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-[minmax(0,2fr)_auto_minmax(0,2fr)]">
                 <CardField label="Intervalo">
                   {service.intervals.length > 0 ? (
@@ -131,7 +125,9 @@ export function ServiceCard({
                     </span>
                   )}
                 </CardField>
-                <CardField label="Tareas">{tasks.length}</CardField>
+                <CardField label="Tareas">
+                  <span className="tabular-nums">{tasks.length}</span>
+                </CardField>
                 <CardField
                   label="Aplica a"
                   className="col-span-2 sm:col-span-1"
@@ -141,13 +137,13 @@ export function ServiceCard({
                       {shownAircrafts.map((aircraft) => (
                         <span
                           key={aircraft.id}
-                          className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold"
+                          className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold tabular-nums"
                         >
                           {aircraft.acronym}
                         </span>
                       ))}
                       {aircrafts.length > shownAircrafts.length && (
-                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
                           +{aircrafts.length - shownAircrafts.length}
                         </span>
                       )}
@@ -193,37 +189,40 @@ export function ServiceCard({
       </div>
 
       <CollapsibleContent>
-        <div className="flex flex-col gap-2 border-t border-slate-400/30 p-3 dark:border-slate-600/30">
+        <div className="flex flex-col gap-2.5 border-t border-border/60 bg-muted/20 p-3.5">
           {tasks.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-slate-400/40 py-6 text-center dark:border-slate-600/40">
-              <ClipboardList className="size-5 text-muted-foreground/60" />
-              <p className="text-sm text-muted-foreground">
-                Sin tareas registradas todavía.
-              </p>
-            </div>
+            <EmptyState
+              icon={ClipboardList}
+              title="Sin tareas registradas"
+              description="Agregue las tareas que componen este servicio."
+            />
           ) : (
-            <ul className="flex flex-col gap-1.5">
+            <ul className="divide-y divide-border/60 rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60">
               {tasks.map((task) => (
                 <li
                   key={task.id}
-                  className="flex items-start gap-2 rounded-lg bg-muted/30 py-2 pl-3 pr-1"
+                  className="flex items-start gap-2.5 px-3 py-2.5"
                 >
-                  <ClipboardList className="mt-1 size-3.5 shrink-0 text-muted-foreground/70" />
+                  <ClipboardList className="mt-0.5 size-4 shrink-0 text-muted-foreground/70" />
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="wrap-break-word text-sm font-medium">
+                    <p className="text-sm font-medium text-slate-800 wrap-anywhere dark:text-slate-100">
                       {task.description}
                     </p>
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                       <span>{MSG3_TYPE_LABELS[task.msg3_type]}</span>
-                      {task.ata && <span>· ATA {task.ata}</span>}
+                      {task.ata && (
+                        <span className="tabular-nums">· ATA {task.ata}</span>
+                      )}
                       {task.estimated_man_hours != null && (
-                        <span>· {task.estimated_man_hours} H-H</span>
+                        <span className="tabular-nums">
+                          · {task.estimated_man_hours} H-H
+                        </span>
                       )}
                       {task.required_skill && (
                         <span>· {task.required_skill}</span>
                       )}
                       {task.requirements.length > 0 && (
-                        <span>
+                        <span className="tabular-nums">
                           · {task.requirements.length}{" "}
                           {task.requirements.length === 1
                             ? "requisito"
@@ -233,7 +232,7 @@ export function ServiceCard({
                     </p>
                   </div>
                   <ItemActions
-                    label={`Acciones de la tarea ${task.description}`}
+                    label={`Acciones de ${task.description}`}
                     actions={[
                       {
                         label: "Ver detalles",
@@ -262,16 +261,17 @@ export function ServiceCard({
           )}
 
           {canManage && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onNewTask}
-              className="self-start rounded-lg"
-            >
-              <Plus className="mr-2 size-4" />
-              Nueva Tarea
-            </Button>
+            <div className="flex justify-end">
+              <ActionTriggerButton
+                type="button"
+                size="sm"
+                className="h-8 px-3 text-xs max-sm:h-10 max-sm:w-full max-sm:text-sm"
+                onClick={onNewTask}
+              >
+                <Plus className="mr-1.5 size-3.5" />
+                Nueva tarea
+              </ActionTriggerButton>
+            </div>
           )}
         </div>
       </CollapsibleContent>

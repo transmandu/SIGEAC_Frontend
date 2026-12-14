@@ -40,6 +40,7 @@ const ConditionsPage = () => {
 
   return (
     <SettingsListPage
+      loading={isPending && !isError}
       title="Condiciones"
       heading="Control de Condiciones"
       description="Administre las condiciones de los artículos del almacén y cuáles no cuentan como gasto en los reportes."

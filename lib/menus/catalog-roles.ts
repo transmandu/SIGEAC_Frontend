@@ -1,5 +1,3 @@
-import { WAREHOUSE_ROLES } from "@/lib/inventory-access";
-
 /**
  * Quién administra cada catálogo de ajustes. Es la misma lista que decide
  * quién ve su pantalla en el menú, y también la que decide quién puede
@@ -38,8 +36,18 @@ export const CATALOG_ROLES = {
     "SUPERUSER",
     "ENGINEERING",
   ],
-  /** Los renglones se administran en almacén, con los mismos roles que ese módulo. */
-  batches: [...WAREHOUSE_ROLES],
+  /**
+   * Quién puede crear/administrar renglones (batches). Lista propia separada de
+   * `WAREHOUSE_ROLES` para que `ENGINEERING` pueda crear renglones desde
+   * solicitudes aeronáuticas sin convertirse en operador del módulo de almacén.
+   */
+  batches: [
+    "ANALISTA_ALMACEN",
+    "JEFE_ALMACEN",
+    "JEFE_MANTENIMIENTO",
+    "SUPERUSER",
+    "ENGINEERING",
+  ],
   shippingAgencies: [
     "JEFE_COMPRAS",
     "ANALISTA_COMPRAS",

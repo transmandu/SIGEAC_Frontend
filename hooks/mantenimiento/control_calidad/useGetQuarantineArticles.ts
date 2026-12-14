@@ -4,7 +4,7 @@ import type {
   QuarantineRecord,
   QuarantineStatusFilter,
 } from "@/types/quarantine";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 const fetchQuarantineArticles = async (
   company: string,
@@ -54,5 +54,6 @@ export const useGetQuarantineArticles = (
       (options?.enabled ?? true) &&
       !!selectedCompany?.slug &&
       !!selectedStation,
+    placeholderData: keepPreviousData,
   });
 };

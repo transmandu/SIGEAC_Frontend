@@ -39,6 +39,13 @@ const PilotsPage = () => {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Pilotos"
       heading="Control de Pilotos"
       description="Administre los pilotos de la empresa y sus números de licencia."

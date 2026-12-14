@@ -74,6 +74,13 @@ const EmployeePage = () => {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (loadingActive && !errorActive)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!loadingActive || errorActive),
+        total: 2,
+      }}
       title="Empleados"
       heading="Gestión de Empleados"
       description="Administre los empleados de la empresa: sus datos y su acceso al sistema. Los cambios de cargo, departamento o sede, las bajas y las recontrataciones quedan en su historial laboral."

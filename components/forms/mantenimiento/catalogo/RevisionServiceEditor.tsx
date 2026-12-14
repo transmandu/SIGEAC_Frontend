@@ -1,9 +1,19 @@
 "use client";
 
+import {
+  fieldClass,
+  selectTriggerClass,
+  textareaClass,
+} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { PanelStaticLabel } from "@/components/forms/PanelSection";
+import { ApplicableAircraftsPicker } from "@/components/forms/mantenimiento/catalogo/ApplicableAircraftsPicker";
+import {
+  InvalidTaskSignal,
+  ServiceTasksEditor,
+} from "@/components/forms/mantenimiento/catalogo/ServiceTasksEditor";
+import { IntervalListEditor } from "@/components/misc/IntervalListEditor";
+import { RequiredIndicator } from "@/components/misc/RequiredIndicator";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -11,23 +21,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { IntervalListEditor } from "@/components/misc/IntervalListEditor";
-import { ServiceTasksEditor } from "@/components/forms/mantenimiento/catalogo/ServiceTasksEditor";
-import {
-  fieldClass,
-  labelClass,
-  textareaClass,
-  selectTriggerClass,
-} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
-import { CATEGORY_LABELS } from "@/lib/maintenanceCatalogLabels";
-import { CatalogCategory } from "@/types/maintenanceCatalog";
+import { Textarea } from "@/components/ui/textarea";
 import { RevisionServiceFormData } from "@/actions/mantenimiento/catalogo/manuales/actions";
 import { useGetMaintenanceAircrafts } from "@/hooks/mantenimiento/planificacion/useGetMaintenanceAircrafts";
+import { CATEGORY_LABELS } from "@/lib/maintenanceCatalogLabels";
 import { useCompanyStore } from "@/stores/CompanyStore";
+import { CatalogCategory } from "@/types/maintenanceCatalog";
 
 interface RevisionServiceEditorProps {
   value: RevisionServiceFormData;
   onChange: (patch: Partial<RevisionServiceFormData>) => void;
+  invalidTask?: InvalidTaskSignal | null;
 }
 
 /**
@@ -38,31 +42,26 @@ interface RevisionServiceEditorProps {
 export function RevisionServiceEditor({
   value,
   onChange,
+  invalidTask,
 }: RevisionServiceEditorProps) {
   const { selectedCompany } = useCompanyStore();
   const { data: aircrafts = [] } = useGetMaintenanceAircrafts(
     selectedCompany?.slug,
   );
 
-  const toggleAircraft = (id: number, checked: boolean) => {
-    onChange({
-      aircraft_ids: checked
-        ? [...value.aircraft_ids, id]
-        : value.aircraft_ids.filter((x) => x !== id),
-    });
-  };
-
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label className={labelClass}>Categoría</Label>
+        <div>
+          <PanelStaticLabel>Categoría</PanelStaticLabel>
           <Select
             value={value.category}
             onValueChange={(v) => onChange({ category: v as CatalogCategory })}
           >
             <SelectTrigger className={selectTriggerClass}>
-              <SelectValue />
+              <span className="min-w-0 truncate">
+                <SelectValue />
+              </span>
             </SelectTrigger>
             <SelectContent>
               {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
@@ -74,8 +73,8 @@ export function RevisionServiceEditor({
           </Select>
         </div>
 
-        <div className="space-y-1.5">
-          <Label className={labelClass}>Código (opcional)</Label>
+        <div>
+          <PanelStaticLabel>Código (opcional)</PanelStaticLabel>
           <Input
             className={fieldClass}
             value={value.code}
@@ -84,8 +83,11 @@ export function RevisionServiceEditor({
           />
         </div>
 
-        <div className="space-y-1.5 md:col-span-2">
-          <Label className={labelClass}>Nombre</Label>
+        <div className="md:col-span-2">
+          <PanelStaticLabel>
+            Nombre
+            <RequiredIndicator />
+          </PanelStaticLabel>
           <Input
             required
             className={fieldClass}
@@ -94,18 +96,17 @@ export function RevisionServiceEditor({
           />
         </div>
 
-        <div className="space-y-1.5 md:col-span-2">
+        <div className="md:col-span-2">
           <IntervalListEditor
             intervals={value.intervals}
             onChange={(intervals) => onChange({ intervals })}
             fieldClass={fieldClass}
             selectTriggerClass={selectTriggerClass}
-            labelClass={labelClass}
           />
         </div>
 
-        <div className="space-y-1.5 md:col-span-2">
-          <Label className={labelClass}>Descripción</Label>
+        <div className="md:col-span-2">
+          <PanelStaticLabel>Descripción</PanelStaticLabel>
           <Textarea
             rows={2}
             className={textareaClass}
@@ -115,30 +116,23 @@ export function RevisionServiceEditor({
         </div>
       </div>
 
-      <div className="space-y-2">
-        <Label className={labelClass}>Aeronaves aplicables</Label>
-        <div className="grid max-h-40 grid-cols-2 gap-x-4 gap-y-2 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4">
-          {aircrafts.map((aircraft) => (
-            <label
-              key={aircraft.id}
-              className="flex items-center gap-2 text-sm"
-            >
-              <Checkbox
-                checked={value.aircraft_ids.includes(aircraft.id)}
-                onCheckedChange={(checked) =>
-                  toggleAircraft(aircraft.id, !!checked)
-                }
-              />
-              {aircraft.acronym}
-            </label>
-          ))}
-        </div>
+      <div className="space-y-2 border-t border-border/60 pt-4">
+        <PanelStaticLabel>Aeronaves aplicables</PanelStaticLabel>
+        <ApplicableAircraftsPicker
+          aircrafts={aircrafts}
+          selectedIds={value.aircraft_ids}
+          onChange={(aircraft_ids) => onChange({ aircraft_ids })}
+          maxHeightClass="max-h-44"
+        />
       </div>
 
-      <ServiceTasksEditor
-        tasks={value.tasks}
-        onChange={(tasks) => onChange({ tasks })}
-      />
+      <div className="border-t border-border/60 pt-4">
+        <ServiceTasksEditor
+          tasks={value.tasks}
+          onChange={(tasks) => onChange({ tasks })}
+          invalidTask={invalidTask}
+        />
+      </div>
     </div>
   );
 }

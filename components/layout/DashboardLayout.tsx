@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import { ContentLoader } from "@/components/misc/ContentLoader";
 import { cn } from "@/lib/utils";
 import { useSidebarToggle } from "@/hooks/helpers/use-sidebar-toggle";
 import { useStoreHydrated } from "@/hooks/helpers/use-store";
@@ -38,7 +39,7 @@ export default function DashboardLayout({
             <Navbar />
             {/* Los hooks ?accion= / ?tab= leen la URL con useSearchParams; en las
                 rutas prerrenderizadas (cuenta, sistema) exigen este límite. */}
-            <Suspense fallback={null}>{children}</Suspense>
+            <Suspense fallback={<ContentLoader />}>{children}</Suspense>
           </main>
 
           <footer

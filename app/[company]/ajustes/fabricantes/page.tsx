@@ -61,6 +61,13 @@ const ManufacturersPage = () => {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Fabricantes"
       heading="Control de Fabricantes"
       description="Administre los fabricantes registrados para aeronaves, partes y artículos."

@@ -1,22 +1,19 @@
 "use client";
 
-import { Wrench } from "lucide-react";
+import { useId, useState } from "react";
+import { Save, Wrench } from "lucide-react";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { SectionTitle } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
 import { ServiceForm } from "@/components/forms/mantenimiento/catalogo/ServiceForm";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { Dialog } from "@/components/ui/dialog";
 import {
+  ServiceFormData,
   useCreateCatalogService,
   useUpdateCatalogService,
-  ServiceFormData,
 } from "@/actions/mantenimiento/catalogo/servicios/actions";
-import { CatalogManual, CatalogService } from "@/types/maintenanceCatalog";
 import { useCompanyStore } from "@/stores/CompanyStore";
+import { CatalogManual, CatalogService } from "@/types/maintenanceCatalog";
 
 interface ServiceDialogProps {
   open: boolean;
@@ -32,6 +29,8 @@ export function ServiceDialog({
   service,
   lockedManual,
 }: ServiceDialogProps) {
+  const formId = useId();
+  const [isDirty, setIsDirty] = useState(!service);
   const { selectedCompany } = useCompanyStore();
   const { createCatalogService } = useCreateCatalogService();
   const { updateCatalogService } = useUpdateCatalogService();
@@ -63,43 +62,65 @@ export function ServiceDialog({
     }
   };
 
+  const description = service
+    ? "Actualice los datos generales, intervalos y aeronaves aplicables. Las tareas se gestionan desde el panel del servicio."
+    : lockedManual
+      ? `Lo que ${lockedManual.name} declara: el servicio y sus tareas se registran juntos.`
+      : "Las tareas y sus requisitos se pueden agregar después desde el panel del servicio.";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-linear-to-br from-background/95 to-background/90 backdrop-blur-xl sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle asChild>
-            <SectionTitle
-              icon={Wrench}
-              title={
-                service
-                  ? "Editar Servicio/Certificado"
-                  : "Nuevo Servicio/Certificado"
+      <FormDialogContent
+        icon={Wrench}
+        title={
+          service
+            ? "Editar servicio o certificado"
+            : "Nuevo servicio o certificado"
+        }
+        description={description}
+        className="sm:max-w-3xl"
+        footer={
+          <>
+            <DialogButton
+              tone="cancel"
+              disabled={isPending}
+              onClick={() => onOpenChange(false)}
+            >
+              Cancelar
+            </DialogButton>
+            <DialogButton
+              tone="primary"
+              type="submit"
+              form={formId}
+              icon={
+                service ? (
+                  <Save className="size-4" />
+                ) : (
+                  <Wrench className="size-4" />
+                )
               }
-              hint={
-                lockedManual && !service
-                  ? `Lo que ${lockedManual.name} declara: el servicio y sus tareas se registran juntos.`
-                  : "Las tareas y sus requisitos se agregan después, desde la acción de tareas."
-              }
-            />
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="max-h-[70vh] overflow-y-auto px-1 py-1">
-          <ServiceForm
-            flat
-            // El formulario guarda su estado internamente: sin remontarlo, un
-            // alta cancelada reaparece escrita en la siguiente apertura.
-            key={`${service?.id ?? "new"}-${String(open)}`}
-            service={service}
-            lockedManual={lockedManual}
-            isPending={isPending}
-            onSubmit={handleSubmit}
-            submitLabel={
-              service ? "Guardar Cambios" : "Crear Servicio/Certificado"
-            }
-          />
-        </div>
-      </DialogContent>
+              disabled={isPending || (!!service && !isDirty)}
+              busy={isPending}
+              className="min-w-35"
+            >
+              {service ? "Guardar cambios" : "Crear servicio"}
+            </DialogButton>
+          </>
+        }
+      >
+        <ServiceForm
+          formId={formId}
+          hideSubmit
+          // El formulario guarda su estado internamente: sin remontarlo, un
+          // alta cancelada reaparece escrita en la siguiente apertura.
+          key={`${service?.id ?? "new"}-${String(open)}`}
+          service={service}
+          lockedManual={lockedManual}
+          isPending={isPending}
+          onDirtyChange={setIsDirty}
+          onSubmit={handleSubmit}
+        />
+      </FormDialogContent>
     </Dialog>
   );
 }

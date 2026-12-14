@@ -84,13 +84,14 @@ function toManualFormData(data: ManualFormData): FormData {
   const formData = new FormData();
   formData.append("name", data.name);
   formData.append("is_physical", data.is_physical ? "1" : "0");
-  if (data.manual_code) formData.append("manual_code", data.manual_code);
-  if (data.revision) formData.append("revision", data.revision);
-  if (data.effective_date)
-    formData.append("effective_date", data.effective_date);
-  if (data.description) formData.append("description", data.description);
+  // Se envían incluso vacíos para que ConvertEmptyStringsToNull permita
+  // borrar valores opcionales al editar un manual existente.
+  formData.append("manual_code", data.manual_code ?? "");
+  formData.append("revision", data.revision ?? "");
+  formData.append("effective_date", data.effective_date ?? "");
+  formData.append("description", data.description ?? "");
   if (data.status) formData.append("status", data.status);
-  if (data.file) formData.append("file", data.file);
+  if (!data.is_physical && data.file) formData.append("file", data.file);
   return formData;
 }
 
@@ -197,8 +198,9 @@ export const useCreateManualRevision = () => {
       if (data.revision) formData.append("revision", data.revision);
       if (data.effective_date)
         formData.append("effective_date", data.effective_date);
-      if (data.description) formData.append("description", data.description);
-      if (data.file) formData.append("file", data.file);
+      // Se envía incluso vacío para permitir limpiar la descripción heredada.
+      formData.append("description", data.description ?? "");
+      if (!data.is_physical && data.file) formData.append("file", data.file);
 
       // El envío es multipart por el archivo, así que el árbol de servicios se
       // aplana campo por campo: serializarlo como un JSON en una sola clave

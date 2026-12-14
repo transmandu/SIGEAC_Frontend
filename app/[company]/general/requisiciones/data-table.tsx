@@ -155,10 +155,15 @@ export function DataTable({
     updater:
       ColumnFiltersState | ((prev: ColumnFiltersState) => ColumnFiltersState),
   ) => {
-    const next =
-      typeof updater === "function" ? updater(columnFilters) : updater;
-    if (serverFilters) serverFilters.onChange(next);
-    else setLocalColumnFilters(next);
+    if (serverFilters) {
+      const next =
+        typeof updater === "function" ? updater(serverFilters.value) : updater;
+      serverFilters.onChange(next);
+    } else {
+      setLocalColumnFilters((prev) =>
+        typeof updater === "function" ? updater(prev) : updater,
+      );
+    }
   };
 
   const table = useTable({

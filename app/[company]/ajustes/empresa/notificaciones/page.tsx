@@ -61,6 +61,13 @@ const InAppNotificationsPage = () => {
   return (
     <ProtectedLayout roles={["SUPERUSER"]}>
       <SettingsListPage
+        loading={!selectedCompany?.slug || (isPending && !isError)}
+        loadingProgress={{
+          completed:
+            Number(Boolean(selectedCompany?.slug)) +
+            Number(!isPending || isError),
+          total: 2,
+        }}
         fill
         title="Notificaciones in-app"
         heading="Notificaciones in-app"

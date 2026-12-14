@@ -69,7 +69,18 @@ const PurchaseOrdersPageContent = () => {
   usePurchaseOrderPreviewSync(filteredPO);
 
   return (
-    <ContentLayout title="Órdenes de Compra">
+    <ContentLayout
+      title="Órdenes de Compra"
+      loading={
+        !selectedCompany?.slug || !selectedStation || (isLoading && !isError)
+      }
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug && selectedStation)) +
+          Number(!isLoading || isError),
+        total: 2,
+      }}
+    >
       <div className="flex flex-col gap-6">
         <PageHeader />
 

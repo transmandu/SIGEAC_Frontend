@@ -15,7 +15,10 @@ const EventCalendarPage = () => {
   const isSuperuser = useIsSuperuser();
 
   return (
-    <ContentLayout title="Calendario de Eventos">
+    <ContentLayout
+      title="Calendario de Eventos"
+      loading={!selectedCompany?.slug}
+    >
       <div className="flex flex-col gap-6 pb-8">
         <PageHeader />
 

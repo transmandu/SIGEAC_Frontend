@@ -48,6 +48,13 @@ const RetailersPage = () => {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Comercios"
       heading="Control de Comercios"
       description="Administre los comercios y lugares de compra (tiendas físicas o en línea) donde se adquieren los artículos generales."

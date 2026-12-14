@@ -35,6 +35,7 @@ const WarehousesPage = () => {
 
   return (
     <SettingsListPage
+      loading={isPending && !isError}
       title="Almacenes"
       heading="Control de Almacenes"
       description="Administre los almacenes registrados, qué tipo de artículos guarda cada uno y la sede a la que pertenece."

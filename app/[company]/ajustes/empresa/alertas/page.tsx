@@ -68,6 +68,14 @@ const CriticalAlertsSettingsPage = () => {
   return (
     <ProtectedLayout roles={["SUPERUSER"]}>
       <SettingsListPage
+        loading={!selectedCompany?.slug || (isPending && !isError)}
+        loadingProgress={{
+          completed:
+            Number(Boolean(selectedCompany?.slug)) +
+            Number(!alerts.isPending || alerts.isError) +
+            Number(!audience.isPending || audience.isError),
+          total: 3,
+        }}
         fill
         title="Alertas críticas"
         heading="Alertas críticas"

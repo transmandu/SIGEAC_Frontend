@@ -204,6 +204,13 @@ export default function NotificationsPage() {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Notificaciones"
       heading="Notificaciones"
       description="Consulte las notificaciones generadas por el sistema y manténgase informado sobre eventos, aprobaciones y actividades relevantes."

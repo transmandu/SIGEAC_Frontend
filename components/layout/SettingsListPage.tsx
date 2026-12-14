@@ -3,6 +3,7 @@
 import React from "react";
 import { Search } from "lucide-react";
 import { ContentLayout } from "@/components/layout/ContentLayout";
+import type { ContentLoaderProps } from "@/components/misc/ContentLoader";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -40,12 +41,14 @@ interface SettingsListPageProps {
    * contenedor `md:flex-1 md:min-h-0`. En móvil la página desplaza con normalidad.
    */
   fill?: boolean;
+  /** Carga inicial / F5 de la pantalla (se pasa a `ContentLayout`). */
+  loading?: boolean;
+  loadingProgress?: ContentLoaderProps["progress"];
   children: React.ReactNode;
 }
 
 /**
- * Armazón de los listados de ajustes. No depende de ningún dato: se pinta de
- * inmediato y la carga/error de la tabla ocurre dentro de ella.
+ * Armazón de los listados de ajustes.
  */
 export function SettingsListPage({
   title,
@@ -60,13 +63,19 @@ export function SettingsListPage({
   toolbarTourId,
   toolbarActions,
   fill = false,
+  loading = false,
+  loadingProgress,
   children,
 }: SettingsListPageProps) {
   const hasToolbar =
     !!search || !!filters || !!toolbar || !!count || !!toolbarActions;
 
   return (
-    <ContentLayout title={title}>
+    <ContentLayout
+      title={title}
+      loading={loading}
+      loadingProgress={loadingProgress}
+    >
       <div
         className={cn(
           "flex flex-col gap-6",

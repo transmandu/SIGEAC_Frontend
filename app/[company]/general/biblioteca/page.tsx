@@ -1281,7 +1281,17 @@ const BibliotecaPage = () => {
     selectedFolderPath && selectedFolderPath !== "/" ? selectedFolderPath : "/";
 
   return (
-    <ContentLayout title="Biblioteca Digital">
+    <ContentLayout
+      title="Biblioteca Digital"
+      loading={loading}
+      loadingProgress={{
+        completed:
+          Number(!documentsQuery.isPending) +
+          Number(!categoriesQuery.isPending) +
+          Number(!pendingRequestsQuery.isPending),
+        total: 3,
+      }}
+    >
       <div className="flex flex-col gap-6 lg:h-[calc(100dvh-8rem)]">
         <PageHeader />
 

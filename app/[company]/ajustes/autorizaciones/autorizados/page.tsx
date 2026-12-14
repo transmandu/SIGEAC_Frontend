@@ -62,6 +62,13 @@ const ExternalStaffPage = () => {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Personal Externo"
       heading="Personal Externo de Otras Empresas"
       description="Personas de otras empresas que pueden actuar en esta empresa, en todos los alcances que usted abrió o en el elegido. Cada empresa decide quiénes desde sus convenios recibidos; esta sección es únicamente informativa."

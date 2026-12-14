@@ -124,6 +124,13 @@ const AircraftsPage = () => {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Aeronaves"
       heading="Control de Aeronaves"
       description="Administre la flota de la empresa y las aeronaves externas usadas para registrar carga."

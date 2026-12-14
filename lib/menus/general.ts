@@ -3,7 +3,6 @@ import { isPathWithin } from "@/lib/menus/helpers";
 import type { GroupDef, MenuContext } from "@/lib/menus/types";
 import {
   CalendarRange,
-  CircleDollarSign,
   ClipboardList,
   PackageSearch,
   Presentation,
@@ -130,14 +129,7 @@ export function buildGeneralGroup({
           `/${currentCompany?.slug}/general/requisiciones`,
         ),
         icon: ClipboardList,
-        roles: [
-          "SUPERUSER",
-          "JEFE_ALMACEN",
-          "ANALISTA_ALMACEN",
-          "JEFE_MANTENIMIENTO",
-          "ENGINEERING",
-          "SOPORTE_TECNICO",
-        ],
+        roles: [],
         submenus: [],
       },
       {
@@ -149,20 +141,7 @@ export function buildGeneralGroup({
           `/${currentCompany?.slug}/general/manuales`,
         ),
         icon: BookOpen,
-        moduleValue: [
-          "planification",
-          "engineering",
-          "quality_control",
-          "maintenance",
-        ],
-        roles: [
-          "SUPERUSER",
-          "ENGINEERING",
-          "JEFE_PLANIFICACION",
-          "ANALISTA_PLANIFICACION",
-          "JEFE_CONTROL_CALIDAD",
-          "JEFE_MANTENIMIENTO",
-        ],
+        roles: ["SUPERUSER"],
         requiresOmac: true,
         submenus: [],
       },
@@ -175,7 +154,15 @@ export function buildGeneralGroup({
           `/${currentCompany?.slug}/general/biblioteca`,
         ),
         icon: BookCheck,
-        roles: [],
+        roles: currentCompany?.isOMAC
+          ? [
+              "SUPERUSER",
+              "JEFE_SMS",
+              "ANALISTA_SMS",
+              "COORDINADOR_SMS",
+              "GERENTE_SMS",
+            ]
+          : [],
         submenus: [],
       },
     ],

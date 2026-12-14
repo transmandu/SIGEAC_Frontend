@@ -48,6 +48,13 @@ export function AirlineClientsView() {
 
   return (
     <SettingsListPage
+      loading={!selectedCompany?.slug || (isPending && !isError)}
+      loadingProgress={{
+        completed:
+          Number(Boolean(selectedCompany?.slug)) +
+          Number(!isPending || isError),
+        total: 2,
+      }}
       title="Clientes"
       heading="Control de Clientes"
       description="Administre los clientes registrados en el sistema."

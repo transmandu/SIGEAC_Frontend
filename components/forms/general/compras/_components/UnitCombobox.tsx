@@ -34,6 +34,8 @@ interface UnitComboboxProps {
   /** Extra classes for the trigger button (height, text size, etc.). */
   triggerClassName?: string;
   placeholder?: string;
+  /** Permite volver a dejar el campo sin unidad (p. ej. requisitos opcionales). */
+  clearable?: boolean;
 }
 
 export function UnitCombobox({
@@ -44,6 +46,7 @@ export function UnitCombobox({
   invalid,
   triggerClassName,
   placeholder = "Seleccionar unidad",
+  clearable = false,
 }: UnitComboboxProps) {
   const [open, setOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -77,8 +80,9 @@ export function UnitCombobox({
         </PopoverTrigger>
 
         <PopoverContent
-          className="w-[max(var(--radix-popover-trigger-width),220px)] p-0"
-          align="start"
+          align="center"
+          collisionPadding={12}
+          className="w-[max(var(--radix-popover-trigger-width),220px)] max-w-[calc(100vw-2rem)] overflow-hidden p-0"
         >
           <Command
             filter={(itemValue, search) =>
@@ -116,7 +120,8 @@ export function UnitCombobox({
                     key={unit.id}
                     value={`${unit.label} ${unit.value}`}
                     onSelect={() => {
-                      onChange(unit.id.toString());
+                      const next = unit.id.toString();
+                      onChange(clearable && next === value ? "" : next);
                       setOpen(false);
                     }}
                   >

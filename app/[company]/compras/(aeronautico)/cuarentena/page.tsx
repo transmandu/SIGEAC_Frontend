@@ -128,7 +128,7 @@ const QuarantinePurchasesPage = () => {
   }, [allRecords, legalDays]);
 
   return (
-    <ContentLayout title="Cuarentena">
+    <ContentLayout title="Cuarentena" loading={isLoading && !isError}>
       <div className="flex flex-col gap-6">
         <PageHeader />
 

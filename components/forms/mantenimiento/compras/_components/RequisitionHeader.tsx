@@ -319,7 +319,10 @@ export function RequisitionHeader({
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="p-0" matchTriggerWidth>
+                  <PopoverContent
+                    className="overflow-hidden p-0"
+                    matchTriggerWidth
+                  >
                     {requesterList}
                   </PopoverContent>
                 </Popover>
@@ -388,7 +391,10 @@ export function RequisitionHeader({
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="p-0" matchTriggerWidth>
+                    <PopoverContent
+                      className="overflow-hidden p-0"
+                      matchTriggerWidth
+                    >
                       <Command shouldFilter={false}>
                         <CommandInput
                           placeholder="Busque una aeronave..."
@@ -495,7 +501,10 @@ export function RequisitionHeader({
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="p-0" matchTriggerWidth>
+                    <PopoverContent
+                      className="overflow-hidden p-0"
+                      matchTriggerWidth
+                    >
                       <Command shouldFilter={false}>
                         <CommandInput
                           placeholder="Busque una orden de trabajo..."
@@ -601,7 +610,10 @@ export function RequisitionHeader({
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="p-0" matchTriggerWidth>
+                    <PopoverContent
+                      className="overflow-hidden p-0"
+                      matchTriggerWidth
+                    >
                       <Command>
                         <CommandInput placeholder="Busque un departamento..." />
                         <CommandList>
@@ -690,7 +702,10 @@ export function RequisitionHeader({
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="p-0" matchTriggerWidth>
+                    <PopoverContent
+                      className="overflow-hidden p-0"
+                      matchTriggerWidth
+                    >
                       <Command>
                         <CommandInput placeholder="Busque un tercero..." />
                         <CommandList>
