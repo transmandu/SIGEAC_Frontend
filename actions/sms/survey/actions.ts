@@ -40,6 +40,7 @@ interface surveyAnswerData {
     email?: string;
     survey_number: string;
     responses: SurveyResponse[];
+    captcha_token?: string;
   };
 }
 

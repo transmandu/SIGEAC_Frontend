@@ -51,21 +51,26 @@ import { useResettingState } from "@/hooks/useResettingState";
 import { useAuth } from "@/contexts/AuthContext";
 import FolderSelect from "@/components/library/FolderSelect";
 import { parseCalendarDate, companyNow } from "@/lib/date";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
+import { useTurnstileCaptcha } from "@/hooks/security/useTurnstileCaptcha";
 
 interface FormProps {
   onClose: () => void;
   initialData?: VoluntaryReport;
   isEditing?: boolean;
+  requireCaptcha?: boolean;
 }
 
 export function CreateGenVolReport({
   onClose,
   isEditing,
   initialData,
+  requireCaptcha = false,
 }: FormProps) {
   const { company } = useParams<{ company: string }>();
   const { isAuthenticated } = useAuth();
   const { createVoluntaryReport } = useCreateVoluntaryReport();
+  const captcha = useTurnstileCaptcha(requireCaptcha);
   const { updateVoluntaryReport } = useUpdateVoluntaryReport();
   const { data: locations, isLoading: isLocationsLoading } =
     useGetLocationsByCompany(company);
@@ -246,17 +251,23 @@ export function CreateGenVolReport({
       };
       await updateVoluntaryReport.mutateAsync(value);
     } else {
+      const captchaToken = captcha.requireToken();
+      if (captcha.enabled && !captchaToken) return;
+
       const value = {
         company: company,
         reportData: {
           ...data,
           status: "EN_PROCESO",
+          ...(captchaToken ? { captcha_token: captchaToken } : {}),
         },
       };
       try {
         await createVoluntaryReport.mutateAsync(value);
       } catch (error) {
+        if (captcha.enabled) captcha.reset();
         console.error("Error al crear el reporte:", error);
+        return;
       }
     }
 
@@ -769,8 +780,29 @@ export function CreateGenVolReport({
 
         {/* --- FOOTER / SUBMIT --- */}
         <div className="flex flex-col gap-4 mt-4">
+          {captcha.enabled && (
+            <div className="space-y-2">
+              <TurnstileWidget
+                key={captcha.resetKey}
+                onVerify={captcha.onVerify}
+                onExpire={captcha.onExpire}
+                onError={captcha.onError}
+              />
+              {captcha.error && (
+                <p
+                  role="alert"
+                  className="text-sm text-destructive text-center"
+                >
+                  {captcha.error}
+                </p>
+              )}
+            </div>
+          )}
           <Button
-            disabled={createVoluntaryReport.isPending}
+            disabled={
+              createVoluntaryReport.isPending ||
+              (captcha.enabled && !captcha.token)
+            }
             type="submit"
             className="w-full h-10"
           >
