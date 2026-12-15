@@ -53,14 +53,22 @@ import { phoneSchema } from "@/lib/phone";
 import { useAuth } from "@/contexts/AuthContext";
 import FolderSelect from "@/components/library/FolderSelect";
 import { parseCalendarDate, companyNow } from "@/lib/date";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
+import { useTurnstileCaptcha } from "@/hooks/security/useTurnstileCaptcha";
 
 interface FormProps {
   isEditing?: boolean;
   initialData?: ObligatoryReport;
   onClose: () => void;
+  requireCaptcha?: boolean;
 }
 
-export function CreateGenObliReport({ onClose, initialData }: FormProps) {
+export function CreateGenObliReport({
+  onClose,
+  initialData,
+  requireCaptcha = false,
+}: FormProps) {
+  const captcha = useTurnstileCaptcha(requireCaptcha);
   const onInvalid = invalidFormHandler({
     incident_location_id: "Ubicación del incidente",
     report_location_id: "Ubicación del reporte",
@@ -216,6 +224,9 @@ export function CreateGenObliReport({ onClose, initialData }: FormProps) {
   });
 
   const onSubmit = async (data: FormSchemaType) => {
+    const captchaToken = captcha.requireToken();
+    if (captcha.enabled && !captchaToken) return;
+
     const value = {
       report_date: data.report_date,
       report_time: `${data.report_time}:00`,
@@ -234,6 +245,7 @@ export function CreateGenObliReport({ onClose, initialData }: FormProps) {
       image: data.image,
       document: data.document,
       library_folder_paths: data.library_folder_paths,
+      ...(captchaToken ? { captcha_token: captchaToken } : {}),
     };
 
     try {
@@ -242,7 +254,9 @@ export function CreateGenObliReport({ onClose, initialData }: FormProps) {
         company: company,
       });
     } catch (error) {
+      if (captcha.enabled) captcha.reset();
       console.error("Error al crear reporte:", error);
+      return;
     }
 
     form.reset({
@@ -854,7 +868,32 @@ export function CreateGenObliReport({ onClose, initialData }: FormProps) {
 
         {/* --- FOOTER / SUBMIT --- */}
         <div className="flex flex-col gap-4 mt-4">
-          <Button type="submit" className="w-full h-10">
+          {captcha.enabled && (
+            <div className="space-y-2">
+              <TurnstileWidget
+                key={captcha.resetKey}
+                onVerify={captcha.onVerify}
+                onExpire={captcha.onExpire}
+                onError={captcha.onError}
+              />
+              {captcha.error && (
+                <p
+                  role="alert"
+                  className="text-sm text-destructive text-center"
+                >
+                  {captcha.error}
+                </p>
+              )}
+            </div>
+          )}
+          <Button
+            type="submit"
+            disabled={
+              createObligatoryReport.isPending ||
+              (captcha.enabled && !captcha.token)
+            }
+            className="w-full h-10"
+          >
             {createObligatoryReport.isPending ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (

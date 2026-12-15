@@ -48,20 +48,25 @@ import { PhoneInput } from "@/components/ui/PhoneInput";
 import { phoneSchema } from "@/lib/phone";
 import { useResettingState } from "@/hooks/useResettingState";
 import { parseCalendarDate } from "@/lib/date";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
+import { useTurnstileCaptcha } from "@/hooks/security/useTurnstileCaptcha";
 
 interface FormProps {
   onClose: () => void;
   initialData?: VoluntaryReport;
   isEditing?: boolean;
+  requireCaptcha?: boolean;
 }
 export function CreateGeneralVoluntaryReportForm({
   onClose,
   isEditing,
   initialData,
+  requireCaptcha = false,
 }: FormProps) {
   const { company } = useParams<{ company: string }>();
   const { createVoluntaryReport } = useCreateVoluntaryReport();
   const { updateVoluntaryReport } = useUpdateVoluntaryReport();
+  const captcha = useTurnstileCaptcha(requireCaptcha);
   // Al editar, parten de lo que ya trae el reporte.
   const [isAnonymous, setIsAnonymous] = useResettingState(
     !(
@@ -226,17 +231,22 @@ export function CreateGeneralVoluntaryReportForm({
       return;
     }
 
+    const captchaToken = captcha.requireToken();
+    if (captcha.enabled && !captchaToken) return;
+
     const value = {
       company: company,
       reportData: {
         ...data,
         status: "PROCESO",
+        ...(captchaToken ? { captcha_token: captchaToken } : {}),
       },
     };
     try {
       await createVoluntaryReport.mutateAsync(value);
       setIsSubmitted(true);
     } catch (error) {
+      if (captcha.enabled) captcha.reset();
       console.error("Error al crear el reporte:", error);
     }
   };
@@ -649,7 +659,30 @@ export function CreateGeneralVoluntaryReportForm({
           <p className="text-muted-foreground">SIGEAC</p>
           <Separator className="flex-1" />
         </div>
-        <Button disabled={createVoluntaryReport.isPending}>
+        {captcha.enabled && (
+          <div className="space-y-2">
+            <TurnstileWidget
+              key={captcha.resetKey}
+              onVerify={captcha.onVerify}
+              onExpire={captcha.onExpire}
+              onError={captcha.onError}
+            />
+            {captcha.error && (
+              <p
+                role="alert"
+                className="text-sm text-destructive text-center"
+              >
+                {captcha.error}
+              </p>
+            )}
+          </div>
+        )}
+        <Button
+          disabled={
+            createVoluntaryReport.isPending ||
+            (captcha.enabled && !captcha.token)
+          }
+        >
           {createVoluntaryReport.isPending ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (

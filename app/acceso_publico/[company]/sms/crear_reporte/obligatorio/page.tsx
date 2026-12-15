@@ -27,7 +27,7 @@ const CreateObligatoryReport = () => {
 
         return (
             <div className="flex flex-col items-center justify-center">
-                <FormComponent onClose={() => false} />
+                <FormComponent onClose={() => false} requireCaptcha />
             </div>
         );
     };
