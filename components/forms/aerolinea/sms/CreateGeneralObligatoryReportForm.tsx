@@ -874,10 +874,7 @@ export function CreateGeneralObligatoryReportForm({
               onError={captcha.onError}
             />
             {captcha.error && (
-              <p
-                role="alert"
-                className="text-sm text-destructive text-center"
-              >
+              <p role="alert" className="text-sm text-destructive text-center">
                 {captcha.error}
               </p>
             )}
