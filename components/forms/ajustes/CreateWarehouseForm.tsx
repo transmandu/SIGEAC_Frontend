@@ -35,6 +35,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useGetWarehouses } from "@/hooks/administracion/useGetWarehouses";
 import { useGetLocationsByCompany } from "@/hooks/sistema/useGetLocationsByCompany";
 import { locationLabel } from "@/lib/locations";
+import { uppercaseOnBlur } from "@/lib/form-normalize";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@/lib/zod-resolver";
 import { useCompanyStore } from "@/stores/CompanyStore";
@@ -198,6 +199,7 @@ const CreateWarehouseForm = ({ onClose, warehouse }: FormProps) => {
                       maxLength={NAME_MAX}
                       className={fieldClass}
                       {...field}
+                      onBlur={uppercaseOnBlur(field)}
                     />
                   </FormControl>
                   <FormMessage />

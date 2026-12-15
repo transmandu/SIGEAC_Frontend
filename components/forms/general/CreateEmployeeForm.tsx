@@ -87,10 +87,20 @@ export function CreateEmployeeForm({ onSuccess }: { onSuccess?: () => void }) {
       dni_type: "V",
       dni: "",
       blood_type: "",
+      marital_status: "",
+      rif_type: "V",
+      rif: "",
+      education_level: "",
       birth_date: "",
       email: "",
       phone: "",
       address: "",
+      country: "",
+      state: "",
+      city: "",
+      municipality: "",
+      parish: "",
+      personal_references: [],
       start_date: "",
       job_title_id: "",
       department_id: "",
@@ -131,10 +141,37 @@ export function CreateEmployeeForm({ onSuccess }: { onSuccess?: () => void }) {
         dni_type: values.dni_type,
         blood_type: optional(values.blood_type),
         gender: values.gender,
+        marital_status: optional(values.marital_status),
+        rif_type: optional(values.rif) ? values.rif_type || "V" : undefined,
+        rif: optional(values.rif),
+        education_level: optional(values.education_level),
         birth_date: optional(values.birth_date),
         email: optional(values.email),
         phone: optional(values.phone),
         address: optional(values.address),
+        country: optional(values.country),
+        state: optional(values.state),
+        city: optional(values.city),
+        municipality: optional(values.municipality),
+        parish: optional(values.parish),
+        personal_references:
+          values.personal_references.length > 0
+            ? values.personal_references.map((ref) => ({
+                first_name: ref.first_name.trim(),
+                last_name: ref.last_name.trim(),
+                relationship: optional(ref.relationship) ?? null,
+                phone: ref.phone.trim(),
+                years_known: optional(ref.years_known)
+                  ? Number(ref.years_known.trim())
+                  : null,
+                address: optional(ref.address) ?? null,
+                parish: optional(ref.parish) ?? null,
+                municipality: optional(ref.municipality) ?? null,
+                city: optional(ref.city) ?? null,
+                state: optional(ref.state) ?? null,
+                country: optional(ref.country) ?? null,
+              }))
+            : undefined,
         start_date: optional(values.start_date),
         job_title_id: values.job_title_id,
         department_id: values.department_id,
@@ -219,6 +256,7 @@ export function CreateEmployeeForm({ onSuccess }: { onSuccess?: () => void }) {
         <EmployeeFormFields
           control={form.control as unknown as Control<EmployeeFormValues>}
           disabled={busy}
+          showPersonalReferences={false}
         />
 
         <PanelSection

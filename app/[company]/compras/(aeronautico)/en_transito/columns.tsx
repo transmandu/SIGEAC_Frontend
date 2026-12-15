@@ -358,7 +358,7 @@ function TransitUpdatesAction({ article }: { article: TransitArticle }) {
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Bitácora de tránsito${count > 0 ? `, ${count} ${count === 1 ? "novedad" : "novedades"}` : ""}${idle ? `, sin noticias hace ${article.transit_idle_days} días` : ""}`}
+              aria-label={`Seguimiento de tránsito${count > 0 ? `, ${count} ${count === 1 ? "novedad" : "novedades"}` : ""}${idle ? `, sin noticias hace ${article.transit_idle_days} días` : ""}`}
               onClick={(e) => {
                 e.stopPropagation();
                 setOpen(true);
@@ -389,8 +389,8 @@ function TransitUpdatesAction({ article }: { article: TransitArticle }) {
             {idle
               ? `Sin noticias del envío hace ${article.transit_idle_days} días: registre una novedad`
               : inTransit
-                ? "Bitácora de tránsito: registre novedades del envío"
-                : "Bitácora de tránsito (solo consulta)"}
+                ? "Seguimiento de tránsito: registre novedades del envío"
+                : "Seguimiento de tránsito (solo consulta)"}
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
@@ -789,7 +789,7 @@ export const columns: AppColumnDef<TransitArticle>[] = [
 
     header: () => (
       <div className="flex w-full justify-center text-center text-xs font-medium text-muted-foreground">
-        Editar y bitácora
+        Editar y seguimiento
       </div>
     ),
 

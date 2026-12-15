@@ -22,7 +22,7 @@ export const cuentaSteps: StepType[] = [
   {
     selector: '[data-tour="cuenta-employee"]',
     content:
-      "Su ficha laboral en la empresa activa: nombre, cargo, departamento y documento. Si no aparece, su usuario aún no está asociado a un empleado en esa empresa.",
+      "Su ficha laboral en la empresa activa: nombre, cargo, departamento y documento. Desde «Actualizar datos básicos» puede mantener al día su correo personal, teléfono, tipo de sangre, fecha de nacimiento y dirección.",
     position: "top",
   },
   {

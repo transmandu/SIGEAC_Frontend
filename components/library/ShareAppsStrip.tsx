@@ -12,6 +12,10 @@ interface ShareAppsStripProps {
   url: string;
   title?: string;
   kind?: "documento" | "carpeta";
+  /** Texto personalizado antes de la URL (si se omite, usa el formato de biblioteca). */
+  message?: string;
+  /** Asunto personalizado para correo electrónico. */
+  subject?: string;
 }
 
 /**
@@ -23,6 +27,8 @@ export function ShareAppsStrip({
   url,
   title,
   kind = "documento",
+  message,
+  subject,
 }: ShareAppsStripProps) {
   const canNativeShare = useSyncExternalStore(
     noopSubscribe,
@@ -31,11 +37,15 @@ export function ShareAppsStrip({
   );
 
   const label = title?.trim() ? `«${title.trim()}»` : `este ${kind}`;
-  const text = `Hola, te comparto el enlace de ${kind === "carpeta" ? "la carpeta" : "el documento"} ${label}:`;
+  const text =
+    message?.trim() ||
+    `Hola, te comparto el enlace de ${kind === "carpeta" ? "la carpeta" : "el documento"} ${label}:`;
   const fullMessage = `${text}\n${url}`;
-  const emailSubject = title?.trim()
-    ? `SIGEAC · ${title.trim()}`
-    : `SIGEAC · Enlace compartido`;
+  const emailSubject =
+    subject?.trim() ||
+    (title?.trim()
+      ? `SIGEAC · ${title.trim()}`
+      : `SIGEAC · Enlace compartido`);
 
   const handleNativeShare = async () => {
     try {

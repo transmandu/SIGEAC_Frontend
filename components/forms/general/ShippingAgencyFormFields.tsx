@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { uppercaseOnBlur } from "@/lib/form-normalize";
 import {
   SHIPPING_AGENCY_TYPE_LABELS,
   type ShippingAgencyFormValues,
@@ -59,6 +60,7 @@ export function ShippingAgencyFormFields({
                       disabled={disabled}
                       className={fieldClass}
                       {...field}
+                      onBlur={uppercaseOnBlur(field)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -82,6 +84,7 @@ export function ShippingAgencyFormFields({
                       disabled={disabled}
                       className={fieldClass}
                       {...field}
+                      onBlur={uppercaseOnBlur(field)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -136,6 +139,7 @@ export function ShippingAgencyFormFields({
                     disabled={disabled}
                     className={fieldClass}
                     {...field}
+                    onBlur={uppercaseOnBlur(field)}
                   />
                 </FormControl>
                 <FormMessage />

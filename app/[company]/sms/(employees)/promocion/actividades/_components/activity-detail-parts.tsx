@@ -15,7 +15,7 @@ import {
 
 import { PieChartComponent } from "@/components/charts/PieChartComponent";
 import { EmptyState } from "@/components/misc/EmptyState";
-import { EmployeeAvatar } from "@/app/[company]/ajustes/empresa/empleados/_components/EmployeeAvatar";
+import { EmployeeAvatar } from "@/app/[company]/recursos_humanos/empleados/_components/EmployeeAvatar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";

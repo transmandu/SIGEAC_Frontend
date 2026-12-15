@@ -22,6 +22,8 @@ interface ShareLinkResultProps {
   url: string;
   title?: string;
   kind?: "documento" | "carpeta";
+  message?: string;
+  subject?: string;
   copied?: boolean;
   onCopy: (url: string) => void;
 }
@@ -90,6 +92,8 @@ export function ShareLinkResult({
   url,
   title,
   kind = "documento",
+  message,
+  subject,
   copied = false,
   onCopy,
 }: ShareLinkResultProps) {
@@ -218,7 +222,13 @@ export function ShareLinkResult({
         Descargar QR
       </DialogButton>
 
-      <ShareAppsStrip url={url} title={title} kind={kind} />
+      <ShareAppsStrip
+        url={url}
+        title={title}
+        kind={kind}
+        message={message}
+        subject={subject}
+      />
     </div>
   );
 }

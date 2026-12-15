@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo } from 'react'
 import { fetchNotifications } from './fetchNotifications'
 import { getSocketId, retainPrivateChannel } from '@/lib/echo'
+import { invalidateQueriesForNotification } from "@/lib/notification-invalidation";
 import { Notification } from '@/types/notifications/types'
 
 const EMPTY_NOTIFICATIONS: Notification[] = []
@@ -55,14 +56,26 @@ export const useNotifications = (
         return
       }
 
+      let isNew = false;
+
       queryClient.setQueryData(
-        ['notifications', normalizedCompany],
-        (old: Notification[] = []) =>
+        ["notifications", normalizedCompany],
+        (old: Notification[] = []) => {
           // El evento puede llegar dos veces (reconexión, o esta misma pestaña
           // con el hook montado en varios componentes); duplicar la fila
           // inflaría el contador de no leídas.
-          old.some(n => n.id === event.id) ? old : [event, ...old]
-      )
+          if (old.some((n) => n.id === event.id)) return old;
+          isNew = true;
+          return [event, ...old];
+        },
+      );
+
+      // Solo la primera instancia que inserta el aviso invalida las queries
+      // del dominio afectado, para refrescar pantallas abiertas sin multiplicar
+      // peticiones cuando hay varios consumidores del hook montados.
+      if (isNew) {
+        invalidateQueriesForNotification(queryClient, event, normalizedCompany);
+      }
     }
 
     // Leer/limpiar en otra sesión (otro navegador o dispositivo): el servidor ya
@@ -114,4 +127,4 @@ export const useNotifications = (
     unreadCount,
     latestNotification,
   }
-}
+}

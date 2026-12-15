@@ -31,7 +31,9 @@ import { useGetModules } from "@/hooks/sistema/useGetModules";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@/lib/zod-resolver";
 import { Check, ChevronsUpDown, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+const REQUIRED_MODULE_VALUES = new Set(["human_resources"]);
 import { Control, useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import { Separator } from "@/components/ui/separator";
@@ -120,9 +122,25 @@ export function CreateCompanyForm({ onClose }: FormProps) {
     },
   });
 
-  const isModuleSelected = (value: string) => selectedModules.includes(value);
+  const requiredModuleIds = useMemo(
+    () =>
+      (modules ?? [])
+        .filter((m) => REQUIRED_MODULE_VALUES.has(m.value.toLowerCase()))
+        .map((m) => m.id.toString()),
+    [modules],
+  );
+
+  const effectiveSelectedModules = useMemo(
+    () => Array.from(new Set([...selectedModules, ...requiredModuleIds])),
+    [selectedModules, requiredModuleIds],
+  );
+
+  const isModuleSelected = (value: string) =>
+    effectiveSelectedModules.includes(value);
 
   const handleModuleSelect = (currentValue: string) => {
+    if (requiredModuleIds.includes(currentValue)) return;
+
     setSelectedModules((prevSelected) =>
       prevSelected.includes(currentValue)
         ? prevSelected.filter((value) => value !== currentValue)
@@ -131,8 +149,8 @@ export function CreateCompanyForm({ onClose }: FormProps) {
   };
 
   useEffect(() => {
-    form.setValue("modules", selectedModules);
-  }, [selectedModules, form]);
+    form.setValue("modules", effectiveSelectedModules);
+  }, [effectiveSelectedModules, form]);
 
   const onSubmit = async (data: FormSchemaType) => {
     try {
@@ -360,7 +378,7 @@ export function CreateCompanyForm({ onClose }: FormProps) {
                         variant="outline"
                         className="w-full justify-between"
                       >
-                        {selectedModules.length > 0 ? (
+                        {effectiveSelectedModules.length > 0 ? (
                           <>
                             <Separator
                               orientation="vertical"
@@ -372,25 +390,26 @@ export function CreateCompanyForm({ onClose }: FormProps) {
                               variant="secondary"
                               className="rounded-sm px-1 font-normal lg:hidden"
                             >
-                              {selectedModules.length === 1
+                              {effectiveSelectedModules.length === 1
                                 ? modules?.find(
                                     (m) =>
-                                      m.id.toString() === selectedModules[0],
-                                  )?.label || selectedModules[0]
-                                : selectedModules.length}
+                                      m.id.toString() ===
+                                      effectiveSelectedModules[0],
+                                  )?.label || effectiveSelectedModules[0]
+                                : effectiveSelectedModules.length}
                             </Badge>
 
                             {/* Escritorio: mostrar nombres o cantidad si >3 */}
                             <div className="hidden space-x-1 lg:flex">
-                              {selectedModules.length > 3 ? (
+                              {effectiveSelectedModules.length > 3 ? (
                                 <Badge
                                   variant="secondary"
                                   className="rounded-sm px-1 font-normal"
                                 >
-                                  {selectedModules.length} seleccionados
+                                  {effectiveSelectedModules.length} seleccionados
                                 </Badge>
                               ) : (
-                                selectedModules.map((id) => {
+                                effectiveSelectedModules.map((id) => {
                                   const mod = modules?.find(
                                     (m) => m.id.toString() === id,
                                   );
@@ -426,25 +445,37 @@ export function CreateCompanyForm({ onClose }: FormProps) {
                             {isLoadingModules && (
                               <Loader2 className="animate-spin size-4" />
                             )}
-                            {modules?.map((m) => (
-                              <CommandItem
-                                key={m.id}
-                                value={m.id.toString()}
-                                onSelect={() =>
-                                  handleModuleSelect(m.id.toString())
-                                }
-                              >
-                                <Check
-                                  className={cn(
-                                    "mr-2 h-4 w-4",
-                                    isModuleSelected(m.id.toString())
-                                      ? "opacity-100"
-                                      : "opacity-0",
+                            {modules?.map((m) => {
+                              const isRequired = REQUIRED_MODULE_VALUES.has(
+                                m.value.toLowerCase(),
+                              );
+
+                              return (
+                                <CommandItem
+                                  key={m.id}
+                                  value={m.id.toString()}
+                                  disabled={isRequired}
+                                  onSelect={() =>
+                                    handleModuleSelect(m.id.toString())
+                                  }
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      isModuleSelected(m.id.toString())
+                                        ? "opacity-100"
+                                        : "opacity-0",
+                                    )}
+                                  />
+                                  <span>{m.label}</span>
+                                  {isRequired && (
+                                    <span className="ml-auto text-xs text-muted-foreground">
+                                      Obligatorio
+                                    </span>
                                   )}
-                                />
-                                {m.label}
-                              </CommandItem>
-                            ))}
+                                </CommandItem>
+                              );
+                            })}
                             {isModulesError && (
                               <p className="text-center text-muted-foreground text-sm">
                                 Ha ocurrido un error al cargar los modulos...

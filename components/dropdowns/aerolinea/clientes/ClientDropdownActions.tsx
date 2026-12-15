@@ -76,14 +76,6 @@ const ClientDropdownActions = ({ client }: { client: AirlineClient }) => {
               {client.dni_type}-{client.dni}
             </>
           }
-          footer={
-            <DialogButton
-              tone="secondary"
-              onClick={() => setOpenDetails(false)}
-            >
-              Cerrar
-            </DialogButton>
-          }
           lockOutside={false}
           className="sm:max-w-md"
         >

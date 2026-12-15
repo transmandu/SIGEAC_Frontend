@@ -5,12 +5,14 @@ import {
   ArrowRightLeft,
   History,
   Pencil,
+  QrCode,
   Trash2,
   UserCheck,
   UserRound,
   UserX,
 } from "lucide-react";
 import { useDeleteEmployee } from "@/actions/ajustes/empleados/actions";
+import { EmployeeUpdateLinkDialog } from "@/app/[company]/recursos_humanos/empleados/_components/EmployeeUpdateLinkDialog";
 import { EmployeeHistoryDialog } from "@/components/dialogs/general/EmployeeHistoryDialog";
 import {
   ChangeAssignmentDialog,
@@ -37,6 +39,7 @@ const EmployeesDropdownActions = ({ employee }: { employee: Employee }) => {
   const [openTerminate, setOpenTerminate] = useState(false);
   const [openRehire, setOpenRehire] = useState(false);
   const [openHistory, setOpenHistory] = useState(false);
+  const [openUpdateLink, setOpenUpdateLink] = useState(false);
 
   const { selectedCompany } = useCompanyStore();
   const isSuperUser = useIsSuperuser();
@@ -73,6 +76,13 @@ const EmployeesDropdownActions = ({ employee }: { employee: Employee }) => {
                 icon: ArrowRightLeft,
                 tone: "blue" as const,
                 onSelect: () => setOpenAssignment(true),
+              },
+              {
+                key: "update-link",
+                label: "Enlace de actualización",
+                icon: QrCode,
+                tone: "blue" as const,
+                onSelect: () => setOpenUpdateLink(true),
               },
             ]
           : []),
@@ -129,6 +139,12 @@ const EmployeesDropdownActions = ({ employee }: { employee: Employee }) => {
             employee={employee}
             open={openAssignment}
             onOpenChange={setOpenAssignment}
+          />
+          <EmployeeUpdateLinkDialog
+            employee={employee}
+            company={company}
+            open={openUpdateLink}
+            onOpenChange={setOpenUpdateLink}
           />
           <TerminateEmployeeDialog
             employee={employee}

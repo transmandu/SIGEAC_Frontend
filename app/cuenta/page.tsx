@@ -1,12 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
 import {
   Building2,
   IdCard,
   KeyRound,
+  Pencil,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
@@ -25,10 +27,16 @@ import ProfileCompanies from "./_components/ProfileCompanies";
 import ProfileCover from "./_components/ProfileCover";
 import { ProfileField, ProfileSection } from "./_components/ProfileSection";
 import { fullName } from "@/lib/person-name";
+import { cn } from "@/lib/utils";
 
-// El diálogo sólo existe tras un clic: no entra en el bundle inicial del perfil.
+// Los diálogos sólo existen tras un clic: no entran en el bundle inicial del perfil.
 const RequestPasswordResetDialog = dynamic(
   () => import("@/components/dialogs/sistema/RequestPasswordResetDialog"),
+  { ssr: false },
+);
+
+const UpdateMyEmployeeBasicDataDialog = dynamic(
+  () => import("./_components/UpdateMyEmployeeBasicDataDialog"),
   { ssr: false },
 );
 
@@ -43,13 +51,25 @@ const enter = (index: number) => ({
   style: { animationDelay: `${index * 70}ms` },
 });
 
+const HIGHLIGHT_PARAM = "resaltar";
+const HIGHLIGHT_BASIC_DATA = "actualizar-datos-basicos";
+
 const AccountPage = () => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { loading } = useAuth();
   const { user, selectedCompany, visibleRoles } = useProfileIdentity();
   const { data: employee, isLoading: employeeLoading } = useMyEmployee();
   const { registerTour, unregisterTour } = useTourContext();
 
   const [resetOpen, setResetOpen] = useActionDialog("cambiar-contrasena");
+  const [basicDataOpen, setBasicDataOpen] = useActionDialog(
+    "actualizar-datos-basicos",
+  );
+  const [highlightingBasicData, setHighlightingBasicData] = useState(false);
+  const highlightTriggeredRef = useRef(false);
+  const basicDataButtonRef = useRef<HTMLButtonElement | null>(null);
+  const employeeSectionRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -63,6 +83,77 @@ const AccountPage = () => {
 
     return fullName(employee);
   }, [employee]);
+
+  const employeeCompany = employee?.employee_company
+    ? user?.companies?.find(
+        (company) => company.slug === employee.employee_company,
+      )
+    : undefined;
+
+  const canEditBasicData = Boolean(employee && employeeCompany);
+  const wantsBasicDataHighlight =
+    searchParams.get(HIGHLIGHT_PARAM) === HIGHLIGHT_BASIC_DATA;
+
+  useEffect(() => {
+    if (!wantsBasicDataHighlight) {
+      highlightTriggeredRef.current = false;
+      return;
+    }
+
+    if (loading || !user || employeeLoading || highlightTriggeredRef.current) {
+      return;
+    }
+
+    const cleanUrl = () => {
+      const next = new URLSearchParams(searchParams.toString());
+      next.delete(HIGHLIGHT_PARAM);
+      const query = next.toString();
+      router.replace(query ? `/cuenta?${query}` : "/cuenta", { scroll: false });
+    };
+
+    if (!canEditBasicData) {
+      cleanUrl();
+      return;
+    }
+
+    highlightTriggeredRef.current = true;
+
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const rafId = window.requestAnimationFrame(() => {
+      setHighlightingBasicData(true);
+      const target = basicDataButtonRef.current ?? employeeSectionRef.current;
+      target?.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "center",
+        inline: "nearest",
+      });
+    });
+
+    const timeoutId = window.setTimeout(
+      () => {
+        setHighlightingBasicData(false);
+        cleanUrl();
+        basicDataButtonRef.current?.focus({ preventScroll: true });
+      },
+      reduceMotion ? 1100 : 2300,
+    );
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timeoutId);
+    };
+  }, [
+    canEditBasicData,
+    employeeLoading,
+    loading,
+    router,
+    searchParams,
+    user,
+    wantsBasicDataHighlight,
+  ]);
 
   if (!loading && !user) {
     return (
@@ -146,11 +237,46 @@ const AccountPage = () => {
                 </ProfileSection>
               </div>
 
-              <div data-tour="cuenta-employee" {...enter(3)}>
+              <div
+                ref={employeeSectionRef}
+                data-tour="cuenta-employee"
+                {...(highlightingBasicData || wantsBasicDataHighlight
+                  ? {}
+                  : enter(3))}
+                className={cn(
+                  highlightingBasicData &&
+                    "relative z-60 pointer-events-none select-none",
+                )}
+              >
                 <ProfileSection
                   title="Ficha laboral"
                   icon={IdCard}
-                  className="h-full"
+                  className={cn(
+                    "h-full transition-shadow duration-300",
+                    highlightingBasicData &&
+                      "ring-2 ring-primary/50 shadow-xl",
+                  )}
+                  action={
+                    canEditBasicData ? (
+                      <ActionTriggerButton
+                        ref={basicDataButtonRef}
+                        className={cn(
+                          "h-8 px-2.5 text-xs max-sm:h-9 transition-all duration-300",
+                          highlightingBasicData &&
+                            "ring-2 ring-primary ring-offset-2 ring-offset-background shadow-md motion-safe:animate-pulse",
+                        )}
+                        onClick={() => setBasicDataOpen(true)}
+                      >
+                        <Pencil className="mr-1.5 size-3.5" />
+                        <span className="max-[400px]:hidden">
+                          Actualizar datos básicos
+                        </span>
+                        <span className="hidden max-[400px]:inline">
+                          Actualizar
+                        </span>
+                      </ActionTriggerButton>
+                    ) : undefined
+                  }
                 >
                   {employee ? (
                     <div className="divide-y">
@@ -212,11 +338,27 @@ const AccountPage = () => {
             </div>
           </div>
 
+          {highlightingBasicData && (
+            <div
+              aria-hidden="true"
+              className="fixed inset-0 z-50 cursor-wait bg-slate-950/45 backdrop-blur-xs transition-opacity duration-300"
+            />
+          )}
+
           {resetOpen && (
             <RequestPasswordResetDialog
               open={resetOpen}
               onOpenChange={setResetOpen}
               email={user.email}
+            />
+          )}
+
+          {basicDataOpen && employee && canEditBasicData && (
+            <UpdateMyEmployeeBasicDataDialog
+              open={basicDataOpen}
+              onOpenChange={setBasicDataOpen}
+              employee={employee}
+              companyName={employeeCompany?.name}
             />
           )}
         </>

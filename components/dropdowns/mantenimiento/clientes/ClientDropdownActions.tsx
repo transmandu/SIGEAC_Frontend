@@ -78,14 +78,6 @@ const ClientDropdownActions = ({ client }: { client: AeronauticalClient }) => {
                 : "Sin documento"}
             </>
           }
-          footer={
-            <DialogButton
-              tone="secondary"
-              onClick={() => setOpenDetails(false)}
-            >
-              Cerrar
-            </DialogButton>
-          }
           lockOutside={false}
           className="sm:max-w-md"
         >

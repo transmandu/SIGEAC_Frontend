@@ -159,11 +159,6 @@ export function buildSettingsGroup({
             requiresTables: ["locations"],
           },
           {
-            href: `/${slug}/ajustes/empresa/empleados`,
-            label: "Administrar Empleados",
-            requiresTables: ["employees"],
-          },
-          {
             href: `/${slug}/ajustes/empresa/cargos`,
             label: "Administrar Cargos",
             requiresTables: ["job_titles"],

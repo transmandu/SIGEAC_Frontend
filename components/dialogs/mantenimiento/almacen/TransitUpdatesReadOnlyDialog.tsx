@@ -71,16 +71,11 @@ export function TransitUpdatesReadOnlyDialog({
         icon={Truck}
         title={
           partNumber
-            ? `Bitácora de tránsito · ${partNumber}`
-            : "Bitácora de tránsito"
+            ? `Seguimiento de tránsito · ${partNumber}`
+            : "Seguimiento de tránsito"
         }
         description={subtitleParts.join(" · ")}
         lockOutside={false}
-        footer={
-          <DialogButton tone="secondary" onClick={() => onOpenChange(false)}>
-            Cerrar
-          </DialogButton>
-        }
       >
         <div className="space-y-4">
           {isLoading ? (

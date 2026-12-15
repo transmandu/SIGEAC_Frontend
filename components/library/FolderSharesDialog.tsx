@@ -80,11 +80,6 @@ export default function FolderSharesDialog({
         }
         lockOutside={false}
         className="sm:max-w-3xl"
-        footer={
-          <DialogButton tone="secondary" onClick={onClose}>
-            Cerrar
-          </DialogButton>
-        }
       >
         {/* Dentro del diálogo: las consultas solo corren abiertas y el estado se reinicia al cerrar. */}
         <UnifiedSharesView company={company} canReview={canReview} />

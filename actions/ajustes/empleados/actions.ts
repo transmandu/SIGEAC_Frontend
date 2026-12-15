@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import type {
   AssignmentChangeType,
   Employee,
+  EmployeePersonalReference,
   EmploymentEndType,
 } from "@/types";
 import { notifyError } from "@/lib/notify-error";
@@ -17,6 +18,10 @@ export interface CreateEmployeeSchema {
   dni_type: string;
   blood_type?: string;
   gender: "MALE" | "FEMALE";
+  marital_status?: string;
+  rif_type?: string;
+  rif?: string;
+  education_level?: string;
   job_title_id: string;
   department_id: string;
   location_id: string;
@@ -26,6 +31,12 @@ export interface CreateEmployeeSchema {
   email?: string;
   phone?: string;
   address?: string;
+  country?: string;
+  state?: string;
+  city?: string;
+  municipality?: string;
+  parish?: string;
+  personal_references?: EmployeePersonalReference[];
   start_date?: string;
   profile_photo?: File;
 }
@@ -44,7 +55,11 @@ export const useCreateEmployee = () => {
 
       Object.entries(data).forEach(([key, value]) => {
         if (value !== undefined && value !== null) {
-          formData.append(key, value as any);
+          if (key === "personal_references") {
+            formData.append(key, JSON.stringify(value));
+          } else {
+            formData.append(key, value as any);
+          }
         }
       });
 
@@ -59,6 +74,10 @@ export const useCreateEmployee = () => {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["employees", variables.company],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["employee-change-logs", variables.company],
       });
 
       toast.success("Empleado creado correctamente");
@@ -107,6 +126,12 @@ export const useUpdateEmployee = () => {
       queryClient.invalidateQueries({
         queryKey: ["employee", variables.company, variables.id],
       });
+
+      queryClient.invalidateQueries({
+        queryKey: ["employee-change-logs", variables.company],
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["me-employee"] });
 
       // Los pilotos listan datos del empleado (nombre, contacto) y caen con él.
       queryClient.invalidateQueries({ queryKey: ["pilots"] });
@@ -157,6 +182,12 @@ export const useLinkEmployeeUser = () => {
       queryClient.invalidateQueries({
         queryKey: ["employees", variables.company],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["employee", variables.company, variables.id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["employee-change-logs", variables.company],
+      });
       queryClient.invalidateQueries({ queryKey: ["users"] });
     },
   });
@@ -180,6 +211,15 @@ export const useDeleteEmployee = () => {
 
       queryClient.invalidateQueries({
         queryKey: ["employees-inactive", variables.company],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["employee-change-logs", variables.company],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["employee-update-links-all", variables.company],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["employee-update-links", variables.company],
       });
 
       // Los pilotos listan datos del empleado (nombre, contacto) y caen con él.
@@ -213,6 +253,12 @@ const invalidateEmployee = (
   queryClient.invalidateQueries({ queryKey: ["employee"] });
   queryClient.invalidateQueries({
     queryKey: ["employee-history", company, id],
+  });
+  queryClient.invalidateQueries({
+    queryKey: ["employee-update-links-all", company],
+  });
+  queryClient.invalidateQueries({
+    queryKey: ["employee-update-links", company, id],
   });
 
   // Los pilotos listan datos del empleado (nombre, contacto) y caen con él.

@@ -14,6 +14,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { uppercaseOnBlur } from "@/lib/form-normalize";
 import type { PilotFormValues } from "./pilotSchema";
 
 /** Campos compartidos por el alta y la edición de un piloto. */
@@ -74,6 +75,7 @@ export function PilotFormFields({
                   disabled={disabled}
                   className={fieldClass}
                   {...field}
+                  onBlur={uppercaseOnBlur(field)}
                 />
               </FormControl>
               <FormMessage />

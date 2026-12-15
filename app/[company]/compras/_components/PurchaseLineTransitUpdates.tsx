@@ -27,7 +27,7 @@ export function PurchaseLineTransitUpdates({
 
   if (!articleId || count === 0) return null;
 
-  const label = `Bitácora del envío: ${count} ${count === 1 ? "novedad" : "novedades"}`;
+  const label = `Seguimiento del envío: ${count} ${count === 1 ? "novedad" : "novedades"}`;
 
   return (
     <>

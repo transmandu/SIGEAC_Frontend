@@ -396,8 +396,8 @@ const ArticleTransitButton = ({
 
   const label =
     count > 0
-      ? `Bitácora del envío (${count} ${count === 1 ? "novedad" : "novedades"})`
-      : "Ver bitácora del envío";
+      ? `Seguimiento del envío (${count} ${count === 1 ? "novedad" : "novedades"})`
+      : "Ver seguimiento del envío";
 
   return (
     <>

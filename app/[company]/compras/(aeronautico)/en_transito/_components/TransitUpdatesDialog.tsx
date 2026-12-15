@@ -104,7 +104,7 @@ export function TransitUpdatesDialog({
         // Quien solo consulta no pierde nada al cerrar con un clic fuera.
         lockOutside={!readOnly}
         icon={NotebookPen}
-        title="Bitácora de tránsito"
+        title="Seguimiento de tránsito"
         description="Lo que se sabe del envío, anotado por compras mientras el artículo sigue en camino."
       >
         {isLoading ? (
@@ -117,7 +117,7 @@ export function TransitUpdatesDialog({
           <EmptyState
             tone="error"
             icon={History}
-            title="No se pudo cargar la bitácora"
+            title="No se pudo cargar el seguimiento"
             action={
               <Button variant="outline" onClick={() => refetch()}>
                 Reintentar
@@ -219,7 +219,7 @@ export function TransitUpdatesDialog({
               !readOnly && (
                 <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-muted/30 px-3.5 py-3 text-[13px] leading-snug text-muted-foreground dark:border-slate-700/60">
                   <Info className="mt-0.5 size-4 shrink-0" />
-                  El artículo ya no está en tránsito: la bitácora se conserva
+                  El artículo ya no está en tránsito: el seguimiento se conserva
                   para consulta, pero ya no admite cambios.
                 </p>
               )

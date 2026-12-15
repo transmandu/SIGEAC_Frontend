@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { uppercaseOnBlur } from "@/lib/form-normalize";
 import { getThirdPartyTypeLabel } from "@/lib/utils";
 import {
   THIRD_PARTY_TYPE_OPTIONS,
@@ -57,6 +58,7 @@ export function ThirdPartyFormFields({
                   disabled={disabled}
                   className={fieldClass}
                   {...field}
+                  onBlur={uppercaseOnBlur(field)}
                 />
               </FormControl>
               <FormMessage />

@@ -573,14 +573,6 @@ export default function ShareRequestsPanel({
           title="Detalles de la solicitud"
           lockOutside={false}
           className="z-100! sm:max-w-xl"
-          footer={
-            <DialogButton
-              tone="secondary"
-              onClick={() => setSelectedDetails(null)}
-            >
-              Cerrar
-            </DialogButton>
-          }
         >
           {selectedDetails && (
             <div className="flex flex-col gap-4">
