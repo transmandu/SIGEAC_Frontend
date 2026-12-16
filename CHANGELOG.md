@@ -1,3 +1,7 @@
+## v4.147.0 — 2026-12-16
+
+- feat: enhance inventory management with stock tracking and detail acc… (#482)
+
 ## v4.146.2 — 2026-12-16
 
 - refactor: Venezuela data integration (#481)
