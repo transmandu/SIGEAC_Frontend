@@ -24,7 +24,15 @@ export const groupedIndividuals = (article: GeneralArticle) => {
     Math.floor(Number(article.quantity ?? 0)) - stocked,
   );
 
-  return { total, anonymous, rows: total + (anonymous > 0 ? 1 : 0) };
+  return {
+    total,
+    anonymous,
+    rows: total + (anonymous > 0 ? 1 : 0),
+    /** Unidades que siguen en el almacén. */
+    stock: stocked + anonymous,
+    /** Todo lo registrado, incluido lo ya despachado o fuera del almacén. */
+    registered: total + anonymous,
+  };
 };
 
 export const buildGeneralColumns = (
@@ -155,13 +163,21 @@ export const buildGeneralColumns = (
       if (grouped) {
         return (
           <div className="flex flex-col items-center gap-1">
-            <Badge variant="outline" className="px-3 py-1 text-xs font-bold">
-              AGRUPADO ({grouped.rows})
-            </Badge>
+            {grouped.stock > 0 ? (
+              <Badge variant="outline" className="px-3 py-1 text-xs font-bold">
+                AGRUPADO ({grouped.stock})
+              </Badge>
+            ) : (
+              <Badge
+                variant="destructive"
+                className="px-3 py-1 text-xs font-bold"
+              >
+                NO DISPONIBLE
+              </Badge>
+            )}
             <span className="text-[11px] text-muted-foreground tabular-nums">
-              {grouped.total} identificado{grouped.total === 1 ? "" : "s"}
-              {grouped.anonymous > 0 &&
-                ` · ${grouped.anonymous} sin identificar`}
+              {grouped.registered} registrado
+              {grouped.registered === 1 ? "" : "s"} en total
             </span>
           </div>
         );

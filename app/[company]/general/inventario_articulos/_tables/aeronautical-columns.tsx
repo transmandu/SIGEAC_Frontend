@@ -148,12 +148,22 @@ const baseCols: AppColumnDef<CompanyInventoryArticle>[] = [
     cell: ({ row }) =>
       isGrouped(row.original) ? (
         <div className="flex justify-center">
-          <Badge
-            variant="outline"
-            className="px-3 py-1 text-xs font-bold whitespace-nowrap tabular-nums"
-          >
-            AGRUPADO ({row.original.serial_count})
-          </Badge>
+          {(row.original.stored_count ?? row.original.serial_count) > 0 ? (
+            <Badge
+              variant="outline"
+              className="px-3 py-1 text-xs font-bold whitespace-nowrap tabular-nums"
+            >
+              AGRUPADO ({row.original.stored_count ?? row.original.serial_count}
+              )
+            </Badge>
+          ) : (
+            <Badge
+              variant="destructive"
+              className="px-3 py-1 text-xs font-bold whitespace-nowrap"
+            >
+              NO DISPONIBLE
+            </Badge>
+          )}
         </div>
       ) : (
         <AvailabilityBadge

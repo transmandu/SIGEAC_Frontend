@@ -24,6 +24,62 @@ export const ARTICLE_STATUSES = [
 
 export type ArticleStatus = (typeof ARTICLE_STATUSES)[number];
 
+/**
+ * Grupos para ordenar las unidades de un grupo por estado: primero lo que hay
+ * en el almacén, luego lo que está en proceso de estarlo, después lo que existe
+ * pero está fuera y, al final, lo que definitivamente ya no está.
+ */
+const STATUS_GROUP_RANK: Record<string, number> = {
+  STORED: 0,
+  INTOOLBOX: 0,
+
+  INCOMING: 1,
+  CHECKING: 1,
+  QUARANTINE: 1,
+  PENDING_REINSPECTION: 1,
+  WAITING_FOR_FORMAT: 1,
+  WAITING_TO_LOCATE: 1,
+  TO_DETERMINATE: 1,
+  RESERVED: 1,
+
+  RECEPTION: 2,
+  TRANSIT: 2,
+  IN_TRANSFER: 2,
+  INUSE: 2,
+  SAFEKEEPING: 2,
+  SHELTERED: 2,
+  MAINTENANCE: 2,
+
+  DISPATCHED: 3,
+  DISPOSED: 3,
+  MERGED: 3,
+};
+
+/** Un estado desconocido cae entre "existe pero no está" y "ya no está". */
+const UNKNOWN_STATUS_RANK = 2;
+
+/** Clave de orden de un estado: grupo y, dentro del grupo, el flujo del artículo. */
+export const statusSortRank = (status?: string | null): number => {
+  const key = String(status ?? "")
+    .trim()
+    .toUpperCase();
+  const flow = (ARTICLE_STATUSES as readonly string[]).indexOf(key);
+
+  return (
+    (STATUS_GROUP_RANK[key] ?? UNKNOWN_STATUS_RANK) * 100 +
+    (flow < 0 ? 99 : flow)
+  );
+};
+
+/** Copia ordenada por estado; a igual estado conserva el orden de entrada. */
+export const sortByStatus = <T>(
+  items: readonly T[],
+  statusOf: (item: T) => string | null | undefined,
+): T[] =>
+  [...items].sort(
+    (a, b) => statusSortRank(statusOf(a)) - statusSortRank(statusOf(b)),
+  );
+
 /** Etiqueta legible en inglés; los valores con guión bajo se muestran separados. */
 export const formatStatusLabel = (status: string) =>
   status

@@ -7,6 +7,7 @@ import {
 import { useCompanyInventoryGeneralArticles } from "@/hooks/mantenimiento/almacen/inventario/useCompanyInventoryGeneralArticles";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
+import { useCanViewInventoryDetails } from "@/hooks/helpers/useCanViewInventoryDetails";
 import type { CompanyInventoryGeneralArticle } from "@/types/inventory";
 import { GeneralArticleIndividualsViewDialog } from "@/app/[company]/general/inventario_articulos/_components/GeneralArticleIndividualsViewDialog";
 import { DataTable } from "@/app/[company]/general/inventario_articulos/_tables/data-table";
@@ -25,6 +26,7 @@ export function GeneralInventory({ search, active }: Props) {
   const [selected, setSelected] =
     useState<CompanyInventoryGeneralArticle | null>(null);
   const [open, setOpen] = useState(false);
+  const canViewDetails = useCanViewInventoryDetails();
 
   if (isLoading) {
     return (
@@ -36,6 +38,13 @@ export function GeneralInventory({ search, active }: Props) {
 
   // Solo la fila agrupada tiene detalle que abrir; las demás no tienen nada
   // más que mostrar y las funciones de edición viven en el almacén.
+  // Con existencia cualquiera ve el detalle; sin existencia (NO DISPONIBLE)
+  // solo los roles que lo necesitan.
+  const canOpen = (row: CompanyInventoryGeneralArticle) => {
+    const grouped = groupedConsulta(row);
+    return !!grouped && (grouped.stock > 0 || canViewDetails);
+  };
+
   return (
     <>
       <DataTable
@@ -43,12 +52,12 @@ export function GeneralInventory({ search, active }: Props) {
         data={rows}
         isFetching={isFetching}
         onRowClick={(row) => {
-          if (!groupedConsulta(row)) return;
+          if (!canOpen(row)) return;
           setSelected(row);
           setOpen(true);
         }}
         rowClassName={(row) =>
-          groupedConsulta(row) ? "cursor-pointer hover:bg-muted/30" : ""
+          canOpen(row) ? "cursor-pointer hover:bg-muted/30" : ""
         }
         pagination={{
           ...pagination,

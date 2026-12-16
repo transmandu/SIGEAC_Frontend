@@ -64,6 +64,8 @@ function UnitsBody({
     filters,
     open,
   );
+  // El servidor ya las entrega por estado (lo que hay en el almacén arriba, lo
+  // despachado al final): se pagina allá, así que no se reordena aquí.
   const units = useMemo(() => data?.rows ?? [], [data]);
   const total = data?.total ?? 0;
   const [query, setQuery] = useState("");

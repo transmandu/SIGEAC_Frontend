@@ -24,7 +24,8 @@ export const groupedConsulta = (article: CompanyInventoryGeneralArticle) => {
   return {
     total,
     unidentified,
-    rows: total + (unidentified > 0 ? 1 : 0),
+    /** Unidades que siguen en el almacén: lo único que importa en consulta. */
+    stock: stocked + unidentified,
   };
 };
 
@@ -120,14 +121,21 @@ export const generalConsultaColumns: AppColumnDef<CompanyInventoryGeneralArticle
         if (grouped) {
           return (
             <div className="flex flex-col items-center gap-1">
-              <Badge variant="outline" className="px-3 py-1 text-xs font-bold">
-                AGRUPADO ({grouped.rows})
-              </Badge>
-              <span className="text-[11px] text-muted-foreground tabular-nums">
-                {grouped.total} identificado{grouped.total === 1 ? "" : "s"}
-                {grouped.unidentified > 0 &&
-                  ` · ${grouped.unidentified} sin identificar`}
-              </span>
+              {grouped.stock > 0 ? (
+                <Badge
+                  variant="outline"
+                  className="px-3 py-1 text-xs font-bold"
+                >
+                  AGRUPADO ({grouped.stock})
+                </Badge>
+              ) : (
+                <Badge
+                  variant="destructive"
+                  className="px-3 py-1 text-xs font-bold"
+                >
+                  NO DISPONIBLE
+                </Badge>
+              )}
             </div>
           );
         }
