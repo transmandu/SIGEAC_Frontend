@@ -72,7 +72,9 @@ const resolveCountryCode = (countryParam: string): string | null => {
   return raw?.isoCode ?? null;
 };
 
-const findVenezuelaEstado = (stateParam: string): VenezuelaEstado | undefined => {
+const findVenezuelaEstado = (
+  stateParam: string,
+): VenezuelaEstado | undefined => {
   const key = normalizeKey(stateParam);
   if (!key) return undefined;
 

@@ -24,5 +24,7 @@ export default function FormattedInstant({
 }: Props) {
   const companyTimeZone = useCompanyTimezone();
 
-  return <>{formatInstant(value, timeZone ?? companyTimeZone, format, fallback)}</>;
+  return (
+    <>{formatInstant(value, timeZone ?? companyTimeZone, format, fallback)}</>
+  );
 }

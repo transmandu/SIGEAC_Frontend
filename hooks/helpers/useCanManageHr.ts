@@ -7,9 +7,7 @@ const hasAnyRole = (
   roles: { name: string }[] | undefined,
   allowed: readonly string[],
 ): boolean =>
-  Boolean(
-    roles?.some((role) => allowed.includes(role.name.toUpperCase())),
-  );
+  Boolean(roles?.some((role) => allowed.includes(role.name.toUpperCase())));
 
 /**
  * Permite gestionar empleados, enlaces públicos, solicitudes de registro e

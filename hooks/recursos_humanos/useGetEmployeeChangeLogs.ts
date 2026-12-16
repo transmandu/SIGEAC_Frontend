@@ -4,9 +4,7 @@ import axiosInstance from "@/lib/axios";
 
 export type EmployeeChangeAction = "CREATED" | "UPDATED";
 export type EmployeeChangeSource =
-  | "SELF_SERVICE"
-  | "ADMIN_PANEL"
-  | "PUBLIC_LINK";
+  "SELF_SERVICE" | "ADMIN_PANEL" | "PUBLIC_LINK";
 export type EmployeeChangeRelationship = "SELF" | "OTHER";
 
 export interface EmployeeChangeLogFieldDiff {
@@ -28,7 +26,11 @@ export interface EmployeeChangeLogItem {
     dni: string;
     department: { id: number; name: string } | null;
     job_title: { id: number; name: string } | null;
-    location: { id: number; name: string | null; address: string | null } | null;
+    location: {
+      id: number;
+      name: string | null;
+      address: string | null;
+    } | null;
   } | null;
   actor: {
     user_id: number | null;
@@ -57,11 +59,7 @@ export interface EmployeeChangeLogsResponse {
 }
 
 export type EmployeeChangeSortBy =
-  | "employee"
-  | "action"
-  | "actor"
-  | "source"
-  | "created_at";
+  "employee" | "action" | "actor" | "source" | "created_at";
 
 export interface EmployeeChangeLogsParams {
   page?: number;

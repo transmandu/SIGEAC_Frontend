@@ -253,8 +253,7 @@ const AccountPage = () => {
                   icon={IdCard}
                   className={cn(
                     "h-full transition-shadow duration-300",
-                    highlightingBasicData &&
-                      "ring-2 ring-primary/50 shadow-xl",
+                    highlightingBasicData && "ring-2 ring-primary/50 shadow-xl",
                   )}
                   action={
                     canEditBasicData ? (

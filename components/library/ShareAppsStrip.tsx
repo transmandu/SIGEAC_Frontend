@@ -43,9 +43,7 @@ export function ShareAppsStrip({
   const fullMessage = `${text}\n${url}`;
   const emailSubject =
     subject?.trim() ||
-    (title?.trim()
-      ? `SIGEAC · ${title.trim()}`
-      : `SIGEAC · Enlace compartido`);
+    (title?.trim() ? `SIGEAC · ${title.trim()}` : `SIGEAC · Enlace compartido`);
 
   const handleNativeShare = async () => {
     try {

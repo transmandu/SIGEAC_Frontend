@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import axiosInstance from "@/lib/axios";
 import { notifyError } from "@/lib/notify-error";
 
-export type EmployeeUpdateLinkStatus = "ACTIVE" | "USED" | "EXPIRED" | "REVOKED";
+export type EmployeeUpdateLinkStatus =
+  "ACTIVE" | "USED" | "EXPIRED" | "REVOKED";
 
 export interface EmployeeUpdateLinkEmployee {
   id: number;

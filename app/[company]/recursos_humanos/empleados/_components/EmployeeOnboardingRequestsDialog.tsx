@@ -56,7 +56,10 @@ import {
   selectTriggerClass,
   textareaClass,
 } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
-import { PanelSection, PanelStaticLabel } from "@/components/forms/PanelSection";
+import {
+  PanelSection,
+  PanelStaticLabel,
+} from "@/components/forms/PanelSection";
 import { DialogButton } from "@/components/misc/DialogButton";
 import { EmptyState } from "@/components/misc/EmptyState";
 import FormattedInstant from "@/components/misc/FormattedInstant";

@@ -229,9 +229,10 @@ function BasicDataForm({
         onCancel={onClose}
         onSubmit={(event) => {
           event.stopPropagation();
-          void form.handleSubmit(onSubmit, invalidFormHandler(FIELD_LABELS))(
-            event,
-          );
+          void form.handleSubmit(
+            onSubmit,
+            invalidFormHandler(FIELD_LABELS),
+          )(event);
         }}
       >
         <PanelSection

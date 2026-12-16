@@ -8,7 +8,9 @@ export interface GeoOption {
   code?: string;
 }
 
-const fetchGeo = async (params: Record<string, string>): Promise<GeoOption[]> => {
+const fetchGeo = async (
+  params: Record<string, string>,
+): Promise<GeoOption[]> => {
   const qs = new URLSearchParams(params);
   const res = await fetch(`/api/geo?${qs.toString()}`);
   if (!res.ok) return [];

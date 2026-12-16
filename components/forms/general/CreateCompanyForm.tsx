@@ -406,7 +406,8 @@ export function CreateCompanyForm({ onClose }: FormProps) {
                                   variant="secondary"
                                   className="rounded-sm px-1 font-normal"
                                 >
-                                  {effectiveSelectedModules.length} seleccionados
+                                  {effectiveSelectedModules.length}{" "}
+                                  seleccionados
                                 </Badge>
                               ) : (
                                 effectiveSelectedModules.map((id) => {

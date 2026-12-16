@@ -229,7 +229,8 @@ export const useApproveEmployeeOnboardingRequest = () => {
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
       toast.success(
-        response.message ?? "Solicitud aprobada y empleado creado correctamente.",
+        response.message ??
+          "Solicitud aprobada y empleado creado correctamente.",
       );
     },
     onError: (error: unknown) => {

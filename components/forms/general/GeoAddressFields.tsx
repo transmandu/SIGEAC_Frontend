@@ -155,8 +155,7 @@ export function GeoLocationField({
 
   const { data: countries = [], isLoading: loadingCountries } =
     useGeoCountries();
-  const { data: states = [], isLoading: loadingStates } =
-    useGeoStates(country);
+  const { data: states = [], isLoading: loadingStates } = useGeoStates(country);
   const { data: cities = [], isLoading: loadingCities } = useGeoCities(
     country,
     state,
@@ -324,243 +323,248 @@ export function GeoLocationField({
       render={() => (
         <FormItem>
           <PanelFieldLabel preventClick>{label}</PanelFieldLabel>
-      <div className="relative">
-        <Popover open={open} onOpenChange={handleOpenChange} modal>
-          <TooltipProvider delayDuration={300}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={open}
-                    disabled={disabled}
-                    className={cn(
-                      selectTriggerClass,
-                      "w-full justify-between px-3 font-normal",
-                      canClear && "pr-14",
-                      !summaryText && "text-muted-foreground",
-                    )}
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <MapPin className="size-3.5 shrink-0 text-muted-foreground/80" />
-                      <span className="min-w-0 truncate text-left">
-                        {summaryText || "Seleccione país, estado, ciudad..."}
-                      </span>
-                    </span>
-                    <ChevronsUpDown className="ml-2 size-3.5 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-              </TooltipTrigger>
-              {summaryText && (
-                <TooltipContent side="top" className="max-w-xs text-xs">
-                  {summaryText}
-                </TooltipContent>
-              )}
-            </Tooltip>
-          </TooltipProvider>
-
-          <PopoverContent
-            align="center"
-            collisionPadding={12}
-            className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] overflow-hidden p-0"
-          >
-            {/* Cabecera secuencial de niveles */}
-            <div className="border-b border-border/70 bg-muted/35 px-3 py-2.5">
-              <div className="flex flex-wrap items-center gap-1">
-                {steps.map((step, idx) => {
-                  const unlocked = isStepUnlocked(step);
-                  const active = step === safeActiveStep;
-                  const value = valuesMap[step];
-                  return (
-                    <div key={step} className="flex items-center gap-1">
-                      {idx > 0 && (
-                        <ChevronRight className="size-3 shrink-0 text-muted-foreground/50" />
-                      )}
-                      <button
+          <div className="relative">
+            <Popover open={open} onOpenChange={handleOpenChange} modal>
+              <TooltipProvider delayDuration={300}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <PopoverTrigger asChild>
+                      <Button
                         type="button"
-                        disabled={!unlocked}
-                        onClick={() => {
-                          setActiveStep(step);
-                          setSearch("");
-                          setManualText(valuesMap[step] ?? "");
-                          focusSearchSoon();
-                        }}
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={open}
+                        disabled={disabled}
                         className={cn(
-                          "max-w-32 truncate rounded-md px-1.5 py-0.5 text-xs transition-colors",
-                          active
-                            ? "bg-primary/12 font-semibold text-primary"
-                            : value
-                              ? "bg-background/80 font-medium text-foreground hover:bg-background"
-                              : unlocked
-                                ? "text-muted-foreground hover:bg-muted hover:text-foreground"
-                                : "cursor-not-allowed text-muted-foreground/45",
+                          selectTriggerClass,
+                          "w-full justify-between px-3 font-normal",
+                          canClear && "pr-14",
+                          !summaryText && "text-muted-foreground",
                         )}
                       >
-                        {value || STEP_META[step].label}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <MapPin className="size-3.5 shrink-0 text-muted-foreground/80" />
+                          <span className="min-w-0 truncate text-left">
+                            {summaryText ||
+                              "Seleccione país, estado, ciudad..."}
+                          </span>
+                        </span>
+                        <ChevronsUpDown className="ml-2 size-3.5 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                  </TooltipTrigger>
+                  {summaryText && (
+                    <TooltipContent side="top" className="max-w-xs text-xs">
+                      {summaryText}
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              </TooltipProvider>
 
-            {/* Lista buscable o entrada manual de respaldo */}
-            {allowManualFallback ? (
-              <div className="space-y-2.5 p-3">
-                <p className="text-xs text-muted-foreground">
-                  No hay catálogo de {STEP_META[safeActiveStep].label.toLowerCase()}{" "}
-                  para {country}. Puede escribirlo manualmente:
-                </p>
-                <div className="flex items-center gap-2">
-                  <Input
-                    value={manualText}
-                    onChange={(event) => setManualText(event.target.value)}
-                    placeholder={`Ej: ${STEP_META[safeActiveStep].label.toUpperCase()}`}
-                    maxLength={100}
-                    className={fieldClass}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        if (manualText.trim()) {
-                          handleSelectValue(manualText);
-                        }
-                      }
-                    }}
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={!manualText.trim()}
-                    onClick={() => handleSelectValue(manualText)}
-                  >
-                    Aplicar
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <Command shouldFilter>
-                <CommandInput
-                  ref={inputRef}
-                  value={search}
-                  onValueChange={setSearch}
-                  placeholder={STEP_META[safeActiveStep].searchPlaceholder}
-                  className="h-9"
-                />
-                <CommandList className="max-h-56">
-                  <CommandEmpty>
-                    {stepConfig.loading ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Loader2 className="size-3.5 animate-spin" />
-                        Cargando {STEP_META[safeActiveStep].label.toLowerCase()}
-                        ...
-                      </span>
-                    ) : (
-                      STEP_META[safeActiveStep].emptyLabel
-                    )}
-                  </CommandEmpty>
-                  <CommandGroup>
-                    {stepConfig.options.map((opt) => {
-                      const selected =
-                        currentValueKey !== "" &&
-                        currentValueKey === normalizeKey(opt.value);
+              <PopoverContent
+                align="center"
+                collisionPadding={12}
+                className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] overflow-hidden p-0"
+              >
+                {/* Cabecera secuencial de niveles */}
+                <div className="border-b border-border/70 bg-muted/35 px-3 py-2.5">
+                  <div className="flex flex-wrap items-center gap-1">
+                    {steps.map((step, idx) => {
+                      const unlocked = isStepUnlocked(step);
+                      const active = step === safeActiveStep;
+                      const value = valuesMap[step];
                       return (
-                        <CommandItem
-                          key={opt.value}
-                          value={opt.label}
-                          onSelect={() => handleSelectValue(opt.value)}
-                        >
-                          <Check
+                        <div key={step} className="flex items-center gap-1">
+                          {idx > 0 && (
+                            <ChevronRight className="size-3 shrink-0 text-muted-foreground/50" />
+                          )}
+                          <button
+                            type="button"
+                            disabled={!unlocked}
+                            onClick={() => {
+                              setActiveStep(step);
+                              setSearch("");
+                              setManualText(valuesMap[step] ?? "");
+                              focusSearchSoon();
+                            }}
                             className={cn(
-                              "mr-2 size-3.5 shrink-0",
-                              selected ? "opacity-100" : "opacity-0",
+                              "max-w-32 truncate rounded-md px-1.5 py-0.5 text-xs transition-colors",
+                              active
+                                ? "bg-primary/12 font-semibold text-primary"
+                                : value
+                                  ? "bg-background/80 font-medium text-foreground hover:bg-background"
+                                  : unlocked
+                                    ? "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    : "cursor-not-allowed text-muted-foreground/45",
                             )}
-                          />
-                          <span className="min-w-0 truncate">{opt.label}</span>
-                        </CommandItem>
+                          >
+                            {value || STEP_META[step].label}
+                          </button>
+                        </div>
                       );
                     })}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            )}
+                  </div>
+                </div>
 
-            {/* Pie del selector: mismo lenguaje que DateField */}
-            <div className="flex items-center justify-between gap-2 border-t bg-muted/30 px-3 py-2">
-              <div className="flex items-center gap-1">
-                {activeStepIndex > 0 ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      const prev = steps[activeStepIndex - 1];
-                      setActiveStep(prev);
-                      setSearch("");
-                      setManualText(valuesMap[prev] ?? "");
-                      focusSearchSoon();
-                    }}
-                    className="h-8 gap-1 px-2 text-muted-foreground"
-                  >
-                    <ArrowLeft className="size-3.5" />
-                    Anterior
-                  </Button>
-                ) : summaryParts.length > 0 ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleClearAll}
-                    className="h-8 px-2 text-muted-foreground"
-                  >
-                    Borrar
-                  </Button>
+                {/* Lista buscable o entrada manual de respaldo */}
+                {allowManualFallback ? (
+                  <div className="space-y-2.5 p-3">
+                    <p className="text-xs text-muted-foreground">
+                      No hay catálogo de{" "}
+                      {STEP_META[safeActiveStep].label.toLowerCase()} para{" "}
+                      {country}. Puede escribirlo manualmente:
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={manualText}
+                        onChange={(event) => setManualText(event.target.value)}
+                        placeholder={`Ej: ${STEP_META[safeActiveStep].label.toUpperCase()}`}
+                        maxLength={100}
+                        className={fieldClass}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            if (manualText.trim()) {
+                              handleSelectValue(manualText);
+                            }
+                          }
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={!manualText.trim()}
+                        onClick={() => handleSelectValue(manualText)}
+                      >
+                        Aplicar
+                      </Button>
+                    </div>
+                  </div>
                 ) : (
-                  <span className="px-1 text-xs text-muted-foreground">
-                    Paso {activeStepIndex + 1} de {steps.length}
-                  </span>
+                  <Command shouldFilter>
+                    <CommandInput
+                      ref={inputRef}
+                      value={search}
+                      onValueChange={setSearch}
+                      placeholder={STEP_META[safeActiveStep].searchPlaceholder}
+                      className="h-9"
+                    />
+                    <CommandList className="max-h-56">
+                      <CommandEmpty>
+                        {stepConfig.loading ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Loader2 className="size-3.5 animate-spin" />
+                            Cargando{" "}
+                            {STEP_META[safeActiveStep].label.toLowerCase()}
+                            ...
+                          </span>
+                        ) : (
+                          STEP_META[safeActiveStep].emptyLabel
+                        )}
+                      </CommandEmpty>
+                      <CommandGroup>
+                        {stepConfig.options.map((opt) => {
+                          const selected =
+                            currentValueKey !== "" &&
+                            currentValueKey === normalizeKey(opt.value);
+                          return (
+                            <CommandItem
+                              key={opt.value}
+                              value={opt.label}
+                              onSelect={() => handleSelectValue(opt.value)}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 size-3.5 shrink-0",
+                                  selected ? "opacity-100" : "opacity-0",
+                                )}
+                              />
+                              <span className="min-w-0 truncate">
+                                {opt.label}
+                              </span>
+                            </CommandItem>
+                          );
+                        })}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
                 )}
-              </div>
 
-              <div className="flex items-center gap-1">
-                {activeStepIndex > 0 && summaryParts.length > 0 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleClearAll}
-                    className="h-8 px-2 text-muted-foreground"
-                  >
-                    Borrar
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2 font-medium text-primary hover:text-primary"
-                  onClick={() => setOpen(false)}
-                >
-                  Listo
-                </Button>
-              </div>
-            </div>
-          </PopoverContent>
-        </Popover>
+                {/* Pie del selector: mismo lenguaje que DateField */}
+                <div className="flex items-center justify-between gap-2 border-t bg-muted/30 px-3 py-2">
+                  <div className="flex items-center gap-1">
+                    {activeStepIndex > 0 ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const prev = steps[activeStepIndex - 1];
+                          setActiveStep(prev);
+                          setSearch("");
+                          setManualText(valuesMap[prev] ?? "");
+                          focusSearchSoon();
+                        }}
+                        className="h-8 gap-1 px-2 text-muted-foreground"
+                      >
+                        <ArrowLeft className="size-3.5" />
+                        Anterior
+                      </Button>
+                    ) : summaryParts.length > 0 ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleClearAll}
+                        className="h-8 px-2 text-muted-foreground"
+                      >
+                        Borrar
+                      </Button>
+                    ) : (
+                      <span className="px-1 text-xs text-muted-foreground">
+                        Paso {activeStepIndex + 1} de {steps.length}
+                      </span>
+                    )}
+                  </div>
 
-        {canClear && (
-          <button
-            type="button"
-            aria-label="Limpiar ubicación"
-            onClick={handleClearAll}
-            className="absolute top-1/2 right-8 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground/70 hover:bg-muted hover:text-foreground"
-          >
-            <X className="size-3.5" />
-          </button>
-        )}
-      </div>
-      <FormMessage />
+                  <div className="flex items-center gap-1">
+                    {activeStepIndex > 0 && summaryParts.length > 0 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleClearAll}
+                        className="h-8 px-2 text-muted-foreground"
+                      >
+                        Borrar
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 font-medium text-primary hover:text-primary"
+                      onClick={() => setOpen(false)}
+                    >
+                      Listo
+                    </Button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            {canClear && (
+              <button
+                type="button"
+                aria-label="Limpiar ubicación"
+                onClick={handleClearAll}
+                className="absolute top-1/2 right-8 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground/70 hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+          <FormMessage />
         </FormItem>
       )}
     />
@@ -583,11 +587,7 @@ export function GeoAddressFields({
 
   return (
     <>
-      <GeoLocationField
-        control={control}
-        prefix={prefix}
-        disabled={disabled}
-      />
+      <GeoLocationField control={control} prefix={prefix} disabled={disabled} />
 
       <FormField
         control={control}

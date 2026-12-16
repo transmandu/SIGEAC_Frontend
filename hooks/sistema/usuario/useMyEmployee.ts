@@ -14,11 +14,7 @@ export interface MyEmployeeLocation {
 }
 
 export type BasicDataField =
-  | "email"
-  | "blood_type"
-  | "phone"
-  | "birth_date"
-  | "address";
+  "email" | "blood_type" | "phone" | "birth_date" | "address";
 
 export interface BasicDataFieldCooldown {
   last_updated_at: string;
@@ -48,7 +44,9 @@ export interface MyEmployee {
   user_id: number;
   photo_url: string | null;
   photo_url_lg: string | null;
-  basic_data_cooldowns?: Partial<Record<BasicDataField, BasicDataFieldCooldown>>;
+  basic_data_cooldowns?: Partial<
+    Record<BasicDataField, BasicDataFieldCooldown>
+  >;
 }
 
 export interface UpdateMyEmployeeBasicDataPayload {

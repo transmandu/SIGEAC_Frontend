@@ -130,8 +130,7 @@ const EmployeePage = () => {
     const actorFilter = getFilter("actor");
     const sourceFilter = getFilter("source");
     const dateRange = getFilter("created_at") as
-      | DateRangeFilterValue
-      | undefined;
+      DateRangeFilterValue | undefined;
 
     const activeSort = activitySorting[0];
     const sortBy =
@@ -165,7 +164,11 @@ const EmployeePage = () => {
       from: dateRange?.from || undefined,
       to: dateRange?.to || undefined,
       sort_by: sortBy,
-      sort_dir: sortBy ? (activeSort.desc ? ("desc" as const) : ("asc" as const)) : undefined,
+      sort_dir: sortBy
+        ? activeSort.desc
+          ? ("desc" as const)
+          : ("asc" as const)
+        : undefined,
     };
   }, [
     activityPageIndex,
@@ -259,9 +262,7 @@ const EmployeePage = () => {
                 animate={
                   reduceMotion ? { opacity: 1 } : { opacity: 1, height: "auto" }
                 }
-                exit={
-                  reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }
-                }
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
                 transition={{ duration: 0.2, ease: "easeOut" }}
                 className="overflow-hidden"
               >

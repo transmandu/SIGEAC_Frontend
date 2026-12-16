@@ -18,7 +18,10 @@ import {
   FormDialogFooter,
 } from "@/components/dialogs/shared/FormDialogContent";
 import { selectTriggerClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
-import { PanelSection, PanelStaticLabel } from "@/components/forms/PanelSection";
+import {
+  PanelSection,
+  PanelStaticLabel,
+} from "@/components/forms/PanelSection";
 import { ShareLinkResult } from "@/components/library/ShareLinkResult";
 import { DialogButton } from "@/components/misc/DialogButton";
 import { EmptyState } from "@/components/misc/EmptyState";

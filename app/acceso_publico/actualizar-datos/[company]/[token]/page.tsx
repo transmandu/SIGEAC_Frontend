@@ -260,7 +260,8 @@ function PublicBasicDataForm({
     defaultValues: toInitialValues(employee),
   });
 
-  const documentLabel = `${employee.dni_type ? `${employee.dni_type}-` : ""}${employee.dni}`.toUpperCase();
+  const documentLabel =
+    `${employee.dni_type ? `${employee.dni_type}-` : ""}${employee.dni}`.toUpperCase();
 
   const onSubmit = async (values: BasicDataValues) => {
     const diff = diffBasicData(employee, values);
@@ -272,13 +273,10 @@ function PublicBasicDataForm({
 
     setSubmitting(true);
     try {
-      await axiosInstance.patch(
-        `/${company}/public/employee-update/${token}`,
-        {
-          dni,
-          ...diff,
-        },
-      );
+      await axiosInstance.patch(`/${company}/public/employee-update/${token}`, {
+        dni,
+        ...diff,
+      });
       onSuccess();
     } catch (error) {
       if (isAxiosError(error)) {
@@ -341,9 +339,10 @@ function PublicBasicDataForm({
         <form
           onSubmit={(event) => {
             event.stopPropagation();
-            void form.handleSubmit(onSubmit, invalidFormHandler(FIELD_LABELS))(
-              event,
-            );
+            void form.handleSubmit(
+              onSubmit,
+              invalidFormHandler(FIELD_LABELS),
+            )(event);
           }}
           className="space-y-5"
         >
@@ -490,8 +489,8 @@ function PublicBasicDataForm({
 
           <div className="flex flex-col-reverse items-stretch justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-5 py-3.5 sm:flex-row sm:items-center dark:border-slate-700/60 dark:bg-slate-900/60">
             <p className="text-xs text-muted-foreground">
-              Al guardar, este enlace se marcará como utilizado y dejará de estar
-              disponible.
+              Al guardar, este enlace se marcará como utilizado y dejará de
+              estar disponible.
             </p>
             <Button
               type="submit"
@@ -640,8 +639,7 @@ export default function PublicEmployeeUpdatePage() {
       if (isAxiosError(error)) {
         const httpStatus = error.response?.status;
         const body = error.response?.data as
-          | { message?: string; status?: LinkStatus }
-          | undefined;
+          { message?: string; status?: LinkStatus } | undefined;
 
         if (httpStatus === 422) {
           setDniError(

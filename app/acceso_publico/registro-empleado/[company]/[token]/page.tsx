@@ -33,10 +33,7 @@ import { cn } from "@/lib/utils";
 import { zodResolver } from "@/lib/zod-resolver";
 
 type OnboardingLinkStatus =
-  | "active"
-  | "disabled"
-  | "already_submitted"
-  | "not_found";
+  "active" | "disabled" | "already_submitted" | "not_found";
 type SessionAction = "none" | "open_create_form" | "redirect_dashboard";
 
 interface PublicOnboardingInfo {
@@ -59,17 +56,26 @@ const readDeviceSubmissionLock = (
 ): boolean => {
   if (typeof window === "undefined" || !company || !token) return false;
   try {
-    const raw = window.localStorage.getItem(submissionStorageKey(company, token));
+    const raw = window.localStorage.getItem(
+      submissionStorageKey(company, token),
+    );
     if (!raw) return false;
     const parsed = JSON.parse(raw) as {
       submittedAt?: number;
       linkUpdatedAt?: string | null;
     };
-    if (!parsed.submittedAt || Date.now() - parsed.submittedAt > DEVICE_LOCK_TTL_MS) {
+    if (
+      !parsed.submittedAt ||
+      Date.now() - parsed.submittedAt > DEVICE_LOCK_TTL_MS
+    ) {
       window.localStorage.removeItem(submissionStorageKey(company, token));
       return false;
     }
-    if (linkUpdatedAt && parsed.linkUpdatedAt && parsed.linkUpdatedAt !== linkUpdatedAt) {
+    if (
+      linkUpdatedAt &&
+      parsed.linkUpdatedAt &&
+      parsed.linkUpdatedAt !== linkUpdatedAt
+    ) {
       window.localStorage.removeItem(submissionStorageKey(company, token));
       return false;
     }
@@ -88,7 +94,10 @@ const writeDeviceSubmissionLock = (
   try {
     window.localStorage.setItem(
       submissionStorageKey(company, token),
-      JSON.stringify({ submittedAt: Date.now(), linkUpdatedAt: linkUpdatedAt ?? null }),
+      JSON.stringify({
+        submittedAt: Date.now(),
+        linkUpdatedAt: linkUpdatedAt ?? null,
+      }),
     );
   } catch {
     // Modo privado o almacenamiento lleno: el backend mantiene la guardia por IP.
@@ -357,8 +366,7 @@ export default function PublicEmployeeOnboardingPage() {
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 404) {
         const body = error.response.data as
-          | Partial<PublicOnboardingInfo>
-          | undefined;
+          Partial<PublicOnboardingInfo> | undefined;
         return {
           status: "not_found",
           session_action: "none",

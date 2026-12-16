@@ -951,8 +951,9 @@ export function EmployeeFormFields({
                       }
                       onToggle={() =>
                         setOpenRefIndex((current) =>
-                          (current === null ? effectiveOpenRefIndex : current) ===
-                          index
+                          (current === null
+                            ? effectiveOpenRefIndex
+                            : current) === index
                             ? null
                             : index,
                         )

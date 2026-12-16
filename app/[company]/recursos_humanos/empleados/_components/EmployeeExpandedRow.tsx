@@ -1,7 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Contact, IdCard, KeyRound, Users, type LucideIcon } from "lucide-react";
+import {
+  Contact,
+  IdCard,
+  KeyRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 import {
   EDUCATION_LEVEL_LABELS,
