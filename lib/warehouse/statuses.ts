@@ -65,7 +65,10 @@ export const statusSortRank = (status?: string | null): number => {
     .toUpperCase();
   const flow = (ARTICLE_STATUSES as readonly string[]).indexOf(key);
 
-  return (STATUS_GROUP_RANK[key] ?? UNKNOWN_STATUS_RANK) * 100 + (flow < 0 ? 99 : flow);
+  return (
+    (STATUS_GROUP_RANK[key] ?? UNKNOWN_STATUS_RANK) * 100 +
+    (flow < 0 ? 99 : flow)
+  );
 };
 
 /** Copia ordenada por estado; a igual estado conserva el orden de entrada. */
@@ -73,7 +76,9 @@ export const sortByStatus = <T>(
   items: readonly T[],
   statusOf: (item: T) => string | null | undefined,
 ): T[] =>
-  [...items].sort((a, b) => statusSortRank(statusOf(a)) - statusSortRank(statusOf(b)));
+  [...items].sort(
+    (a, b) => statusSortRank(statusOf(a)) - statusSortRank(statusOf(b)),
+  );
 
 /** Etiqueta legible en inglés; los valores con guión bajo se muestran separados. */
 export const formatStatusLabel = (status: string) =>
