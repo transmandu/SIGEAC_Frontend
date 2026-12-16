@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { City, Country, State } from "country-state-city";
-import venezuela, { type VenezuelaEstado } from "venezuela";
+import { venezuelaEstados, type VenezuelaEstado } from "@/lib/data/venezuela";
 
 export interface GeoOption {
   value: string;
@@ -78,7 +78,7 @@ const findVenezuelaEstado = (
   const key = normalizeKey(stateParam);
   if (!key) return undefined;
 
-  return venezuela.pais.find((e) => {
+  return venezuelaEstados.find((e) => {
     const estadoKey = normalizeKey(e.estado);
     if (estadoKey === key) return true;
     // Alias histórico: Vargas <-> La Guaira
@@ -130,7 +130,7 @@ export async function GET(request: NextRequest) {
   if (type === "states") {
     if (countryCode === "VE") {
       const options = uniqueSortedOptions(
-        venezuela.pais.map((e) =>
+        venezuelaEstados.map((e) =>
           normalizeKey(e.estado) === "VARGAS" ? "LA GUAIRA" : e.estado,
         ),
       );
