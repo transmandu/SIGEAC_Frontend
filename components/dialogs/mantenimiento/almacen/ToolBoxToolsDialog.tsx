@@ -40,9 +40,9 @@ const ToolBoxToolsDialog = ({ tools, individuals, name }: DialogProps) => {
       <DialogTrigger asChild>
         <Button variant="outline">Ver Herramientas</Button>
       </DialogTrigger>
-      <DialogContent>
-        <div className="mx-auto w-full max-w-md">
-          <DialogHeader className="flex flex-row justify-between items-center">
+      <DialogContent className="max-h-[90dvh] overflow-hidden">
+        <div className="mx-auto flex max-h-[calc(90dvh-3rem)] min-h-0 w-full max-w-md flex-col">
+          <DialogHeader className="flex shrink-0 flex-row justify-between items-center">
             <div className="flex flex-col gap-1">
               <DialogTitle>Herramientas para: {name}</DialogTitle>
               <DialogDescription>
@@ -61,6 +61,7 @@ const ToolBoxToolsDialog = ({ tools, individuals, name }: DialogProps) => {
               alt="logo"
             />
           </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto pr-1">
           <div className="flex flex-col gap-2">
             {tools?.map((tool, index) => (
               <div
@@ -115,7 +116,8 @@ const ToolBoxToolsDialog = ({ tools, individuals, name }: DialogProps) => {
               ))}
             </div>
           )}
-          <DialogFooter>
+          </div>
+          <DialogFooter className="shrink-0 pt-3">
             <DialogClose asChild>
               <Button variant="outline">Cerrar</Button>
             </DialogClose>
