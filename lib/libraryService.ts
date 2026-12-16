@@ -1,4 +1,7 @@
-import axiosInstance, { MEDIA_TRANSFER_TIMEOUT } from "./axios";
+import axiosInstance, {
+  MEDIA_TRANSFER_TIMEOUT,
+  PDF_GENERATION_TIMEOUT,
+} from "./axios";
 
 export interface Document {
   id: number;
@@ -331,6 +334,7 @@ const libraryService = {
         `/${company}/library/versions/${documentId}/view`,
         {
           responseType: "blob",
+          timeout: PDF_GENERATION_TIMEOUT,
         },
       );
       return URL.createObjectURL(response.data);
@@ -341,6 +345,7 @@ const libraryService = {
       `/${company}/library/view/${documentId}`,
       {
         responseType: "blob",
+        timeout: PDF_GENERATION_TIMEOUT,
       },
     );
     return URL.createObjectURL(response.data);
@@ -484,6 +489,26 @@ const libraryService = {
   ) => {
     const response = await axiosInstance.post(
       `/${company}/library/folders`,
+      data,
+    );
+    return response.data;
+  },
+
+  ensureFolderPaths: async (
+    company: string,
+    data: {
+      department_id: number;
+      base_path?: string;
+      paths: string[];
+    },
+  ): Promise<{
+    status: string;
+    created: number;
+    resolved_paths: Record<string, string>;
+    folders: FolderNode[];
+  }> => {
+    const response = await axiosInstance.post(
+      `/${company}/library/folders/ensure-paths`,
       data,
     );
     return response.data;

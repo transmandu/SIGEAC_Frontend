@@ -1,3 +1,11 @@
+## v4.144.0 — 2026-12-16
+
+- feat: enhance file upload functionality and folder structure management (#477)
+
+## v4.143.0 — 2026-12-15
+
+- feat(sms): add Turnstile captcha to public SMS forms (#476)
+
 ## v4.142.0 — 2026-12-14
 
 - feat(sms): add external audit questionnaire and audit minute screens (#475)

@@ -26,6 +26,7 @@ interface ObligatoryReportData {
   image?: File | string;
   document?: File | string;
   library_folder_paths?: string[];
+  captcha_token?: string;
 }
 
 interface UpdateObligatoryReportData {

@@ -60,16 +60,20 @@ import { PhoneInput } from "@/components/ui/PhoneInput";
 import { phoneSchema } from "@/lib/phone";
 import { fullName } from "@/lib/person-name";
 import { parseCalendarDate } from "@/lib/date";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
+import { useTurnstileCaptcha } from "@/hooks/security/useTurnstileCaptcha";
 interface FormProps {
   isEditing?: boolean;
   initialData?: ObligatoryReport;
   onClose: () => void;
+  requireCaptcha?: boolean;
 }
 
 export function CreateGeneralObligatoryReportForm({
   onClose,
   isEditing,
   initialData,
+  requireCaptcha = false,
 }: FormProps) {
   const FormSchema = z
     .object({
@@ -162,6 +166,7 @@ export function CreateGeneralObligatoryReportForm({
 
   const { createObligatoryReport } = useCreateObligatoryReport();
   const { company } = useParams<{ company: string }>();
+  const captcha = useTurnstileCaptcha(requireCaptcha);
 
   const [isSubmitted, setIsSubmitted] = useState(false);
 
@@ -242,6 +247,9 @@ export function CreateGeneralObligatoryReportForm({
   });
 
   const onSubmit = async (data: FormSchemaType) => {
+    const captchaToken = captcha.requireToken();
+    if (captcha.enabled && !captchaToken) return;
+
     const value = {
       incident_location: data.incident_location,
       description: data.description,
@@ -262,12 +270,14 @@ export function CreateGeneralObligatoryReportForm({
       status: "PROCESO",
       email: data.email,
       phone_number: data.phone_number,
+      ...(captchaToken ? { captcha_token: captchaToken } : {}),
     };
 
     try {
       await createObligatoryReport.mutateAsync({ company, data: value });
       setIsSubmitted(true);
     } catch (error) {
+      if (captcha.enabled) captcha.reset();
       console.error("Error al crear reporte:", error);
     }
   };
@@ -855,7 +865,30 @@ export function CreateGeneralObligatoryReportForm({
           <p className="text-muted-foreground">SIGEAC</p>
           <Separator className="flex-1" />
         </div>
-        <Button type="submit">Enviar reporte</Button>
+        {captcha.enabled && (
+          <div className="space-y-2">
+            <TurnstileWidget
+              key={captcha.resetKey}
+              onVerify={captcha.onVerify}
+              onExpire={captcha.onExpire}
+              onError={captcha.onError}
+            />
+            {captcha.error && (
+              <p role="alert" className="text-sm text-destructive text-center">
+                {captcha.error}
+              </p>
+            )}
+          </div>
+        )}
+        <Button
+          type="submit"
+          disabled={
+            createObligatoryReport.isPending ||
+            (captcha.enabled && !captcha.token)
+          }
+        >
+          Enviar reporte
+        </Button>
       </form>
     </Form>
   );

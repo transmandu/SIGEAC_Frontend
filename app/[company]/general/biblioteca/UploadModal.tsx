@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarClock,
+  CheckCircle2,
+  ChevronRight,
+  CopyCheck,
   FileText,
   FileUp,
+  Folder,
+  FolderUp,
+  Loader2,
+  Plus,
   Tags,
   UploadCloud,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,16 +25,26 @@ import {
   useLibraryMaxVideoMb,
 } from "@/hooks/general/useCompanySettings";
 import axiosInstance from "@/lib/axios";
+import { describeApiError } from "@/lib/api-error";
 import libraryService, { FolderNode } from "@/lib/libraryService";
 import { notifyError } from "@/lib/notify-error";
+import { fileKindOf } from "@/lib/Library/document-info";
+import { extensionOf } from "@/lib/Library/preview";
 import {
   ACCEPTED_MIME_TYPES,
   ALLOWED_EXTENSIONS,
   MAX_FILE_BYTES,
   TYPES_LABEL,
+  fileProblem,
   isVideoFile,
   maxBytesForLibraryFile,
 } from "@/lib/Library/upload-rules";
+import {
+  extractDirectoryInputFiles,
+  extractDroppedEntries,
+  MAX_BATCH_FILES,
+  type DroppedFileEntry,
+} from "@/lib/Library/folder-drop";
 import {
   renderVideoThumbnailFromFile,
   storeThumbnail,
@@ -44,24 +62,95 @@ import {
 } from "@/components/forms/PanelSection";
 import { DateField } from "@/components/misc/DateField";
 import { FilePickerField } from "@/components/misc/FilePickerField";
+import { TagBadge } from "@/components/misc/TagBadge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 interface UploadModalProps {
   company: string;
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  /** Se llama cuando la subida creó carpetas nuevas en un departamento. */
+  onFoldersChanged?: (departmentId: number) => Promise<void> | void;
   departmentId: number | null;
   folders: FolderNode[];
   /** Carpeta que se está viendo: es el destino por defecto ("" = raíz). */
   currentFolderPath?: string;
-  /** Archivo soltado sobre el panel: el formulario se abre ya con él elegido. */
+  /** Archivo suelto soltado sobre el panel (compatibilidad). */
   initialFile?: File | null;
+  /** Uno o varios archivos soltados sobre el panel (compatibilidad). */
+  initialFiles?: File[];
+  /** Archivos con su ruta relativa de subcarpeta (soporta subida de carpetas). */
+  initialEntries?: DroppedFileEntry[];
+  /** Subcarpetas vacías dentro de una carpeta soltada. */
+  initialEmptyFolders?: string[];
+}
+
+interface UploadItem {
+  id: string;
+  file: File;
+  /** Subcarpeta relativa a crear/reutilizar bajo `folderPath` (ej. "Capacitacion/Videos"). */
+  relativeFolder: string;
+  title: string;
+  titleTouched: boolean;
+  versionLabel: string;
+  chosenDepartmentId: string | null;
+  categoryId: string;
+  creatingCategory: boolean;
+  newCategoryName: string;
+  folderPath: string;
+  hasExpiry: boolean;
+  expirationDate: string;
+  status: "pending" | "uploading" | "done" | "error";
+  progress: number;
+  error?: string;
 }
 
 const ROOT = "/";
+
+/** Nombre base del archivo sin extensión, acotado al máximo del título. */
+const titleFromFile = (candidate?: File | null): string => {
+  if (!candidate) return "";
+  const base = candidate.name.replace(/\.[^/.]+$/, "").trim();
+  return (base || candidate.name.trim()).slice(0, 255);
+};
+
+const formatFileSize = (bytes: number): string =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+const makeItem = (
+  file: File,
+  index: number,
+  defaultFolder: string,
+  relativeFolder = "",
+): UploadItem => ({
+  id: `${file.name}-${file.size}-${file.lastModified}-${index}-${Math.random().toString(36).slice(2, 7)}`,
+  file,
+  relativeFolder,
+  title: titleFromFile(file),
+  titleTouched: false,
+  versionLabel: "",
+  chosenDepartmentId: null,
+  categoryId: "",
+  creatingCategory: false,
+  newCategoryName: "",
+  folderPath: defaultFolder || ROOT,
+  hasExpiry: false,
+  expirationDate: "",
+  status: "pending",
+  progress: 0,
+});
 
 const flattenFolders = (
   nodes: FolderNode[],
@@ -77,12 +166,28 @@ export default function UploadModal({
   isOpen,
   onClose,
   onSuccess,
+  onFoldersChanged,
   departmentId,
   folders,
   currentFolderPath = "",
   initialFile = null,
+  initialFiles,
+  initialEntries,
+  initialEmptyFolders = [],
 }: UploadModalProps) {
   const { registerTour, unregisterTour } = useTourContext();
+
+  const resolvedInitialEntries = useMemo<DroppedFileEntry[]>(() => {
+    if (initialEntries && initialEntries.length > 0) return initialEntries;
+    if (initialFiles && initialFiles.length > 0) {
+      return initialFiles.map((file) => ({ file, relativeFolder: "" }));
+    }
+    return initialFile ? [{ file: initialFile, relativeFolder: "" }] : [];
+  }, [initialEntries, initialFiles, initialFile]);
+
+  const isMultiInitial =
+    resolvedInitialEntries.length > 1 ||
+    resolvedInitialEntries.some((e) => e.relativeFolder !== "");
 
   useEffect(() => {
     if (isOpen) {
@@ -100,10 +205,14 @@ export default function UploadModal({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <FormDialogContent
         icon={UploadCloud}
-        title="Subir documento"
-        description="El archivo queda como la primera versión del documento."
+        title={isMultiInitial ? "Subir documentos" : "Subir documento"}
+        description={
+          isMultiInitial
+            ? "Despliegue cada archivo para revisar o editar su título, versión, clasificación y vigencia."
+            : "El archivo queda como la primera versión del documento."
+        }
         tourId="biblioteca-upload-title"
-        className="sm:max-w-xl"
+        className={isMultiInitial ? "sm:max-w-2xl" : "sm:max-w-xl"}
       >
         {/* El formulario vive dentro del diálogo: al cerrarlo se desmonta y
             la próxima vez que se abre parte limpio. */}
@@ -111,45 +220,80 @@ export default function UploadModal({
           company={company}
           onClose={onClose}
           onSuccess={onSuccess}
+          onFoldersChanged={onFoldersChanged}
           departmentId={departmentId}
           folders={folders}
           currentFolderPath={currentFolderPath}
-          initialFile={initialFile}
+          initialEntries={resolvedInitialEntries}
+          initialEmptyFolders={initialEmptyFolders}
         />
       </FormDialogContent>
     </Dialog>
   );
 }
 
+const DIRECTORY_INPUT_PROPS = {
+  webkitdirectory: "",
+  directory: "",
+} as React.InputHTMLAttributes<HTMLInputElement>;
+
 function UploadForm({
   company,
   onClose,
   onSuccess,
+  onFoldersChanged,
   departmentId,
   folders,
   currentFolderPath,
-  initialFile,
-}: Omit<UploadModalProps, "isOpen">) {
+  initialEntries,
+  initialEmptyFolders,
+}: {
+  company: string;
+  onClose: () => void;
+  onSuccess: () => void;
+  onFoldersChanged?: (departmentId: number) => Promise<void> | void;
+  departmentId: number | null;
+  folders: FolderNode[];
+  currentFolderPath: string;
+  initialEntries: DroppedFileEntry[];
+  initialEmptyFolders: string[];
+}) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const addMoreInputRef = useRef<HTMLInputElement>(null);
+  const addFolderInputRef = useRef<HTMLInputElement>(null);
+  const defaultFolder = currentFolderPath || ROOT;
 
-  const [file, setFile] = useState<File | undefined>(initialFile ?? undefined);
-  const [title, setTitle] = useState("");
-  const [versionLabel, setVersionLabel] = useState("");
-  const [chosenDepartmentId, setChosenDepartmentId] = useState<string | null>(
-    null,
+  const [items, setItems] = useState<UploadItem[]>(() =>
+    initialEntries.map((entry, i) =>
+      makeItem(entry.file, i, defaultFolder, entry.relativeFolder),
+    ),
   );
-  const [categoryId, setCategoryId] = useState("");
-  const [creatingCategory, setCreatingCategory] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [folderPath, setFolderPath] = useState(currentFolderPath || ROOT);
-  const [hasExpiry, setHasExpiry] = useState(false);
-  const [expirationDate, setExpirationDate] = useState("");
+  const [emptyFolders, setEmptyFolders] = useState<string[]>(
+    () => initialEmptyFolders,
+  );
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  // Al entrar con varios archivos despliega el primero por defecto; `""` indica
+  // que el usuario contrajo explícitamente todos.
+  const effectiveExpandedId =
+    items.length > 1
+      ? expandedId === ""
+        ? null
+        : expandedId !== null && items.some((it) => it.id === expandedId)
+          ? expandedId
+          : (items.find((it) => it.status !== "done")?.id ??
+            items[0]?.id ??
+            null)
+      : null;
+
   const [saving, setSaving] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const libraryAdminUserIds = useLibraryAdminUserIds();
   const maxVideoMb = useLibraryMaxVideoMb();
+
+  const isMulti = items.length > 1;
+  const singleItem = items.length === 1 ? items[0] : undefined;
 
   const { isLibraryAdmin, userDepartmentId } = useMemo(() => {
     return {
@@ -197,7 +341,6 @@ function UploadForm({
     : departments.length === 1
       ? String(departments[0].id)
       : "";
-  const selectedDepartmentId = chosenDepartmentId ?? defaultDepartmentId;
   const departmentLocked = !!departmentId || departments.length === 1;
 
   const departmentOptions = useMemo(
@@ -220,241 +363,921 @@ function UploadForm({
     [folders],
   );
 
-  const trimmedTitle = title.trim();
-  const hasCategory = creatingCategory
-    ? newCategoryName.trim() !== ""
-    : categoryId !== "";
-  const canSave =
-    !!file &&
-    trimmedTitle !== "" &&
-    selectedDepartmentId !== "" &&
-    hasCategory &&
-    (!hasExpiry || expirationDate !== "") &&
-    !loadingData;
-
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!canSave || !file) return;
-
-    const selectedDepartment = departments.find(
-      (d) => String(d.id) === selectedDepartmentId,
+  const patchItem = (id: string, patch: Partial<UploadItem>) => {
+    setItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
     );
+  };
 
-    const data = new FormData();
-    data.append("file", file);
-    data.append("title", trimmedTitle);
-    data.append("department_id", selectedDepartmentId);
-    data.append("department_name", selectedDepartment?.name ?? "");
-    data.append("category_id", creatingCategory ? "otro" : categoryId);
-    if (creatingCategory)
-      data.append("new_category_name", newCategoryName.trim());
-    if (folderPath !== ROOT) data.append("folder_path", folderPath);
-    if (versionLabel.trim()) data.append("version_label", versionLabel.trim());
-    data.append("requires_expiry", hasExpiry ? "1" : "0");
-    if (hasExpiry && expirationDate)
-      data.append("expiration_date", expirationDate);
+  const handleSingleFileChange = (nextFile: File | undefined) => {
+    if (!nextFile) {
+      setItems([]);
+      setEmptyFolders([]);
+      return;
+    }
+    setItems((prev) => {
+      const current = prev[0];
+      if (!current) return [makeItem(nextFile, 0, defaultFolder)];
+      const nextTitle =
+        current.titleTouched && current.title.trim() !== ""
+          ? current.title
+          : titleFromFile(nextFile);
+      return [
+        {
+          ...current,
+          file: nextFile,
+          title: nextTitle,
+          status: "pending",
+          progress: 0,
+          error: undefined,
+        },
+      ];
+    });
+  };
 
-    setSaving(true);
-    try {
-      setUploadProgress(0);
-      const uploaded = await libraryService.uploadDocument(
-        company,
-        data,
-        setUploadProgress,
+  const appendEntries = (
+    entries: DroppedFileEntry[],
+    extraEmptyFolders: string[] = [],
+    truncated = false,
+  ) => {
+    if (truncated) {
+      toast.warning(
+        `Se cargaron los primeros ${MAX_BATCH_FILES} archivos del lote (límite por subida).`,
       );
-      if (isVideoFile(file) && uploaded?.id) {
-        const thumb = await renderVideoThumbnailFromFile(file).catch(
-          () => null,
+    }
+    if (entries.length === 0) return;
+
+    const valid: DroppedFileEntry[] = [];
+    let firstProblem: string | null = null;
+    for (const entry of entries) {
+      const problem = fileProblem(entry.file, maxVideoMb);
+      if (problem) {
+        firstProblem ??= problem;
+      } else {
+        valid.push(entry);
+      }
+    }
+
+    if (valid.length === 0) {
+      if (firstProblem) toast.error(firstProblem);
+      return;
+    }
+
+    const rejected = entries.length - valid.length;
+    if (rejected > 0) {
+      toast.warning(
+        rejected === 1
+          ? "Se omitió 1 archivo por formato o tamaño no permitido."
+          : `Se omitieron ${rejected} archivos por formato o tamaño no permitido.`,
+      );
+    }
+
+    setItems((prev) => {
+      const remaining = Math.max(0, MAX_BATCH_FILES - prev.length);
+      if (remaining === 0) {
+        toast.warning(`Máximo ${MAX_BATCH_FILES} archivos por lote.`);
+        return prev;
+      }
+      const slice = valid.slice(0, remaining);
+      if (valid.length > remaining) {
+        toast.warning(
+          `Solo se agregaron ${remaining} archivos para no superar el límite de ${MAX_BATCH_FILES}.`,
         );
-        if (thumb) {
-          await storeThumbnail(company, Number(uploaded.id), thumb);
-        }
       }
-      toast.success("Documento subido");
-      // Una categoría creada al subir debe aparecer ya en los filtros y en este
-      // mismo selector; comparten la consulta con la página.
-      if (creatingCategory) {
-        await queryClient.invalidateQueries({
-          queryKey: ["library-categories", company],
-        });
-      }
-      await queryClient.invalidateQueries({
-        queryKey: ["library-storage-stats", company],
-      });
-      await onSuccess();
-      onClose();
-    } catch (error) {
-      notifyError(error, { action: "guardar el documento" });
-    } finally {
-      setSaving(false);
-      setUploadProgress(null);
+      const added = slice.map((entry, idx) =>
+        makeItem(
+          entry.file,
+          prev.length + idx,
+          defaultFolder,
+          entry.relativeFolder,
+        ),
+      );
+      return [...prev, ...added];
+    });
+
+    if (extraEmptyFolders.length > 0) {
+      setEmptyFolders((prev) =>
+        Array.from(new Set([...prev, ...extraEmptyFolders])),
+      );
     }
   };
 
-  return (
-    <ArticleFormShell
-      onSubmit={handleSubmit}
-      onCancel={onClose}
-      busy={saving}
-      canSave={canSave}
-      submitLabel={saving ? "Subiendo..." : "Guardar documento"}
-      submitIcon={<UploadCloud />}
-      submitTourId="biblioteca-upload-save"
-    >
-      <PanelSection icon={FileUp} title="Archivo" compact>
-        <div data-tour="biblioteca-upload-dropzone" className="space-y-2.5">
-          <FilePickerField
-            file={file}
-            onChange={setFile}
-            acceptedTypes={ACCEPTED_MIME_TYPES}
-            acceptedExtensions={ALLOWED_EXTENSIONS}
-            typesLabel={TYPES_LABEL}
-            maxBytes={MAX_FILE_BYTES}
-            maxBytesForFile={(candidate) =>
-              maxBytesForLibraryFile(candidate, maxVideoMb)
+  const appendFiles = (fileList: FileList | File[]) => {
+    const entries = Array.from(fileList).map((file) => ({
+      file,
+      relativeFolder: "",
+    }));
+    appendEntries(entries);
+  };
+
+  const removeItem = (id: string) => {
+    setItems((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      if (next.length === 0) setEmptyFolders([]);
+      return next;
+    });
+    if (expandedId === id) setExpandedId(null);
+  };
+
+  const applyClassificationToOthers = (source: UploadItem) => {
+    setItems((prev) =>
+      prev.map((item) =>
+        item.id === source.id || item.status === "done"
+          ? item
+          : {
+              ...item,
+              chosenDepartmentId: source.chosenDepartmentId,
+              categoryId: source.categoryId,
+              creatingCategory: source.creatingCategory,
+              newCategoryName: source.newCategoryName,
+              folderPath: source.folderPath,
+            },
+      ),
+    );
+    toast.success("Clasificación aplicada a los demás archivos");
+  };
+
+  const isItemValid = (item: UploadItem): boolean => {
+    const deptId = item.chosenDepartmentId ?? defaultDepartmentId;
+    const hasCategory = item.creatingCategory
+      ? item.newCategoryName.trim() !== ""
+      : item.categoryId !== "";
+    return (
+      item.title.trim() !== "" &&
+      deptId !== "" &&
+      hasCategory &&
+      (!item.hasExpiry || item.expirationDate !== "")
+    );
+  };
+
+  const pendingItems = items.filter((item) => item.status !== "done");
+  const canSave =
+    pendingItems.length > 0 && pendingItems.every(isItemValid) && !loadingData;
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!canSave) return;
+
+    const queue = [...items];
+    let createdAnyCategory = false;
+    let succeededCount = 0;
+    let failedCount = 0;
+
+    setSaving(true);
+    try {
+      // 1. Crear o reutilizar en lote las subcarpetas de una carpeta subida.
+      const folderGroups = new Map<
+        string,
+        { deptId: number; basePath: string; paths: Set<string> }
+      >();
+
+      for (const item of queue) {
+        if (item.status === "done" || !item.relativeFolder) continue;
+        const deptId = Number(item.chosenDepartmentId ?? defaultDepartmentId);
+        const basePath = item.folderPath || ROOT;
+        const key = `${deptId}::${basePath}`;
+        if (!folderGroups.has(key)) {
+          folderGroups.set(key, { deptId, basePath, paths: new Set() });
+        }
+        folderGroups.get(key)!.paths.add(item.relativeFolder);
+      }
+
+      if (emptyFolders.length > 0 && defaultDepartmentId) {
+        const deptId = Number(defaultDepartmentId);
+        const key = `${deptId}::${defaultFolder}`;
+        if (!folderGroups.has(key)) {
+          folderGroups.set(key, {
+            deptId,
+            basePath: defaultFolder,
+            paths: new Set(),
+          });
+        }
+        for (const rel of emptyFolders) {
+          folderGroups.get(key)!.paths.add(rel);
+        }
+      }
+
+      const resolvedFolderMap = new Map<string, string>();
+      const touchedFolderDepts = new Set<number>();
+
+      for (const group of folderGroups.values()) {
+        try {
+          const res = await libraryService.ensureFolderPaths(company, {
+            department_id: group.deptId,
+            base_path: group.basePath,
+            paths: Array.from(group.paths),
+          });
+          for (const [rel, fullPath] of Object.entries(
+            res.resolved_paths ?? {},
+          )) {
+            resolvedFolderMap.set(
+              `${group.deptId}::${group.basePath}::${rel}`,
+              fullPath,
+            );
+          }
+          if (res.created > 0) {
+            touchedFolderDepts.add(group.deptId);
+          }
+        } catch (error) {
+          notifyError(error, { action: "crear la estructura de carpetas" });
+          return;
+        }
+      }
+
+      for (const deptId of touchedFolderDepts) {
+        if (onFoldersChanged) await onFoldersChanged(deptId);
+      }
+
+      for (let i = 0; i < queue.length; i++) {
+        const current = queue[i];
+        if (current.status === "done") continue;
+
+        const deptId = current.chosenDepartmentId ?? defaultDepartmentId;
+        const selectedDepartment = departments.find(
+          (d) => String(d.id) === deptId,
+        );
+
+        const resolvedTargetFolder = current.relativeFolder
+          ? (resolvedFolderMap.get(
+              `${Number(deptId)}::${current.folderPath || ROOT}::${current.relativeFolder}`,
+            ) ?? current.folderPath)
+          : current.folderPath;
+
+        setActiveIndex(i);
+        setExpandedId(current.id);
+        patchItem(current.id, {
+          status: "uploading",
+          progress: 0,
+          error: undefined,
+        });
+
+        const data = new FormData();
+        data.append("file", current.file);
+        data.append("title", current.title.trim());
+        data.append("department_id", deptId);
+        data.append("department_name", selectedDepartment?.name ?? "");
+        data.append(
+          "category_id",
+          current.creatingCategory ? "otro" : current.categoryId,
+        );
+        if (current.creatingCategory) {
+          createdAnyCategory = true;
+          data.append("new_category_name", current.newCategoryName.trim());
+        }
+        if (resolvedTargetFolder !== ROOT) {
+          data.append("folder_path", resolvedTargetFolder);
+        }
+        if (current.versionLabel.trim()) {
+          data.append("version_label", current.versionLabel.trim());
+        }
+        data.append("requires_expiry", current.hasExpiry ? "1" : "0");
+        if (current.hasExpiry && current.expirationDate) {
+          data.append("expiration_date", current.expirationDate);
+        }
+
+        try {
+          const uploaded = await libraryService.uploadDocument(
+            company,
+            data,
+            (percent) => patchItem(current.id, { progress: percent }),
+          );
+
+          if (isVideoFile(current.file) && uploaded?.id) {
+            const thumb = await renderVideoThumbnailFromFile(
+              current.file,
+            ).catch(() => null);
+            if (thumb) {
+              await storeThumbnail(company, Number(uploaded.id), thumb);
             }
-            limitLabel={`hasta 10 MB (videos hasta ${maxVideoMb} MB)`}
-            disabled={saving}
-            emptyLabel="Seleccionar archivo"
-          />
-          {saving && uploadProgress !== null && (
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>
-                  {uploadProgress >= 100
-                    ? "Procesando y guardando en el servidor..."
-                    : "Subiendo archivo..."}
-                </span>
-                <span className="font-medium tabular-nums">
-                  {uploadProgress} %
-                </span>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full bg-primary transition-all duration-150"
-                  style={{ width: `${uploadProgress}%` }}
+          }
+
+          succeededCount += 1;
+          patchItem(current.id, {
+            status: "done",
+            progress: 100,
+            error: undefined,
+          });
+        } catch (error) {
+          failedCount += 1;
+          const message = describeApiError(error, {
+            action: "guardar el documento",
+          });
+          patchItem(current.id, {
+            status: "error",
+            error: message.description || message.title,
+          });
+          if (!isMulti) {
+            notifyError(error, { action: "guardar el documento" });
+          }
+        }
+      }
+
+      if (succeededCount > 0) {
+        if (createdAnyCategory) {
+          await queryClient.invalidateQueries({
+            queryKey: ["library-categories", company],
+          });
+        }
+        await queryClient.invalidateQueries({
+          queryKey: ["library-storage-stats", company],
+        });
+        await onSuccess();
+      }
+
+      if (failedCount === 0) {
+        toast.success(
+          queue.length === 1
+            ? "Documento subido"
+            : `${queue.length} documentos subidos`,
+        );
+        onClose();
+      } else if (isMulti) {
+        toast.warning(
+          succeededCount > 0
+            ? `Se subieron ${succeededCount} de ${succeededCount + failedCount} documentos. Revise los que fallaron.`
+            : "No se pudieron subir los documentos. Revise los errores marcados.",
+        );
+      }
+    } finally {
+      setSaving(false);
+      setActiveIndex(null);
+    }
+  };
+
+  const acceptAttr = [
+    ...ACCEPTED_MIME_TYPES,
+    ...ALLOWED_EXTENSIONS.map((ext) => `.${ext}`),
+  ].join(",");
+
+  const submitLabel = saving
+    ? isMulti && activeIndex !== null
+      ? `Subiendo ${activeIndex + 1} de ${items.length}...`
+      : "Subiendo..."
+    : isMulti
+      ? `Guardar ${pendingItems.length} ${pendingItems.length === 1 ? "documento" : "documentos"}`
+      : "Guardar documento";
+
+  const renderItemFields = (item: UploadItem, inAccordion: boolean) => {
+    const locked = saving || item.status === "done";
+    const selectedDept = item.chosenDepartmentId ?? defaultDepartmentId;
+    const hasCategory = item.creatingCategory
+      ? item.newCategoryName.trim() !== ""
+      : item.categoryId !== "";
+
+    return (
+      <div className="space-y-4">
+        <PanelSection icon={FileText} title="Datos del documento" compact>
+          <div className="space-y-4">
+            <div
+              data-tour={!inAccordion ? "biblioteca-upload-name" : undefined}
+            >
+              <PanelStaticLabel>Nombre del documento *</PanelStaticLabel>
+              <Input
+                value={item.title}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  patchItem(item.id, {
+                    title: value,
+                    titleTouched: value.trim() !== "",
+                  });
+                }}
+                placeholder="Ej. Manual de mantenimiento 2026"
+                maxLength={255}
+                disabled={locked}
+                className={fieldClass}
+              />
+            </div>
+
+            <div
+              data-tour={!inAccordion ? "biblioteca-upload-version" : undefined}
+            >
+              <PanelStaticLabel>Etiqueta de versión</PanelStaticLabel>
+              <Input
+                value={item.versionLabel}
+                onChange={(event) =>
+                  patchItem(item.id, { versionLabel: event.target.value })
+                }
+                placeholder="Ej. Rev A, Borrador, Final"
+                maxLength={100}
+                disabled={locked}
+                className={fieldClass}
+              />
+            </div>
+          </div>
+        </PanelSection>
+
+        <PanelSection
+          icon={Tags}
+          title="Clasificación"
+          compact
+          action={
+            inAccordion && !locked && hasCategory ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => applyClassificationToOthers(item)}
+                className="h-7 gap-1 px-2 text-xs text-primary hover:text-primary"
+              >
+                <CopyCheck className="size-3.5" />
+                Aplicar a todos
+              </Button>
+            ) : undefined
+          }
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div
+              data-tour={!inAccordion ? "biblioteca-upload-depto" : undefined}
+            >
+              <PanelStaticLabel>Departamento *</PanelStaticLabel>
+              <OptionCombobox
+                value={selectedDept}
+                onChange={(val) =>
+                  patchItem(item.id, { chosenDepartmentId: val })
+                }
+                options={departmentOptions}
+                placeholder="Seleccione..."
+                loading={departmentsQuery.isPending}
+                disabled={departmentLocked || locked}
+              />
+            </div>
+
+            <div
+              data-tour={
+                !inAccordion ? "biblioteca-upload-categoria" : undefined
+              }
+            >
+              <PanelStaticLabel>Categoría *</PanelStaticLabel>
+              {item.creatingCategory ? (
+                <div className="space-y-1.5">
+                  <Input
+                    value={item.newCategoryName}
+                    onChange={(event) =>
+                      patchItem(item.id, {
+                        newCategoryName: event.target.value,
+                      })
+                    }
+                    placeholder="Nombre de la categoría"
+                    maxLength={100}
+                    autoFocus
+                    disabled={locked}
+                    className={fieldClass}
+                  />
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    disabled={locked}
+                    className="h-auto p-0 text-[13px]"
+                    onClick={() =>
+                      patchItem(item.id, { creatingCategory: false })
+                    }
+                  >
+                    Elegir una existente
+                  </Button>
+                </div>
+              ) : (
+                <OptionCombobox
+                  value={item.categoryId}
+                  onChange={(val) => patchItem(item.id, { categoryId: val })}
+                  options={categoryOptions}
+                  placeholder="Seleccione..."
+                  searchPlaceholder="Buscar categoría..."
+                  loading={categoriesQuery.isPending}
+                  createLabel="Nueva categoría"
+                  onCreate={() =>
+                    patchItem(item.id, { creatingCategory: true })
+                  }
+                  disabled={locked}
                 />
-              </div>
+              )}
+            </div>
+          </div>
+
+          {(folders.length > 0 || item.relativeFolder !== "") && (
+            <div
+              className="mt-4 space-y-2"
+              data-tour={!inAccordion ? "biblioteca-upload-carpeta" : undefined}
+            >
+              {folders.length > 0 && (
+                <div>
+                  <PanelStaticLabel>
+                    {item.relativeFolder ? "Carpeta base" : "Carpeta destino"}
+                  </PanelStaticLabel>
+                  <OptionCombobox
+                    value={item.folderPath}
+                    onChange={(val) => patchItem(item.id, { folderPath: val })}
+                    options={folderOptions}
+                    searchPlaceholder="Buscar carpeta..."
+                    disabled={locked}
+                  />
+                </div>
+              )}
+
+              {item.relativeFolder !== "" && (
+                <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs">
+                  <div className="flex min-w-0 items-center gap-2 text-slate-700 dark:text-slate-300">
+                    <Folder className="size-3.5 shrink-0 text-primary" />
+                    <span className="truncate">
+                      Subcarpeta:{" "}
+                      <span className="font-medium">
+                        {item.relativeFolder.replace(/\//g, " / ")}
+                      </span>
+                    </span>
+                  </div>
+                  {!locked && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            patchItem(item.id, { relativeFolder: "" })
+                          }
+                          aria-label="Quitar subcarpeta automática"
+                          className="grid size-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        Guardar directo en la carpeta base sin subcarpeta
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                </div>
+              )}
             </div>
           )}
-        </div>
-      </PanelSection>
+        </PanelSection>
 
-      <PanelSection icon={FileText} title="Datos del documento" compact>
-        <div className="space-y-4">
-          <div data-tour="biblioteca-upload-name">
-            <PanelStaticLabel>Nombre del documento *</PanelStaticLabel>
-            <Input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Ej. Manual de mantenimiento 2026"
-              maxLength={255}
-              className={fieldClass}
+        <PanelSection icon={CalendarClock} title="Vigencia" compact>
+          <div
+            className="space-y-4"
+            data-tour={!inAccordion ? "biblioteca-upload-vigencia" : undefined}
+          >
+            <SwitchRow
+              id={`library-upload-expiry-${item.id}`}
+              checked={item.hasExpiry}
+              onCheckedChange={(checked) =>
+                patchItem(item.id, {
+                  hasExpiry: checked,
+                  expirationDate: checked ? item.expirationDate : "",
+                })
+              }
+              label="El documento vence"
+              description="Si no vence, queda registrado como permanente."
+              disabled={locked}
             />
-          </div>
 
-          <div data-tour="biblioteca-upload-version">
-            <PanelStaticLabel>Etiqueta de versión</PanelStaticLabel>
-            <Input
-              value={versionLabel}
-              onChange={(event) => setVersionLabel(event.target.value)}
-              placeholder="Ej. Rev A, Borrador, Final"
-              maxLength={100}
-              className={fieldClass}
-            />
-          </div>
-        </div>
-      </PanelSection>
-
-      <PanelSection icon={Tags} title="Clasificación" compact>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div data-tour="biblioteca-upload-depto">
-            <PanelStaticLabel>Departamento *</PanelStaticLabel>
-            <OptionCombobox
-              value={selectedDepartmentId}
-              onChange={setChosenDepartmentId}
-              options={departmentOptions}
-              placeholder="Seleccione..."
-              loading={departmentsQuery.isPending}
-              disabled={departmentLocked}
-            />
-          </div>
-
-          <div data-tour="biblioteca-upload-categoria">
-            <PanelStaticLabel>Categoría *</PanelStaticLabel>
-            {creatingCategory ? (
-              <div className="space-y-1.5">
-                <Input
-                  value={newCategoryName}
-                  onChange={(event) => setNewCategoryName(event.target.value)}
-                  placeholder="Nombre de la categoría"
-                  maxLength={100}
-                  autoFocus
-                  className={fieldClass}
+            {item.hasExpiry && (
+              <div>
+                <PanelStaticLabel>Fecha de vencimiento *</PanelStaticLabel>
+                <DateField
+                  value={item.expirationDate}
+                  onChange={(val) =>
+                    patchItem(item.id, { expirationDate: val })
+                  }
+                  disabled={locked}
                 />
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="h-auto p-0 text-[13px]"
-                  onClick={() => setCreatingCategory(false)}
-                >
-                  Elegir una existente
-                </Button>
               </div>
-            ) : (
-              <OptionCombobox
-                value={categoryId}
-                onChange={setCategoryId}
-                options={categoryOptions}
-                placeholder="Seleccione..."
-                searchPlaceholder="Buscar categoría..."
-                loading={categoriesQuery.isPending}
-                createLabel="Nueva categoría"
-                onCreate={() => setCreatingCategory(true)}
-              />
             )}
           </div>
-        </div>
+        </PanelSection>
+      </div>
+    );
+  };
 
-        {folders.length > 0 && (
-          <div className="mt-4" data-tour="biblioteca-upload-carpeta">
-            <PanelStaticLabel>Carpeta destino</PanelStaticLabel>
-            <OptionCombobox
-              value={folderPath}
-              onChange={setFolderPath}
-              options={folderOptions}
-              searchPlaceholder="Buscar carpeta..."
-            />
-          </div>
-        )}
-      </PanelSection>
+  return (
+    <TooltipProvider delayDuration={300}>
+      <ArticleFormShell
+        onSubmit={handleSubmit}
+        onCancel={onClose}
+        busy={saving}
+        canSave={canSave}
+        submitLabel={submitLabel}
+        submitIcon={<UploadCloud />}
+        submitTourId="biblioteca-upload-save"
+      >
+        <input
+          ref={addMoreInputRef}
+          type="file"
+          multiple
+          accept={acceptAttr}
+          className="hidden"
+          disabled={saving}
+          onChange={(event) => {
+            if (event.target.files) appendFiles(event.target.files);
+            event.target.value = "";
+          }}
+        />
+        <input
+          ref={addFolderInputRef}
+          type="file"
+          multiple
+          {...DIRECTORY_INPUT_PROPS}
+          className="hidden"
+          disabled={saving}
+          onChange={(event) => {
+            if (event.target.files) {
+              const extracted = extractDirectoryInputFiles(event.target.files);
+              appendEntries(
+                extracted.files,
+                extracted.emptyFolders,
+                extracted.truncated,
+              );
+            }
+            event.target.value = "";
+          }}
+        />
 
-      <PanelSection icon={CalendarClock} title="Vigencia" compact>
-        <div className="space-y-4" data-tour="biblioteca-upload-vigencia">
-          <SwitchRow
-            id="library-upload-expiry"
-            checked={hasExpiry}
-            onCheckedChange={(checked) => {
-              setHasExpiry(checked);
-              if (!checked) setExpirationDate("");
-            }}
-            label="Tiene vencimiento"
-            description="Sin vencimiento, el documento queda como permanente."
-          />
+        {isMulti ? (
+          <PanelSection
+            icon={FileUp}
+            title={`Archivos a subir (${items.length})`}
+            flush
+            action={
+              <div className="flex items-center gap-1">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={saving}
+                      aria-label="Subir carpeta"
+                      onClick={() => addFolderInputRef.current?.click()}
+                      className="h-7 gap-1 px-2 text-xs text-primary hover:text-primary"
+                    >
+                      <FolderUp className="size-3.5" />
+                      <span className="max-sm:hidden">Subir carpeta</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent className="sm:hidden">
+                    Subir carpeta
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={saving}
+                      aria-label="Agregar más archivos"
+                      onClick={() => addMoreInputRef.current?.click()}
+                      className="h-7 gap-1 px-2 text-xs text-primary hover:text-primary"
+                    >
+                      <Plus className="size-3.5" />
+                      <span className="max-sm:hidden">Agregar más</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent className="sm:hidden">
+                    Agregar más archivos
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            }
+          >
+            <div
+              data-tour="biblioteca-upload-dropzone"
+              className="divide-y divide-border/60"
+              onDragOver={(e) => {
+                if (!saving && e.dataTransfer.types.includes("Files")) {
+                  e.preventDefault();
+                }
+              }}
+              onDrop={async (e) => {
+                if (saving || !e.dataTransfer.types.includes("Files")) return;
+                e.preventDefault();
+                const extracted = await extractDroppedEntries(e.dataTransfer);
+                appendEntries(
+                  extracted.files,
+                  extracted.emptyFolders,
+                  extracted.truncated,
+                );
+              }}
+            >
+              {items.map((item) => {
+                const ext = extensionOf(item.file.name);
+                const kind = fileKindOf(ext);
+                const KindIcon = kind.icon;
+                const open = effectiveExpandedId === item.id;
+                const valid = isItemValid(item);
+                const locked = saving || item.status === "done";
 
-          {hasExpiry && (
-            <div data-tour="biblioteca-upload-expiry">
-              <PanelStaticLabel>Fecha de vencimiento *</PanelStaticLabel>
-              <DateField
-                value={expirationDate}
-                onChange={setExpirationDate}
-                clearable={false}
-              />
+                return (
+                  <div key={item.id}>
+                    <div className="flex items-center gap-2 px-3 py-2.5 transition-colors hover:bg-muted/30">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedId(open ? "" : item.id)}
+                        aria-expanded={open}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none"
+                      >
+                        <ChevronRight
+                          className={cn(
+                            "size-4 shrink-0 text-muted-foreground transition-transform duration-150",
+                            open && "rotate-90 text-primary",
+                          )}
+                        />
+                        <div
+                          className={cn(
+                            "grid size-8 shrink-0 place-items-center rounded-lg",
+                            kind.iconClass,
+                          )}
+                        >
+                          <KindIcon className="size-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            {item.title.trim() || item.file.name}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {item.file.name} · {formatFileSize(item.file.size)}
+                            {item.relativeFolder
+                              ? ` · ${item.relativeFolder.replace(/\//g, " / ")}`
+                              : ""}
+                          </p>
+                        </div>
+                      </button>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {item.status === "done" ? (
+                          <TagBadge tone="emerald">
+                            <CheckCircle2 className="mr-1 size-3" />
+                            Subido
+                          </TagBadge>
+                        ) : item.status === "uploading" ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-primary tabular-nums">
+                            <Loader2 className="size-3.5 animate-spin" />
+                            {item.progress >= 100
+                              ? "Procesando..."
+                              : `${item.progress} %`}
+                          </span>
+                        ) : item.status === "error" ? (
+                          <TagBadge tone="rose">Error</TagBadge>
+                        ) : valid ? (
+                          <TagBadge tone="emerald">Listo</TagBadge>
+                        ) : (
+                          <TagBadge tone="amber">Faltan datos</TagBadge>
+                        )}
+
+                        {!locked && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                type="button"
+                                onClick={() => removeItem(item.id)}
+                                aria-label={`Quitar ${item.file.name}`}
+                                className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <X className="size-4" />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent>Quitar archivo</TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
+                    </div>
+
+                    {item.status === "uploading" && (
+                      <div className="px-4 pb-2">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                          <div
+                            className="h-full bg-primary transition-all duration-150"
+                            style={{ width: `${item.progress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {item.status === "error" && item.error && (
+                      <p className="px-4 pb-2 text-xs text-destructive">
+                        {item.error}
+                      </p>
+                    )}
+
+                    {open && (
+                      <div className="border-t border-border/60 bg-muted/20 p-3 sm:p-4">
+                        {renderItemFields(item, true)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          )}
-        </div>
-      </PanelSection>
-    </ArticleFormShell>
+          </PanelSection>
+        ) : (
+          <>
+            <PanelSection
+              icon={FileUp}
+              title="Archivo"
+              compact
+              action={
+                <div className="flex items-center gap-1">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={saving}
+                        aria-label="Subir carpeta"
+                        onClick={() => addFolderInputRef.current?.click()}
+                        className="h-7 gap-1 px-2 text-xs text-primary hover:text-primary"
+                      >
+                        <FolderUp className="size-3.5" />
+                        <span className="max-sm:hidden">Subir carpeta</span>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent className="sm:hidden">
+                      Subir carpeta
+                    </TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={saving}
+                        aria-label={
+                          items.length > 0
+                            ? "Agregar más archivos"
+                            : "Seleccionar varios archivos"
+                        }
+                        onClick={() => addMoreInputRef.current?.click()}
+                        className="h-7 gap-1 px-2 text-xs text-primary hover:text-primary"
+                      >
+                        <Plus className="size-3.5" />
+                        <span className="max-sm:hidden">
+                          {items.length > 0 ? "Agregar más" : "Varios archivos"}
+                        </span>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent className="sm:hidden">
+                      {items.length > 0
+                        ? "Agregar más archivos"
+                        : "Seleccionar varios archivos"}
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+              }
+            >
+              <div
+                data-tour="biblioteca-upload-dropzone"
+                className="space-y-2.5"
+              >
+                <FilePickerField
+                  file={singleItem?.file}
+                  onChange={handleSingleFileChange}
+                  acceptedTypes={ACCEPTED_MIME_TYPES}
+                  acceptedExtensions={ALLOWED_EXTENSIONS}
+                  typesLabel={TYPES_LABEL}
+                  maxBytes={MAX_FILE_BYTES}
+                  maxBytesForFile={(candidate) =>
+                    maxBytesForLibraryFile(candidate, maxVideoMb)
+                  }
+                  limitLabel={`hasta 10 MB (videos hasta ${maxVideoMb} MB)`}
+                  disabled={saving}
+                  emptyLabel="Seleccionar archivo"
+                />
+                {saving && singleItem && singleItem.status === "uploading" && (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>
+                        {singleItem.progress >= 100
+                          ? "Procesando y guardando en el servidor..."
+                          : "Subiendo archivo..."}
+                      </span>
+                      <span className="font-medium tabular-nums">
+                        {singleItem.progress} %
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full bg-primary transition-all duration-150"
+                        style={{ width: `${singleItem.progress}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </PanelSection>
+
+            {singleItem ? (
+              renderItemFields(singleItem, false)
+            ) : (
+              <PanelSection icon={FileText} title="Datos del documento" compact>
+                <p className="text-sm text-muted-foreground">
+                  Seleccione uno o varios archivos para completar su título,
+                  versión, clasificación y vigencia.
+                </p>
+              </PanelSection>
+            )}
+          </>
+        )}
+      </ArticleFormShell>
+    </TooltipProvider>
   );
 }

@@ -30,6 +30,8 @@ import { useGetEmailCompletedSurvey } from "@/hooks/sms/survey/useGetEmailComple
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
+import { useTurnstileCaptcha } from "@/hooks/security/useTurnstileCaptcha";
 
 type SurveyResponseType = {
   survey_number: string;
@@ -49,6 +51,7 @@ export default function SurveyResponseForm() {
   const surveyNumber = params.survey_number as string;
   const { createSurveyAnswers } = useCreateSurveyAnswers();
   const { user, loading: authLoading } = useAuth();
+  const captcha = useTurnstileCaptcha(true);
   const router = useRouter();
 
   const {
@@ -143,6 +146,9 @@ export default function SurveyResponseForm() {
   }, [survey, surveyNumber, form, isSubmitted]);
 
   const onSubmit = async (data: SurveyResponseType) => {
+    const captchaToken = captcha.requireToken();
+    if (captcha.enabled && !captchaToken) return;
+
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -154,6 +160,7 @@ export default function SurveyResponseForm() {
           // Solo incluir email si el usuario NO está autenticado
           ...(user ? {} : { email: data.email }),
           responses: data.responses,
+          ...(captchaToken ? { captcha_token: captchaToken } : {}),
         },
       };
 
@@ -167,8 +174,10 @@ export default function SurveyResponseForm() {
         setIsSubmitted(true);
       }
     } catch (error: any) {
+      if (captcha.enabled) captcha.reset();
       setSubmitError(
-        error.response?.data?.message ||
+        error.response?.data?.errors?.captcha_token?.[0] ||
+          error.response?.data?.message ||
           error.message ||
           "Error al enviar las respuestas. Intenta nuevamente.",
       );
@@ -233,11 +242,31 @@ export default function SurveyResponseForm() {
             />
           ))}
 
+          {captcha.enabled && (
+            <div className="space-y-2">
+              <TurnstileWidget
+                key={captcha.resetKey}
+                onVerify={captcha.onVerify}
+                onExpire={captcha.onExpire}
+                onError={captcha.onError}
+              />
+              {captcha.error && (
+                <p
+                  role="alert"
+                  className="text-sm text-destructive text-center"
+                >
+                  {captcha.error}
+                </p>
+              )}
+            </div>
+          )}
+
           <SubmitButton
             isSubmitting={isSubmitting}
             isValid={form.formState.isValid}
             hasCompleted={hasCompleted}
             isCheckLoading={isCheckLoading}
+            isCaptchaBlocked={captcha.enabled && !captcha.token}
           />
         </form>
       </Form>
@@ -437,13 +466,20 @@ function SubmitButton({
   isValid,
   hasCompleted,
   isCheckLoading,
+  isCaptchaBlocked,
 }: {
   isSubmitting: boolean;
   isValid: boolean;
   hasCompleted: boolean;
   isCheckLoading: boolean;
+  isCaptchaBlocked: boolean;
 }) {
-  const isDisabled = isSubmitting || !isValid || hasCompleted || isCheckLoading;
+  const isDisabled =
+    isSubmitting ||
+    !isValid ||
+    hasCompleted ||
+    isCheckLoading ||
+    isCaptchaBlocked;
 
   return (
     <div className="flex justify-center pt-4">
