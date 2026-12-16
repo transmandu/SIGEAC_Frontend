@@ -1,3 +1,7 @@
+## v4.146.0 — 2026-12-16
+
+- feat: add EmployeeBasicDataFormFields component for employee data man… (#479)
+
 ## v4.145.0 — 2026-12-16
 
 - feat: new human resource module (#478)
