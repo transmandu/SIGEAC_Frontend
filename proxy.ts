@@ -3,7 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 // Lo público se enumera y todo lo demás se protege. La empresa es el primer
 // segmento de la URL (/{slug}/...) y es dinámica: listar las protegidas dejaba
 // fuera a cualquier empresa nueva, sin proxy ni `from` hacia el login.
-const PUBLIC_ROUTES = ["/login", "/acceso_publico", "/not-authorized"];
+const PUBLIC_ROUTES = [
+  "/login",
+  "/acceso_publico",
+  "/not-authorized",
+  "/api/geo",
+];
 
 const isPublicRoute = (path: string) =>
   path === "/" ||
@@ -59,6 +64,6 @@ export const config = {
      *   /logo.png): con la lógica invertida serían "protegidos" y un visitante
      *   sin sesión recibiría el HTML del login en lugar de la imagen.
      */
-    "/((?!api/auth|_next/static|_next/image|_vercel|favicon.ico|images|icons|fonts|.*\\..*).*)",
+    "/((?!api/auth|api/geo|_next/static|_next/image|_vercel|favicon.ico|images|icons|fonts|.*\\..*).*)",
   ],
 };

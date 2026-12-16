@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   ChevronDown,
   Contact,
-  MapPin,
   Plus,
   Trash2,
   UserRound,
@@ -53,7 +52,7 @@ import { uppercaseOnBlur } from "@/lib/form-normalize";
 import { fullName, initialsOf } from "@/lib/person-name";
 import { cn } from "@/lib/utils";
 import { EmployeePhotoField } from "./EmployeePhotoField";
-import { GeoAddressFields } from "./GeoAddressFields";
+import { GeoAddressFields, GeoLocationField } from "./GeoAddressFields";
 import {
   BLOOD_TYPES,
   DNI_TYPES,
@@ -277,17 +276,6 @@ function PersonalReferenceCard({
     name: `personal_references.${index}`,
   });
 
-  const hasAddressData = Boolean(
-    refValue?.country ||
-      refValue?.state ||
-      refValue?.city ||
-      refValue?.municipality ||
-      refValue?.parish ||
-      refValue?.address,
-  );
-  const [addressOpen, setAddressOpen] = useState(hasAddressData);
-  const showAddress = addressOpen || hasAddressData;
-
   const displayName = fullName({
     first_name: refValue?.first_name,
     last_name: refValue?.last_name,
@@ -299,7 +287,7 @@ function PersonalReferenceCard({
   return (
     <div
       className={cn(
-        "rounded-lg border bg-muted/15 transition-colors",
+        "overflow-hidden rounded-lg border bg-muted/15 transition-colors",
         hasError ? "border-destructive/60" : "border-border/80",
       )}
     >
@@ -507,40 +495,34 @@ function PersonalReferenceCard({
               )}
             />
 
-            <div className="flex items-end">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={disabled}
-                onClick={() => setAddressOpen((prev) => !prev)}
-                className="h-9 w-full justify-between gap-2 text-xs font-normal text-muted-foreground hover:text-foreground"
-              >
-                <span className="flex items-center gap-1.5">
-                  <MapPin className="size-3.5" />
-                  {showAddress
-                    ? "Ocultar dirección"
-                    : "Agregar dirección (opcional)"}
-                </span>
-                <ChevronDown
-                  className={cn(
-                    "size-3.5 transition-transform duration-150",
-                    showAddress && "rotate-180",
-                  )}
-                />
-              </Button>
-            </div>
-          </div>
+            <GeoLocationField
+              control={control}
+              prefix={`personal_references.${index}.`}
+              disabled={disabled}
+            />
 
-          {showAddress && (
-            <div className="grid gap-3 border-t border-border/50 pt-3 sm:grid-cols-2">
-              <GeoAddressFields
-                control={control}
-                prefix={`personal_references.${index}.`}
-                disabled={disabled}
-              />
-            </div>
-          )}
+            <FormField
+              control={control}
+              name={`personal_references.${index}.address`}
+              render={({ field }) => (
+                <FormItem className="sm:col-span-2">
+                  <PanelFieldLabel>Dirección</PanelFieldLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Calle, urbanización, edificio o n.º de casa (opcional)"
+                      autoComplete="off"
+                      maxLength={255}
+                      disabled={disabled}
+                      className={fieldClass}
+                      {...field}
+                      value={field.value ?? ""}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
         </div>
       )}
     </div>
