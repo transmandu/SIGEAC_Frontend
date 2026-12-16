@@ -62,60 +62,60 @@ const ToolBoxToolsDialog = ({ tools, individuals, name }: DialogProps) => {
             />
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-          <div className="flex flex-col gap-2">
-            {tools?.map((tool, index) => (
-              <div
-                key={tool.article.id ?? `${tool.serial}-${index}`}
-                className="flex flex-col items-center"
-              >
-                <h1 className="text-lg font-bold">
-                  {tool.article.batches?.name}
-                </h1>
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <p className="text-muted-foreground italic cursor-pointer hover:text-black">
-                        PN: {tool.article.part_number} - {tool.article.serial}
-                      </p>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {tool.article.image ? (
-                        <Image
-                          src={`${process.env.NEXT_PUBLIC_STORAGE_BASE_URL}/${tool.article.image}`}
-                          alt="Imagen de articulo"
-                          width={100}
-                          height={100}
-                        />
-                      ) : (
-                        <p className="text-muted-foreground text-sm italic">
-                          No hay imagen disponible...
+            <div className="flex flex-col gap-2">
+              {tools?.map((tool, index) => (
+                <div
+                  key={tool.article.id ?? `${tool.serial}-${index}`}
+                  className="flex flex-col items-center"
+                >
+                  <h1 className="text-lg font-bold">
+                    {tool.article.batches?.name}
+                  </h1>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <p className="text-muted-foreground italic cursor-pointer hover:text-black">
+                          PN: {tool.article.part_number} - {tool.article.serial}
                         </p>
-                      )}
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </div>
-            ))}
-          </div>
-          {individuals && individuals.length > 0 && (
-            <div className="mt-3 flex flex-col gap-2 border-t pt-3">
-              <p className="text-center text-sm font-semibold">
-                Herramientas de ferretería
-              </p>
-              {individuals.map((piece) => (
-                <div key={piece.id} className="flex flex-col items-center">
-                  <p className="text-sm font-medium">
-                    {piece.general_article?.description}
-                  </p>
-                  <p className="text-muted-foreground italic">
-                    {piece.identifier}
-                    {piece.status !== "INTOOLBOX" &&
-                      ` · ${INDIVIDUAL_STATUS_LABEL[piece.status]}`}
-                  </p>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {tool.article.image ? (
+                          <Image
+                            src={`${process.env.NEXT_PUBLIC_STORAGE_BASE_URL}/${tool.article.image}`}
+                            alt="Imagen de articulo"
+                            width={100}
+                            height={100}
+                          />
+                        ) : (
+                          <p className="text-muted-foreground text-sm italic">
+                            No hay imagen disponible...
+                          </p>
+                        )}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </div>
               ))}
             </div>
-          )}
+            {individuals && individuals.length > 0 && (
+              <div className="mt-3 flex flex-col gap-2 border-t pt-3">
+                <p className="text-center text-sm font-semibold">
+                  Herramientas de ferretería
+                </p>
+                {individuals.map((piece) => (
+                  <div key={piece.id} className="flex flex-col items-center">
+                    <p className="text-sm font-medium">
+                      {piece.general_article?.description}
+                    </p>
+                    <p className="text-muted-foreground italic">
+                      {piece.identifier}
+                      {piece.status !== "INTOOLBOX" &&
+                        ` · ${INDIVIDUAL_STATUS_LABEL[piece.status]}`}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <DialogFooter className="shrink-0 pt-3">
             <DialogClose asChild>
