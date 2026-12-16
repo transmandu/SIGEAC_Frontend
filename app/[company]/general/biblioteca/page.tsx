@@ -76,6 +76,11 @@ import {
 } from "@/components/library/menu-actions";
 import LibraryBreadcrumb from "@/components/library/LibraryBreadcrumb";
 import { fileProblem } from "@/lib/Library/upload-rules";
+import {
+  extractDroppedEntries,
+  MAX_BATCH_FILES,
+  type DroppedFileEntry,
+} from "@/lib/Library/folder-drop";
 import { hasOpenOverlay, isInteractiveTarget } from "@/lib/Library/shortcuts";
 import FolderShareDialog from "@/components/library/FolderShareDialog";
 import FolderSharesDialog from "@/components/library/FolderSharesDialog";
@@ -92,23 +97,28 @@ import { notifyError } from "@/lib/notify-error";
 import { hasNoPreview, NO_PREVIEW_MESSAGE } from "@/lib/Library/preview";
 import { departmentNameOf } from "@/lib/Library/document-info";
 
-// Poda el árbol dejando solo las ramas que llevan a un departamento accesible:
-// un padre no accesible se descarta pero sus hijos permitidos suben de nivel.
-const collectAllowedDepartments = (
-  dept: any,
-  accessibleDepartmentIds: number[],
-): any[] => {
-  const children = Array.isArray(dept.descendants)
-    ? dept.descendants.flatMap((child: any) =>
-        collectAllowedDepartments(child, accessibleDepartmentIds),
-      )
-    : [];
+// Aplana la lista de departamentos (incluidos los que vengan dentro de
+// `descendants`) y descarta duplicados por id para mostrar cada departamento
+// una sola vez como carpeta individual en la biblioteca.
+const flattenUniqueDepartments = (list: any[]): any[] => {
+  const seen = new Set<number>();
+  const result: any[] = [];
 
-  if (accessibleDepartmentIds.includes(Number(dept.id))) {
-    return [{ ...dept, descendants: children }];
-  }
+  const visit = (items: any[]) => {
+    for (const dept of items) {
+      const id = Number(dept?.id);
+      if (!Number.isNaN(id) && !seen.has(id)) {
+        seen.add(id);
+        result.push({ ...dept, descendants: [] });
+      }
+      if (Array.isArray(dept?.descendants) && dept.descendants.length > 0) {
+        visit(dept.descendants);
+      }
+    }
+  };
 
-  return children;
+  visit(list);
+  return result;
 };
 
 const expiryOf = (doc: any): string | null =>
@@ -173,8 +183,9 @@ const BibliotecaPage = () => {
   const [movingDocument, setMovingDocument] = useState(false);
   const [sortBy, setSortBy] = useState<SortKey>("default");
   const [view, setView] = useLibraryView();
-  // Archivo del escritorio soltado sobre el panel, y si hay uno encima ahora.
-  const [droppedFile, setDroppedFile] = useState<File | null>(null);
+  // Archivos o carpetas del escritorio soltados sobre el panel.
+  const [droppedEntries, setDroppedEntries] = useState<DroppedFileEntry[]>([]);
+  const [droppedEmptyFolders, setDroppedEmptyFolders] = useState<string[]>([]);
   const [isFileDragging, setIsFileDragging] = useState(false);
   const [pickedDocumentIds, setSelectedDocumentIds] = useState<number[]>([]);
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
@@ -275,38 +286,10 @@ const BibliotecaPage = () => {
     );
   }, [user]);
 
-  const hasNestedDepartmentTree = useMemo(() => {
-    return rawDepartments.some(
-      (d: any) => Array.isArray(d.descendants) && d.descendants.length > 0,
-    );
-  }, [rawDepartments]);
-
-  const buildFlatDepartmentTree = useCallback((departmentsList: any[]) => {
-    const nodes: Record<number, any> = {};
-    departmentsList.forEach((dept: any) => {
-      nodes[Number(dept.id)] = {
-        ...dept,
-        descendants: [],
-        department_parent_id: dept.department_parent_id ?? null,
-      };
-    });
-
-    const roots: any[] = [];
-    Object.values(nodes).forEach((node) => {
-      const parentId =
-        node.department_parent_id == null
-          ? null
-          : Number(node.department_parent_id);
-      if (parentId != null && nodes[parentId]) {
-        nodes[parentId].descendants = nodes[parentId].descendants || [];
-        nodes[parentId].descendants.push(node);
-      } else {
-        roots.push(node);
-      }
-    });
-
-    return roots;
-  }, []);
+  const allFlatDepartments = useMemo(
+    () => flattenUniqueDepartments(rawDepartments),
+    [rawDepartments],
+  );
 
   const documentsQuery = useQuery({
     queryKey: ["library-documents", companySlug],
@@ -329,51 +312,26 @@ const BibliotecaPage = () => {
 
   const departments = useMemo(() => {
     if (isSuperUser || isDipDirector) {
-      return rawDepartments;
+      return allFlatDepartments;
     }
 
-    const own =
-      accessibleDepartmentIds.length === 0
-        ? []
-        : hasNestedDepartmentTree
-          ? rawDepartments.flatMap((dept: any) =>
-              collectAllowedDepartments(dept, accessibleDepartmentIds),
-            )
-          : buildFlatDepartmentTree(rawDepartments).flatMap((dept: any) =>
-              collectAllowedDepartments(dept, accessibleDepartmentIds),
-            );
-
-    // Departamentos ajenos que le comparten carpetas: aparecen aparte, sin
-    // sus hijos, porque solo se ve lo compartido.
-    const ownIds = new Set<number>();
-    const collectIds = (list: any[]) =>
-      list.forEach((d) => {
-        ownIds.add(Number(d.id));
-        collectIds(d.descendants ?? []);
-      });
-    collectIds(own);
-
-    const shared: any[] = [];
-    const collectShared = (list: any[]) =>
-      list.forEach((d) => {
-        if (
-          visibleDepartmentNames.includes(d.name) &&
-          !ownIds.has(Number(d.id))
-        ) {
-          shared.push({ ...d, descendants: [], department_parent_id: null });
-        }
-        collectShared(d.descendants ?? []);
-      });
-    collectShared(rawDepartments);
+    // Cada departamento visible (propio o compartido) se muestra de forma
+    // individual al mismo nivel, nunca anidado dentro de otro departamento.
+    const own = allFlatDepartments.filter((d) =>
+      accessibleDepartmentIds.includes(Number(d.id)),
+    );
+    const ownIds = new Set(own.map((d) => Number(d.id)));
+    const shared = allFlatDepartments.filter(
+      (d) =>
+        visibleDepartmentNames.includes(d.name) && !ownIds.has(Number(d.id)),
+    );
 
     return [...own, ...shared];
   }, [
-    rawDepartments,
+    allFlatDepartments,
     isSuperUser,
     isDipDirector,
     accessibleDepartmentIds,
-    hasNestedDepartmentTree,
-    buildFlatDepartmentTree,
     visibleDepartmentNames,
   ]);
 
@@ -665,48 +623,15 @@ const BibliotecaPage = () => {
 
   // Polling eliminado — las notificaciones llegan vía WebSocket (useLibraryNotifications)
 
-  const departmentFolders = useMemo<DepartmentFolderGroup[]>(() => {
-    const buildNode = (dept: any): DepartmentFolderGroup => ({
-      departmentId: dept.id,
-      departmentName: dept.name,
-      folders: foldersMap[dept.id] || [],
-      department_parent_id: dept.department_parent_id ?? null,
-      descendants: Array.isArray(dept.descendants)
-        ? dept.descendants.map(buildNode)
-        : [],
-    });
-
-    const hasNestedDescendants = departments.some(
-      (d: any) => Array.isArray(d.descendants) && d.descendants.length > 0,
-    );
-    if (hasNestedDescendants) {
-      return departments.map(buildNode);
-    }
-
-    const nodes: Record<number, DepartmentFolderGroup> = {};
-    departments.forEach((d: any) => {
-      nodes[d.id] = {
-        departmentId: d.id,
-        departmentName: d.name,
-        folders: foldersMap[d.id] || [],
-        department_parent_id: d.department_parent_id ?? null,
-        descendants: [],
-      };
-    });
-
-    const roots: DepartmentFolderGroup[] = [];
-    Object.values(nodes).forEach((node) => {
-      const parentId = node.department_parent_id as number | null | undefined;
-      if (parentId != null && nodes[parentId]) {
-        nodes[parentId].descendants = nodes[parentId].descendants || [];
-        nodes[parentId].descendants.push(node);
-      } else {
-        roots.push(node);
-      }
-    });
-
-    return roots;
-  }, [departments, foldersMap]);
+  const departmentFolders = useMemo<DepartmentFolderGroup[]>(
+    () =>
+      departments.map((dept: any) => ({
+        departmentId: dept.id,
+        departmentName: dept.name,
+        folders: foldersMap[dept.id] || [],
+      })),
+    [departments, foldersMap],
+  );
 
   const handleFolderRefresh = useCallback(
     async (deptId: number) => {
@@ -1381,20 +1306,54 @@ const BibliotecaPage = () => {
                 setIsFileDragging(false);
               }
             }}
-            onDrop={(e) => {
+            onDrop={async (e) => {
               if (!e.dataTransfer.types.includes("Files")) return;
               e.preventDefault();
               setIsFileDragging(false);
               if (trashOpen || quickAccess || !canManage || !selectedDeptName)
                 return;
-              const file = e.dataTransfer.files[0];
-              if (!file) return;
-              const problem = fileProblem(file, maxVideoMb);
-              if (problem) {
-                toast.error(problem);
+
+              const extracted = await extractDroppedEntries(e.dataTransfer);
+              if (extracted.truncated) {
+                toast.warning(
+                  `Se cargaron los primeros ${MAX_BATCH_FILES} archivos del lote (límite por subida).`,
+                );
+              }
+
+              if (extracted.files.length === 0) {
+                toast.error(
+                  "No se encontraron archivos admitidos en la selección.",
+                );
                 return;
               }
-              setDroppedFile(file);
+
+              const valid: DroppedFileEntry[] = [];
+              let firstProblem: string | null = null;
+              for (const entry of extracted.files) {
+                const problem = fileProblem(entry.file, maxVideoMb);
+                if (problem) {
+                  firstProblem ??= problem;
+                } else {
+                  valid.push(entry);
+                }
+              }
+
+              if (valid.length === 0) {
+                if (firstProblem) toast.error(firstProblem);
+                return;
+              }
+
+              const rejectedCount = extracted.files.length - valid.length;
+              if (rejectedCount > 0) {
+                toast.warning(
+                  rejectedCount === 1
+                    ? "Se omitió 1 archivo por formato o tamaño no permitido."
+                    : `Se omitieron ${rejectedCount} archivos por formato o tamaño no permitido.`,
+                );
+              }
+
+              setDroppedEntries(valid);
+              setDroppedEmptyFolders(extracted.emptyFolders);
               setIsModalOpen(true);
             }}
           >
@@ -1402,7 +1361,7 @@ const BibliotecaPage = () => {
               <div className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary bg-primary/5 text-primary">
                 <Plus className="size-8" />
                 <p className="text-sm font-semibold">
-                  Suelte el archivo para subirlo a{" "}
+                  Suelte archivos o carpetas para subirlos a{" "}
                   {breadcrumbText === "Raíz"
                     ? selectedDeptName
                     : breadcrumbText}
@@ -1677,10 +1636,13 @@ const BibliotecaPage = () => {
         isOpen={isModalOpen && canManage}
         onClose={() => {
           setIsModalOpen(false);
-          setDroppedFile(null);
+          setDroppedEntries([]);
+          setDroppedEmptyFolders([]);
         }}
         onSuccess={handleDocRefresh}
-        initialFile={droppedFile}
+        onFoldersChanged={(deptId) => handleFolderRefresh(deptId)}
+        initialEntries={droppedEntries}
+        initialEmptyFolders={droppedEmptyFolders}
         departmentId={detached ? null : (currentDeptForDialog?.id ?? null)}
         folders={detached ? [] : currentFoldersForDialog}
         currentFolderPath={

@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState, useEffect, useRef } from "react";
+import { memo, useState, useEffect, useMemo, useRef } from "react";
 import {
   Folder,
   FolderOpen,
@@ -105,6 +105,19 @@ interface FolderTreeProps {
   canManage: boolean;
 }
 
+/** Devuelve todas las rutas de ancestros (y la propia ruta) para expandirlas. */
+function ancestorFolderPaths(folderPath: string | null): string[] {
+  if (!folderPath || folderPath === "/") return [];
+  const parts = folderPath.split("/").filter(Boolean);
+  const paths: string[] = [];
+  let acc = "";
+  for (const part of parts) {
+    acc += `/${part}`;
+    paths.push(acc);
+  }
+  return paths;
+}
+
 function FolderNodeRow({
   node,
   selectedFolderPath,
@@ -118,9 +131,9 @@ function FolderNodeRow({
   departmentId,
   departmentName,
   level = 0,
-  isExpanded,
+  isFolderExpanded,
   onToggleFolder,
-  expandedFolders,
+  onExpandFolder,
 }: {
   node: FolderNode;
   selectedFolderPath: string | null;
@@ -139,13 +152,21 @@ function FolderNodeRow({
   departmentId: number;
   departmentName: string;
   level: number;
-  isExpanded: boolean;
+  isFolderExpanded: (path: string) => boolean;
   onToggleFolder: (path: string) => void;
-  expandedFolders: Record<string, boolean>;
+  onExpandFolder: (path: string) => void;
 }) {
   const [dragOver, setDragOver] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
   const hasChildren = node.children.length > 0;
   const isSelected = selectedFolderPath === node.path;
+  const isExpanded = isFolderExpanded(node.path);
+
+  useEffect(() => {
+    if (isSelected) {
+      rowRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [isSelected]);
 
   const handleDrop = (e: React.DragEvent) => {
     if (!canManage) return;
@@ -176,27 +197,22 @@ function FolderNodeRow({
     setDragOver(false);
   };
 
-  const isRoot = node.id === "root";
-
-  // Las mismas acciones en el «⋯» y en el clic derecho; el clic derecho además
-  // ofrece abrir la carpeta. La raíz del departamento no tiene menú.
   const contextMenu = useContextMenu();
-  const menuActions = isRoot
-    ? []
-    : folderActions({
-        node,
-        canManage,
-        onOpen: () => onSelect(node.path, departmentName),
-        onRename: () => onRename(node, departmentId, departmentName),
-        onAccess: () => onAccess(node, departmentId, departmentName),
-        onShare: () => onShare(node, departmentId, departmentName),
-        onDelete: () => onDelete(node, departmentId, departmentName),
-      });
+  const menuActions = folderActions({
+    node,
+    canManage,
+    onOpen: () => onSelect(node.path, departmentName),
+    onRename: () => onRename(node, departmentId, departmentName),
+    onAccess: () => onAccess(node, departmentId, departmentName),
+    onShare: () => onShare(node, departmentId, departmentName),
+    onDelete: () => onDelete(node, departmentId, departmentName),
+  });
   const actions = menuActions.filter((action) => action.key !== "open");
 
   return (
     <div>
       <div
+        ref={rowRef}
         className={cn(
           "group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium motion-safe:transition-colors max-md:py-2.5",
           isSelected
@@ -205,11 +221,13 @@ function FolderNodeRow({
               ? "bg-primary/5 text-primary ring-2 ring-primary/40"
               : "text-slate-700 hover:bg-muted/60 dark:text-slate-300",
         )}
-        style={{ paddingLeft: `${12 + level * 16}px` }}
+        style={{ paddingLeft: `${8 + level * 14}px` }}
         onClick={(e) => {
           // El menú y sus diálogos cuelgan de la fila (portal): un clic en ellos
           // no debe abrir la carpeta.
-          if (isOwnEvent(e)) onSelect(node.path, departmentName);
+          if (!isOwnEvent(e)) return;
+          onSelect(node.path, departmentName);
+          if (hasChildren) onExpandFolder(node.path);
         }}
         onContextMenu={
           menuActions.length > 0 ? contextMenu.onContextMenu : undefined
@@ -227,7 +245,7 @@ function FolderNodeRow({
               e.stopPropagation();
               onToggleFolder(node.path);
             }}
-            className="rounded p-0.5 hover:bg-muted"
+            className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             {isExpanded ? (
               <ChevronDown className="size-3.5" />
@@ -236,23 +254,28 @@ function FolderNodeRow({
             )}
           </button>
         ) : (
-          <span className="w-5" />
+          <span className="w-5 shrink-0" />
         )}
 
-        {isExpanded ? (
+        {isSelected || (hasChildren && isExpanded) ? (
           <FolderOpen className="size-4 shrink-0" />
         ) : (
           <Folder className="size-4 shrink-0" />
         )}
 
-        <span
-          className={cn(
-            "flex-1 truncate",
-            node.navigation_only && "opacity-60",
-          )}
-        >
-          {node.name}
-        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              className={cn(
+                "flex-1 truncate",
+                node.navigation_only && "opacity-60",
+              )}
+            >
+              {node.name}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{node.name}</TooltipContent>
+        </Tooltip>
 
         {node.restricted && (
           <Tooltip>
@@ -314,9 +337,9 @@ function FolderNodeRow({
               departmentId={departmentId}
               departmentName={departmentName}
               level={level + 1}
-              isExpanded={!!expandedFolders[`${departmentId}:${child.path}`]}
+              isFolderExpanded={isFolderExpanded}
               onToggleFolder={onToggleFolder}
-              expandedFolders={expandedFolders}
+              onExpandFolder={onExpandFolder}
             />
           ))}
         </div>
@@ -341,14 +364,18 @@ function FolderTree({
   canManage,
   companySlug,
 }: FolderTreeProps) {
-  // Con varios departamentos el usuario abre y cierra cada uno; con uno solo
-  // siempre está abierto.
-  const [openedDepts, setExpandedDepts] = useState<number[]>([]);
-  const expandedDepts = isMultiDept
-    ? openedDepts
-    : departmentFolders.map((d) => d.departmentId);
+  const [openedDepts, setOpenedDepts] = useState<number[]>([]);
+  // Si el usuario contrae manualmente un departamento o carpeta mientras sigue
+  // en la misma ubicación, se respeta hasta que navegue a otra ruta.
+  const [collapsedDeptsForKey, setCollapsedDeptsForKey] = useState<
+    Record<number, string>
+  >({});
+  const [collapsedFoldersForKey, setCollapsedFoldersForKey] = useState<
+    Record<string, string>
+  >({});
+  const [dragOverDeptId, setDragOverDeptId] = useState<number | null>(null);
 
-  const STORAGE_KEY = `biblioteca_expanded_folders_` + companySlug;
+  const STORAGE_KEY = `biblioteca_expanded_folders_${companySlug}`;
 
   const [expandedFolders, setExpandedFolders] = useState<
     Record<string, boolean>
@@ -362,13 +389,92 @@ function FolderTree({
     }
   });
 
+  const selectionKey = `${selectedDeptName ?? ""}::${selectedFolderPath ?? ""}`;
+
+  // Departamento y carpetas ancestro de la ubicación actual: se despliegan
+  // automáticamente para mostrar siempre en el árbol dónde está parado el usuario.
+  const { activeDeptId, activeFolderKeys } = useMemo(() => {
+    const folderKeys = new Set<string>();
+
+    if (!selectedDeptName) {
+      return { activeDeptId: null as number | null, activeFolderKeys: folderKeys };
+    }
+
+    const activeDept = departmentFolders.find(
+      (d) => d.departmentName === selectedDeptName,
+    );
+    if (!activeDept) {
+      return { activeDeptId: null as number | null, activeFolderKeys: folderKeys };
+    }
+
+    if (selectedFolderPath && selectedFolderPath !== "/") {
+      for (const ancestor of ancestorFolderPaths(selectedFolderPath)) {
+        folderKeys.add(`${activeDept.departmentId}:${ancestor}`);
+      }
+    }
+
+    return { activeDeptId: activeDept.departmentId, activeFolderKeys: folderKeys };
+  }, [departmentFolders, selectedDeptName, selectedFolderPath]);
+
+  const isDeptExpanded = (deptId: number): boolean => {
+    if (!isMultiDept) return true;
+    if (openedDepts.includes(deptId)) return true;
+    return (
+      activeDeptId === deptId && collapsedDeptsForKey[deptId] !== selectionKey
+    );
+  };
+
+  const isFolderExpanded = (deptId: number, path: string): boolean => {
+    const key = `${deptId}:${path}`;
+    if (collapsedFoldersForKey[key] === selectionKey) return false;
+    if (expandedFolders[key]) return true;
+    return activeFolderKeys.has(key);
+  };
+
+  const persistFolders = (next: Record<string, boolean>) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+  };
+
   const handleToggleFolder = (deptId: number, path: string) => {
     const key = `${deptId}:${path}`;
+    const currentlyExpanded = isFolderExpanded(deptId, path);
+
+    if (currentlyExpanded) {
+      setCollapsedFoldersForKey((prev) => ({ ...prev, [key]: selectionKey }));
+      setExpandedFolders((prev) => {
+        const next = { ...prev, [key]: false };
+        persistFolders(next);
+        return next;
+      });
+    } else {
+      setCollapsedFoldersForKey((prev) => {
+        if (!(key in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[key];
+        return copy;
+      });
+      setExpandedFolders((prev) => {
+        const next = { ...prev, [key]: true };
+        persistFolders(next);
+        return next;
+      });
+    }
+  };
+
+  const handleExpandFolder = (deptId: number, path: string) => {
+    const key = `${deptId}:${path}`;
+    setCollapsedFoldersForKey((prev) => {
+      if (!(key in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[key];
+      return copy;
+    });
     setExpandedFolders((prev) => {
-      const next = { ...prev, [key]: !prev[key] };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {}
+      if (prev[key]) return prev;
+      const next = { ...prev, [key]: true };
+      persistFolders(next);
       return next;
     });
   };
@@ -389,33 +495,86 @@ function FolderTree({
     }
   }, [departmentFolders, isMultiDept, onToggleDept]);
 
+  // Al navegar a un departamento desde búsqueda/accesos rápidos, pedimos sus carpetas si faltan.
+  useEffect(() => {
+    if (!isMultiDept || !selectedDeptName) return;
+    const activeDept = departmentFolders.find(
+      (d) => d.departmentName === selectedDeptName,
+    );
+    if (
+      activeDept &&
+      activeDept.folders.length === 0 &&
+      !toggledDepts.current.has(activeDept.departmentId)
+    ) {
+      toggledDepts.current.add(activeDept.departmentId);
+      onToggleDept?.(activeDept.departmentId);
+    }
+  }, [departmentFolders, isMultiDept, selectedDeptName, onToggleDept]);
+
   const toggleDept = (id: number) => {
     // La decisión y el aviso al padre van fuera de la función actualizadora:
     // React la ejecuta durante el render y el padre (`onToggleDept`) hace
     // setState, lo que dispara «Cannot update a component while rendering».
-    if (openedDepts.includes(id)) {
-      setExpandedDepts(openedDepts.filter((n) => n !== id));
+    const currentlyExpanded = isDeptExpanded(id);
+
+    if (currentlyExpanded) {
+      setOpenedDepts((prev) => prev.filter((n) => n !== id));
+      setCollapsedDeptsForKey((prev) => ({ ...prev, [id]: selectionKey }));
       return;
     }
 
-    setExpandedDepts([...openedDepts, id]);
+    setCollapsedDeptsForKey((prev) => {
+      if (!(id in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+    setOpenedDepts((prev) => (prev.includes(id) ? prev : [...prev, id]));
     onToggleDept?.(id);
   };
 
-  const renderDept = (dept: DepartmentFolderGroup, idx: number, depth = 0) => {
-    const isDeptExpanded = expandedDepts.includes(dept.departmentId);
+  const renderDept = (dept: DepartmentFolderGroup, idx: number) => {
+    const expanded = isDeptExpanded(dept.departmentId);
     const isLoading = loadingDeptIds.includes(dept.departmentId);
     const isSelected =
       selectedDeptName === dept.departmentName && selectedFolderPath === "/";
+    const isDragOver = dragOverDeptId === dept.departmentId;
+    const hasSubItems = dept.folders.length > 0;
 
     return (
       <div key={dept.departmentId}>
         <div
           className={cn(
             "flex w-full items-center gap-1 rounded-lg p-1 motion-safe:transition-colors",
-            isSelected ? "bg-primary/10" : "hover:bg-muted/60",
+            isSelected
+              ? "bg-primary/10"
+              : isDragOver
+                ? "bg-primary/5 ring-2 ring-primary/40"
+                : "hover:bg-muted/60",
           )}
           data-tour="biblioteca-dept-row"
+          onDragOver={(e) => {
+            if (!canManage || !hasDraggedDocuments(e.dataTransfer)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            setDragOverDeptId(dept.departmentId);
+          }}
+          onDragLeave={(e) => {
+            if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+            setDragOverDeptId((prev) =>
+              prev === dept.departmentId ? null : prev,
+            );
+          }}
+          onDrop={(e) => {
+            if (!canManage) return;
+            e.preventDefault();
+            e.stopPropagation();
+            setDragOverDeptId(null);
+            const ids = readDraggedDocumentIds(e.dataTransfer);
+            if (ids.length > 0) {
+              onDropDocument(ids, "/", dept.departmentId, dept.departmentName);
+            }
+          }}
         >
           {isMultiDept && (
             <button
@@ -425,13 +584,11 @@ function FolderTree({
               }}
               type="button"
               aria-label={
-                isDeptExpanded
-                  ? "Contraer departamento"
-                  : "Expandir departamento"
+                expanded ? "Contraer departamento" : "Expandir departamento"
               }
               className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted max-md:p-2.5"
             >
-              {isDeptExpanded ? (
+              {expanded ? (
                 <ChevronDown className="size-4" />
               ) : (
                 <ChevronRight className="size-4" />
@@ -441,11 +598,7 @@ function FolderTree({
           <button
             onClick={() => {
               onSelect("/", dept.departmentName);
-              // Elegir un departamento lo abre, pero solo hasta su raíz: las
-              // carpetas se piden al abrirlo, y sin eso el panel de la derecha
-              // quedaba sin subcarpetas y el árbol sin cambios. Lo que cuelga
-              // de la raíz lo despliega el usuario. Cerrarlo es cosa de la flecha.
-              if (isMultiDept && !isDeptExpanded) toggleDept(dept.departmentId);
+              if (isMultiDept && !expanded) toggleDept(dept.departmentId);
             }}
             type="button"
             className={cn(
@@ -455,7 +608,7 @@ function FolderTree({
                 : "text-slate-700 dark:text-slate-200",
             )}
           >
-            {getDeptShape(idx + depth)}
+            {getDeptShape(idx)}
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="truncate">{dept.departmentName}</span>
@@ -468,52 +621,45 @@ function FolderTree({
           </button>
         </div>
 
-        {isDeptExpanded && (
-          <div className="mb-2 ml-2.5 mt-1 border-l border-border/60 pl-2.5">
+        {expanded && (isLoading || hasSubItems) && (
+          <div className="mb-1.5 ml-3 mt-0.5 space-y-0.5 border-l border-border/60 pl-2">
             {isLoading && dept.folders.length === 0 ? (
               <div className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground">
                 <Loader2 className="size-3 animate-spin" />
                 Cargando carpetas...
               </div>
             ) : (
-              <FolderNodeRow
-                node={{
-                  id: "root",
-                  name: "Raíz",
-                  path: "/",
-                  children: dept.folders,
-                }}
-                // Una ruta como «/Manuales» puede existir en varios departamentos:
-                // solo se resalta la del departamento que está abierto.
-                selectedFolderPath={
-                  selectedDeptName === dept.departmentName
-                    ? selectedFolderPath
-                    : null
-                }
-                onSelect={onSelect}
-                onRename={onRename}
-                onDelete={onDelete}
-                onAccess={onAccess}
-                onShare={onShare}
-                onDropDocument={onDropDocument}
-                canManage={canManage}
-                departmentId={dept.departmentId}
-                departmentName={dept.departmentName}
-                level={0}
-                isExpanded={!!expandedFolders[`${dept.departmentId}:/`]}
-                onToggleFolder={(path: string) =>
-                  handleToggleFolder(dept.departmentId, path)
-                }
-                expandedFolders={expandedFolders}
-              />
+              dept.folders.map((folder) => (
+                <FolderNodeRow
+                  key={folder.id}
+                  node={folder}
+                  selectedFolderPath={
+                    selectedDeptName === dept.departmentName
+                      ? selectedFolderPath
+                      : null
+                  }
+                  onSelect={onSelect}
+                  onRename={onRename}
+                  onDelete={onDelete}
+                  onAccess={onAccess}
+                  onShare={onShare}
+                  onDropDocument={onDropDocument}
+                  canManage={canManage}
+                  departmentId={dept.departmentId}
+                  departmentName={dept.departmentName}
+                  level={0}
+                  isFolderExpanded={(path) =>
+                    isFolderExpanded(dept.departmentId, path)
+                  }
+                  onToggleFolder={(path) =>
+                    handleToggleFolder(dept.departmentId, path)
+                  }
+                  onExpandFolder={(path) =>
+                    handleExpandFolder(dept.departmentId, path)
+                  }
+                />
+              ))
             )}
-
-            {Array.isArray(dept.descendants) &&
-              dept.descendants.map((childDept, ci) => (
-                <div key={childDept.departmentId} className="mt-2">
-                  {renderDept(childDept, idx + ci + 1, depth + 1)}
-                </div>
-              ))}
           </div>
         )}
       </div>
@@ -531,7 +677,7 @@ function FolderTree({
   return (
     <TooltipProvider delayDuration={300}>
       <div className="space-y-0.5">
-        {departmentFolders.map((d, i) => renderDept(d, i, 0))}
+        {departmentFolders.map((d, i) => renderDept(d, i))}
       </div>
     </TooltipProvider>
   );
