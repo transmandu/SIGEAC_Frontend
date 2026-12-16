@@ -13,6 +13,7 @@ import {
 import {
   type Control,
   type FieldPath,
+  type FieldValues,
   useFormContext,
   useWatch,
 } from "react-hook-form";
@@ -105,37 +106,45 @@ const isVenezuela = (country: string) => {
   return norm === "VENEZUELA" || norm === "VE";
 };
 
-interface GeoLocationFieldProps {
-  control: Control<EmployeeFormValues>;
+interface GeoLocationFieldProps<
+  TFieldValues extends FieldValues = EmployeeFormValues,
+> {
+  control: Control<TFieldValues>;
   /** Vacío para el empleado, o `personal_references.${index}.` para una referencia. */
   prefix?: `personal_references.${number}.` | "";
   disabled?: boolean;
+  /** Si es false, oculta los botones de borrar/limpiar (guardia de no vaciado). */
+  clearable?: boolean;
   label?: string;
+  hint?: string;
 }
 
 /**
  * Selector secuencial único de ubicación (País → Estado → Ciudad → Municipio → Parroquia).
  * Guarda los 5 campos individuales en el formulario manteniendo la UI limpia en 1 solo control.
  */
-export function GeoLocationField({
+export function GeoLocationField<
+  TFieldValues extends FieldValues = EmployeeFormValues,
+>({
   control,
   prefix = "",
   disabled,
+  clearable = true,
   label = "Ubicación",
-}: GeoLocationFieldProps) {
-  const { setValue } = useFormContext<EmployeeFormValues>();
+  hint,
+}: GeoLocationFieldProps<TFieldValues>) {
+  const { setValue } = useFormContext<TFieldValues>();
   const [open, setOpen] = useState(false);
   const [activeStep, setActiveStep] = useState<GeoStepKey>("country");
   const [search, setSearch] = useState("");
   const [manualText, setManualText] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const countryName = `${prefix}country` as FieldPath<EmployeeFormValues>;
-  const stateName = `${prefix}state` as FieldPath<EmployeeFormValues>;
-  const cityName = `${prefix}city` as FieldPath<EmployeeFormValues>;
-  const municipalityName =
-    `${prefix}municipality` as FieldPath<EmployeeFormValues>;
-  const parishName = `${prefix}parish` as FieldPath<EmployeeFormValues>;
+  const countryName = `${prefix}country` as FieldPath<TFieldValues>;
+  const stateName = `${prefix}state` as FieldPath<TFieldValues>;
+  const cityName = `${prefix}city` as FieldPath<TFieldValues>;
+  const municipalityName = `${prefix}municipality` as FieldPath<TFieldValues>;
+  const parishName = `${prefix}parish` as FieldPath<TFieldValues>;
 
   const country = (useWatch({ control, name: countryName }) as string) ?? "";
   const state = (useWatch({ control, name: stateName }) as string) ?? "";
@@ -176,7 +185,7 @@ export function GeoLocationField({
     parish,
   };
 
-  const setGeoField = (name: FieldPath<EmployeeFormValues>, val: string) =>
+  const setGeoField = (name: FieldPath<TFieldValues>, val: string) =>
     setValue(name, val as never, { shouldDirty: true, shouldValidate: true });
 
   const resolveInitialStep = (): GeoStepKey => {
@@ -313,7 +322,7 @@ export function GeoLocationField({
     .map((p) => p.trim())
     .filter(Boolean);
   const summaryText = summaryParts.join(" · ");
-  const canClear = summaryParts.length > 0 && !disabled;
+  const canClear = clearable && summaryParts.length > 0 && !disabled;
   const currentValueKey = normalizeKey(valuesMap[safeActiveStep] ?? "");
 
   return (
@@ -510,7 +519,7 @@ export function GeoLocationField({
                         <ArrowLeft className="size-3.5" />
                         Anterior
                       </Button>
-                    ) : summaryParts.length > 0 ? (
+                    ) : clearable && summaryParts.length > 0 ? (
                       <Button
                         type="button"
                         variant="ghost"
@@ -528,17 +537,19 @@ export function GeoLocationField({
                   </div>
 
                   <div className="flex items-center gap-1">
-                    {activeStepIndex > 0 && summaryParts.length > 0 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleClearAll}
-                        className="h-8 px-2 text-muted-foreground"
-                      >
-                        Borrar
-                      </Button>
-                    )}
+                    {clearable &&
+                      activeStepIndex > 0 &&
+                      summaryParts.length > 0 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleClearAll}
+                          className="h-8 px-2 text-muted-foreground"
+                        >
+                          Borrar
+                        </Button>
+                      )}
                     <Button
                       type="button"
                       variant="ghost"
@@ -564,6 +575,7 @@ export function GeoLocationField({
               </button>
             )}
           </div>
+          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
           <FormMessage />
         </FormItem>
       )}

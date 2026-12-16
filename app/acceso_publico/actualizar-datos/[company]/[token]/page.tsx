@@ -9,55 +9,39 @@ import {
   Building2,
   CheckCircle2,
   Clock,
-  Contact,
   IdCard,
   Loader2,
   Lock,
   Save,
   ShieldAlert,
   ShieldCheck,
-  UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
-import { z } from "zod";
 
+import {
+  BASIC_DATA_FIELD_LABELS,
+  buildBasicDataSchema,
+  diffBasicData,
+  toBasicDataValues,
+  type BasicDataEmployeeSource,
+  type BasicDataValues,
+} from "@/components/forms/general/basicDataSchema";
+import { EmployeeBasicDataFormFields } from "@/components/forms/general/EmployeeBasicDataFormFields";
 import {
   applyServerFieldErrors,
   invalidFormHandler,
   serverFieldErrors,
 } from "@/components/forms/mantenimiento/almacen/_components/form-feedback";
-import {
-  fieldClass,
-  selectTriggerClass,
-} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
-import { BLOOD_TYPES } from "@/components/forms/general/employeeSchema";
-import { PanelFieldLabel, PanelSection } from "@/components/forms/PanelSection";
-import { DateField } from "@/components/misc/DateField";
+import { fieldClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
 import FormattedInstant from "@/components/misc/FormattedInstant";
 import { TagBadge } from "@/components/misc/TagBadge";
 import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PhoneInput } from "@/components/ui/PhoneInput";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
 import axiosInstance from "@/lib/axios";
-import { companyNow, toCalendarPayload } from "@/lib/date";
 import { notifyError } from "@/lib/notify-error";
-import { phoneSchema, toPhoneValue } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@/lib/zod-resolver";
 
@@ -73,119 +57,11 @@ interface PublicLinkInfo {
   employee_hint: string | null;
 }
 
-interface VerifiedEmployee {
+interface VerifiedEmployee extends BasicDataEmployeeSource {
   full_name: string;
   dni_type: string | null;
   dni: string;
-  email: string | null;
-  blood_type: string | null;
-  phone: string | null;
-  birth_date: string | null;
-  address: string | null;
 }
-
-const FIELD_LABELS: Record<string, string> = {
-  email: "Correo personal",
-  blood_type: "Tipo de sangre",
-  phone: "Teléfono",
-  birth_date: "Fecha de nacimiento",
-  address: "Dirección",
-};
-
-const today = () => toCalendarPayload(companyNow()) ?? "";
-
-const buildSchema = (employee: VerifiedEmployee) =>
-  z.object({
-    birth_date: z
-      .string()
-      .refine((value) => !employee.birth_date || value.trim() !== "", {
-        message: "No puede dejar la fecha de nacimiento vacía.",
-      })
-      .refine((value) => value === "" || value > "1900-01-01", {
-        message: "La fecha de nacimiento no es válida.",
-      })
-      .refine((value) => value === "" || value <= today(), {
-        message: "La fecha de nacimiento no puede ser futura.",
-      }),
-    blood_type: z
-      .string()
-      .refine((value) => !employee.blood_type || value.trim() !== "", {
-        message: "No puede dejar el tipo de sangre vacío.",
-      })
-      .refine((value) => value === "" || BLOOD_TYPES.includes(value), {
-        message: "Seleccione un tipo de sangre válido.",
-      }),
-    email: z
-      .string()
-      .trim()
-      .max(255, { message: "No puede superar los 255 caracteres." })
-      .refine((value) => !employee.email || value !== "", {
-        message: "No puede dejar el correo vacío.",
-      })
-      .refine((value) => value === "" || z.email().safeParse(value).success, {
-        message: "Escriba un correo válido.",
-      }),
-    phone: phoneSchema({ keep: employee.phone }).refine(
-      (value) => !employee.phone || value.trim() !== "",
-      {
-        message: "No puede dejar el teléfono vacío.",
-      },
-    ),
-    address: z
-      .string()
-      .trim()
-      .max(255, { message: "No puede superar los 255 caracteres." })
-      .refine((value) => !employee.address || value !== "", {
-        message: "No puede dejar la dirección vacía.",
-      }),
-  });
-
-type BasicDataValues = z.infer<ReturnType<typeof buildSchema>>;
-
-const toInitialValues = (employee: VerifiedEmployee): BasicDataValues => ({
-  birth_date: employee.birth_date ?? "",
-  blood_type: employee.blood_type ?? "",
-  email: employee.email ?? "",
-  phone: toPhoneValue(employee.phone),
-  address: employee.address ?? "",
-});
-
-const diffBasicData = (
-  employee: VerifiedEmployee,
-  values: BasicDataValues,
-): Partial<BasicDataValues> | null => {
-  const original = toInitialValues(employee);
-  const payload: Partial<BasicDataValues> = {};
-  let changed = false;
-
-  const keys = [
-    "birth_date",
-    "blood_type",
-    "email",
-    "phone",
-    "address",
-  ] as const;
-
-  for (const key of keys) {
-    const next = values[key].trim();
-    const prev = original[key].trim();
-
-    if (next === "") continue;
-
-    if (
-      key === "email"
-        ? next.toLowerCase() === prev.toLowerCase()
-        : next === prev
-    ) {
-      continue;
-    }
-
-    payload[key] = next;
-    changed = true;
-  }
-
-  return changed ? payload : null;
-};
 
 function StatusCard({
   icon: Icon,
@@ -252,12 +128,11 @@ function PublicBasicDataForm({
   onLinkUnavailable: (status: LinkStatus) => void;
 }) {
   const [submitting, setSubmitting] = useState(false);
-  const todayIso = today();
-  const schema = useMemo(() => buildSchema(employee), [employee]);
+  const schema = useMemo(() => buildBasicDataSchema(employee), [employee]);
 
   const form = useForm<BasicDataValues>({
     resolver: zodResolver(schema),
-    defaultValues: toInitialValues(employee),
+    defaultValues: toBasicDataValues(employee),
   });
 
   const documentLabel =
@@ -296,7 +171,7 @@ function PublicBasicDataForm({
 
       const errors = serverFieldErrors(error);
       if (errors) {
-        applyServerFieldErrors(form.setError, errors, FIELD_LABELS);
+        applyServerFieldErrors(form.setError, errors, BASIC_DATA_FIELD_LABELS);
         return;
       }
 
@@ -307,33 +182,39 @@ function PublicBasicDataForm({
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
-      <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700/60 dark:bg-slate-900 dark:text-slate-200">
-              <IdCard className="size-5" />
+    <div className="mx-auto w-full max-w-4xl space-y-8">
+      <header className="space-y-2 border-b border-border/70 pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {companyName && (
+            <div className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              <Building2 className="size-3.5 shrink-0 text-primary" />
+              <span>{companyName}</span>
             </div>
-            <div>
-              <h1 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                Actualizar datos básicos
-              </h1>
-              <p className="text-xs text-muted-foreground">
-                <span className="font-medium text-slate-700 dark:text-slate-200">
-                  {employee.full_name}
-                </span>
-                {" · "}
-                <span className="font-mono">{documentLabel}</span>
-                {companyName ? ` · ${companyName}` : ""}
-              </p>
-            </div>
-          </div>
+          )}
 
           <TagBadge tone="emerald" icon={ShieldCheck}>
             Identidad verificada
           </TagBadge>
         </div>
-      </div>
+
+        <div className="flex items-start gap-3">
+          <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <IdCard className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+              Actualizar datos básicos
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">
+                {employee.full_name}
+              </span>
+              {" · "}
+              <span className="font-mono">{documentLabel}</span>
+            </p>
+          </div>
+        </div>
+      </header>
 
       <Form {...form}>
         <form
@@ -341,159 +222,25 @@ function PublicBasicDataForm({
             event.stopPropagation();
             void form.handleSubmit(
               onSubmit,
-              invalidFormHandler(FIELD_LABELS),
+              invalidFormHandler(BASIC_DATA_FIELD_LABELS),
             )(event);
           }}
-          className="space-y-5"
+          className="space-y-6"
         >
-          <PanelSection
-            icon={UserRound}
-            title="Datos personales"
-            hint="Revise y actualice su fecha de nacimiento y tipo de sangre."
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="birth_date"
-                render={({ field }) => (
-                  <FormItem>
-                    <PanelFieldLabel preventClick>
-                      Fecha de nacimiento
-                    </PanelFieldLabel>
-                    <FormControl>
-                      <DateField
-                        ref={field.ref}
-                        name={field.name}
-                        value={field.value ?? ""}
-                        onChange={field.onChange}
-                        onBlur={field.onBlur}
-                        max={todayIso}
-                        clearable={false}
-                        disabled={submitting}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          <EmployeeBasicDataFormFields
+            control={form.control}
+            employee={employee}
+            disabled={submitting}
+          />
 
-              <FormField
-                control={form.control}
-                name="blood_type"
-                render={({ field }) => (
-                  <FormItem>
-                    <PanelFieldLabel preventClick>
-                      Tipo de sangre
-                    </PanelFieldLabel>
-                    <Select
-                      value={field.value || undefined}
-                      onValueChange={field.onChange}
-                      disabled={submitting}
-                    >
-                      <FormControl>
-                        <SelectTrigger
-                          className={cn(selectTriggerClass, "w-full")}
-                        >
-                          <SelectValue placeholder="Sin indicar" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {BLOOD_TYPES.map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {type}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </PanelSection>
-
-          <PanelSection
-            icon={Contact}
-            title="Contacto"
-            hint="Correo, teléfono y dirección de contacto."
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <PanelFieldLabel>Correo personal</PanelFieldLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        type="email"
-                        autoComplete="email"
-                        maxLength={255}
-                        placeholder="Ej: correo@ejemplo.com"
-                        disabled={submitting}
-                        className={fieldClass}
-                        value={field.value ?? ""}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <PanelFieldLabel>Teléfono</PanelFieldLabel>
-                    <FormControl>
-                      <PhoneInput
-                        disabled={submitting}
-                        name={field.name}
-                        ref={field.ref}
-                        value={field.value}
-                        onChange={field.onChange}
-                        onBlur={field.onBlur}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem className="sm:col-span-2">
-                    <PanelFieldLabel>Dirección</PanelFieldLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        type="text"
-                        autoComplete="street-address"
-                        maxLength={255}
-                        placeholder="Ej: Av. Principal, Edificio X, Piso Y"
-                        disabled={submitting}
-                        className={fieldClass}
-                        value={field.value ?? ""}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </PanelSection>
-
-          <div className="flex flex-col-reverse items-stretch justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-5 py-3.5 sm:flex-row sm:items-center dark:border-slate-700/60 dark:bg-slate-900/60">
-            <p className="text-xs text-muted-foreground">
+          <div className="flex flex-col-reverse items-stretch justify-between gap-4 border-t border-border/70 pt-6 sm:flex-row sm:items-center">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               Al guardar, este enlace se marcará como utilizado y dejará de
               estar disponible.
             </p>
             <Button
               type="submit"
+              size="lg"
               disabled={submitting || !form.formState.isDirty}
               className="gap-2 sm:shrink-0"
             >
