@@ -57,10 +57,7 @@
       {
         "municipio": "Maroa",
         "capital": "Maroa",
-        "parroquias": [
-          "Victorino",
-          "Comunidad"
-        ]
+        "parroquias": ["Victorino", "Comunidad"]
       },
       {
         "municipio": "Río Negro",
@@ -73,11 +70,7 @@
         ]
       }
     ],
-    "ciudades": [
-      "Maroa",
-      "Puerto Ayacucho",
-      "San Fernando de Atabapo"
-    ]
+    "ciudades": ["Maroa", "Puerto Ayacucho", "San Fernando de Atabapo"]
   },
   {
     "iso_31662": "VE-B",
@@ -88,18 +81,12 @@
       {
         "municipio": "Anaco",
         "capital": "Anaco",
-        "parroquias": [
-          "Anaco",
-          "San Joaquín"
-        ]
+        "parroquias": ["Anaco", "San Joaquín"]
       },
       {
         "municipio": "Aragua",
         "capital": "Aragua de Barcelona",
-        "parroquias": [
-          "Cachipo",
-          "Aragua de Barcelona"
-        ]
+        "parroquias": ["Cachipo", "Aragua de Barcelona"]
       },
       {
         "municipio": "Bolívar",
@@ -116,97 +103,57 @@
       {
         "municipio": "Bruzual",
         "capital": "Clarines",
-        "parroquias": [
-          "Clarines",
-          "Guanape",
-          "Sabana de Uchire"
-        ]
+        "parroquias": ["Clarines", "Guanape", "Sabana de Uchire"]
       },
       {
         "municipio": "Cajigal",
         "capital": "Onoto",
-        "parroquias": [
-          "Onoto",
-          "San Pablo"
-        ]
+        "parroquias": ["Onoto", "San Pablo"]
       },
       {
         "municipio": "Carvajal",
         "capital": "Valle de Guanape",
-        "parroquias": [
-          "Valle de Guanape",
-          "Santa Bárbara"
-        ]
+        "parroquias": ["Valle de Guanape", "Santa Bárbara"]
       },
       {
         "municipio": "Diego Bautista Urbaneja",
         "capital": "Lechería",
-        "parroquias": [
-          "Lechería",
-          "El Morro"
-        ]
+        "parroquias": ["Lechería", "El Morro"]
       },
       {
         "municipio": "Freites",
         "capital": "Cantaura",
-        "parroquias": [
-          "Cantaura",
-          "Libertador",
-          "Santa Rosa",
-          "Urica"
-        ]
+        "parroquias": ["Cantaura", "Libertador", "Santa Rosa", "Urica"]
       },
       {
         "municipio": "Guanipa",
         "capital": "San José de Guanipa",
-        "parroquias": [
-          "San José de Guanipa"
-        ]
+        "parroquias": ["San José de Guanipa"]
       },
       {
         "municipio": "Guanta",
         "capital": "Guanta",
-        "parroquias": [
-          "Guanta",
-          "Chorrerón"
-        ]
+        "parroquias": ["Guanta", "Chorrerón"]
       },
       {
         "municipio": "Independencia",
         "capital": "Soledad",
-        "parroquias": [
-          "Mamo",
-          "Soledad"
-        ]
+        "parroquias": ["Mamo", "Soledad"]
       },
       {
         "municipio": "Libertad",
         "capital": "San Mateo",
-        "parroquias": [
-          "San Mateo",
-          "El Carito",
-          "Santa Inés",
-          "La Romereña"
-        ]
+        "parroquias": ["San Mateo", "El Carito", "Santa Inés", "La Romereña"]
       },
       {
         "municipio": "McGregor",
         "capital": "El Chaparro",
-        "parroquias": [
-          "El Chaparro",
-          "Tomás Alfaro",
-          "Calatrava"
-        ]
+        "parroquias": ["El Chaparro", "Tomás Alfaro", "Calatrava"]
       },
       {
         "municipio": "Miranda",
         "capital": "Pariaguán",
-        "parroquias": [
-          "Atapirire",
-          "Boca del Pao",
-          "El Pao",
-          "Pariaguán"
-        ]
+        "parroquias": ["Atapirire", "Boca del Pao", "El Pao", "Pariaguán"]
       },
       {
         "municipio": "Monagas",
@@ -223,51 +170,32 @@
       {
         "municipio": "Peñalver",
         "capital": "Puerto Píritu",
-        "parroquias": [
-          "Puerto Píritu",
-          "San Miguel",
-          "Sucre"
-        ]
+        "parroquias": ["Puerto Píritu", "San Miguel", "Sucre"]
       },
       {
         "municipio": "Píritu",
         "capital": "Píritu",
-        "parroquias": [
-          "Píritu",
-          "San Francisco"
-        ]
+        "parroquias": ["Píritu", "San Francisco"]
       },
       {
         "municipio": "San Juan de Capistrano",
         "capital": "Boca de Uchire",
-        "parroquias": [
-          "Boca de Uchire",
-          "Boca de Chávez"
-        ]
+        "parroquias": ["Boca de Uchire", "Boca de Chávez"]
       },
       {
         "municipio": "Santa Ana",
         "capital": "Santa Ana",
-        "parroquias": [
-          "Pueblo Nuevo",
-          "Santa Ana"
-        ]
+        "parroquias": ["Pueblo Nuevo", "Santa Ana"]
       },
       {
         "municipio": "Simón Rodríguez",
         "capital": "El Tigre",
-        "parroquias": [
-          "Edmundo Barrios",
-          "Miguel Otero Silva"
-        ]
+        "parroquias": ["Edmundo Barrios", "Miguel Otero Silva"]
       },
       {
         "municipio": "Sotillo",
         "capital": "Puerto La Cruz",
-        "parroquias": [
-          "Puerto La Cruz",
-          "Pozuelos"
-        ]
+        "parroquias": ["Puerto La Cruz", "Pozuelos"]
       }
     ],
     "ciudades": [
@@ -322,9 +250,7 @@
       {
         "municipio": "Biruaca",
         "capital": "Biruaca",
-        "parroquias": [
-          "Biruaca"
-        ]
+        "parroquias": ["Biruaca"]
       },
       {
         "municipio": "Muñoz",
@@ -351,19 +277,12 @@
       {
         "municipio": "Pedro Camejo",
         "capital": "San Juan de Payara",
-        "parroquias": [
-          "San Juan de Payara",
-          "Codazzi",
-          "Cunaviche"
-        ]
+        "parroquias": ["San Juan de Payara", "Codazzi", "Cunaviche"]
       },
       {
         "municipio": "Rómulo Gallegos",
         "capital": "Elorza",
-        "parroquias": [
-          "Elorza",
-          "La Trinidad"
-        ]
+        "parroquias": ["Elorza", "La Trinidad"]
       },
       {
         "municipio": "San Fernando",
@@ -399,17 +318,12 @@
       {
         "municipio": "Bolívar",
         "capital": "San Mateo",
-        "parroquias": [
-          "Bolívar"
-        ]
+        "parroquias": ["Bolívar"]
       },
       {
         "municipio": "Camatagua",
         "capital": "Camatagua",
-        "parroquias": [
-          "Camatagua",
-          "Carmen de Cura"
-        ]
+        "parroquias": ["Camatagua", "Carmen de Cura"]
       },
       {
         "municipio": "Francisco Linares Alcántara",
@@ -437,9 +351,7 @@
       {
         "municipio": "José Ángel Lamas",
         "capital": "Santa Cruz de Aragua",
-        "parroquias": [
-          "Santa Cruz"
-        ]
+        "parroquias": ["Santa Cruz"]
       },
       {
         "municipio": "José Félix Ribas",
@@ -455,32 +367,22 @@
       {
         "municipio": "José Rafael Revenga",
         "capital": "El Consejo",
-        "parroquias": [
-          "José Rafael Revenga"
-        ]
+        "parroquias": ["José Rafael Revenga"]
       },
       {
         "municipio": "Libertador",
         "capital": "Palo Negro",
-        "parroquias": [
-          "Palo Negro",
-          "San Martín de Porres"
-        ]
+        "parroquias": ["Palo Negro", "San Martín de Porres"]
       },
       {
         "municipio": "Mario Briceño Iragorry",
         "capital": "El Limón",
-        "parroquias": [
-          "El Limón",
-          "Caña de Azúcar"
-        ]
+        "parroquias": ["El Limón", "Caña de Azúcar"]
       },
       {
         "municipio": "Ocumare de la Costa de Oro",
         "capital": "Ocumare de la Costa",
-        "parroquias": [
-          "Ocumare de la Costa"
-        ]
+        "parroquias": ["Ocumare de la Costa"]
       },
       {
         "municipio": "San Casimiro",
@@ -495,9 +397,7 @@
       {
         "municipio": "San Sebastián",
         "capital": "San Sebastián de Los Reyes",
-        "parroquias": [
-          "San Sebastián"
-        ]
+        "parroquias": ["San Sebastián"]
       },
       {
         "municipio": "Santiago Mariño",
@@ -513,25 +413,17 @@
       {
         "municipio": "Santos Michelena",
         "capital": "Las Tejerías",
-        "parroquias": [
-          "Santos Michelena",
-          "Tiara"
-        ]
+        "parroquias": ["Santos Michelena", "Tiara"]
       },
       {
         "municipio": "Sucre",
         "capital": "Cagua",
-        "parroquias": [
-          "Cagua",
-          "Bella Vista"
-        ]
+        "parroquias": ["Cagua", "Bella Vista"]
       },
       {
         "municipio": "Tovar",
         "capital": "Colonia Tovar",
-        "parroquias": [
-          "Tovar"
-        ]
+        "parroquias": ["Tovar"]
       },
       {
         "municipio": "Urdaneta",
@@ -587,38 +479,22 @@
       {
         "municipio": "Alberto Arvelo Torrealba",
         "capital": "Sabaneta",
-        "parroquias": [
-          "Sabaneta",
-          "Juan Antonio Rodríguez Domínguez"
-        ]
+        "parroquias": ["Sabaneta", "Juan Antonio Rodríguez Domínguez"]
       },
       {
         "municipio": "Andrés Eloy Blanco",
         "capital": "El Cantón",
-        "parroquias": [
-          "El Cantón",
-          "Santa Cruz de Guacas",
-          "Puerto Vivas"
-        ]
+        "parroquias": ["El Cantón", "Santa Cruz de Guacas", "Puerto Vivas"]
       },
       {
         "municipio": "Antonio José de Sucre",
         "capital": "Socopó",
-        "parroquias": [
-          "Ticoporo",
-          "Nicolás Pulido",
-          "Andrés Bello"
-        ]
+        "parroquias": ["Ticoporo", "Nicolás Pulido", "Andrés Bello"]
       },
       {
         "municipio": "Arismendi",
         "capital": "Arismendi",
-        "parroquias": [
-          "Arismendi",
-          "Guadarrama",
-          "La Unión",
-          "San Antonio"
-        ]
+        "parroquias": ["Arismendi", "Guadarrama", "La Unión", "San Antonio"]
       },
       {
         "municipio": "Barinas",
@@ -643,20 +519,12 @@
       {
         "municipio": "Bolívar",
         "capital": "Barinitas",
-        "parroquias": [
-          "Barinitas",
-          "Altamira de Cáceres",
-          "Calderas"
-        ]
+        "parroquias": ["Barinitas", "Altamira de Cáceres", "Calderas"]
       },
       {
         "municipio": "Cruz Paredes",
         "capital": "Barrancas",
-        "parroquias": [
-          "Barrancas",
-          "El Socorro",
-          "Mazparrito"
-        ]
+        "parroquias": ["Barrancas", "El Socorro", "Mazparrito"]
       },
       {
         "municipio": "Ezequiel Zamora",
@@ -671,12 +539,7 @@
       {
         "municipio": "Obispos",
         "capital": "Obispos",
-        "parroquias": [
-          "Obispos",
-          "Los Guasimitos",
-          "El Real",
-          "La Luz"
-        ]
+        "parroquias": ["Obispos", "Los Guasimitos", "El Real", "La Luz"]
       },
       {
         "municipio": "Pedraza",
@@ -774,17 +637,12 @@
       {
         "municipio": "El Callao",
         "capital": "El Callao",
-        "parroquias": [
-          "El Callao"
-        ]
+        "parroquias": ["El Callao"]
       },
       {
         "municipio": "Gran Sabana",
         "capital": "Santa Elena de Uairén",
-        "parroquias": [
-          "Gran Sabana",
-          "Ikabarú"
-        ]
+        "parroquias": ["Gran Sabana", "Ikabarú"]
       },
       {
         "municipio": "Heres",
@@ -804,46 +662,27 @@
       {
         "municipio": "Píar",
         "capital": "Upata",
-        "parroquias": [
-          "Andrés Eloy Blanco",
-          "Pedro Cova"
-        ]
+        "parroquias": ["Andrés Eloy Blanco", "Pedro Cova"]
       },
       {
         "municipio": "Roscio",
         "capital": "Guasipati",
-        "parroquias": [
-          "Roscio",
-          "Salóm"
-        ]
+        "parroquias": ["Roscio", "Salóm"]
       },
       {
         "municipio": "Sifontes",
         "capital": "El Dorado",
-        "parroquias": [
-          "Sifontes",
-          "Dalla Costa",
-          "San Isidro"
-        ]
+        "parroquias": ["Sifontes", "Dalla Costa", "San Isidro"]
       },
       {
         "municipio": "Sucre",
         "capital": "Maripa",
-        "parroquias": [
-          "Sucre",
-          "Aripao",
-          "Guarataro",
-          "Las Majadas",
-          "Moitaco"
-        ]
+        "parroquias": ["Sucre", "Aripao", "Guarataro", "Las Majadas", "Moitaco"]
       },
       {
         "municipio": "Padre Pedro Chien",
         "capital": "El Palmar",
-        "parroquias": [
-          "Padre Pedro Chien",
-          "Río Grande"
-        ]
+        "parroquias": ["Padre Pedro Chien", "Río Grande"]
       }
     ],
     "ciudades": [
@@ -877,81 +716,52 @@
       {
         "municipio": "Bejuma",
         "capital": "Bejuma",
-        "parroquias": [
-          "Bejuma",
-          "Canoabo",
-          "Simón Bolívar"
-        ]
+        "parroquias": ["Bejuma", "Canoabo", "Simón Bolívar"]
       },
       {
         "municipio": "Carlos Arvelo",
         "capital": "Güigüe",
-        "parroquias": [
-          "Güigüe",
-          "Carabobo",
-          "Tacarigua"
-        ]
+        "parroquias": ["Güigüe", "Carabobo", "Tacarigua"]
       },
       {
         "municipio": "Diego Ibarra",
         "capital": "Mariara",
-        "parroquias": [
-          "Mariara",
-          "Aguas Calientes"
-        ]
+        "parroquias": ["Mariara", "Aguas Calientes"]
       },
       {
         "municipio": "Guacara",
         "capital": "Guacara",
-        "parroquias": [
-          "Ciudad Alianza",
-          "Guacara",
-          "Yagua"
-        ]
+        "parroquias": ["Ciudad Alianza", "Guacara", "Yagua"]
       },
       {
         "municipio": "Mora",
         "capital": "Morón",
-        "parroquias": [
-          "Morón",
-          "Urama"
-        ]
+        "parroquias": ["Morón", "Urama"]
       },
       {
         "municipio": "Libertador",
         "capital": "Tocuyito",
-        "parroquias": [
-          "Valencia",
-          "Campo Carabobo"
-        ]
+        "parroquias": ["Valencia", "Campo Carabobo"]
       },
       {
         "municipio": "Los Guayos",
         "capital": "Los Guayos",
-        "parroquias": [
-          "Los Guayos"
-        ]
+        "parroquias": ["Los Guayos"]
       },
       {
         "municipio": "Miranda",
         "capital": "Miranda",
-        "parroquias": [
-          "Miranda"
-        ]
+        "parroquias": ["Miranda"]
       },
       {
         "municipio": "Montalbán",
         "capital": "Montalbán",
-        "parroquias": [
-          "Montalbán"
-        ]
+        "parroquias": ["Montalbán"]
       },
       {
         "municipio": "Naguanagua",
         "capital": "Naguanagua",
-        "parroquias": [
-          "Naguanagua"
-        ]
+        "parroquias": ["Naguanagua"]
       },
       {
         "municipio": "Puerto Cabello",
@@ -970,16 +780,12 @@
       {
         "municipio": "San Diego",
         "capital": "San Diego",
-        "parroquias": [
-          "San Diego"
-        ]
+        "parroquias": ["San Diego"]
       },
       {
         "municipio": "San Joaquín",
         "capital": "San Joaquín",
-        "parroquias": [
-          "San Joaquín"
-        ]
+        "parroquias": ["San Joaquín"]
       },
       {
         "municipio": "Valencia",
@@ -1032,55 +838,37 @@
       {
         "municipio": "Anzoátegui",
         "capital": "Cojedes",
-        "parroquias": [
-          "Cojedes",
-          "Juan de Mata Suárez"
-        ]
+        "parroquias": ["Cojedes", "Juan de Mata Suárez"]
       },
       {
         "municipio": "Tinaquillo",
         "capital": "Tinaquillo",
-        "parroquias": [
-          "Tinaquillo"
-        ]
+        "parroquias": ["Tinaquillo"]
       },
       {
         "municipio": "Girardot",
         "capital": "El Baúl",
-        "parroquias": [
-          "El Baúl",
-          "Sucre"
-        ]
+        "parroquias": ["El Baúl", "Sucre"]
       },
       {
         "municipio": "Lima Blanco",
         "capital": "Macapo",
-        "parroquias": [
-          "La Aguadita",
-          "Macapo"
-        ]
+        "parroquias": ["La Aguadita", "Macapo"]
       },
       {
         "municipio": "Pao de San Juan Bautista",
         "capital": "El Pao",
-        "parroquias": [
-          "El Pao"
-        ]
+        "parroquias": ["El Pao"]
       },
       {
         "municipio": "Ricaurte",
         "capital": "Libertad",
-        "parroquias": [
-          "El Amparo",
-          "Libertad de Cojedes"
-        ]
+        "parroquias": ["El Amparo", "Libertad de Cojedes"]
       },
       {
         "municipio": "Rómulo Gallegos",
         "capital": "Las Vegas",
-        "parroquias": [
-          "Rómulo Gallegos"
-        ]
+        "parroquias": ["Rómulo Gallegos"]
       },
       {
         "municipio": "San Carlos",
@@ -1094,9 +882,7 @@
       {
         "municipio": "Tinaco",
         "capital": "Tinaco",
-        "parroquias": [
-          "General en Jefe José Laurencio Silva"
-        ]
+        "parroquias": ["General en Jefe José Laurencio Silva"]
       }
     ],
     "ciudades": [
@@ -1153,10 +939,7 @@
       {
         "municipio": "Pedernales",
         "capital": "Pedernales",
-        "parroquias": [
-          "Pedernales",
-          "Luis Beltrán Prieto Figueroa"
-        ]
+        "parroquias": ["Pedernales", "Luis Beltrán Prieto Figueroa"]
       },
       {
         "municipio": "Tucupita",
@@ -1173,9 +956,7 @@
         ]
       }
     ],
-    "ciudades": [
-      "Tucupita"
-    ]
+    "ciudades": ["Tucupita"]
   },
   {
     "iso_31662": "VE-I",
@@ -1196,11 +977,7 @@
       {
         "municipio": "Bolívar",
         "capital": "San Luis",
-        "parroquias": [
-          "Aracua",
-          "La Peña",
-          "San Luis"
-        ]
+        "parroquias": ["Aracua", "La Peña", "San Luis"]
       },
       {
         "municipio": "Buchivacoa",
@@ -1239,9 +1016,7 @@
       {
         "municipio": "Dabajuro",
         "capital": "Dabajuro",
-        "parroquias": [
-          "Dabajuro"
-        ]
+        "parroquias": ["Dabajuro"]
       },
       {
         "municipio": "Democracia",
@@ -1283,35 +1058,22 @@
       {
         "municipio": "Jacura",
         "capital": "Jacura",
-        "parroquias": [
-          "Agua Linda",
-          "Araurima",
-          "Jacura"
-        ]
+        "parroquias": ["Agua Linda", "Araurima", "Jacura"]
       },
       {
         "municipio": "Los Taques",
         "capital": "Santa Cruz de Los Taques",
-        "parroquias": [
-          "Los Taques",
-          "Judibana"
-        ]
+        "parroquias": ["Los Taques", "Judibana"]
       },
       {
         "municipio": "Manaure",
         "capital": "Yaracal",
-        "parroquias": [
-          "Cacique Manaure"
-        ]
+        "parroquias": ["Cacique Manaure"]
       },
       {
         "municipio": "Mauroa",
         "capital": "Mene de Mauroa",
-        "parroquias": [
-          "Mene de Mauroa",
-          "San Félix",
-          "Casigua"
-        ]
+        "parroquias": ["Mene de Mauroa", "San Félix", "Casigua"]
       },
       {
         "municipio": "Miranda",
@@ -1329,65 +1091,42 @@
       {
         "municipio": "Monseñor Iturriza",
         "capital": "Chichiriviche",
-        "parroquias": [
-          "Boca del Tocuyo",
-          "Chichiriviche",
-          "Tocuyo de la Costa"
-        ]
+        "parroquias": ["Boca del Tocuyo", "Chichiriviche", "Tocuyo de la Costa"]
       },
       {
         "municipio": "Palmasola",
         "capital": "Palmasola",
-        "parroquias": [
-          "Palmasola"
-        ]
+        "parroquias": ["Palmasola"]
       },
       {
         "municipio": "Petit",
         "capital": "Cabure",
-        "parroquias": [
-          "Cabure",
-          "Colina",
-          "Curimagua"
-        ]
+        "parroquias": ["Cabure", "Colina", "Curimagua"]
       },
       {
         "municipio": "Píritu",
         "capital": "Píritu",
-        "parroquias": [
-          "San José de la Costa",
-          "Píritu"
-        ]
+        "parroquias": ["San José de la Costa", "Píritu"]
       },
       {
         "municipio": "San Francisco",
         "capital": "Mirimire",
-        "parroquias": [
-          "Capital San Francisco"
-        ]
+        "parroquias": ["Capital San Francisco"]
       },
       {
         "municipio": "Sucre",
         "capital": "La Cruz de Taratara",
-        "parroquias": [
-          "Sucre",
-          "Pecaya"
-        ]
+        "parroquias": ["Sucre", "Pecaya"]
       },
       {
         "municipio": "Silva",
         "capital": "Tucacas",
-        "parroquias": [
-          "Tucacas",
-          "Boca de Aroa"
-        ]
+        "parroquias": ["Tucacas", "Boca de Aroa"]
       },
       {
         "municipio": "Tocópero",
         "capital": "Tocópero",
-        "parroquias": [
-          "Tocópero"
-        ]
+        "parroquias": ["Tocópero"]
       },
       {
         "municipio": "Unión",
@@ -1401,10 +1140,7 @@
       {
         "municipio": "Urumaco",
         "capital": "Urumaco",
-        "parroquias": [
-          "Bruzual",
-          "Urumaco"
-        ]
+        "parroquias": ["Bruzual", "Urumaco"]
       },
       {
         "municipio": "Zamora",
@@ -1461,50 +1197,32 @@
       {
         "municipio": "Camaguán",
         "capital": "Camaguán",
-        "parroquias": [
-          "Camaguán",
-          "Puerto Miranda",
-          "Uverito"
-        ]
+        "parroquias": ["Camaguán", "Puerto Miranda", "Uverito"]
       },
       {
         "municipio": "Chaguaramas",
         "capital": "Chaguaramas",
-        "parroquias": [
-          "Chaguaramas"
-        ]
+        "parroquias": ["Chaguaramas"]
       },
       {
         "municipio": "El Socorro",
         "capital": "El Socorro",
-        "parroquias": [
-          "El Socorro"
-        ]
+        "parroquias": ["El Socorro"]
       },
       {
         "municipio": "Infante",
         "capital": "Valle de La Pascua",
-        "parroquias": [
-          "Valle de la Pascua",
-          "Espino"
-        ]
+        "parroquias": ["Valle de la Pascua", "Espino"]
       },
       {
         "municipio": "Las Mercedes",
         "capital": "Las Mercedes",
-        "parroquias": [
-          "Las Mercedes",
-          "Cabruta",
-          "Santa Rita de Manapire"
-        ]
+        "parroquias": ["Las Mercedes", "Cabruta", "Santa Rita de Manapire"]
       },
       {
         "municipio": "Mellado",
         "capital": "El Sombrero",
-        "parroquias": [
-          "El Sombrero",
-          "Sosa"
-        ]
+        "parroquias": ["El Sombrero", "Sosa"]
       },
       {
         "municipio": "Miranda",
@@ -1542,51 +1260,32 @@
       {
         "municipio": "Ribas",
         "capital": "Tucupido",
-        "parroquias": [
-          "Tucupido",
-          "San Rafael de Laya"
-        ]
+        "parroquias": ["Tucupido", "San Rafael de Laya"]
       },
       {
         "municipio": "Roscio",
         "capital": "San Juan de Los Morros",
-        "parroquias": [
-          "Cantagallo",
-          "San Juan de los Morros",
-          "Parapara"
-        ]
+        "parroquias": ["Cantagallo", "San Juan de los Morros", "Parapara"]
       },
       {
         "municipio": "San Gerónimo de Guayabal",
         "capital": "Guayabal",
-        "parroquias": [
-          "Guayabal",
-          "Cazorla"
-        ]
+        "parroquias": ["Guayabal", "Cazorla"]
       },
       {
         "municipio": "San José de Guaribe",
         "capital": "San José de Guaribe",
-        "parroquias": [
-          "San José de Guaribe",
-          "Uveral"
-        ]
+        "parroquias": ["San José de Guaribe", "Uveral"]
       },
       {
         "municipio": "Santa María de Ipire",
         "capital": "Santa María de Ipire",
-        "parroquias": [
-          "Santa María de Ipire",
-          "Altamira"
-        ]
+        "parroquias": ["Santa María de Ipire", "Altamira"]
       },
       {
         "municipio": "Zaraza",
         "capital": "Zaraza",
-        "parroquias": [
-          "Unare",
-          "Zaraza"
-        ]
+        "parroquias": ["Unare", "Zaraza"]
       }
     ],
     "ciudades": [
@@ -1619,19 +1318,12 @@
       {
         "municipio": "Andrés Eloy Blanco",
         "capital": "Sanare",
-        "parroquias": [
-          "Quebrada Honda de Guache",
-          "Pío Tamayo",
-          "Yacambú"
-        ]
+        "parroquias": ["Quebrada Honda de Guache", "Pío Tamayo", "Yacambú"]
       },
       {
         "municipio": "Crespo",
         "capital": "Duaca",
-        "parroquias": [
-          "Freitez",
-          "José María Blanco"
-        ]
+        "parroquias": ["Freitez", "José María Blanco"]
       },
       {
         "municipio": "Iribarren",
@@ -1680,20 +1372,12 @@
       {
         "municipio": "Palavecino",
         "capital": "Cabudare",
-        "parroquias": [
-          "Cabudare",
-          "José Gregorio Bastidas",
-          "Agua Viva"
-        ]
+        "parroquias": ["Cabudare", "José Gregorio Bastidas", "Agua Viva"]
       },
       {
         "municipio": "Simón Planas",
         "capital": "Sarare",
-        "parroquias": [
-          "Buría",
-          "Gustavo Vega",
-          "Sarare"
-        ]
+        "parroquias": ["Buría", "Gustavo Vega", "Sarare"]
       },
       {
         "municipio": "Torres",
@@ -1721,12 +1405,7 @@
       {
         "municipio": "Urdaneta",
         "capital": "Siquisique",
-        "parroquias": [
-          "Siquisique",
-          "San Miguel",
-          "Moroturo",
-          "Xaguas"
-        ]
+        "parroquias": ["Siquisique", "San Miguel", "Moroturo", "Xaguas"]
       }
     ],
     "ciudades": [
@@ -1777,9 +1456,7 @@
       {
         "municipio": "Andrés Bello",
         "capital": "La Azulita",
-        "parroquias": [
-          "La Azulita"
-        ]
+        "parroquias": ["La Azulita"]
       },
       {
         "municipio": "Antonio Pinto Salinas",
@@ -1793,10 +1470,7 @@
       {
         "municipio": "Aricagua",
         "capital": "Aricagua",
-        "parroquias": [
-          "Aricagua",
-          "San Antonio"
-        ]
+        "parroquias": ["Aricagua", "San Antonio"]
       },
       {
         "municipio": "Arzobispo Chacón",
@@ -1827,43 +1501,27 @@
       {
         "municipio": "Caracciolo Parra Olmedo",
         "capital": "Tucaní",
-        "parroquias": [
-          "Tucaní",
-          "Florencio Ramírez"
-        ]
+        "parroquias": ["Tucaní", "Florencio Ramírez"]
       },
       {
         "municipio": "Cardenal Quintero",
         "capital": "Santo Domingo",
-        "parroquias": [
-          "Santo Domingo",
-          "Las Piedras"
-        ]
+        "parroquias": ["Santo Domingo", "Las Piedras"]
       },
       {
         "municipio": "Guaraque",
         "capital": "Guaraque",
-        "parroquias": [
-          "Guaraque",
-          "Mesa de Quintero",
-          "Río Negro"
-        ]
+        "parroquias": ["Guaraque", "Mesa de Quintero", "Río Negro"]
       },
       {
         "municipio": "Julio César Salas",
         "capital": "Arapuey",
-        "parroquias": [
-          "Arapuey",
-          "Palmira"
-        ]
+        "parroquias": ["Arapuey", "Palmira"]
       },
       {
         "municipio": "Justo Briceño",
         "capital": "Torondoy",
-        "parroquias": [
-          "San Cristóbal de Torondoy",
-          "Torondoy"
-        ]
+        "parroquias": ["San Cristóbal de Torondoy", "Torondoy"]
       },
       {
         "municipio": "Libertador",
@@ -1889,12 +1547,7 @@
       {
         "municipio": "Miranda",
         "capital": "Timotes",
-        "parroquias": [
-          "Andrés Eloy Blanco",
-          "La Venta",
-          "Piñango",
-          "Timotes"
-        ]
+        "parroquias": ["Andrés Eloy Blanco", "La Venta", "Piñango", "Timotes"]
       },
       {
         "municipio": "Obispo Ramos de Lora",
@@ -1908,16 +1561,12 @@
       {
         "municipio": "Padre Noguera",
         "capital": "Santa María de Caparo",
-        "parroquias": [
-          "Santa María de Caparo"
-        ]
+        "parroquias": ["Santa María de Caparo"]
       },
       {
         "municipio": "Pueblo Llano",
         "capital": "Pueblo Llano",
-        "parroquias": [
-          "Pueblo Llano"
-        ]
+        "parroquias": ["Pueblo Llano"]
       },
       {
         "municipio": "Rangel",
@@ -1933,17 +1582,12 @@
       {
         "municipio": "Rivas Dávila",
         "capital": "Bailadores",
-        "parroquias": [
-          "Gerónimo Maldonado",
-          "Bailadores"
-        ]
+        "parroquias": ["Gerónimo Maldonado", "Bailadores"]
       },
       {
         "municipio": "Santos Marquina",
         "capital": "Tabay",
-        "parroquias": [
-          "Tabay"
-        ]
+        "parroquias": ["Tabay"]
       },
       {
         "municipio": "Sucre",
@@ -1960,12 +1604,7 @@
       {
         "municipio": "Tovar",
         "capital": "Tovar",
-        "parroquias": [
-          "El Amparo",
-          "El Llano",
-          "San Francisco",
-          "Tovar"
-        ]
+        "parroquias": ["El Amparo", "El Llano", "San Francisco", "Tovar"]
       },
       {
         "municipio": "Tulio Febres Cordero",
@@ -1980,10 +1619,7 @@
       {
         "municipio": "Zea",
         "capital": "Zea",
-        "parroquias": [
-          "Caño El Tigre",
-          "Zea"
-        ]
+        "parroquias": ["Caño El Tigre", "Zea"]
       }
     ],
     "ciudades": [
@@ -2041,64 +1677,42 @@
       {
         "municipio": "Andrés Bello",
         "capital": "San José de Barlovento",
-        "parroquias": [
-          "Cumbo",
-          "San José de Barlovento"
-        ]
+        "parroquias": ["Cumbo", "San José de Barlovento"]
       },
       {
         "municipio": "Baruta",
         "capital": "Baruta",
-        "parroquias": [
-          "El Cafetal",
-          "Las Minas",
-          "Nuestra Señora del Rosario"
-        ]
+        "parroquias": ["El Cafetal", "Las Minas", "Nuestra Señora del Rosario"]
       },
       {
         "municipio": "Brión",
         "capital": "Higuerote",
-        "parroquias": [
-          "Higuerote",
-          "Curiepe",
-          "Tacarigua de Brión"
-        ]
+        "parroquias": ["Higuerote", "Curiepe", "Tacarigua de Brión"]
       },
       {
         "municipio": "Buroz",
         "capital": "Mamporal",
-        "parroquias": [
-          "Mamporal"
-        ]
+        "parroquias": ["Mamporal"]
       },
       {
         "municipio": "Carrizal",
         "capital": "Carrizal",
-        "parroquias": [
-          "Carrizal"
-        ]
+        "parroquias": ["Carrizal"]
       },
       {
         "municipio": "Chacao",
         "capital": "Chacao",
-        "parroquias": [
-          "Chacao"
-        ]
+        "parroquias": ["Chacao"]
       },
       {
         "municipio": "Cristóbal Rojas",
         "capital": "Charallave",
-        "parroquias": [
-          "Charallave",
-          "Las Brisas"
-        ]
+        "parroquias": ["Charallave", "Las Brisas"]
       },
       {
         "municipio": "El Hatillo",
         "capital": "Santa Rosalía de Palermo",
-        "parroquias": [
-          "El Hatillo"
-        ]
+        "parroquias": ["El Hatillo"]
       },
       {
         "municipio": "Guaicaipuro",
@@ -2116,26 +1730,17 @@
       {
         "municipio": "Independencia",
         "capital": "Santa Teresa del Tuy",
-        "parroquias": [
-          "Cartanal",
-          "Santa Teresa del Tuy"
-        ]
+        "parroquias": ["Cartanal", "Santa Teresa del Tuy"]
       },
       {
         "municipio": "Lander",
         "capital": "Ocumare del Tuy",
-        "parroquias": [
-          "La Democracia",
-          "Ocumare del Tuy",
-          "Santa Bárbara"
-        ]
+        "parroquias": ["La Democracia", "Ocumare del Tuy", "Santa Bárbara"]
       },
       {
         "municipio": "Los Salias",
         "capital": "San Antonio de los Altos",
-        "parroquias": [
-          "San Antonio de los Altos"
-        ]
+        "parroquias": ["San Antonio de los Altos"]
       },
       {
         "municipio": "Páez",
@@ -2151,32 +1756,22 @@
       {
         "municipio": "Paz Castillo",
         "capital": "Santa Lucía",
-        "parroquias": [
-          "Santa Lucía del Tuy"
-        ]
+        "parroquias": ["Santa Lucía del Tuy"]
       },
       {
         "municipio": "Pedro Gual",
         "capital": "Cúpira",
-        "parroquias": [
-          "Cúpira",
-          "Machurucuto"
-        ]
+        "parroquias": ["Cúpira", "Machurucuto"]
       },
       {
         "municipio": "Plaza",
         "capital": "Guarenas",
-        "parroquias": [
-          "Guarenas"
-        ]
+        "parroquias": ["Guarenas"]
       },
       {
         "municipio": "Simón Bolívar",
         "capital": "San Francisco de Yare",
-        "parroquias": [
-          "San Antonio de Yare",
-          "San Francisco de Yare"
-        ]
+        "parroquias": ["San Antonio de Yare", "San Francisco de Yare"]
       },
       {
         "municipio": "Sucre",
@@ -2192,18 +1787,12 @@
       {
         "municipio": "Urdaneta",
         "capital": "Cúa",
-        "parroquias": [
-          "Cúa",
-          "Nueva Cúa"
-        ]
+        "parroquias": ["Cúa", "Nueva Cúa"]
       },
       {
         "municipio": "Zamora",
         "capital": "Guatire",
-        "parroquias": [
-          "Guatire",
-          "Bolívar"
-        ]
+        "parroquias": ["Guatire", "Bolívar"]
       }
     ],
     "ciudades": [
@@ -2253,24 +1842,17 @@
       {
         "municipio": "Acosta",
         "capital": "San Antonio de Capayacuar",
-        "parroquias": [
-          "San Antonio de Maturín",
-          "San Francisco de Maturín"
-        ]
+        "parroquias": ["San Antonio de Maturín", "San Francisco de Maturín"]
       },
       {
         "municipio": "Aguasay",
         "capital": "Aguasay",
-        "parroquias": [
-          "Aguasay"
-        ]
+        "parroquias": ["Aguasay"]
       },
       {
         "municipio": "Bolívar",
         "capital": "Caripito",
-        "parroquias": [
-          "Caripito"
-        ]
+        "parroquias": ["Caripito"]
       },
       {
         "municipio": "Caripe",
@@ -2297,20 +1879,12 @@
       {
         "municipio": "Ezequiel Zamora",
         "capital": "Punta de Mata",
-        "parroquias": [
-          "El Tejero",
-          "Punta de Mata"
-        ]
+        "parroquias": ["El Tejero", "Punta de Mata"]
       },
       {
         "municipio": "Libertador",
         "capital": "Temblador",
-        "parroquias": [
-          "Chaguaramas",
-          "Las Alhuacas",
-          "Tabasca",
-          "Temblador"
-        ]
+        "parroquias": ["Chaguaramas", "Las Alhuacas", "Tabasca", "Temblador"]
       },
       {
         "municipio": "Maturín",
@@ -2344,32 +1918,22 @@
       {
         "municipio": "Punceres",
         "capital": "Quiriquire",
-        "parroquias": [
-          "Cachipo",
-          "Quiriquire"
-        ]
+        "parroquias": ["Cachipo", "Quiriquire"]
       },
       {
         "municipio": "Santa Bárbara",
         "capital": "Santa Bárbara",
-        "parroquias": [
-          "Santa Bárbara"
-        ]
+        "parroquias": ["Santa Bárbara"]
       },
       {
         "municipio": "Sotillo",
         "capital": "Barrancas del Orinoco",
-        "parroquias": [
-          "Barrancas",
-          "Los Barrancos de Fajardo"
-        ]
+        "parroquias": ["Barrancas", "Los Barrancos de Fajardo"]
       },
       {
         "municipio": "Uracoa",
         "capital": "Uracoa",
-        "parroquias": [
-          "Uracoa"
-        ]
+        "parroquias": ["Uracoa"]
       }
     ],
     "ciudades": [
@@ -2406,32 +1970,22 @@
       {
         "municipio": "Antolín del Campo",
         "capital": "Paraguachí",
-        "parroquias": [
-          "Antolín del Campo"
-        ]
+        "parroquias": ["Antolín del Campo"]
       },
       {
         "municipio": "Arismendi",
         "capital": "La Asunción",
-        "parroquias": [
-          "Arismendi"
-        ]
+        "parroquias": ["Arismendi"]
       },
       {
         "municipio": "Díaz",
         "capital": "San Juan Bautista",
-        "parroquias": [
-          "San Juan Bautista",
-          "Zabala"
-        ]
+        "parroquias": ["San Juan Bautista", "Zabala"]
       },
       {
         "municipio": "García",
         "capital": "El Valle",
-        "parroquias": [
-          "García",
-          "Francisco Fajardo"
-        ]
+        "parroquias": ["García", "Francisco Fajardo"]
       },
       {
         "municipio": "Gómez",
@@ -2447,50 +2001,32 @@
       {
         "municipio": "Maneiro",
         "capital": "Pampatar",
-        "parroquias": [
-          "Aguirre",
-          "Maneiro"
-        ]
+        "parroquias": ["Aguirre", "Maneiro"]
       },
       {
         "municipio": "Marcano",
         "capital": "Juan Griego",
-        "parroquias": [
-          "Adrián",
-          "Juan Griego",
-          "Yaguaraparo"
-        ]
+        "parroquias": ["Adrián", "Juan Griego", "Yaguaraparo"]
       },
       {
         "municipio": "Mariño",
         "capital": "Porlamar",
-        "parroquias": [
-          "Porlamar"
-        ]
+        "parroquias": ["Porlamar"]
       },
       {
         "municipio": "Península de Macanao",
         "capital": "Boca de Río",
-        "parroquias": [
-          "San Francisco de Macanao",
-          "Boca de Río"
-        ]
+        "parroquias": ["San Francisco de Macanao", "Boca de Río"]
       },
       {
         "municipio": "Tubores",
         "capital": "Punta de Piedras",
-        "parroquias": [
-          "Tubores",
-          "Los Barales"
-        ]
+        "parroquias": ["Tubores", "Los Barales"]
       },
       {
         "municipio": "Villalba",
         "capital": "San Pedro de Coche",
-        "parroquias": [
-          "Vicente Fuentes",
-          "Villalba"
-        ]
+        "parroquias": ["Vicente Fuentes", "Villalba"]
       }
     ],
     "ciudades": [
@@ -2523,25 +2059,17 @@
       {
         "municipio": "Agua Blanca",
         "capital": "Agua Blanca",
-        "parroquias": [
-          "Agua Blanca"
-        ]
+        "parroquias": ["Agua Blanca"]
       },
       {
         "municipio": "Araure",
         "capital": "Araure",
-        "parroquias": [
-          "Araure",
-          "Río Acarigua"
-        ]
+        "parroquias": ["Araure", "Río Acarigua"]
       },
       {
         "municipio": "Esteller",
         "capital": "Píritu",
-        "parroquias": [
-          "Píritu",
-          "Uveral"
-        ]
+        "parroquias": ["Píritu", "Uveral"]
       },
       {
         "municipio": "Guanare",
@@ -2557,70 +2085,42 @@
       {
         "municipio": "Guanarito",
         "capital": "Guanarito",
-        "parroquias": [
-          "Guanarito",
-          "Trinidad de la Capilla",
-          "Divina Pastora"
-        ]
+        "parroquias": ["Guanarito", "Trinidad de la Capilla", "Divina Pastora"]
       },
       {
         "municipio": "Monseñor José Vicente de Unda",
         "capital": "Paraíso de Chabasquén",
-        "parroquias": [
-          "Peña Blanca"
-        ]
+        "parroquias": ["Peña Blanca"]
       },
       {
         "municipio": "Ospino",
         "capital": "Ospino",
-        "parroquias": [
-          "Aparición",
-          "La Estación",
-          "Ospino"
-        ]
+        "parroquias": ["Aparición", "La Estación", "Ospino"]
       },
       {
         "municipio": "Páez",
         "capital": "Acarigua",
-        "parroquias": [
-          "Acarigua",
-          "Payara",
-          "Pimpinela",
-          "Ramón Peraza"
-        ]
+        "parroquias": ["Acarigua", "Payara", "Pimpinela", "Ramón Peraza"]
       },
       {
         "municipio": "Papelón",
         "capital": "Papelón",
-        "parroquias": [
-          "Caño Delgadito",
-          "Papelón"
-        ]
+        "parroquias": ["Caño Delgadito", "Papelón"]
       },
       {
         "municipio": "San Genaro de Boconoíto",
         "capital": "Boconoíto",
-        "parroquias": [
-          "Antolín Tovar Anquino",
-          "Boconoíto"
-        ]
+        "parroquias": ["Antolín Tovar Anquino", "Boconoíto"]
       },
       {
         "municipio": "San Rafael de Onoto",
         "capital": "San Rafael de Onoto",
-        "parroquias": [
-          "Santa Fé",
-          "San Rafael de Onoto",
-          "Thermo Morales"
-        ]
+        "parroquias": ["Santa Fé", "San Rafael de Onoto", "Thermo Morales"]
       },
       {
         "municipio": "Santa Rosalía",
         "capital": "El Playón",
-        "parroquias": [
-          "Florida",
-          "El Playón"
-        ]
+        "parroquias": ["Florida", "El Playón"]
       },
       {
         "municipio": "Sucre",
@@ -2637,11 +2137,7 @@
       {
         "municipio": "Turén",
         "capital": "Villa Bruzual",
-        "parroquias": [
-          "Canelones",
-          "Santa Cruz",
-          "San Isidro Labrador"
-        ]
+        "parroquias": ["Canelones", "Santa Cruz", "San Isidro Labrador"]
       }
     ],
     "ciudades": [
@@ -2676,18 +2172,12 @@
       {
         "municipio": "Andrés Eloy Blanco",
         "capital": "Casanay",
-        "parroquias": [
-          "Mariño",
-          "Rómulo Gallegos"
-        ]
+        "parroquias": ["Mariño", "Rómulo Gallegos"]
       },
       {
         "municipio": "Andrés Mata",
         "capital": "San José de Aerocuar",
-        "parroquias": [
-          "San José de Aerocuar",
-          "Tavera Acosta"
-        ]
+        "parroquias": ["San José de Aerocuar", "Tavera Acosta"]
       },
       {
         "municipio": "Arismendi",
@@ -2731,28 +2221,17 @@
       {
         "municipio": "Cajigal",
         "capital": "Yaguaraparo",
-        "parroquias": [
-          "Libertad",
-          "El Paujil",
-          "Yaguaraparo"
-        ]
+        "parroquias": ["Libertad", "El Paujil", "Yaguaraparo"]
       },
       {
         "municipio": "Cruz Salmerón Acosta",
         "capital": "Araya",
-        "parroquias": [
-          "Cruz Salmerón Acosta",
-          "Chacopata",
-          "Manicuare"
-        ]
+        "parroquias": ["Cruz Salmerón Acosta", "Chacopata", "Manicuare"]
       },
       {
         "municipio": "Libertador",
         "capital": "Tunapuy",
-        "parroquias": [
-          "Tunapuy",
-          "Campo Elías"
-        ]
+        "parroquias": ["Tunapuy", "Campo Elías"]
       },
       {
         "municipio": "Mariño",
@@ -2768,9 +2247,7 @@
       {
         "municipio": "Mejía",
         "capital": "San Antonio del Golfo",
-        "parroquias": [
-          "Mejía"
-        ]
+        "parroquias": ["Mejía"]
       },
       {
         "municipio": "Montes",
@@ -2854,25 +2331,17 @@
       {
         "municipio": "Andrés Bello",
         "capital": "Cordero",
-        "parroquias": [
-          "Andrés Bello"
-        ]
+        "parroquias": ["Andrés Bello"]
       },
       {
         "municipio": "Antonio Rómulo Costa",
         "capital": "Las Mesas",
-        "parroquias": [
-          "Antonio Rómulo Costa"
-        ]
+        "parroquias": ["Antonio Rómulo Costa"]
       },
       {
         "municipio": "Ayacucho",
         "capital": "Colón",
-        "parroquias": [
-          "Ayacucho",
-          "Rivas Berti",
-          "San Pedro del Río"
-        ]
+        "parroquias": ["Ayacucho", "Rivas Berti", "San Pedro del Río"]
       },
       {
         "municipio": "Bolívar",
@@ -2887,59 +2356,37 @@
       {
         "municipio": "Cárdenas",
         "capital": "Táriba",
-        "parroquias": [
-          "Cárdenas",
-          "Amenodoro Rangel Lamus",
-          "La Florida"
-        ]
+        "parroquias": ["Cárdenas", "Amenodoro Rangel Lamus", "La Florida"]
       },
       {
         "municipio": "Córdoba",
         "capital": "Santa Ana de Táchira",
-        "parroquias": [
-          "Córdoba"
-        ]
+        "parroquias": ["Córdoba"]
       },
       {
         "municipio": "Fernández Feo",
         "capital": "San Rafael del Piñal",
-        "parroquias": [
-          "Fernández Feo",
-          "Alberto Adriani",
-          "Santo Domingo"
-        ]
+        "parroquias": ["Fernández Feo", "Alberto Adriani", "Santo Domingo"]
       },
       {
         "municipio": "Francisco de Miranda",
         "capital": "San José de Bolívar",
-        "parroquias": [
-          "Francisco de Miranda"
-        ]
+        "parroquias": ["Francisco de Miranda"]
       },
       {
         "municipio": "García de Hevia",
         "capital": "La Fría",
-        "parroquias": [
-          "García de Hevia",
-          "Boca de Grita",
-          "José Antonio Páez"
-        ]
+        "parroquias": ["García de Hevia", "Boca de Grita", "José Antonio Páez"]
       },
       {
         "municipio": "Guásimos",
         "capital": "Palmira",
-        "parroquias": [
-          "Guásimos"
-        ]
+        "parroquias": ["Guásimos"]
       },
       {
         "municipio": "Independencia",
         "capital": "Capacho Nuevo",
-        "parroquias": [
-          "Independencia",
-          "Juan Germán Roscio",
-          "Román Cárdenas"
-        ]
+        "parroquias": ["Independencia", "Juan Germán Roscio", "Román Cárdenas"]
       },
       {
         "municipio": "Jáuregui",
@@ -2953,28 +2400,17 @@
       {
         "municipio": "José María Vargas",
         "capital": "El Cobre",
-        "parroquias": [
-          "José María Vargas"
-        ]
+        "parroquias": ["José María Vargas"]
       },
       {
         "municipio": "Junín",
         "capital": "Rubio",
-        "parroquias": [
-          "Junín",
-          "La Petrólea",
-          "Quinimarí",
-          "Bramón"
-        ]
+        "parroquias": ["Junín", "La Petrólea", "Quinimarí", "Bramón"]
       },
       {
         "municipio": "Libertad",
         "capital": "Capacho Viejo",
-        "parroquias": [
-          "Libertad",
-          "Cipriano Castro",
-          "Manuel Felipe Rugeles"
-        ]
+        "parroquias": ["Libertad", "Cipriano Castro", "Manuel Felipe Rugeles"]
       },
       {
         "municipio": "Libertador",
@@ -2989,50 +2425,32 @@
       {
         "municipio": "Lobatera",
         "capital": "Lobatera",
-        "parroquias": [
-          "Lobatera",
-          "Constitución"
-        ]
+        "parroquias": ["Lobatera", "Constitución"]
       },
       {
         "municipio": "Michelena",
         "capital": "Michelena",
-        "parroquias": [
-          "Michelena"
-        ]
+        "parroquias": ["Michelena"]
       },
       {
         "municipio": "Panamericano",
         "capital": "Coloncito",
-        "parroquias": [
-          "Panamericano",
-          "La Palmita"
-        ]
+        "parroquias": ["Panamericano", "La Palmita"]
       },
       {
         "municipio": "Pedro María Ureña",
         "capital": "Ureña",
-        "parroquias": [
-          "Pedro María Ureña",
-          "Nueva Arcadia"
-        ]
+        "parroquias": ["Pedro María Ureña", "Nueva Arcadia"]
       },
       {
         "municipio": "Rafael Urdaneta",
         "capital": "Delicias",
-        "parroquias": [
-          "Delicias",
-          "Pecaya"
-        ]
+        "parroquias": ["Delicias", "Pecaya"]
       },
       {
         "municipio": "Samuel Darío Maldonado",
         "capital": "La Tendida",
-        "parroquias": [
-          "Samuel Darío Maldonado",
-          "Boconó",
-          "Hernández"
-        ]
+        "parroquias": ["Samuel Darío Maldonado", "Boconó", "Hernández"]
       },
       {
         "municipio": "San Cristóbal",
@@ -3048,50 +2466,32 @@
       {
         "municipio": "Seboruco",
         "capital": "Seboruco",
-        "parroquias": [
-          "Seboruco"
-        ]
+        "parroquias": ["Seboruco"]
       },
       {
         "municipio": "Simón Rodríguez",
         "capital": "San Simón",
-        "parroquias": [
-          "Simón Rodríguez"
-        ]
+        "parroquias": ["Simón Rodríguez"]
       },
       {
         "municipio": "Sucre",
         "capital": "Queniquea",
-        "parroquias": [
-          "Sucre",
-          "Eleazar López Contreras",
-          "San Pablo"
-        ]
+        "parroquias": ["Sucre", "Eleazar López Contreras", "San Pablo"]
       },
       {
         "municipio": "Torbes",
         "capital": "San Josecito",
-        "parroquias": [
-          "San José Obrero",
-          "San Juan Eudes"
-        ]
+        "parroquias": ["San José Obrero", "San Juan Eudes"]
       },
       {
         "municipio": "Uribante",
         "capital": "Pregonero",
-        "parroquias": [
-          "Uribante",
-          "Cárdenas",
-          "Juan Pablo Peñalosa",
-          "Potosí"
-        ]
+        "parroquias": ["Uribante", "Cárdenas", "Juan Pablo Peñalosa", "Potosí"]
       },
       {
         "municipio": "San Judas Tadeo",
         "capital": "Umuquena",
-        "parroquias": [
-          "San Judas Tadeo"
-        ]
+        "parroquias": ["San Judas Tadeo"]
       }
     ],
     "ciudades": [
@@ -3165,11 +2565,7 @@
       {
         "municipio": "Bolívar",
         "capital": "Sabana Grande",
-        "parroquias": [
-          "Sabana Grande",
-          "Cheregüé",
-          "Granados"
-        ]
+        "parroquias": ["Sabana Grande", "Cheregüé", "Granados"]
       },
       {
         "municipio": "Candelaria",
@@ -3208,19 +2604,12 @@
       {
         "municipio": "José Felipe Márquez Cañizalez",
         "capital": "El Paradero",
-        "parroquias": [
-          "El Socorro",
-          "Los Caprichos",
-          "Antonio José de Sucre"
-        ]
+        "parroquias": ["El Socorro", "Los Caprichos", "Antonio José de Sucre"]
       },
       {
         "municipio": "Juan Vicente Campos Elías",
         "capital": "Campo Elías",
-        "parroquias": [
-          "Campo Elías",
-          "Arnoldo Gabaldón"
-        ]
+        "parroquias": ["Campo Elías", "Arnoldo Gabaldón"]
       },
       {
         "municipio": "La Ceiba",
@@ -3246,39 +2635,22 @@
       {
         "municipio": "Monte Carmelo",
         "capital": "Monte Carmelo",
-        "parroquias": [
-          "Monte Carmelo",
-          "Buena Vista",
-          "Santa María del Horcón"
-        ]
+        "parroquias": ["Monte Carmelo", "Buena Vista", "Santa María del Horcón"]
       },
       {
         "municipio": "Motatán",
         "capital": "Motatán",
-        "parroquias": [
-          "Motatán",
-          "El Baño",
-          "Jalisco"
-        ]
+        "parroquias": ["Motatán", "El Baño", "Jalisco"]
       },
       {
         "municipio": "Pampán",
         "capital": "Pampán",
-        "parroquias": [
-          "Pampán",
-          "Flor de Patria",
-          "La Paz",
-          "Santa Ana"
-        ]
+        "parroquias": ["Pampán", "Flor de Patria", "La Paz", "Santa Ana"]
       },
       {
         "municipio": "Pampanito",
         "capital": "Pampanito",
-        "parroquias": [
-          "Pampanito",
-          "La Concepción",
-          "Pampanito II"
-        ]
+        "parroquias": ["Pampanito", "La Concepción", "Pampanito II"]
       },
       {
         "municipio": "Rafael Rangel",
@@ -3403,10 +2775,7 @@
         ]
       }
     ],
-    "ciudades": [
-      "Carayaca",
-      "Litoral"
-    ]
+    "ciudades": ["Carayaca", "Litoral"]
   },
   {
     "iso_31662": "VE-U",
@@ -3417,107 +2786,72 @@
       {
         "municipio": "Arístides Bastidas",
         "capital": "San Pablo",
-        "parroquias": [
-          "Arístides Bastidas"
-        ]
+        "parroquias": ["Arístides Bastidas"]
       },
       {
         "municipio": "Bolívar",
         "capital": "Aroa",
-        "parroquias": [
-          "Bolívar"
-        ]
+        "parroquias": ["Bolívar"]
       },
       {
         "municipio": "Bruzual",
         "capital": "Chivacoa",
-        "parroquias": [
-          "Chivacoa",
-          "Campo Elías"
-        ]
+        "parroquias": ["Chivacoa", "Campo Elías"]
       },
       {
         "municipio": "Cocorote",
         "capital": "Cocorote",
-        "parroquias": [
-          "Cocorote"
-        ]
+        "parroquias": ["Cocorote"]
       },
       {
         "municipio": "Independencia",
         "capital": "Independencia",
-        "parroquias": [
-          "Independencia"
-        ]
+        "parroquias": ["Independencia"]
       },
       {
         "municipio": "José Antonio Páez",
         "capital": "Sabana de Parra",
-        "parroquias": [
-          "José Antonio Páez"
-        ]
+        "parroquias": ["José Antonio Páez"]
       },
       {
         "municipio": "La Trinidad",
         "capital": "Boraure",
-        "parroquias": [
-          "La Trinidad"
-        ]
+        "parroquias": ["La Trinidad"]
       },
       {
         "municipio": "Manuel Monge",
         "capital": "Yumare",
-        "parroquias": [
-          "Manuel Monge"
-        ]
+        "parroquias": ["Manuel Monge"]
       },
       {
         "municipio": "Nirgua",
         "capital": "Nirgua",
-        "parroquias": [
-          "Salóm",
-          "Temerla",
-          "Nirgua"
-        ]
+        "parroquias": ["Salóm", "Temerla", "Nirgua"]
       },
       {
         "municipio": "Peña",
         "capital": "Yaritagua",
-        "parroquias": [
-          "San Andrés",
-          "Yaritagua"
-        ]
+        "parroquias": ["San Andrés", "Yaritagua"]
       },
       {
         "municipio": "San Felipe",
         "capital": "San Felipe",
-        "parroquias": [
-          "San Javier",
-          "Albarico",
-          "San Felipe"
-        ]
+        "parroquias": ["San Javier", "Albarico", "San Felipe"]
       },
       {
         "municipio": "Sucre",
         "capital": "Guama",
-        "parroquias": [
-          "Sucre"
-        ]
+        "parroquias": ["Sucre"]
       },
       {
         "municipio": "Urachiche",
         "capital": "Urachiche",
-        "parroquias": [
-          "Urachiche"
-        ]
+        "parroquias": ["Urachiche"]
       },
       {
         "municipio": "Veroes",
         "capital": "Farriar",
-        "parroquias": [
-          "El Guayabo",
-          "Farriar"
-        ]
+        "parroquias": ["El Guayabo", "Farriar"]
       }
     ],
     "ciudades": [
@@ -3548,10 +2882,7 @@
       {
         "municipio": "Almirante Padilla",
         "capital": "El Toro",
-        "parroquias": [
-          "Isla de Toas",
-          "Monagas"
-        ]
+        "parroquias": ["Isla de Toas", "Monagas"]
       },
       {
         "municipio": "Baralt",
@@ -3582,10 +2913,7 @@
       {
         "municipio": "Catatumbo",
         "capital": "Encontrados",
-        "parroquias": [
-          "Encontrados",
-          "Udón Pérez"
-        ]
+        "parroquias": ["Encontrados", "Udón Pérez"]
       },
       {
         "municipio": "Colón",
@@ -3631,10 +2959,7 @@
       {
         "municipio": "Jesús María Semprún",
         "capital": "Casigua - El Cubo",
-        "parroquias": [
-          "Jesús María Semprún",
-          "Barí"
-        ]
+        "parroquias": ["Jesús María Semprún", "Barí"]
       },
       {
         "municipio": "La Cañada de Urdaneta",
@@ -3719,11 +3044,7 @@
       {
         "municipio": "Rosario de Perijá",
         "capital": "La Villa del Rosario",
-        "parroquias": [
-          "Donaldo García",
-          "El Rosario",
-          "Sixto Zambrano"
-        ]
+        "parroquias": ["Donaldo García", "El Rosario", "Sixto Zambrano"]
       },
       {
         "municipio": "San Francisco",
@@ -3771,11 +3092,7 @@
       {
         "municipio": "Valmore Rodríguez",
         "capital": "Bachaquero",
-        "parroquias": [
-          "Rafael Urdaneta",
-          "La Victoria",
-          "Raúl Cuenca"
-        ]
+        "parroquias": ["Rafael Urdaneta", "La Victoria", "Raúl Cuenca"]
       }
     ],
     "ciudades": [
