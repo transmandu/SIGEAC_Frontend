@@ -95,11 +95,6 @@ export default function MyReportDetailDialog({
         description={hint}
         lockOutside={false}
         className="sm:max-w-2xl"
-        footer={
-          <DialogButton tone="secondary" onClick={() => onOpenChange(false)}>
-            Cerrar
-          </DialogButton>
-        }
       >
         <div className="space-y-4">
           {/* La solución primero: es lo que el usuario viene a buscar. */}

@@ -15,6 +15,7 @@ import {
   FileWarning,
   FileX,
   Flag,
+  IdCard,
   Library,
   MailWarning,
   PackagePlus,
@@ -27,6 +28,7 @@ import {
   ShoppingCart,
   Truck,
   Undo2,
+  UserPlus,
   Warehouse,
   Wrench,
   BadgeDollarSign,
@@ -59,6 +61,7 @@ const NOTIFICATION_ICONS: Record<string, LucideIcon> = {
   FileWarning,
   FileX,
   Flag,
+  IdCard,
   MailWarning,
   PackagePlus,
   // El backend lo manda con este nombre, que lucide no tiene: se muestra el
@@ -70,6 +73,7 @@ const NOTIFICATION_ICONS: Record<string, LucideIcon> = {
   ShieldCheck,
   Truck,
   Undo2,
+  UserPlus,
 };
 
 export const notificationIcon = (name?: string): LucideIcon =>

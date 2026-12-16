@@ -3,6 +3,8 @@
 import { useMemo } from "react";
 import { Boxes, Loader2, Save, TriangleAlert } from "lucide-react";
 
+const REQUIRED_MODULE_VALUES = new Set(["human_resources"]);
+
 import {
   Dialog,
   DialogContent,
@@ -36,14 +38,29 @@ const ManageCompanyModulesDialog = ({ company, open, onOpenChange }: Props) => {
     [company.modules],
   );
 
-  // Al reabrir, la selección parte de lo que la compañía tiene guardado: sin
-  // esto el diálogo conservaría los checkboxes de una edición cancelada.
-  const [selected, setSelected] = useResettingState<number[]>(assignedIds, [
+  const requiredIds = useMemo(
+    () =>
+      (modules ?? [])
+        .filter((m) => REQUIRED_MODULE_VALUES.has(m.value.toLowerCase()))
+        .map((m) => m.id),
+    [modules],
+  );
+
+  const initialSelected = useMemo(
+    () => Array.from(new Set([...assignedIds, ...requiredIds])),
+    [assignedIds, requiredIds],
+  );
+
+  // Al reabrir, la selección parte de lo que la compañía tiene guardado más los
+  // módulos obligatorios del sistema.
+  const [selected, setSelected] = useResettingState<number[]>(initialSelected, [
     open,
-    assignedIds,
+    initialSelected,
   ]);
 
   const toggle = (id: number) => {
+    if (requiredIds.includes(id)) return;
+
     setSelected((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
@@ -116,27 +133,47 @@ const ManageCompanyModulesDialog = ({ company, open, onOpenChange }: Props) => {
         {modules && (
           <ScrollArea className="max-h-72 pr-3">
             <div className="flex flex-col gap-1">
-              {modules.map((module) => (
-                <label
-                  key={module.id}
-                  htmlFor={`module-${module.id}`}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 transition-colors hover:border-border/70 hover:bg-muted/40"
-                >
-                  <Checkbox
-                    id={`module-${module.id}`}
-                    checked={selected.includes(module.id)}
-                    onCheckedChange={() => toggle(module.id)}
-                  />
+              {modules.map((module) => {
+                const isRequired = REQUIRED_MODULE_VALUES.has(
+                  module.value.toLowerCase(),
+                );
 
-                  <div className="flex flex-col leading-tight">
-                    <span className="text-sm font-medium">{module.label}</span>
+                return (
+                  <label
+                    key={module.id}
+                    htmlFor={`module-${module.id}`}
+                    className={
+                      isRequired
+                        ? "flex cursor-not-allowed items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 opacity-80"
+                        : "flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 transition-colors hover:border-border/70 hover:bg-muted/40"
+                    }
+                  >
+                    <Checkbox
+                      id={`module-${module.id}`}
+                      checked={isRequired || selected.includes(module.id)}
+                      disabled={isRequired}
+                      onCheckedChange={() => toggle(module.id)}
+                    />
 
-                    <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                      {module.value}
-                    </span>
-                  </div>
-                </label>
-              ))}
+                    <div className="flex flex-1 flex-col leading-tight">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">
+                          {module.label}
+                        </span>
+                        {isRequired && (
+                          <span className="text-[11px] font-medium text-muted-foreground">
+                            Obligatorio
+                          </span>
+                        )}
+                      </div>
+
+                      <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                        {module.value}
+                      </span>
+                    </div>
+                  </label>
+                );
+              })}
             </div>
           </ScrollArea>
         )}

@@ -1636,6 +1636,23 @@ export type User = {
   }[];
 };
 
+export type EmployeePersonalReference = {
+  id?: number;
+  first_name: string;
+  last_name: string;
+  full_name?: string;
+  relationship?: string | null;
+  phone: string;
+  years_known?: number | null;
+  address?: string | null;
+  parish?: string | null;
+  municipality?: string | null;
+  city?: string | null;
+  state?: string | null;
+  country?: string | null;
+  full_address?: string | null;
+};
+
 export type Employee = {
   id: number;
   first_name: string;
@@ -1646,10 +1663,20 @@ export type Employee = {
   dni_type: string;
   blood_type: string;
   gender: "MALE" | "FEMALE";
+  marital_status?: string | null;
+  rif_type?: string | null;
+  rif?: string | null;
+  education_level?: string | null;
   birth_date?: string | null;
   email?: string | null;
   phone?: string | null;
   address?: string | null;
+  country?: string | null;
+  state?: string | null;
+  city?: string | null;
+  municipality?: string | null;
+  parish?: string | null;
+  personal_references?: EmployeePersonalReference[];
   location: Location;
   location_id?: number;
   job_title: JobTitle;

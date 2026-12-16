@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { uppercaseOnBlur } from "@/lib/form-normalize";
 import { VENDOR_TYPE_LABELS, type VendorFormValues } from "./vendorSchema";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 
@@ -61,6 +62,7 @@ export function VendorFormFields({
                     disabled={disabled}
                     className={fieldClass}
                     {...field}
+                    onBlur={uppercaseOnBlur(field)}
                   />
                 </FormControl>
                 <FormMessage />

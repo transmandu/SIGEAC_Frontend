@@ -8,6 +8,7 @@ import { buildDevelopmentGroup } from "@/lib/menus/development";
 import { buildEngineeringGroup } from "@/lib/menus/engineering";
 import { buildGeneralGroup } from "@/lib/menus/general";
 import { filterMenuGroups, resolveActive } from "@/lib/menus/helpers";
+import { buildHumanResourcesGroup } from "@/lib/menus/human-resources";
 import { buildMaintenanceGroup } from "@/lib/menus/maintenance";
 import { buildOperationGroup } from "@/lib/menus/operation";
 import { buildPlanificationGroup } from "@/lib/menus/planification";
@@ -66,6 +67,7 @@ export function buildMenuGroups(
       buildMaintenanceGroup(context),
       buildEngineeringGroup(context),
       buildAdministrationGroup(context),
+      buildHumanResourcesGroup(context),
       buildSettingsGroup(context),
       buildProfileGroup(context),
       buildSystemGroup(context),

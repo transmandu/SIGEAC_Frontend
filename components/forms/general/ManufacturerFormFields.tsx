@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { uppercaseOnBlur } from "@/lib/form-normalize";
 import {
   MANUFACTURER_TYPE_LABELS,
   type ManufacturerFormValues,
@@ -63,6 +64,7 @@ export function ManufacturerFormFields({
                     disabled={disabled}
                     className={fieldClass}
                     {...field}
+                    onBlur={uppercaseOnBlur(field)}
                   />
                 </FormControl>
                 <FormDescription className={hintClass}>

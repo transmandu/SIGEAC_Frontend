@@ -5,12 +5,14 @@ import {
   ArrowRightLeft,
   History,
   Pencil,
+  QrCode,
   Trash2,
   UserCheck,
   UserRound,
   UserX,
 } from "lucide-react";
 import { useDeleteEmployee } from "@/actions/ajustes/empleados/actions";
+import { EmployeeUpdateLinkDialog } from "@/app/[company]/recursos_humanos/empleados/_components/EmployeeUpdateLinkDialog";
 import { EmployeeHistoryDialog } from "@/components/dialogs/general/EmployeeHistoryDialog";
 import {
   ChangeAssignmentDialog,
@@ -25,7 +27,10 @@ import {
 } from "@/components/dropdowns/SettingsRowActions";
 import { UpdateEmployeeForm } from "@/components/forms/general/UpdateEmployeeForm";
 import { Dialog } from "@/components/ui/dialog";
-import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
+import {
+  useCanDeleteEmployee,
+  useCanManageHr,
+} from "@/hooks/helpers/useCanManageHr";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { Employee } from "@/types";
 import { fullName as personName } from "@/lib/person-name";
@@ -37,9 +42,11 @@ const EmployeesDropdownActions = ({ employee }: { employee: Employee }) => {
   const [openTerminate, setOpenTerminate] = useState(false);
   const [openRehire, setOpenRehire] = useState(false);
   const [openHistory, setOpenHistory] = useState(false);
+  const [openUpdateLink, setOpenUpdateLink] = useState(false);
 
   const { selectedCompany } = useCompanyStore();
-  const isSuperUser = useIsSuperuser();
+  const canManageHr = useCanManageHr();
+  const canDelete = useCanDeleteEmployee();
 
   const deleteEmployee = useDeleteEmployee();
 
@@ -55,8 +62,8 @@ const EmployeesDropdownActions = ({ employee }: { employee: Employee }) => {
     onSelect: () => setOpenHistory(true),
   };
 
-  // Todo lo que escribe empleados es solo de SUPERUSER (la API lo exige igual).
-  const actions: RowAction[] = isSuperUser
+  // Gestión de empleados: SUPERUSER, JEFE_RRHH o ASISTENTE_RRHH (eliminación permanente: SUPERUSER o JEFE_RRHH).
+  const actions: RowAction[] = canManageHr
     ? [
         ...(isActive
           ? [
@@ -74,6 +81,13 @@ const EmployeesDropdownActions = ({ employee }: { employee: Employee }) => {
                 tone: "blue" as const,
                 onSelect: () => setOpenAssignment(true),
               },
+              {
+                key: "update-link",
+                label: "Enlace de actualización",
+                icon: QrCode,
+                tone: "blue" as const,
+                onSelect: () => setOpenUpdateLink(true),
+              },
             ]
           : []),
         history,
@@ -90,13 +104,17 @@ const EmployeesDropdownActions = ({ employee }: { employee: Employee }) => {
               icon: UserCheck,
               onSelect: () => setOpenRehire(true),
             },
-        {
-          key: "delete",
-          label: "Eliminar permanentemente",
-          icon: Trash2,
-          tone: "red" as const,
-          onSelect: () => setOpenDelete(true),
-        },
+        ...(canDelete
+          ? [
+              {
+                key: "delete",
+                label: "Eliminar permanentemente",
+                icon: Trash2,
+                tone: "red" as const,
+                onSelect: () => setOpenDelete(true),
+              },
+            ]
+          : []),
       ]
     : [history];
 
@@ -129,6 +147,12 @@ const EmployeesDropdownActions = ({ employee }: { employee: Employee }) => {
             employee={employee}
             open={openAssignment}
             onOpenChange={setOpenAssignment}
+          />
+          <EmployeeUpdateLinkDialog
+            employee={employee}
+            company={company}
+            open={openUpdateLink}
+            onOpenChange={setOpenUpdateLink}
           />
           <TerminateEmployeeDialog
             employee={employee}

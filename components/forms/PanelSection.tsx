@@ -78,7 +78,13 @@ export function PanelSection({
       </div>
 
       {children && (
-        <div className={flush ? "" : compact ? "p-3" : "p-4"}>{children}</div>
+        <div
+          className={
+            flush ? "overflow-hidden rounded-b-xl" : compact ? "p-3" : "p-4"
+          }
+        >
+          {children}
+        </div>
       )}
     </section>
   );

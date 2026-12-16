@@ -850,6 +850,16 @@ export function GeneralArticlesSection({
                                     e.target.value,
                                   )
                                 }
+                                onBlur={(e) => {
+                                  const upper = e.target.value.toUpperCase();
+                                  if (upper !== e.target.value) {
+                                    handleGeneralArticleChange(
+                                      index,
+                                      "description",
+                                      upper,
+                                    );
+                                  }
+                                }}
                               />
                             </div>
 

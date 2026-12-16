@@ -1,149 +1,148 @@
-import type { QueryClient, QueryKey } from '@tanstack/react-query'
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 /**
- * Sincronizacion de la cache de React Query entre pestañas del mismo navegador.
+ * Sincronización de la caché de React Query entre pestañas del mismo navegador.
  *
- * Cada pestaña tiene su propia cache en memoria, asi que una mutacion en la
- * pestaña A dejaba a la B mostrando datos viejos hasta que se refrescara. Aqui
- * se replica la invalidacion: A publica que una key quedo obsoleta y B la
- * invalida en su propia cache.
+ * Cada pestaña tiene su propia caché en memoria, así que una mutación en la
+ * pestaña A dejaba a la B mostrando datos viejos hasta que se refrescara.
  *
- * Es generico a proposito — no sabe de notificaciones ni de ningun modulo — y
- * se engancha una sola vez al QueryCache, de modo que cualquier
- * `invalidateQueries` existente o futuro queda sincronizado sin tocar el hook.
- *
- * Limite conocido: una query configurada con `refetchOnMount: false` que no
- * tenga ningun componente montado queda marcada como invalidada pero no se
- * refresca al volver a montarse (React Query cortocircuita en esa opcion antes
- * de mirar `isInvalidated`). En la practica no afecta a las listas que se ven
- * en pantalla, que son las que importan para este problema.
+ * Interceptamos `queryClient.invalidateQueries` directamente (en vez de
+ * depender solo de `QueryCache.subscribe`): el cache solo emite `invalidate`
+ * para queries que YA existen en la pestaña emisora, pero es muy frecuente que
+ * la pestaña A invalide una key que nunca cargó y que sí está abierta en la
+ * pestaña B (p. ej. editar datos en `/cuenta` mientras otra pestaña muestra
+ * `Recursos Humanos → Empleados`).
  */
 
-const CHANNEL_NAME = 'sigeac-query-sync'
+const CHANNEL_NAME = "sigeac-query-sync";
 
 type SyncMessage = {
   /** Identifica a la pestaña emisora para que ignore su propio mensaje. */
-  origin: string
-  queryKey: QueryKey
+  origin: string;
+  queryKey: QueryKey;
   /** Refleja el `exact` del invalidateQueries original. */
-  exact: boolean
-}
+  exact: boolean;
+};
 
 const TAB_ID =
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+  typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random()}`
+    : `${Date.now()}-${Math.random()}`;
 
-let channel: BroadcastChannel | null = null
+let channel: BroadcastChannel | null = null;
 
 const getChannel = (): BroadcastChannel | null => {
-  if (typeof window === 'undefined' || !('BroadcastChannel' in window)) {
-    return null
+  if (typeof window === "undefined" || !("BroadcastChannel" in window)) {
+    return null;
   }
 
   if (!channel) {
     try {
-      channel = new BroadcastChannel(CHANNEL_NAME)
+      channel = new BroadcastChannel(CHANNEL_NAME);
     } catch {
       // Algunos navegadores lo bloquean con cookies de terceros deshabilitadas.
-      return null
+      return null;
     }
   }
 
-  return channel
-}
+  return channel;
+};
 
 /**
  * Solo se replican keys serializables: una key con funciones, clases o
- * referencias del DOM reventaria el structured clone del BroadcastChannel y
- * tumbaria la invalidacion local que ya ocurrio.
+ * referencias del DOM reventaría el structured clone del BroadcastChannel y
+ * tumbaría la invalidación local que ya ocurrió.
  */
 const isCloneable = (queryKey: QueryKey): boolean => {
   try {
-    JSON.stringify(queryKey)
-    return true
+    JSON.stringify(queryKey);
+    return true;
   } catch {
-    return false
+    return false;
   }
-}
+};
 
 const publish = (queryKey: QueryKey, exact: boolean) => {
-  const bc = getChannel()
+  const bc = getChannel();
 
-  if (!bc || !isCloneable(queryKey)) return
+  if (!bc || !isCloneable(queryKey)) return;
 
-  const message: SyncMessage = { origin: TAB_ID, queryKey, exact }
+  const message: SyncMessage = { origin: TAB_ID, queryKey, exact };
 
   try {
-    bc.postMessage(message)
+    bc.postMessage(message);
   } catch {
-    // Un fallo al publicar no debe romper la pestaña que hizo la mutacion:
+    // Un fallo al publicar no debe romper la pestaña que hizo la mutación:
     // la otra simplemente se entera al refrescar, como antes.
   }
-}
+};
 
 /**
- * Conecta el QueryClient al canal. Devuelve la funcion de limpieza.
+ * Conecta el QueryClient al canal. Devuelve la función de limpieza.
  */
 export const setupCrossTabSync = (queryClient: QueryClient): (() => void) => {
-  const bc = getChannel()
+  const bc = getChannel();
 
-  if (!bc) return () => {}
+  if (!bc) return () => {};
 
   // Marca las invalidaciones que llegan de otra pestaña, para no reenviarlas y
   // provocar un ida y vuelta entre las dos.
-  let applyingRemote = false
+  let applyingRemote = false;
 
-  const unsubscribe = queryClient.getQueryCache().subscribe(event => {
-    if (applyingRemote) return
-    if (event.type !== 'updated') return
-    if (event.action.type !== 'invalidate') return
+  const originalInvalidate = queryClient.invalidateQueries.bind(queryClient);
 
-    publish(event.query.queryKey, false)
-  })
+  queryClient.invalidateQueries = ((filters, options) => {
+    if (
+      !applyingRemote &&
+      filters &&
+      typeof filters === "object" &&
+      "queryKey" in filters &&
+      Array.isArray(filters.queryKey)
+    ) {
+      publish(filters.queryKey, Boolean(filters.exact));
+    }
+
+    return originalInvalidate(filters, options);
+  }) as typeof queryClient.invalidateQueries;
 
   const onMessage = (event: MessageEvent<SyncMessage>) => {
-    const message = event.data
+    const message = event.data;
 
-    if (!message || typeof message !== 'object') return
-    if (message.origin === TAB_ID) return
-    if (!Array.isArray(message.queryKey)) return
+    if (!message || typeof message !== "object") return;
+    if (message.origin === TAB_ID) return;
+    if (!Array.isArray(message.queryKey)) return;
 
-    applyingRemote = true
+    applyingRemote = true;
 
     try {
-      queryClient.invalidateQueries({
+      originalInvalidate({
         queryKey: message.queryKey,
         exact: message.exact,
-        // Solo lo que hay en pantalla. Sin esto, una key sin observadores
-        // quedaria marcada como invalidada y, si ademas usa
-        // `refetchOnMount: false`, no se refrescaria nunca al volver a montarse.
-        refetchType: 'active',
-      })
+        // Marca como obsoletas las inactivas en caché y refetchea al instante
+        // las que estén montadas en pantalla.
+        refetchType: "active",
+      });
     } finally {
-      // El flag basta con que sea sincrono: `invalidate()` despacha la accion en
-      // el acto, y el refetch posterior emite 'fetch'/'success', nunca
-      // 'invalidate', asi que no se reenvia.
-      applyingRemote = false
+      applyingRemote = false;
     }
-  }
+  };
 
-  bc.addEventListener('message', onMessage)
+  bc.addEventListener("message", onMessage);
 
   return () => {
-    unsubscribe()
-    bc.removeEventListener('message', onMessage)
-  }
-}
+    queryClient.invalidateQueries = originalInvalidate;
+    bc.removeEventListener("message", onMessage);
+  };
+};
 
 /**
- * Propaga a las demas pestañas un cambio que NO paso por `invalidateQueries`,
- * tipicamente un update optimista via `setQueryData`. La otra pestaña no puede
- * reaplicar el update (no conoce la funcion updater), asi que refetchea la key.
+ * Propaga a las demás pestañas un cambio que NO pasó por `invalidateQueries`,
+ * típicamente un update optimista vía `setQueryData`. La otra pestaña no puede
+ * reaplicar el update (no conoce la función updater), así que refetchea la key.
  */
 export const broadcastQueryInvalidation = (
   queryKey: QueryKey,
-  exact = false
+  exact = false,
 ) => {
-  publish(queryKey, exact)
-}
+  publish(queryKey, exact);
+};

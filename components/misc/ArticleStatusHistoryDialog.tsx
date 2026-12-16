@@ -308,8 +308,8 @@ export default function ArticleStatusHistoryDialog({
                           type="button"
                           variant="ghost"
                           size="icon"
-                          aria-label="Ver la bitácora de tránsito"
-                          title="Ver la bitácora de tránsito"
+                          aria-label="Ver el seguimiento de tránsito"
+                          title="Ver el seguimiento de tránsito"
                           onClick={() => setTransitUpdatesOpen(true)}
                           className="size-6 text-muted-foreground hover:text-foreground"
                         >

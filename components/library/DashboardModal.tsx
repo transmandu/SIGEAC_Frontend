@@ -663,11 +663,6 @@ export default function DashboardModal({
           tourId="biblioteca-dashboard-title"
           lockOutside={false}
           className="sm:max-w-6xl"
-          footer={
-            <DialogButton tone="secondary" onClick={onClose}>
-              Cerrar
-            </DialogButton>
-          }
         >
           {loading ? (
             <div className="flex flex-col items-center justify-center gap-3 py-24">

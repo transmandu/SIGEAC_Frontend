@@ -56,11 +56,6 @@ export function PreviewDialog({ notice, open, onOpenChange }: Props) {
         }
         lockOutside={false}
         className="sm:max-w-xl"
-        footer={
-          <DialogButton tone="secondary" onClick={() => onOpenChange(false)}>
-            Cerrar
-          </DialogButton>
-        }
       >
         <div className="space-y-4">
           {notice.stages.length > 0 && (

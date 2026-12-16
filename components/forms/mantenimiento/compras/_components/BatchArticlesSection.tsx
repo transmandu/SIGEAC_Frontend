@@ -457,6 +457,17 @@ export function BatchArticlesSection({
                                       e.target.value,
                                     )
                                   }
+                                  onBlur={(e) => {
+                                    const upper = e.target.value.toUpperCase();
+                                    if (upper !== e.target.value) {
+                                      handleBatchArticleChange(
+                                        batch.batch,
+                                        index,
+                                        "part_number",
+                                        upper,
+                                      );
+                                    }
+                                  }}
                                 />
                               </div>
 
@@ -554,6 +565,17 @@ export function BatchArticlesSection({
                                       e.target.value,
                                     )
                                   }
+                                  onBlur={(e) => {
+                                    const upper = e.target.value.toUpperCase();
+                                    if (upper !== e.target.value) {
+                                      handleBatchArticleChange(
+                                        batch.batch,
+                                        index,
+                                        "alt_part_number",
+                                        upper,
+                                      );
+                                    }
+                                  }}
                                 />
                               </div>
 

@@ -1,28 +1,95 @@
-import { useQuery } from "@tanstack/react-query"
-import axios from "@/lib/axios"
-import { useCompanyStore } from "@/stores/CompanyStore"
-import { useAuth } from "@/contexts/AuthContext"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
-const fetchMyEmployee = async (company: string) => {
-  try {
-    const { data } = await axios.get("/me/employee", {
-      params: { company },
-    })
+import axios from "@/lib/axios";
+import { notifyError } from "@/lib/notify-error";
+import { useCompanyStore } from "@/stores/CompanyStore";
+import { useAuth } from "@/contexts/AuthContext";
 
-    return data.employee
-  } catch (error: any) {
-    if (error?.response?.status === 404) {
-      return null
-    }
-    throw error
-  }
+export interface MyEmployeeLocation {
+  id: number;
+  name: string | null;
+  address: string | null;
+  cod_iata: string | null;
 }
 
-export const useMyEmployee = () => {
-  const { user } = useAuth()
-  const { selectedCompany } = useCompanyStore()
+export type BasicDataField =
+  "email" | "blood_type" | "phone" | "birth_date" | "address";
 
-  const companySlug = selectedCompany?.slug
+export interface BasicDataFieldCooldown {
+  last_updated_at: string;
+  next_editable_at: string;
+  days_remaining: number;
+}
+
+export interface MyEmployee {
+  id: number;
+  first_name: string;
+  middle_name: string | null;
+  last_name: string;
+  second_last_name: string | null;
+  dni: string;
+  dni_type: string;
+  gender: "MALE" | "FEMALE";
+  blood_type: string | null;
+  birth_date: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  department: { id: number; name: string } | null;
+  job_title: { id: number; name: string } | null;
+  location: MyEmployeeLocation | null;
+  employee_company: string;
+  isActive: boolean;
+  user_id: number;
+  photo_url: string | null;
+  photo_url_lg: string | null;
+  basic_data_cooldowns?: Partial<
+    Record<BasicDataField, BasicDataFieldCooldown>
+  >;
+}
+
+export interface UpdateMyEmployeeBasicDataPayload {
+  company: string;
+  data: {
+    email?: string;
+    blood_type?: string;
+    phone?: string;
+    birth_date?: string;
+    address?: string;
+  };
+}
+
+interface UpdateMyEmployeeResponse {
+  message: string;
+  employee: MyEmployee;
+}
+
+const fetchMyEmployee = async (company: string): Promise<MyEmployee | null> => {
+  try {
+    const { data } = await axios.get<{ employee: MyEmployee | null }>(
+      "/me/employee",
+      {
+        params: { company },
+      },
+    );
+
+    return data.employee;
+  } catch (error: unknown) {
+    const status = (error as { response?: { status?: number } })?.response
+      ?.status;
+    if (status === 404) {
+      return null;
+    }
+    throw error;
+  }
+};
+
+export const useMyEmployee = () => {
+  const { user } = useAuth();
+  const { selectedCompany } = useCompanyStore();
+
+  const companySlug = selectedCompany?.slug;
 
   return useQuery({
     queryKey: ["me-employee", companySlug, user?.id],
@@ -41,5 +108,56 @@ export const useMyEmployee = () => {
     refetchOnWindowFocus: true,
 
     retry: false,
-  })
-}
+  });
+};
+
+export const useUpdateMyEmployee = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ company, data }: UpdateMyEmployeeBasicDataPayload) => {
+      if (!company) {
+        throw new Error("Compañía no especificada.");
+      }
+
+      const { data: response } = await axios.patch<UpdateMyEmployeeResponse>(
+        `/${encodeURIComponent(company)}/me/employee`,
+        data,
+      );
+
+      return response;
+    },
+
+    onSuccess: (response, variables) => {
+      queryClient.setQueriesData<MyEmployee | null>(
+        { queryKey: ["me-employee"] },
+        (current) => {
+          if (!current || current.id !== response.employee.id) {
+            return current;
+          }
+          return response.employee;
+        },
+      );
+
+      queryClient.invalidateQueries({ queryKey: ["me-employee"] });
+      queryClient.invalidateQueries({
+        queryKey: ["employees", variables.company],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["employee", variables.company, response.employee.id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["employee-change-logs", variables.company],
+      });
+      queryClient.invalidateQueries({ queryKey: ["my-birthday-today"] });
+
+      toast.success(
+        response?.message ?? "Datos básicos actualizados correctamente.",
+      );
+    },
+
+    onError: (error: unknown) => {
+      notifyError(error, { action: "actualizar sus datos básicos" });
+    },
+  });
+};

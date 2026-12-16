@@ -32,8 +32,8 @@ export default function TransitUpdatesLink({
 
   const label =
     count > 0
-      ? `Ver la bitácora del envío (${count} ${count === 1 ? "novedad" : "novedades"})`
-      : "Ver la bitácora del envío";
+      ? `Ver el seguimiento del envío (${count} ${count === 1 ? "novedad" : "novedades"})`
+      : "Ver el seguimiento del envío";
 
   return (
     <>

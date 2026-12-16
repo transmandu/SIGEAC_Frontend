@@ -17,6 +17,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { uppercaseOnBlur } from "@/lib/form-normalize";
 import type { RetailerFormValues } from "./retailerSchema";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 
@@ -52,6 +53,7 @@ export function RetailerFormFields({
                   disabled={disabled}
                   className={fieldClass}
                   {...field}
+                  onBlur={uppercaseOnBlur(field)}
                 />
               </FormControl>
               <FormMessage />
