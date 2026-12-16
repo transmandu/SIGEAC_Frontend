@@ -397,14 +397,20 @@ function FolderTree({
     const folderKeys = new Set<string>();
 
     if (!selectedDeptName) {
-      return { activeDeptId: null as number | null, activeFolderKeys: folderKeys };
+      return {
+        activeDeptId: null as number | null,
+        activeFolderKeys: folderKeys,
+      };
     }
 
     const activeDept = departmentFolders.find(
       (d) => d.departmentName === selectedDeptName,
     );
     if (!activeDept) {
-      return { activeDeptId: null as number | null, activeFolderKeys: folderKeys };
+      return {
+        activeDeptId: null as number | null,
+        activeFolderKeys: folderKeys,
+      };
     }
 
     if (selectedFolderPath && selectedFolderPath !== "/") {
@@ -413,7 +419,10 @@ function FolderTree({
       }
     }
 
-    return { activeDeptId: activeDept.departmentId, activeFolderKeys: folderKeys };
+    return {
+      activeDeptId: activeDept.departmentId,
+      activeFolderKeys: folderKeys,
+    };
   }, [departmentFolders, selectedDeptName, selectedFolderPath]);
 
   const isDeptExpanded = (deptId: number): boolean => {

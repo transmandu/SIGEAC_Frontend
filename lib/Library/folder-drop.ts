@@ -20,18 +20,12 @@ export interface FolderExtractionResult {
 export const MAX_BATCH_FILES = 100;
 export const MAX_FOLDER_DEPTH = 10;
 
-const IGNORED_SYSTEM_FILES = new Set([
-  ".ds_store",
-  "thumbs.db",
-  "desktop.ini",
-]);
+const IGNORED_SYSTEM_FILES = new Set([".ds_store", "thumbs.db", "desktop.ini"]);
 
 const isIgnoredSystemFile = (name: string): boolean => {
   const lower = name.trim().toLowerCase();
   return (
-    lower === "" ||
-    IGNORED_SYSTEM_FILES.has(lower) ||
-    lower.startsWith("._")
+    lower === "" || IGNORED_SYSTEM_FILES.has(lower) || lower.startsWith("._")
   );
 };
 
@@ -214,8 +208,7 @@ export function extractDirectoryInputFiles(
     ).replace(/\\/g, "/");
     const parts = rel.split("/").filter(Boolean);
     // El último segmento es el nombre del archivo; lo anterior son las carpetas.
-    const relativeFolder =
-      parts.length > 1 ? parts.slice(0, -1).join("/") : "";
+    const relativeFolder = parts.length > 1 ? parts.slice(0, -1).join("/") : "";
     return { file, relativeFolder };
   });
 

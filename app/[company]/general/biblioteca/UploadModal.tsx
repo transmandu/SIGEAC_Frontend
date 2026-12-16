@@ -512,9 +512,7 @@ function UploadForm({
 
   const pendingItems = items.filter((item) => item.status !== "done");
   const canSave =
-    pendingItems.length > 0 &&
-    pendingItems.every(isItemValid) &&
-    !loadingData;
+    pendingItems.length > 0 && pendingItems.every(isItemValid) && !loadingData;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -730,7 +728,9 @@ function UploadForm({
       <div className="space-y-4">
         <PanelSection icon={FileText} title="Datos del documento" compact>
           <div className="space-y-4">
-            <div data-tour={!inAccordion ? "biblioteca-upload-name" : undefined}>
+            <div
+              data-tour={!inAccordion ? "biblioteca-upload-name" : undefined}
+            >
               <PanelStaticLabel>Nombre del documento *</PanelStaticLabel>
               <Input
                 value={item.title}
@@ -862,9 +862,7 @@ function UploadForm({
               {folders.length > 0 && (
                 <div>
                   <PanelStaticLabel>
-                    {item.relativeFolder
-                      ? "Carpeta base"
-                      : "Carpeta destino"}
+                    {item.relativeFolder ? "Carpeta base" : "Carpeta destino"}
                   </PanelStaticLabel>
                   <OptionCombobox
                     value={item.folderPath}
@@ -1270,11 +1268,7 @@ function UploadForm({
             {singleItem ? (
               renderItemFields(singleItem, false)
             ) : (
-              <PanelSection
-                icon={FileText}
-                title="Datos del documento"
-                compact
-              >
+              <PanelSection icon={FileText} title="Datos del documento" compact>
                 <p className="text-sm text-muted-foreground">
                   Seleccione uno o varios archivos para completar su título,
                   versión, clasificación y vigencia.
