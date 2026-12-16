@@ -2,6 +2,7 @@
 
 import { Boxes, Loader2, ScanBarcode, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { sortByStatus } from "@/lib/warehouse/statuses";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -92,7 +93,11 @@ function Body({
 
   // Los dados de baja ya no forman parte de lo que hay.
   const individuals = useMemo(
-    () => (data?.individuals ?? []).filter((i) => i.status !== "DISPOSED"),
+    () =>
+      sortByStatus(
+        (data?.individuals ?? []).filter((i) => i.status !== "DISPOSED"),
+        (i) => i.status,
+      ),
     [data],
   );
 

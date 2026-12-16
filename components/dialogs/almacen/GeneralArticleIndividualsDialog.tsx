@@ -46,6 +46,7 @@ import {
 import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
 import { formatInstant } from "@/lib/date";
 import { cn } from "@/lib/utils";
+import { sortByStatus } from "@/lib/warehouse/statuses";
 import {
   INDIVIDUAL_STATUS_LABEL,
   INDIVIDUAL_TYPE_LABEL,
@@ -157,16 +158,14 @@ export function GeneralArticleIndividualsDialog({
   const draftPayload = individualsPayload(effectiveDraft);
   const draftError = individualsDraftError(effectiveDraft, max);
 
-  // Primero los identificados vigentes y, al final de ese bloque, los dados de
-  // baja; los sin identificar van en la última fila.
-  const visible = individuals
-    .filter((item) =>
+  // Por estado: lo que hay en el almacén arriba y lo que ya no está al final
+  // (los dados de baja, de últimos); los sin identificar van en la última fila.
+  const visible = sortByStatus(
+    individuals.filter((item) =>
       item.identifier.toLowerCase().includes(search.trim().toLowerCase()),
-    )
-    .sort(
-      (a, b) =>
-        Number(a.status === "DISPOSED") - Number(b.status === "DISPOSED"),
-    );
+    ),
+    (item) => item.status,
+  );
 
   const handleIdentify = async () => {
     if (!draftPayload) return;

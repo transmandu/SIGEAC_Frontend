@@ -36,7 +36,11 @@ import * as React from "react";
 import { useDeleteArticle } from "@/actions/mantenimiento/almacen/inventario/articulos/actions";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatCondition } from "@/lib/warehouse/conditions";
-import { canModifyArticle, statusOptionLabel } from "@/lib/warehouse/statuses";
+import {
+  canModifyArticle,
+  sortByStatus,
+  statusOptionLabel,
+} from "@/lib/warehouse/statuses";
 import ArticleStatusSincePopover, {
   tracksStatusSince,
 } from "@/components/misc/ArticleStatusSincePopover";
@@ -127,8 +131,10 @@ export function PartNumberGroupDialog({
     useState<IArticleSimple | null>(null);
 
   const filtered = React.useMemo(() => {
-    if (!q) return rows;
-    return rows.filter((r) => toSearchable(r).blob.includes(q));
+    // Por estado: lo que hay en el almacén arriba y lo que ya no está al final.
+    const ordered = sortByStatus(rows, (r) => r.status);
+    if (!q) return ordered;
+    return ordered.filter((r) => toSearchable(r).blob.includes(q));
   }, [rows, q]);
 
   const count = rows?.length ?? 0;
