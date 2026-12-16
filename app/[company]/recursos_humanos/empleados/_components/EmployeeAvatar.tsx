@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
+import { useCanManageHr } from "@/hooks/helpers/useCanManageHr";
 import { cn } from "@/lib/utils";
 import { initialsOf as personInitials, formalName } from "@/lib/person-name";
 
@@ -52,7 +52,7 @@ export function EmployeeAvatar({
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
-  const isSuperuser = useIsSuperuser();
+  const canDownloadPhoto = useCanManageHr();
   const name = employeeFullName(employee);
 
   const base = cn(
@@ -140,7 +140,7 @@ export function EmployeeAvatar({
             />
           </div>
 
-          {isSuperuser && (
+          {canDownloadPhoto && (
             <div className="flex justify-end">
               <Button type="button" variant="outline" onClick={download}>
                 <Download className="mr-2 size-4" />

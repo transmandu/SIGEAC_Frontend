@@ -1761,7 +1761,7 @@ export function buildQuickActionGroups({
           icon: UserRound,
           active: false,
           requiresTables: ["employees"],
-          roles: ["SUPERUSER"],
+          roles: ["SUPERUSER", "JEFE_RRHH", "ASISTENTE_RRHH"],
           submenus: [],
         },
         {

@@ -22,7 +22,7 @@ import {
 import { useGetEmployeesByCompany } from "@/hooks/ajustes/empleados/useGetEmployees";
 import { useGetInactiveEmployeesByCompany } from "@/hooks/ajustes/empleados/useGetInactiveEmployees";
 import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
-import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
+import { useCanManageHr } from "@/hooks/helpers/useCanManageHr";
 import { useTabParam } from "@/hooks/helpers/use-tab-param";
 import { useGetEmployeeOnboardingRequests } from "@/hooks/recursos_humanos/useEmployeeOnboarding";
 import {
@@ -74,7 +74,7 @@ const EmployeePage = () => {
   const { selectedCompany } = useCompanyStore();
   const companySlug = selectedCompany?.slug;
   const reduceMotion = useReducedMotion();
-  const isSuperUser = useIsSuperuser();
+  const canManageHr = useCanManageHr();
   const [linksPanelOpen, setLinksPanelOpen] = useState(false);
   const [onboardingPanelOpen, setOnboardingPanelOpen] = useActionDialog(
     "solicitudes-ingreso",
@@ -83,7 +83,7 @@ const EmployeePage = () => {
   const { data: pendingOnboardingSummary } = useGetEmployeeOnboardingRequests(
     companySlug,
     { status: "PENDING", page: 1, per_page: 5 },
-    Boolean(isSuperUser && companySlug),
+    Boolean(canManageHr && companySlug),
   );
   const pendingOnboardingCount = pendingOnboardingSummary?.counts.pending ?? 0;
 
@@ -312,7 +312,7 @@ const EmployeePage = () => {
             }
       }
       toolbarActions={
-        isSuperUser && companySlug ? (
+        canManageHr && companySlug ? (
           <TooltipProvider delayDuration={200}>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -425,7 +425,7 @@ const EmployeePage = () => {
         />
       )}
 
-      {isSuperUser && companySlug && onboardingPanelOpen && (
+      {canManageHr && companySlug && onboardingPanelOpen && (
         <EmployeeOnboardingRequestsDialog
           company={companySlug}
           open={onboardingPanelOpen}
@@ -433,7 +433,7 @@ const EmployeePage = () => {
         />
       )}
 
-      {isSuperUser && companySlug && linksPanelOpen && (
+      {canManageHr && companySlug && linksPanelOpen && (
         <EmployeeUpdateLinksPanelDialog
           company={companySlug}
           activeEmployees={activeEmployees ?? []}

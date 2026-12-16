@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useGetEmployeeHistory } from "@/hooks/ajustes/empleados/useGetEmployeeHistory";
 import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
-import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
+import { useCanManageHr } from "@/hooks/helpers/useCanManageHr";
 import { instantToCalendarDay } from "@/lib/date";
 import {
   buildTrajectory,
@@ -248,7 +248,7 @@ function HistoryContent({
   periods: EmployeeHistoryPeriod[];
   today: string;
 }) {
-  const canCorrect = useIsSuperuser();
+  const canCorrect = useCanManageHr();
   const [correcting, setCorrecting] = useState<
     | { kind: "period"; periodId: number }
     | { kind: "assignment"; assignmentId: number; first: boolean }

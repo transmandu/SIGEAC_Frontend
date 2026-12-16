@@ -24,7 +24,7 @@ import { TagBadge } from "@/components/misc/TagBadge";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
-import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
+import { useCanManageHr } from "@/hooks/helpers/useCanManageHr";
 import {
   useGetEmployeeOnboardingLink,
   useToggleEmployeeOnboardingLink,
@@ -248,15 +248,15 @@ function CreateEmployeeModeBody({
 export function CreateEmployeeDialog() {
   const [open, setOpen] = useActionDialog("crear-empleado");
   const searchParams = useSearchParams();
-  const isSuperuser = useIsSuperuser();
+  const canManageHr = useCanManageHr();
   const { selectedCompany } = useCompanyStore();
 
   const initialMode: DialogMode =
     searchParams.get("modo") === "directo" ? "direct" : "choose";
   const [mode, setMode] = useState<DialogMode>(initialMode);
 
-  // El alta de empleados es solo de SUPERUSER (la API lo exige igual).
-  if (!isSuperuser) return null;
+  // El alta de empleados corresponde a RRHH o SUPERUSER (la API lo exige igual).
+  if (!canManageHr) return null;
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) {
