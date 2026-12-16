@@ -1,3 +1,7 @@
+## v4.146.2 — 2026-12-16
+
+- refactor: Venezuela data integration (#481)
+
 ## v4.146.1 — 2026-12-16
 
 - style: improve layout and responsiveness of ToolBoxToolsDialog component (#480)
