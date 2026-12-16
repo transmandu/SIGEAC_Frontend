@@ -653,7 +653,7 @@ export function CreateChangeRequestForm({
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={(event) => form.handleSubmit(onSubmit)(event)}
         className="mx-auto flex w-full max-w-6xl flex-col gap-5 pb-10"
       >
         <div ref={formTopRef} className="scroll-mt-24" />

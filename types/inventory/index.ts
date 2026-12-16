@@ -73,6 +73,8 @@ export interface CompanyInventoryArticle {
   lot_number: string | null;
   /** Unidades que resume la fila: más de una cuando se agrupa por número de parte. */
   serial_count: number;
+  /** Unidades de la fila que siguen en el almacén (estado STORED). */
+  stored_count?: number;
   description: string | null;
   category: string;
   is_hazardous: boolean;

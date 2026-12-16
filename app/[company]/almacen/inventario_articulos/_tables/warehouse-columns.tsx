@@ -74,6 +74,8 @@ export interface IArticleSimple {
   // ✅ grouping helpers
   __isGroup?: boolean;
   __groupCount?: number;
+  /** Artículos del grupo que siguen en el almacén (disponibles). */
+  __groupStock?: number;
   subRows?: IArticleSimple[];
 }
 
@@ -209,7 +211,7 @@ const quantityCol: AppColumnDef<IArticleSimple> = {
   accessorKey: "quantity",
   sortFn: numericSortingFn((row) =>
     row.__isGroup
-      ? Number(row.__groupCount ?? 0)
+      ? Number(row.__groupStock ?? 0)
       : row.stock != null
         ? Number(row.stock)
         : Number(row.quantity ?? 0),
@@ -220,7 +222,7 @@ const quantityCol: AppColumnDef<IArticleSimple> = {
     if (!raw) return true;
 
     const shown = row.original.__isGroup
-      ? Number(row.original.__groupCount ?? 0)
+      ? Number(row.original.__groupStock ?? 0)
       : row.original.stock != null
         ? Number(row.original.stock)
         : Number(row.original.quantity ?? 0);
@@ -242,10 +244,20 @@ const quantityCol: AppColumnDef<IArticleSimple> = {
   cell: ({ row }) => {
     if (row.original.__isGroup) {
       return (
-        <div className="flex justify-center">
-          <Badge variant="outline" className="text-xs font-bold px-3 py-1">
-            AGRUPADO ({row.original.__groupCount ?? 0})
-          </Badge>
+        <div className="flex flex-col items-center gap-1">
+          {(row.original.__groupStock ?? 0) > 0 ? (
+            <Badge variant="outline" className="text-xs font-bold px-3 py-1">
+              AGRUPADO ({row.original.__groupStock})
+            </Badge>
+          ) : (
+            <Badge variant="destructive" className="text-xs font-bold px-3 py-1">
+              NO DISPONIBLE
+            </Badge>
+          )}
+          <span className="text-[11px] text-muted-foreground tabular-nums">
+            {row.original.__groupCount ?? 0} registrado
+            {(row.original.__groupCount ?? 0) === 1 ? "" : "s"} en total
+          </span>
         </div>
       );
     }
@@ -874,6 +886,22 @@ export const getColumnsByCategory = (
 };
 
 /**
+ * Si el artículo cuenta como stock disponible: solo lo que está en STORED, el
+ * mismo criterio que `available_quantity`/`stored_count` de la consulta. Una
+ * herramienta en caja (INTOOLBOX) está asignada, no disponible. Un consumible
+ * agotado sigue en STORED con existencia cero y tampoco cuenta.
+ */
+export const isInWarehouseStock = (article: IArticleSimple): boolean => {
+  if (
+    (article.article_type ?? "").toUpperCase() === "CONSUMABLE" &&
+    Number(article.stock ?? article.quantity ?? 0) <= 0
+  )
+    return false;
+
+  return (article.status ?? "").toUpperCase() === "STORED";
+};
+
+/**
  * Agrupa artículos CONSECUTIVOS con la misma clave, respetando el orden en que
  * llegó la lista. El servidor manda cada grupo contiguo y completo.
  */
@@ -894,6 +922,7 @@ export function groupSequentially(
             ...bucket[0],
             __isGroup: true,
             __groupCount: bucket.length,
+            __groupStock: bucket.filter(isInWarehouseStock).length,
             subRows: bucket,
           },
     );

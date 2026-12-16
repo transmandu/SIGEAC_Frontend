@@ -7,6 +7,7 @@ import type { InventoryCategory } from "@/hooks/mantenimiento/almacen/inventario
 import type { CompanyInventoryArticle } from "@/types/inventory";
 import { Drill, Loader2, Package2, PaintBucket, Puzzle } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useCanViewInventoryDetails } from "@/hooks/helpers/useCanViewInventoryDetails";
 import { getColumnsByCategory } from "@/app/[company]/general/inventario_articulos/_tables/aeronautical-columns";
 import { DataTable } from "@/app/[company]/general/inventario_articulos/_tables/data-table";
 import { PartNumberUnitsDialog } from "@/app/[company]/general/inventario_articulos/_components/PartNumberUnitsDialog";
@@ -31,6 +32,7 @@ export function AeronauticalInventory({ search, active }: Props) {
   const [hazardousOnly, setHazardousOnly] = useState(false);
   // El número de parte se conserva al cerrar para que el diálogo no se vacíe
   // durante su animación de salida.
+  const canViewDetails = useCanViewInventoryDetails();
   const [units, setUnits] = useState({ open: false, partNumber: "" });
 
   const filters = {
@@ -57,8 +59,12 @@ export function AeronauticalInventory({ search, active }: Props) {
 
   // Solo la fila que resume varias unidades tiene detalle que abrir: una de
   // una sola unidad ya lo muestra todo en la tabla.
+  // Con existencia cualquiera ve el detalle; sin existencia (NO DISPONIBLE)
+  // solo los roles que lo necesitan.
   const isGroupedRow = (row: CompanyInventoryArticle) =>
-    groupedBy === "part_number" && row.serial_count > 1;
+    groupedBy === "part_number" &&
+    row.serial_count > 1 &&
+    ((row.stored_count ?? row.serial_count) > 0 || canViewDetails);
 
   const onRowClick = (row: CompanyInventoryArticle) => {
     if (isGroupedRow(row))
