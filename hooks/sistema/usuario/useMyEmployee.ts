@@ -5,6 +5,7 @@ import axios from "@/lib/axios";
 import { notifyError } from "@/lib/notify-error";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { useAuth } from "@/contexts/AuthContext";
+import type { EmployeePersonalReference } from "@/types";
 
 export interface MyEmployeeLocation {
   id: number;
@@ -14,7 +15,21 @@ export interface MyEmployeeLocation {
 }
 
 export type BasicDataField =
-  "email" | "blood_type" | "phone" | "birth_date" | "address";
+  | "email"
+  | "blood_type"
+  | "marital_status"
+  | "rif_type"
+  | "rif"
+  | "education_level"
+  | "phone"
+  | "birth_date"
+  | "address"
+  | "country"
+  | "state"
+  | "city"
+  | "municipality"
+  | "parish"
+  | "personal_references";
 
 export interface BasicDataFieldCooldown {
   last_updated_at: string;
@@ -32,10 +47,20 @@ export interface MyEmployee {
   dni_type: string;
   gender: "MALE" | "FEMALE";
   blood_type: string | null;
+  marital_status?: string | null;
+  rif_type?: string | null;
+  rif?: string | null;
+  education_level?: string | null;
   birth_date: string | null;
   email: string | null;
   phone: string | null;
   address: string | null;
+  country?: string | null;
+  state?: string | null;
+  city?: string | null;
+  municipality?: string | null;
+  parish?: string | null;
+  personal_references?: EmployeePersonalReference[];
   department: { id: number; name: string } | null;
   job_title: { id: number; name: string } | null;
   location: MyEmployeeLocation | null;
@@ -54,9 +79,32 @@ export interface UpdateMyEmployeeBasicDataPayload {
   data: {
     email?: string;
     blood_type?: string;
+    marital_status?: string;
+    rif_type?: string;
+    rif?: string;
+    education_level?: string;
     phone?: string;
     birth_date?: string;
     address?: string;
+    country?: string;
+    state?: string;
+    city?: string;
+    municipality?: string;
+    parish?: string;
+    personal_references?: Array<{
+      id?: number | null;
+      first_name: string;
+      last_name: string;
+      relationship: string | null;
+      phone: string;
+      years_known: number | null;
+      address: string | null;
+      parish: string | null;
+      municipality: string | null;
+      city: string | null;
+      state: string | null;
+      country: string | null;
+    }>;
   };
 }
 
