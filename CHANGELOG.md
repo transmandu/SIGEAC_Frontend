@@ -1,3 +1,7 @@
+## v4.145.0 — 2026-12-16
+
+- feat: new human resource module (#478)
+
 ## v4.144.0 — 2026-12-16
 
 - feat: enhance file upload functionality and folder structure management (#477)
