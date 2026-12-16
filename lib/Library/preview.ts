@@ -1,10 +1,9 @@
 /**
- * El visor de la biblioteca sabe mostrar PDF e imágenes. La biblioteca también
- * guarda documentos de Office y LibreOffice, que se descargan pero no se
- * previsualizan: mandarlos al visor terminaba en
- * «No se pudo leer el documento».
+ * El visor de la biblioteca muestra PDF, imágenes, videos y documentos de
+ * Office/LibreOffice (el servidor convierte estos últimos a PDF cacheado con
+ * LibreOffice al abrirlos).
  */
-const NO_PREVIEW_EXTENSIONS = [
+const OFFICE_EXTENSIONS = new Set([
   "doc",
   "docx",
   "xls",
@@ -14,13 +13,13 @@ const NO_PREVIEW_EXTENSIONS = [
   "odt",
   "ods",
   "odp",
-];
+]);
 
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);
 const VIDEO_EXTENSIONS = new Set(["mp4", "webm", "mov", "m4v"]);
 
 export const NO_PREVIEW_MESSAGE =
-  "Los documentos de Office y LibreOffice no tienen vista previa. Descárgalo para abrirlo.";
+  "Este formato de archivo no tiene vista previa en el navegador. Descárguelo para abrirlo.";
 
 export const normalizeExtension = (ext?: string | null): string =>
   String(ext ?? "")
@@ -34,8 +33,8 @@ export const extensionOf = (path?: string | null): string =>
     .pop()
     ?.toLowerCase() ?? "";
 
-export const hasNoPreview = (extension?: string | null): boolean =>
-  NO_PREVIEW_EXTENSIONS.includes(normalizeExtension(extension));
+export const isOfficeExtension = (extension?: string | null): boolean =>
+  OFFICE_EXTENSIONS.has(normalizeExtension(extension));
 
 export const isPdfExtension = (extension?: string | null): boolean =>
   normalizeExtension(extension) === "pdf";
@@ -47,7 +46,8 @@ export const isVideoExtension = (extension?: string | null): boolean =>
   VIDEO_EXTENSIONS.has(normalizeExtension(extension));
 
 /**
- * Indica si el archivo se puede mostrar en el visor del navegador (PDF, imagen o video).
+ * Indica si el archivo se puede mostrar en el visor del navegador (PDF, imagen,
+ * video o documento de Office/LibreOffice convertido a PDF en el servidor).
  * Sin extensión conocida se intenta como PDF por compatibilidad con enlaces heredados.
  */
 export const canPreviewInBrowser = (extension?: string | null): boolean => {
@@ -56,9 +56,13 @@ export const canPreviewInBrowser = (extension?: string | null): boolean => {
     !clean ||
     isPdfExtension(clean) ||
     isImageExtension(clean) ||
-    isVideoExtension(clean)
+    isVideoExtension(clean) ||
+    isOfficeExtension(clean)
   );
 };
+
+export const hasNoPreview = (extension?: string | null): boolean =>
+  !canPreviewInBrowser(extension);
 
 export const buildDownloadName = (
   title: string,
