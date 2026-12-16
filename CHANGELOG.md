@@ -1,3 +1,7 @@
+## v4.146.1 — 2026-12-16
+
+- style: improve layout and responsiveness of ToolBoxToolsDialog component (#480)
+
 ## v4.146.0 — 2026-12-16
 
 - feat: add EmployeeBasicDataFormFields component for employee data man… (#479)
