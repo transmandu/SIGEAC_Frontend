@@ -250,7 +250,10 @@ const quantityCol: AppColumnDef<IArticleSimple> = {
               AGRUPADO ({row.original.__groupStock})
             </Badge>
           ) : (
-            <Badge variant="destructive" className="text-xs font-bold px-3 py-1">
+            <Badge
+              variant="destructive"
+              className="text-xs font-bold px-3 py-1"
+            >
               NO DISPONIBLE
             </Badge>
           )}

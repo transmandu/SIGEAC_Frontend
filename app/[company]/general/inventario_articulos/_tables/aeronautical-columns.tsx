@@ -153,7 +153,8 @@ const baseCols: AppColumnDef<CompanyInventoryArticle>[] = [
               variant="outline"
               className="px-3 py-1 text-xs font-bold whitespace-nowrap tabular-nums"
             >
-              AGRUPADO ({row.original.stored_count ?? row.original.serial_count})
+              AGRUPADO ({row.original.stored_count ?? row.original.serial_count}
+              )
             </Badge>
           ) : (
             <Badge
