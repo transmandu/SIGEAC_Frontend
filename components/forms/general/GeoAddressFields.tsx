@@ -106,7 +106,9 @@ const isVenezuela = (country: string) => {
   return norm === "VENEZUELA" || norm === "VE";
 };
 
-interface GeoLocationFieldProps<TFieldValues extends FieldValues = EmployeeFormValues> {
+interface GeoLocationFieldProps<
+  TFieldValues extends FieldValues = EmployeeFormValues,
+> {
   control: Control<TFieldValues>;
   /** Vacío para el empleado, o `personal_references.${index}.` para una referencia. */
   prefix?: `personal_references.${number}.` | "";
@@ -121,7 +123,9 @@ interface GeoLocationFieldProps<TFieldValues extends FieldValues = EmployeeFormV
  * Selector secuencial único de ubicación (País → Estado → Ciudad → Municipio → Parroquia).
  * Guarda los 5 campos individuales en el formulario manteniendo la UI limpia en 1 solo control.
  */
-export function GeoLocationField<TFieldValues extends FieldValues = EmployeeFormValues>({
+export function GeoLocationField<
+  TFieldValues extends FieldValues = EmployeeFormValues,
+>({
   control,
   prefix = "",
   disabled,
@@ -139,8 +143,7 @@ export function GeoLocationField<TFieldValues extends FieldValues = EmployeeForm
   const countryName = `${prefix}country` as FieldPath<TFieldValues>;
   const stateName = `${prefix}state` as FieldPath<TFieldValues>;
   const cityName = `${prefix}city` as FieldPath<TFieldValues>;
-  const municipalityName =
-    `${prefix}municipality` as FieldPath<TFieldValues>;
+  const municipalityName = `${prefix}municipality` as FieldPath<TFieldValues>;
   const parishName = `${prefix}parish` as FieldPath<TFieldValues>;
 
   const country = (useWatch({ control, name: countryName }) as string) ?? "";
@@ -537,16 +540,16 @@ export function GeoLocationField<TFieldValues extends FieldValues = EmployeeForm
                     {clearable &&
                       activeStepIndex > 0 &&
                       summaryParts.length > 0 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleClearAll}
-                        className="h-8 px-2 text-muted-foreground"
-                      >
-                        Borrar
-                      </Button>
-                    )}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleClearAll}
+                          className="h-8 px-2 text-muted-foreground"
+                        >
+                          Borrar
+                        </Button>
+                      )}
                     <Button
                       type="button"
                       variant="ghost"
@@ -572,7 +575,7 @@ export function GeoLocationField<TFieldValues extends FieldValues = EmployeeForm
               </button>
             )}
           </div>
-              {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
           <FormMessage />
         </FormItem>
       )}

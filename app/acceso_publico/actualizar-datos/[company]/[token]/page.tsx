@@ -171,11 +171,7 @@ function PublicBasicDataForm({
 
       const errors = serverFieldErrors(error);
       if (errors) {
-        applyServerFieldErrors(
-          form.setError,
-          errors,
-          BASIC_DATA_FIELD_LABELS,
-        );
+        applyServerFieldErrors(form.setError, errors, BASIC_DATA_FIELD_LABELS);
         return;
       }
 

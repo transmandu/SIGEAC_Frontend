@@ -422,10 +422,10 @@ export function EmployeeBasicDataFormFields({
 
   const hasSavedLocation = Boolean(
     employee.country ||
-      employee.state ||
-      employee.city ||
-      employee.municipality ||
-      employee.parish,
+    employee.state ||
+    employee.city ||
+    employee.municipality ||
+    employee.parish,
   );
   const existingRefsById = new Map(
     (employee.personal_references ?? [])
@@ -494,7 +494,9 @@ export function EmployeeBasicDataFormFields({
                   <Select
                     value={field.value || "V"}
                     onValueChange={field.onChange}
-                    disabled={disabled || isLocked("rif") || isLocked("rif_type")}
+                    disabled={
+                      disabled || isLocked("rif") || isLocked("rif_type")
+                    }
                   >
                     <FormControl>
                       <SelectTrigger
@@ -805,10 +807,10 @@ export function EmployeeBasicDataFormFields({
                   const isExisting = Boolean(existingRef);
                   const hasSavedRefLocation = Boolean(
                     existingRef?.country ||
-                      existingRef?.state ||
-                      existingRef?.city ||
-                      existingRef?.municipality ||
-                      existingRef?.parish,
+                    existingRef?.state ||
+                    existingRef?.city ||
+                    existingRef?.municipality ||
+                    existingRef?.parish,
                   );
 
                   return (
@@ -825,8 +827,9 @@ export function EmployeeBasicDataFormFields({
                       canRemove={!refsLocked && !isExisting}
                       onToggle={() =>
                         setOpenRefIndex((current) =>
-                          (current === null ? effectiveOpenRefIndex : current) ===
-                          index
+                          (current === null
+                            ? effectiveOpenRefIndex
+                            : current) === index
                             ? null
                             : index,
                         )
