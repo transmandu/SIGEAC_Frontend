@@ -5,6 +5,7 @@ import {
   type CreatedWorkOrder,
 } from "@/components/dialogs/mantenimiento/planificacion/CreateControlWorkOrderDialog";
 import { Badge } from "@/components/ui/badge";
+import { RequiredIndicator } from "@/components/misc/RequiredIndicator";
 import { Button } from "@/components/ui/button";
 import {
   FormDescription,
@@ -84,18 +85,15 @@ export function WorkOrderField({
     [workOrders, value, allowClosed],
   );
 
-  const selectedWorkOrder = useMemo(
-    () => options.find((wo) => String(wo.id) === value),
-    [options, value],
-  );
-
   return (
     <>
       <FormItem className="w-full">
         <FormLabel className={labelClass}>
           Orden de Trabajo
-          {optional && (
+          {optional ? (
             <span className="text-xs text-muted-foreground"> (Opcional)</span>
+          ) : (
+            <RequiredIndicator />
           )}
         </FormLabel>
 
@@ -129,19 +127,11 @@ export function WorkOrderField({
               `${wo.order_number} ${wo.description ?? ""} ${wo.status} ${wo.id}`
             }
             renderLabel={(wo) => (
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="shrink-0 font-medium">{wo.order_number}</span>
-                <Badge
-                  variant={wo.status === "CLOSED" ? "secondary" : "outline"}
-                  className="shrink-0 text-[10px]"
-                >
-                  {wo.status === "CLOSED" ? "CERRADA" : "ABIERTA"}
+              <span className="flex items-center gap-2">
+                {wo.order_number}
+                <Badge variant="outline" className="text-[10px]">
+                  {wo.status}
                 </Badge>
-                {wo.description && (
-                  <span className="truncate text-xs text-muted-foreground">
-                    {wo.description}
-                  </span>
-                )}
               </span>
             )}
           />
@@ -166,13 +156,6 @@ export function WorkOrderField({
             </Tooltip>
           </TooltipProvider>
         </div>
-
-        {selectedWorkOrder?.status === "CLOSED" && (
-          <p className="text-xs text-amber-600 dark:text-amber-400">
-            Esta orden de trabajo ya está cerrada; verifique que corresponda al
-            cumplimiento que está registrando.
-          </p>
-        )}
 
         {hint && (
           <FormDescription className={hintClass}>{hint}</FormDescription>

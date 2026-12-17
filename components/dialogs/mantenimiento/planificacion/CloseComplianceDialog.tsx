@@ -30,6 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DatePickerField } from "@/components/ui/DatePickerField";
+import { RequiredIndicator } from "@/components/misc/RequiredIndicator";
 import {
   Dialog,
   DialogContent,
@@ -341,6 +342,7 @@ export function CloseComplianceDialog({
                     <FormItem className="w-full">
                       <FormLabel className={labelClass}>
                         Realizado Por
+                        <RequiredIndicator />
                       </FormLabel>
                       <SearchableSelect
                         options={providers ?? []}
