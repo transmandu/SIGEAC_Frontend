@@ -422,7 +422,8 @@ const ArticleDocumentsSelector = ({
                         </Tooltip>
                       </TooltipProvider>
                     )}
-                    {(!existingDocument.is_unavailable || canMarkUnavailable) && (
+                    {(!existingDocument.is_unavailable ||
+                      canMarkUnavailable) && (
                       <Button
                         type="button"
                         variant="ghost"

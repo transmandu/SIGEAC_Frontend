@@ -1,11 +1,15 @@
-import axios from '@/lib/axios';
-import type { ArticleDocumentRequirementSummary } from '@/types';
-import { useQuery } from '@tanstack/react-query';
+import axios from "@/lib/axios";
+import type { ArticleDocumentRequirementSummary } from "@/types";
+import { useQuery } from "@tanstack/react-query";
 
 /** Forma cruda del backend: relaciones en camelCase de Eloquent. */
 type RawRequirement = {
   id: number;
-  document_type?: { id: number; name: string; regulation: string | null } | null;
+  document_type?: {
+    id: number;
+    name: string;
+    regulation: string | null;
+  } | null;
   documentType?: { id: number; name: string; regulation: string | null } | null;
   documents?: {
     id: number;
@@ -20,10 +24,10 @@ type RawRequirement = {
 
 const fetchArticleDocumentRequirements = async (
   articleId: string | number | undefined,
-  company: string | undefined
+  company: string | undefined,
 ): Promise<ArticleDocumentRequirementSummary[]> => {
   const { data } = await axios.get<RawRequirement[]>(
-    `/${company}/articles/${articleId}/document-requirements`
+    `/${company}/articles/${articleId}/document-requirements`,
   );
 
   return (data ?? []).map((req) => ({
@@ -48,10 +52,10 @@ const fetchArticleDocumentRequirements = async (
 export const useGetArticleDocumentRequirements = (
   articleId: string | number | undefined,
   company: string | undefined,
-  enabled = true
+  enabled = true,
 ) => {
   return useQuery<ArticleDocumentRequirementSummary[]>({
-    queryKey: ['article-document-requirements', articleId, company],
+    queryKey: ["article-document-requirements", articleId, company],
     queryFn: () => fetchArticleDocumentRequirements(articleId, company),
     enabled: !!articleId && !!company && enabled,
   });

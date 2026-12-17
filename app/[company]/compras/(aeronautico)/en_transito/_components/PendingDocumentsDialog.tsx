@@ -85,7 +85,9 @@ export function PendingDocumentsDialog({
       ...prev,
       [requirementId]: {
         isPhysical: prev[requirementId]?.isPhysical ?? false,
-        isUnavailable: file ? false : (prev[requirementId]?.isUnavailable ?? false),
+        isUnavailable: file
+          ? false
+          : (prev[requirementId]?.isUnavailable ?? false),
         unavailableReason: file
           ? ""
           : (prev[requirementId]?.unavailableReason ?? ""),
@@ -158,20 +160,18 @@ export function PendingDocumentsDialog({
   const handleConfirm = async () => {
     if (!selectedCompany?.slug || !allResolved) return;
 
-    const payload: RequirementConsignment[] = pendingRequirements.map(
-      (req) => {
-        const entry = consignments[req.id];
-        return {
-          requirementId: req.id,
-          file: entry?.isUnavailable ? undefined : entry?.file,
-          isPhysical: entry?.isUnavailable ? false : (entry?.isPhysical ?? false),
-          isUnavailable: entry?.isUnavailable ?? false,
-          unavailableReason: entry?.isUnavailable
-            ? entry.unavailableReason.trim()
-            : undefined,
-        };
-      },
-    );
+    const payload: RequirementConsignment[] = pendingRequirements.map((req) => {
+      const entry = consignments[req.id];
+      return {
+        requirementId: req.id,
+        file: entry?.isUnavailable ? undefined : entry?.file,
+        isPhysical: entry?.isUnavailable ? false : (entry?.isPhysical ?? false),
+        isUnavailable: entry?.isUnavailable ?? false,
+        unavailableReason: entry?.isUnavailable
+          ? entry.unavailableReason.trim()
+          : undefined,
+      };
+    });
 
     try {
       await consignRequirementDocuments.mutateAsync({
