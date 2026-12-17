@@ -19,6 +19,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import SecureFileViewer from "@/components/library/SecureFileViewer";
+import { UnavailableDocumentReasonSelect } from "@/components/misc/UnavailableDocumentReasonSelect";
 import {
   Tooltip,
   TooltipContent,
@@ -34,6 +35,7 @@ import {
   validateDocumentFile,
 } from "@/lib/warehouse/documents";
 import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import type {
   ArticleDocument,
@@ -45,11 +47,19 @@ import {
   ChevronsUpDown,
   Eye,
   FileUpIcon,
+  Info,
   Loader2,
   RefreshCw,
   X,
 } from "lucide-react";
 import { useState } from "react";
+
+const PURCHASING_ROLES = [
+  "SUPERUSER",
+  "JEFE_COMPRAS",
+  "ANALISTA_COMPRAS",
+  "ASISTENTE_COMPRAS",
+];
 
 /**
  * Selector de documentación del artículo: multi-select del catálogo de tipos
@@ -86,6 +96,10 @@ const ArticleDocumentsSelector = ({
   );
   const [previewDoc, setPreviewDoc] = useState<ArticleDocument | null>(null);
   const { selectedCompany } = useCompanyStore();
+  const { user } = useAuth();
+  const canMarkUnavailable = (user?.roles ?? []).some((role) =>
+    PURCHASING_ROLES.includes(role.name),
+  );
 
   const { data: documentTypes, isLoading } = useGetArticleDocumentTypes(
     selectedCompany?.slug,
@@ -142,14 +156,56 @@ const ArticleDocumentsSelector = ({
     }
 
     onChange(
-      value.map((doc) => (doc.typeId === typeId ? { ...doc, file } : doc)),
+      value.map((doc) =>
+        doc.typeId === typeId
+          ? {
+              ...doc,
+              file,
+              ...(file
+                ? { isUnavailable: false, unavailableReason: undefined }
+                : {}),
+            }
+          : doc,
+      ),
     );
   };
 
   const setPhysical = (typeId: number, isPhysical: boolean) => {
     onChange(
       value.map((doc) =>
-        doc.typeId === typeId ? { ...doc, isPhysical } : doc,
+        doc.typeId === typeId
+          ? {
+              ...doc,
+              isPhysical,
+              ...(isPhysical
+                ? { isUnavailable: false, unavailableReason: undefined }
+                : {}),
+            }
+          : doc,
+      ),
+    );
+  };
+
+  const setUnavailable = (typeId: number, isUnavailable: boolean) => {
+    onChange(
+      value.map((doc) =>
+        doc.typeId === typeId
+          ? {
+              ...doc,
+              isUnavailable,
+              ...(isUnavailable
+                ? { file: undefined, isPhysical: false }
+                : { unavailableReason: undefined }),
+            }
+          : doc,
+      ),
+    );
+  };
+
+  const setUnavailableReason = (typeId: number, unavailableReason: string) => {
+    onChange(
+      value.map((doc) =>
+        doc.typeId === typeId ? { ...doc, unavailableReason } : doc,
       ),
     );
   };
@@ -174,7 +230,14 @@ const ArticleDocumentsSelector = ({
     onChange(
       value.map((doc) =>
         doc.typeId === typeId
-          ? { ...doc, file: undefined, replaceDocumentId: undefined }
+          ? {
+              ...doc,
+              file: undefined,
+              isPhysical: undefined,
+              isUnavailable: undefined,
+              unavailableReason: undefined,
+              replaceDocumentId: undefined,
+            }
           : doc,
       ),
     );
@@ -288,14 +351,57 @@ const ArticleDocumentsSelector = ({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-800/60 dark:bg-emerald-950/40">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                    <CheckCircle2 className="size-3.5" />
-                    Ya consignado
-                    {!existingDocument.file_path
-                      ? " (recibido en físico, sin archivo digital)"
-                      : existingDocument.is_physical && " (físico y digital)"}
-                  </span>
+                <div
+                  className={cn(
+                    "flex items-center justify-between gap-2 rounded border px-3 py-2",
+                    existingDocument.is_unavailable
+                      ? "border-slate-200 bg-slate-100/70 dark:border-slate-700/60 dark:bg-slate-800/50"
+                      : "border-emerald-200 bg-emerald-50 dark:border-emerald-800/60 dark:bg-emerald-950/40",
+                  )}
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 text-xs font-medium",
+                        existingDocument.is_unavailable
+                          ? "text-slate-700 dark:text-slate-300"
+                          : "text-emerald-700 dark:text-emerald-400",
+                      )}
+                    >
+                      {existingDocument.is_unavailable ? (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="inline-flex cursor-help items-center gap-1.5">
+                                <Info className="size-3.5 shrink-0" />
+                                No disponible
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs">
+                              {existingDocument.unavailable_reason
+                                ? `Motivo indicado por Compras: ${existingDocument.unavailable_reason}`
+                                : "Compras indicó que este documento no se puede obtener."}
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="size-3.5 shrink-0" />
+                          Ya consignado
+                          {!existingDocument.file_path
+                            ? " (recibido en físico, sin archivo digital)"
+                            : existingDocument.is_physical &&
+                              " (físico y digital)"}
+                        </>
+                      )}
+                    </span>
+                    {existingDocument.is_unavailable &&
+                      existingDocument.unavailable_reason && (
+                        <p className="text-[11px] text-muted-foreground">
+                          Motivo: {existingDocument.unavailable_reason}
+                        </p>
+                      )}
+                  </div>
                   <div className="flex items-center gap-1">
                     {existingDocument.file_path && (
                       <TooltipProvider>
@@ -316,19 +422,21 @@ const ArticleDocumentsSelector = ({
                         </Tooltip>
                       </TooltipProvider>
                     )}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 gap-1 px-2 text-xs"
-                      disabled={disabled}
-                      onClick={() =>
-                        startReplacing(doc.typeId, existingDocument.id)
-                      }
-                    >
-                      <RefreshCw className="size-3" />
-                      Reemplazar
-                    </Button>
+                    {(!existingDocument.is_unavailable || canMarkUnavailable) && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 gap-1 px-2 text-xs"
+                        disabled={disabled}
+                        onClick={() =>
+                          startReplacing(doc.typeId, existingDocument.id)
+                        }
+                      >
+                        <RefreshCw className="size-3" />
+                        Reemplazar
+                      </Button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -373,34 +481,71 @@ const ArticleDocumentsSelector = ({
                 <Input
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png,.webp"
-                  disabled={disabled}
+                  disabled={disabled || doc.isUnavailable}
                   onChange={(e) => setFile(doc.typeId, e.target.files?.[0])}
-                  className="pl-10 pr-3 py-2 w-full border border-gray-300 rounded shadow-xs focus:outline-hidden focus:ring-2 focus:ring-[#6E23DD] focus:border-transparent cursor-pointer"
+                  className="pl-10 pr-3 py-2 w-full border border-gray-300 rounded shadow-xs focus:outline-hidden focus:ring-2 focus:ring-[#6E23DD] focus:border-transparent cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </div>
-              <div className="flex items-center gap-2 pt-1">
-                <Checkbox
-                  id={`physical-${doc.typeId}`}
-                  checked={doc.isPhysical ?? false}
-                  onCheckedChange={(checked) =>
-                    setPhysical(doc.typeId, checked === true)
-                  }
-                  disabled={disabled}
-                />
-                <Label
-                  htmlFor={`physical-${doc.typeId}`}
-                  className="text-xs font-normal cursor-pointer"
-                >
-                  Documento recibido en físico
-                </Label>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id={`physical-${doc.typeId}`}
+                    checked={doc.isPhysical ?? false}
+                    onCheckedChange={(checked) =>
+                      setPhysical(doc.typeId, checked === true)
+                    }
+                    disabled={disabled || doc.isUnavailable}
+                  />
+                  <Label
+                    htmlFor={`physical-${doc.typeId}`}
+                    className="text-xs font-normal cursor-pointer"
+                  >
+                    Documento recibido en físico
+                  </Label>
+                </div>
+                {canMarkUnavailable && (
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id={`unavailable-${doc.typeId}`}
+                      checked={doc.isUnavailable ?? false}
+                      onCheckedChange={(checked) =>
+                        setUnavailable(doc.typeId, checked === true)
+                      }
+                      disabled={disabled}
+                    />
+                    <Label
+                      htmlFor={`unavailable-${doc.typeId}`}
+                      className="text-xs font-normal cursor-pointer text-muted-foreground"
+                    >
+                      No se puede obtener
+                    </Label>
+                  </div>
+                )}
               </div>
-              <p className="text-xs text-muted-foreground">
-                {doc.file
-                  ? doc.file.name
-                  : isReplacing
-                    ? "Seleccione el archivo que reemplazará al documento actual. El cambio se guarda junto con el resto del formulario."
-                    : "PDF o imagen. Máx. 10 MB. Puede dejarse vacío y consignarse luego."}
-              </p>
+              {canMarkUnavailable && doc.isUnavailable ? (
+                <div className="space-y-1 pt-1">
+                  <UnavailableDocumentReasonSelect
+                    disabled={disabled}
+                    value={doc.unavailableReason ?? ""}
+                    onChange={(reason) =>
+                      setUnavailableReason(doc.typeId, reason)
+                    }
+                    className="h-8"
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Obligatorio. Quedará registrado con el motivo para consulta
+                    en recepción e incoming.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  {doc.file
+                    ? doc.file.name
+                    : isReplacing
+                      ? "Seleccione el archivo que reemplazará al documento actual. El cambio se guarda junto con el resto del formulario."
+                      : "PDF o imagen. Máx. 10 MB. Puede dejarse vacío y consignarse luego."}
+                </p>
+              )}
             </div>
           );
         })}

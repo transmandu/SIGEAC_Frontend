@@ -5,6 +5,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import {
   ComputedMaintenanceInterval,
   MaintenanceControlItemComputed,
+  MaintenanceCountingMethod,
   MaintenanceItemStatus,
   MaintenanceProvider,
 } from "@/types";
@@ -72,7 +73,9 @@ export const STATUS_META: Record<
 export const FAR_LABEL = "lejano";
 
 export interface SingleLimitResult {
+  unit: MaintenanceCountingMethod;
   frequency: string;
+  applied?: string;
   next: string;
   remaining: string;
   estimate: string;
@@ -150,6 +153,7 @@ function formatInterval(
   if (unit === "DAYS") {
     const remainingDays = interval.remaining_value;
     return {
+      unit,
       frequency,
       next: interval.next_date ? fmtDate(parseISO(interval.next_date)) : "—",
       remaining:
@@ -163,12 +167,19 @@ function formatInterval(
     };
   }
 
+  const applied =
+    interval.applied_value !== null && interval.applied_value !== undefined
+      ? `${fmtNumber(Number(interval.applied_value))} ${UNIT_SHORT[unit]}`
+      : undefined;
+
   if (interval.remaining_value === null || interval.next_value === null) {
     // No debería pasar (el formulario exige lectura inicial en horas/ciclos),
     // pero sin el dato no hay con qué mostrar próximo/remanente. El backend
     // manda status null en ese caso: no cuenta para el estado del ítem.
     return {
+      unit,
       frequency,
+      applied,
       next: "—",
       remaining: "Falta lectura inicial",
       estimate: "—",
@@ -177,7 +188,9 @@ function formatInterval(
   }
 
   return {
+    unit,
     frequency,
+    applied,
     next: `${fmtNumber(interval.next_value)} ${UNIT_SHORT[unit]}`,
     remaining:
       interval.remaining_value < 0

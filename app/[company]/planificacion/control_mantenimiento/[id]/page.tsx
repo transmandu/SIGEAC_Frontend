@@ -63,6 +63,7 @@ import { useLinkPendingWorkOrder } from "@/actions/mantenimiento/planificacion/c
 import { EstimateValue } from "@/components/planificacion/controles/EstimateValue";
 import { FarLegendItem } from "@/components/planificacion/controles/FarLegendItem";
 import { RemainingValue } from "@/components/planificacion/controles/RemainingValue";
+import { TruncatedText } from "@/components/planificacion/controles/TruncatedText";
 import { WorkOrderCell } from "@/components/planificacion/controles/WorkOrderCell";
 import { AddToQueueButton } from "@/components/planificacion/cola/AddToQueueButton";
 import {
@@ -198,28 +199,6 @@ const COL = {
   workOrder: "w-30 2xl:w-32 min-[1800px]:w-35",
   actions: "w-14 2xl:w-16 min-[1800px]:w-19",
 };
-
-// Columnas como "Estimación" pueden llevar texto largo ("Sin vuelos en los
-// últimos 30 días") que el ancho fijo trunca; sin esto no hay forma de leer
-// qué decía sin ensanchar la columna.
-function TruncatedText({
-  children,
-  className,
-}: {
-  children: string;
-  className?: string;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className={cn("block truncate", className)}>{children}</span>
-      </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-xs wrap-break-word">
-        {children}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
 
 // La acción por fila ahora es mandar el ítem a la cola de cumplimientos: la OT
 // se crea desde ahí, para una sola orden que atienda varios cumplimientos (ver
@@ -392,16 +371,16 @@ function MaintenanceItemsTable({
                       {item.description}
                     </span>
                   </TableCell>
-                  <TableCell className={cn(COL.frequency, "truncate")}>
-                    <span className="block truncate">{computed.frequency}</span>
+                  <TableCell className={COL.frequency}>
+                    <TruncatedText>{computed.frequency}</TruncatedText>
                     {/* N intervalos ("lo que ocurra primero"): mismo cumplimiento, un reloj cada uno. */}
                     {computed.extras.map((extra, i) => (
-                      <span
+                      <TruncatedText
                         key={i}
-                        className="block truncate text-xs text-muted-foreground"
+                        className="text-xs text-muted-foreground"
                       >
-                        Ó {extra.frequency}
-                      </span>
+                        {`Ó ${extra.frequency}`}
+                      </TruncatedText>
                     ))}
                   </TableCell>
                   <TableCell className={COL.applied}>
@@ -425,9 +404,9 @@ function MaintenanceItemsTable({
                               {sourcePrefix}:
                             </span>
                           )}
-                          <span className="block truncate">
+                          <TruncatedText>
                             {computed.appliedPrimary}
-                          </span>
+                          </TruncatedText>
                           {computed.appliedSecondary && (
                             <span className="absolute left-0 top-full block w-full truncate text-muted-foreground">
                               {computed.appliedSecondary}
@@ -442,37 +421,50 @@ function MaintenanceItemsTable({
                                 {sourcePrefix}:
                               </span>
                             )}
-                            <span className="block truncate">
+                            <TruncatedText>
                               {computed.appliedPrimary}
-                            </span>
+                            </TruncatedText>
                           </div>
-                          {computed.extras.map((_, i) => (
-                            <span
-                              key={i}
-                              className={cn(
-                                "block truncate text-xs text-muted-foreground",
-                                !(i === 0 && computed.appliedSecondary) &&
-                                  "invisible",
-                              )}
-                            >
-                              {i === 0 && computed.appliedSecondary
+                          {computed.extras.map((extra, i) => {
+                            const extraPrefix = counterSourcePrefix(
+                              item,
+                              extra.unit,
+                            );
+                            const lineText = extra.applied
+                              ? `${extraPrefix ? `${extraPrefix}: ` : ""}${extra.applied}`
+                              : i === 0 && computed.appliedSecondary
                                 ? computed.appliedSecondary
-                                : " "}
-                            </span>
-                          ))}
+                                : undefined;
+
+                            return lineText ? (
+                              <TruncatedText
+                                key={i}
+                                className="text-xs text-muted-foreground"
+                              >
+                                {lineText}
+                              </TruncatedText>
+                            ) : (
+                              <span
+                                key={i}
+                                className="invisible block truncate text-xs text-muted-foreground"
+                              >
+                                {"\u00A0"}
+                              </span>
+                            );
+                          })}
                         </>
                       );
                     })()}
                   </TableCell>
-                  <TableCell className={cn(COL.next, "truncate")}>
-                    <span className="block truncate">{computed.next}</span>
+                  <TableCell className={COL.next}>
+                    <TruncatedText>{computed.next}</TruncatedText>
                     {computed.extras.map((extra, i) => (
-                      <span
+                      <TruncatedText
                         key={i}
-                        className="block truncate text-xs text-muted-foreground"
+                        className="text-xs text-muted-foreground"
                       >
                         {extra.next}
-                      </span>
+                      </TruncatedText>
                     ))}
                   </TableCell>
                   <TableCell className={COL.remaining}>
@@ -511,12 +503,12 @@ function MaintenanceItemsTable({
                       hasExtras={computed.extras.length > 0}
                     />
                     {computed.extras.map((extra, i) => (
-                      <span
+                      <TruncatedText
                         key={i}
-                        className="block truncate text-xs text-muted-foreground"
+                        className="text-xs text-muted-foreground"
                       >
                         {extra.estimate}
-                      </span>
+                      </TruncatedText>
                     ))}
                   </TableCell>
                   <TableCell className={COL.provider}>

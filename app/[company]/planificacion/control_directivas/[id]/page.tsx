@@ -73,6 +73,7 @@ import { RetiredItemsSection } from "@/components/planificacion/controles/Retire
 import { RetireRecordButton } from "@/components/planificacion/controles/RetireRecordButton";
 import { useLinkDirectivePendingWorkOrder } from "@/actions/mantenimiento/planificacion/control_directivas/actions";
 import { RemainingValue } from "@/components/planificacion/controles/RemainingValue";
+import { TruncatedText } from "@/components/planificacion/controles/TruncatedText";
 import { WorkOrderCell } from "@/components/planificacion/controles/WorkOrderCell";
 import { AddToQueueButton } from "@/components/planificacion/cola/AddToQueueButton";
 import {
@@ -104,19 +105,6 @@ function InfoItem({
         )}
       </p>
     </div>
-  );
-}
-
-function TruncatedText({ children }: { children: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="block truncate">{children}</span>
-      </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-xs wrap-break-word">
-        {children}
-      </TooltipContent>
-    </Tooltip>
   );
 }
 
@@ -746,17 +734,15 @@ function DirectivesTable({
 
                 {computed ? (
                   <>
-                    <TableCell className={cn(COL.limit, "truncate")}>
-                      <span className="block truncate">
-                        {computed.frequency}
-                      </span>
+                    <TableCell className={COL.limit}>
+                      <TruncatedText>{computed.frequency}</TruncatedText>
                       {computed.extras.map((extra, i) => (
-                        <span
+                        <TruncatedText
                           key={i}
-                          className="block truncate text-xs text-muted-foreground"
+                          className="text-xs text-muted-foreground"
                         >
-                          Ó {extra.frequency}
-                        </span>
+                          {`Ó ${extra.frequency}`}
+                        </TruncatedText>
                       ))}
                     </TableCell>
                     <TableCell className={COL.applied}>
@@ -769,27 +755,39 @@ function DirectivesTable({
                                 {sourcePrefix}:
                               </span>
                             )}
-                            <span className="block truncate">
-                              {computed.applied}
-                            </span>
+                            <TruncatedText>{computed.applied}</TruncatedText>
                           </div>
                         );
                       })()}
+                      {computed.extras.map((extra, i) => {
+                        const extraPrefix = counterSourcePrefix(
+                          item,
+                          extra.unit,
+                        );
+                        return extra.applied ? (
+                          <TruncatedText
+                            key={i}
+                            className="text-xs text-muted-foreground"
+                          >
+                            {`${extraPrefix ? `${extraPrefix}: ` : ""}${extra.applied}`}
+                          </TruncatedText>
+                        ) : null;
+                      })}
                       {item.compliance_type === "ONE_TIME" && (
                         <span className="block truncate text-xs italic text-muted-foreground">
                           Fecha de referencia
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className={cn(COL.next, "truncate")}>
-                      <span className="block truncate">{computed.next}</span>
+                    <TableCell className={COL.next}>
+                      <TruncatedText>{computed.next}</TruncatedText>
                       {computed.extras.map((extra, i) => (
-                        <span
+                        <TruncatedText
                           key={i}
-                          className="block truncate text-xs text-muted-foreground"
+                          className="text-xs text-muted-foreground"
                         >
                           {extra.next}
-                        </span>
+                        </TruncatedText>
                       ))}
                     </TableCell>
                     <TableCell className={COL.remaining}>

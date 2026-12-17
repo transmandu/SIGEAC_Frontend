@@ -12,6 +12,9 @@ type RawRequirement = {
     file_path: string | null;
     file_url: string | null;
     is_physical: boolean | number;
+    is_unavailable?: boolean | number;
+    unavailable_reason?: string | null;
+    registered_by?: string | null;
   }[];
 };
 
@@ -31,6 +34,9 @@ const fetchArticleDocumentRequirements = async (
       file_path: doc.file_path,
       file_url: doc.file_url,
       is_physical: Boolean(doc.is_physical),
+      is_unavailable: Boolean(doc.is_unavailable),
+      unavailable_reason: doc.unavailable_reason ?? null,
+      registered_by: doc.registered_by ?? null,
     })),
   }));
 };

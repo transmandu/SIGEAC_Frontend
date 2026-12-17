@@ -66,6 +66,8 @@ export interface ArticleDocumentSelection {
   typeId: number;
   file?: File;
   isPhysical?: boolean;
+  isUnavailable?: boolean;
+  unavailableReason?: string;
   /**
    * Id del requerimiento ya existente al que pertenece esta selección
    * (modo edición: el tipo ya estaba consignado o pendiente). Si no viene,
@@ -460,7 +462,7 @@ export const useUploadArticleDocuments = () => {
       }[] = data?.Requirements ?? [];
 
       for (const doc of documents) {
-        if (!doc.file && !doc.isPhysical) continue;
+        if (!doc.file && !doc.isPhysical && !doc.isUnavailable) continue;
 
         const requirement = requirements.find(
           (req) => Number(req.article_document_type_id) === doc.typeId,
@@ -473,10 +475,20 @@ export const useUploadArticleDocuments = () => {
         }
 
         const formData = new FormData();
-        if (doc.file) {
-          formData.append("file", doc.file);
+        if (doc.isUnavailable) {
+          formData.append("is_physical", "0");
+          formData.append("is_unavailable", "1");
+          formData.append(
+            "unavailable_reason",
+            (doc.unavailableReason ?? "").trim(),
+          );
+        } else {
+          if (doc.file) {
+            formData.append("file", doc.file);
+          }
+          formData.append("is_physical", doc.isPhysical ? "1" : "0");
+          formData.append("is_unavailable", "0");
         }
-        formData.append("is_physical", doc.isPhysical ? "1" : "0");
 
         await axiosInstance.post(
           `/${company}/article-document-requirements/${requirement.id}/documents`,
@@ -521,6 +533,8 @@ export interface RequirementConsignment {
   requirementId: number;
   file?: File;
   isPhysical?: boolean;
+  isUnavailable?: boolean;
+  unavailableReason?: string;
 }
 
 export const useConsignRequirementDocuments = () => {
@@ -536,13 +550,29 @@ export const useConsignRequirementDocuments = () => {
       consignments: RequirementConsignment[];
     }) => {
       for (const consignment of consignments) {
-        if (!consignment.file && !consignment.isPhysical) continue;
+        if (
+          !consignment.file &&
+          !consignment.isPhysical &&
+          !consignment.isUnavailable
+        ) {
+          continue;
+        }
 
         const formData = new FormData();
-        if (consignment.file) {
-          formData.append("file", consignment.file);
+        if (consignment.isUnavailable) {
+          formData.append("is_physical", "0");
+          formData.append("is_unavailable", "1");
+          formData.append(
+            "unavailable_reason",
+            (consignment.unavailableReason ?? "").trim(),
+          );
+        } else {
+          if (consignment.file) {
+            formData.append("file", consignment.file);
+          }
+          formData.append("is_physical", consignment.isPhysical ? "1" : "0");
+          formData.append("is_unavailable", "0");
         }
-        formData.append("is_physical", consignment.isPhysical ? "1" : "0");
 
         await axiosInstance.post(
           `/${company}/article-document-requirements/${consignment.requirementId}/documents`,

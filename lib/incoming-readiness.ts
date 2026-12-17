@@ -17,6 +17,7 @@ export const INCOMING_REASON_LABELS: Record<IncomingBlockingReason, string> = {
   MISSING_DOCUMENT_REQUIREMENTS: "Sin documentación requerida indicada",
   PENDING_DOCUMENTS: "Documentación requerida sin cargar",
   MISSING_IDENTITY: "Sin serial que lo distinga",
+  UNAVAILABLE_DOCUMENTS: "Documentación marcada como no disponible",
 };
 
 /**
@@ -48,6 +49,12 @@ export const INCOMING_REASON_ACTIONS: Record<
       "Si el serial viene en los documentos, regístralo desde el detalle del artículo; si no, almacén lo lee en {article}.",
     warehouse:
       "Léelo en {article} y regístralo desde el detalle del artículo (en una herramienta sin número de parte, su especificación).",
+  },
+  UNAVAILABLE_DOCUMENTS: {
+    purchasing:
+      "Indicaste que uno o más documentos no se pueden obtener; control de calidad lo revisará en incoming.",
+    warehouse:
+      "Compras indicó que uno o más documentos no se pueden obtener; el inspector de incoming decidirá si aprueba o envía a cuarentena.",
   },
 };
 
