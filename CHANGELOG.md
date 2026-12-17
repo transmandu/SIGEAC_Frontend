@@ -1,3 +1,7 @@
+## v4.151.0 — 2026-12-17
+
+- feat: Enhance document handling and UI for unavailable documents (#484)
+
 ## v4.150.0 — 2026-12-17
 
 - feat: add counter source functionality to maintenance control items (#483)
