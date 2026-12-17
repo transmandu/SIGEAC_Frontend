@@ -89,8 +89,10 @@ import {
   AircraftSelect,
   CatalogManualField,
   CompactDateField,
+  CounterSourceSwitch,
   FUSELAGE,
   NumericInput,
+  ParentOption,
   ProviderSelect,
   RemainingPercentageField,
   useParentOptions,
@@ -157,6 +159,7 @@ const itemSchema = z.object({
   maintenance_provider_id: z.string().optional(),
   applied_date: z.date().optional(),
   remaining_percentage: optionalPercentage,
+  counter_source: z.enum(["TSN", "TSO"]).optional(),
   intervals: z.array(intervalSchema).default([]),
 });
 
@@ -576,12 +579,14 @@ function DirectiveCard({
   arrayName,
   index,
   position,
+  part,
   onRemove,
 }: {
   control: Control<any>;
   arrayName: "items" | "part_items";
   index: number;
   position: number;
+  part?: ParentOption;
   onRemove: () => void;
 }) {
   const namePrefix = `${arrayName}.${index}`;
@@ -729,13 +734,29 @@ function DirectiveCard({
         />
       </div>
 
-      <TextField
-        control={control}
-        name={`${namePrefix}.declared_description`}
-        label="Descripción en formatos"
-        placeholder="Cómo se redacta en la OT y los formatos INAC. Si se deja vacía se usa la descripción."
-        optional
-      />
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_200px]">
+        <TextField
+          control={control}
+          name={`${namePrefix}.declared_description`}
+          label="Descripción en formatos"
+          placeholder="Cómo se redacta en la OT y los formatos INAC. Si se deja vacía se usa la descripción."
+          optional
+        />
+        {part && (
+          <FormField
+            control={control}
+            name={`${namePrefix}.counter_source`}
+            render={({ field }) => (
+              <CounterSourceSwitch
+                value={field.value ?? "TSN"}
+                onChange={field.onChange}
+                units={usedMethods}
+                hasTso={part.hasTso}
+              />
+            )}
+          />
+        )}
+      </div>
 
       {/* Qué exige la AD y cómo se cumple, con quién la hizo y cuándo. */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1.1fr)_minmax(0,150px)]">
@@ -1003,6 +1024,7 @@ function DirectivePartsSection({
                       arrayName="part_items"
                       index={row.index}
                       position={position}
+                      part={part}
                       onRemove={() => remove(row.index)}
                     />
                   )}
@@ -1047,6 +1069,7 @@ function mapToFormItem(item: NonNullable<DirectiveControl["items"]>[number]) {
     reference_document: item.reference_document ?? "",
     compliance_method: item.compliance_method ?? "",
     compliance_type: item.compliance_type,
+    counter_source: item.counter_source ?? ("TSN" as const),
     maintenance_provider_id: item.maintenance_provider_id
       ? String(item.maintenance_provider_id)
       : "",
@@ -1186,6 +1209,9 @@ export default function CreateDirectiveControlForm({
             aircraft_part_id: item.aircraft_part_id
               ? Number(item.aircraft_part_id)
               : null,
+            counter_source: item.aircraft_part_id
+              ? (item.counter_source ?? "TSN")
+              : "TSN",
             ad_number: item.ad_number,
             authority: item.authority as DirectiveAuthority,
             revision: item.revision || undefined,

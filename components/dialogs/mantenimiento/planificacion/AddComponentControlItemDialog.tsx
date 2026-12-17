@@ -51,6 +51,7 @@ import {
   selectTriggerClass,
 } from "@/components/forms/mantenimiento/planificacion/_theme";
 import {
+  CounterSourceSwitch,
   NumericInput,
   ProviderSelect,
   APPLIED_DATE_OPTIONAL_HINT,
@@ -105,6 +106,7 @@ const formSchema = z
     serial: z.string().min(1, "Requerido"),
     position: z.string().optional(),
     action: z.enum(["OVERHAUL", "CHECK", "TEST"]),
+    counter_source: z.enum(["TSN", "TSO"]).optional(),
     reference_document: z.string().optional(),
     applied_date: z.date().optional(),
     remaining_percentage: optionalPercentage,
@@ -292,6 +294,7 @@ interface AddComponentControlItemDialogProps {
   sectionLabel: string;
   currentHours: number;
   currentCycles: number;
+  hasTso?: boolean;
 }
 
 /**
@@ -307,6 +310,7 @@ export function AddComponentControlItemDialog({
   sectionLabel,
   currentHours,
   currentCycles,
+  hasTso = true,
 }: AddComponentControlItemDialogProps) {
   const [open, setOpen] = useState(false);
   const { selectedCompany } = useCompanyStore();
@@ -324,6 +328,7 @@ export function AddComponentControlItemDialog({
       serial: "",
       position: "",
       action: "OVERHAUL",
+      counter_source: "TSN",
       reference_document: "",
       applied_date: undefined,
       remaining_percentage: undefined,
@@ -367,6 +372,11 @@ export function AddComponentControlItemDialog({
       controlId,
       data: {
         aircraft_part_id: aircraftPartId ? Number(aircraftPartId) : null,
+        counter_source: !aircraftPartId
+          ? "TSN"
+          : values.action === "OVERHAUL"
+            ? "TSO"
+            : (values.counter_source ?? "TSN"),
         maintenance_provider_id: values.maintenance_provider_id || undefined,
         never_performed: values.never_performed ?? false,
         flags: values.flags,
@@ -545,6 +555,23 @@ export function AddComponentControlItemDialog({
                 />
               </FormItem>
             </div>
+
+            {aircraftPartId && (
+              <FormField
+                control={control}
+                name="counter_source"
+                render={({ field }) => (
+                  <CounterSourceSwitch
+                    value={field.value ?? "TSN"}
+                    onChange={field.onChange}
+                    units={usedMethods}
+                    hasTso={hasTso}
+                    lockedToTso={action === "OVERHAUL"}
+                    labelStyle="field"
+                  />
+                )}
+              />
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <FormField

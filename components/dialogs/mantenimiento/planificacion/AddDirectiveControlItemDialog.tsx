@@ -49,6 +49,7 @@ import {
   selectTriggerClass,
 } from "@/components/forms/mantenimiento/planificacion/_theme";
 import {
+  CounterSourceSwitch,
   NumericInput,
   ProviderSelect,
   APPLIED_DATE_OPTIONAL_HINT,
@@ -99,6 +100,7 @@ const formSchema = z
     compliance_method: z.string().optional(),
     compliance_type: z.enum(["ONE_TIME", "RECURRENT"]),
     applied_date: z.date().optional(),
+    counter_source: z.enum(["TSN", "TSO"]).optional(),
     remaining_percentage: optionalPercentage,
     intervals: z.array(intervalSchema).default([]),
   })
@@ -265,6 +267,7 @@ interface AddDirectiveControlItemDialogProps {
   sectionLabel: string;
   currentHours: number;
   currentCycles: number;
+  hasTso?: boolean;
 }
 
 /**
@@ -280,6 +283,7 @@ export function AddDirectiveControlItemDialog({
   sectionLabel,
   currentHours,
   currentCycles,
+  hasTso = true,
 }: AddDirectiveControlItemDialogProps) {
   const [open, setOpen] = useState(false);
   const { selectedCompany } = useCompanyStore();
@@ -298,6 +302,7 @@ export function AddDirectiveControlItemDialog({
       compliance_method: "",
       compliance_type: "RECURRENT",
       applied_date: undefined,
+      counter_source: "TSN",
       remaining_percentage: undefined,
       intervals: [emptyInterval()],
     },
@@ -328,6 +333,9 @@ export function AddDirectiveControlItemDialog({
       controlId,
       data: {
         aircraft_part_id: aircraftPartId ? Number(aircraftPartId) : null,
+        counter_source: aircraftPartId
+          ? (values.counter_source ?? "TSN")
+          : "TSN",
         maintenance_provider_id: values.maintenance_provider_id || undefined,
         ad_number: values.ad_number,
         authority: values.authority,
@@ -510,6 +518,22 @@ export function AddDirectiveControlItemDialog({
                 </FormItem>
               )}
             />
+
+            {aircraftPartId && (
+              <FormField
+                control={control}
+                name="counter_source"
+                render={({ field }) => (
+                  <CounterSourceSwitch
+                    value={field.value ?? "TSN"}
+                    onChange={field.onChange}
+                    units={usedMethods}
+                    hasTso={hasTso}
+                    labelStyle="field"
+                  />
+                )}
+              />
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <FormField

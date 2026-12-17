@@ -5,7 +5,7 @@ import { useForm, useFieldArray, useWatch, Control } from "react-hook-form";
 import { zodResolver } from "@/lib/zod-resolver";
 import { z } from "zod";
 import { format } from "date-fns";
-import { Loader2, Plus, X } from "lucide-react";
+import { HelpCircle, Loader2, Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +36,7 @@ import {
 import {
   Tooltip,
   TooltipContent,
+  TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { DatePickerField } from "@/components/ui/DatePickerField";
@@ -49,6 +50,7 @@ import {
   selectTriggerClass,
 } from "@/components/forms/mantenimiento/planificacion/_theme";
 import {
+  CounterSourceSwitch,
   NumericInput,
   ProviderSelect,
   APPLIED_DATE_OPTIONAL_HINT,
@@ -88,6 +90,7 @@ const formSchema = z
     description: z.string().min(1, "Requerido"),
     declared_description: z.string().optional(),
     applied_date: z.date().optional(),
+    counter_source: z.enum(["TSN", "TSO"]).optional(),
     remaining_percentage: optionalPercentage,
     maintenance_provider_id: z.string().optional(),
     // "A realizar": nunca se ha realizado; sin entidad; la fecha es el punto desde el que corre el límite.
@@ -250,6 +253,7 @@ interface AddMaintenanceControlItemDialogProps {
   sectionLabel: string;
   currentHours: number;
   currentCycles: number;
+  hasTso?: boolean;
 }
 
 /**
@@ -267,6 +271,7 @@ export function AddMaintenanceControlItemDialog({
   sectionLabel,
   currentHours,
   currentCycles,
+  hasTso = true,
 }: AddMaintenanceControlItemDialogProps) {
   const [open, setOpen] = useState(false);
   const { selectedCompany } = useCompanyStore();
@@ -278,6 +283,7 @@ export function AddMaintenanceControlItemDialog({
       description: "",
       declared_description: "",
       applied_date: undefined,
+      counter_source: "TSN",
       remaining_percentage: undefined,
       maintenance_provider_id: "",
       never_performed: false,
@@ -322,6 +328,9 @@ export function AddMaintenanceControlItemDialog({
       data: {
         item_type: itemType,
         aircraft_part_id: aircraftPartId ? Number(aircraftPartId) : undefined,
+        counter_source: aircraftPartId
+          ? (values.counter_source ?? "TSN")
+          : "TSN",
         description: values.description,
         declared_description: values.declared_description?.trim() || undefined,
         applied_date: values.applied_date
@@ -480,7 +489,38 @@ export function AddMaintenanceControlItemDialog({
               )}
             />
 
-            <FormSection title="Límites de Vencimiento">
+            <FormSection
+              title="Límites de Vencimiento"
+              action={
+                <TooltipProvider disableHoverableContent>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="size-3.5 text-muted-foreground/70" />
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-64">
+                      La lectura inicial debe corresponder al contador
+                      seleccionado (TSN/CSN o TSO/CSO). Si arranca desde cero,
+                      indique 0.
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              }
+            >
+              {aircraftPartId && (
+                <FormField
+                  control={control}
+                  name="counter_source"
+                  render={({ field }) => (
+                    <CounterSourceSwitch
+                      value={field.value ?? "TSN"}
+                      onChange={field.onChange}
+                      units={usedMethods}
+                      hasTso={hasTso}
+                      labelStyle="field"
+                    />
+                  )}
+                />
+              )}
               <div className="flex flex-col gap-2">
                 {intervalFields.map((field, index) => (
                   <IntervalRow

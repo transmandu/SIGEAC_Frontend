@@ -20,6 +20,7 @@ import {
   Check,
   ClipboardList,
   FileCheck2,
+  HelpCircle,
   Loader2,
   Plane,
   Plus,
@@ -86,8 +87,10 @@ import {
   AircraftSelect,
   CatalogManualField,
   CompactDateField,
+  CounterSourceSwitch,
   itemLabelClass,
   NumericInput,
+  partHasTso,
   ProviderSelect,
   useSuggestedControlTitle,
   APPLIED_DATE_REQUIRED_MESSAGE,
@@ -148,6 +151,7 @@ const baseItemSchema = z.object({
   never_performed: z.boolean().optional(),
   intervals: z.array(intervalSchema).min(1, "Agregue al menos un intervalo"),
   remaining_percentage: optionalPercentage,
+  counter_source: z.enum(["TSN", "TSO"]).optional(),
 });
 
 // Los certificados son documentos a bordo: algunos sí llevan una entidad
@@ -444,8 +448,22 @@ function IntervalFields({
           render={({ field }) => (
             <FormItem className={itemClass}>
               {showLabels && (
-                <FormLabel className={itemLabelClass}>
+                <FormLabel
+                  className={cn(itemLabelClass, "flex items-center gap-1")}
+                >
                   Lectura inicial
+                  <TooltipProvider disableHoverableContent>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <HelpCircle className="size-3 shrink-0 text-muted-foreground/60" />
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-60">
+                        Lectura del contador seleccionado (TSN/CSN o TSO/CSO) al
+                        realizar o iniciar este ítem. Si arranca desde cero,
+                        indique 0.
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </FormLabel>
               )}
               <FormControl>
@@ -475,11 +493,13 @@ function ItemRow({
   control,
   namePrefix,
   category,
+  part,
   onRemove,
 }: {
   control: Control<any>;
   namePrefix: string;
   category: "CERTIFICATE" | "SERVICE";
+  part?: MaintenanceAircraftPart;
   onRemove: () => void;
 }) {
   const { setValue } = useFormContext<FormValues>();
@@ -746,7 +766,15 @@ function ItemRow({
           control={control}
           name={`${namePrefix}.declared_description`}
           render={({ field }) => (
-            <FormItem className="col-span-7 space-y-1">
+            <FormItem
+              className={cn(
+                part &&
+                  (usedMethods.includes("HOURS") ||
+                    usedMethods.includes("CYCLES"))
+                  ? "col-span-6 space-y-1"
+                  : "col-span-7 space-y-1",
+              )}
+            >
               <FormLabel className={itemLabelClass}>
                 Descripción en formatos (opcional)
               </FormLabel>
@@ -762,6 +790,20 @@ function ItemRow({
             </FormItem>
           )}
         />
+        {part && (
+          <FormField
+            control={control}
+            name={`${namePrefix}.counter_source`}
+            render={({ field }) => (
+              <CounterSourceSwitch
+                value={field.value ?? "TSN"}
+                onChange={field.onChange}
+                units={usedMethods}
+                hasTso={partHasTso(part)}
+              />
+            )}
+          />
+        )}
       </div>
     </div>
   );
@@ -821,6 +863,7 @@ function MaintenanceItemRows({
 
 function PartServiceRows({
   control,
+  part,
   rows,
   onAdd,
   onRemove,
@@ -829,6 +872,7 @@ function PartServiceRows({
   reorderable,
 }: {
   control: Control<any>;
+  part: MaintenanceAircraftPart;
   rows: { id: string; index: number }[];
   onAdd: () => void;
   onRemove: (index: number) => void;
@@ -850,6 +894,7 @@ function PartServiceRows({
               control={control}
               namePrefix={`part_services.${index}`}
               category="SERVICE"
+              part={part}
               onRemove={() => onRemove(index)}
             />
           )}
@@ -1043,6 +1088,7 @@ function PartsSection({
             >
               <PartServiceRows
                 control={control}
+                part={part}
                 rows={rowsForPart(partId)}
                 onAdd={() =>
                   append({ ...emptyServiceItem(), aircraft_part_id: partId })
@@ -1107,6 +1153,7 @@ function mapToFormService(
 ) {
   return {
     ...mapToFormCertificate(item),
+    counter_source: item.counter_source ?? ("TSN" as const),
     maintenance_provider_id: item.maintenance_provider_id
       ? String(item.maintenance_provider_id)
       : "",
@@ -1229,8 +1276,10 @@ export default function CreateMaintenanceControlForm({
       never_performed: item.never_performed ?? false,
     });
 
-    const toServiceItem = (item: z.infer<typeof itemSchema>) =>
-      toBaseItem(item);
+    const toServiceItem = (item: z.infer<typeof itemSchema>) => ({
+      ...toBaseItem(item),
+      counter_source: item.counter_source ?? "TSN",
+    });
 
     const payload = {
       aircraft_id: values.aircraft_id,

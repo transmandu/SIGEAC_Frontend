@@ -39,7 +39,7 @@ import { useCompanyStore } from "@/stores/CompanyStore";
 import { useGetMaintenanceAircrafts } from "@/hooks/mantenimiento/planificacion/useGetMaintenanceAircrafts";
 import { useGetMaintenanceProviders } from "@/hooks/mantenimiento/planificacion/useGetMaintenanceProviders";
 import { useGetCatalogManuals } from "@/hooks/mantenimiento/catalogo/useGetCatalogManuals";
-import { MaintenanceAircraftPart } from "@/types";
+import { MaintenanceAircraftPart, PartCounterSource } from "@/types";
 import { comparePartsByOrder, partTypeLabel } from "@/lib/maintenancePartTypes";
 import { SearchableSelect, fieldClass, hintClass, labelClass } from "./_theme";
 import { companyNow } from "@/lib/date";
@@ -538,6 +538,7 @@ export type ParentOption = {
   typeLabel: string;
   name: string;
   serial?: string;
+  hasTso?: boolean;
 };
 
 /**
@@ -573,6 +574,7 @@ export function useParentOptions(aircraftId?: string): ParentOption[] {
           typeLabel,
           name: part.part_name || part.part_number,
           serial: part.serial || undefined,
+          hasTso: partHasTso(part),
         };
       }),
     ];
@@ -674,4 +676,127 @@ export function withoutUnchangedApplication<
 /** Rama `index` de una lista de `dirtyFields` (que son arrays de objetos). */
 export function dirtyAt(list: unknown, index: number): unknown {
   return Array.isArray(list) ? list[index] : undefined;
+}
+
+export function partHasTso(
+  part: MaintenanceAircraftPart | null | undefined,
+): boolean {
+  if (!part) return false;
+  return part.time_since_overhaul != null || part.cycles_since_overhaul != null;
+}
+
+export function partCountersFor(
+  part: MaintenanceAircraftPart | null | undefined,
+  source: PartCounterSource = "TSN",
+): { hours: number; cycles: number } {
+  if (!part) return { hours: 0, cycles: 0 };
+  const useTso = source === "TSO";
+  return {
+    hours: Number(
+      useTso ? (part.time_since_overhaul ?? 0) : (part.time_since_new ?? 0),
+    ),
+    cycles: Number(
+      useTso ? (part.cycles_since_overhaul ?? 0) : (part.cycles_since_new ?? 0),
+    ),
+  };
+}
+
+export function counterSourcePrefix(item: {
+  aircraft_part_id?: number | string | null;
+  counter_source?: PartCounterSource;
+  intervals?: { counting_method: string }[];
+}): string | null {
+  if (!item.aircraft_part_id) return null;
+  const primary = item.intervals?.[0]?.counting_method;
+  if (primary !== "HOURS" && primary !== "CYCLES") return null;
+  const isTso = item.counter_source === "TSO";
+  if (primary === "HOURS") return isTso ? "TSO" : "TSN";
+  return isTso ? "CSO" : "CSN";
+}
+
+/**
+ * Switch píldora TSN / TSO (o CSN / CSO según las unidades del ítem) para
+ * ítems asociados a una parte (motor, hélice, APU).
+ * Cuando `lockedToTso` está activo (ej. OVERHAUL en Control de Componentes),
+ * fija el valor en TSO/CSO y explica el motivo en el subtexto.
+ */
+export function CounterSourceSwitch({
+  value = "TSN",
+  onChange,
+  units,
+  hasTso = true,
+  lockedToTso = false,
+  lockedReason = "Los overhaul sobre una parte se miden contra TSO / CSO.",
+  labelStyle = "item",
+}: {
+  value?: PartCounterSource;
+  onChange: (next: PartCounterSource) => void;
+  units?: string[];
+  hasTso?: boolean;
+  lockedToTso?: boolean;
+  lockedReason?: string;
+  labelStyle?: "item" | "field";
+}) {
+  const hasHours = units ? units.includes("HOURS") : true;
+  const hasCycles = units ? units.includes("CYCLES") : true;
+
+  if (!hasHours && !hasCycles) return null;
+
+  const tsnLabel =
+    hasHours && hasCycles ? "TSN / CSN" : hasHours ? "TSN" : "CSN";
+  const tsoLabel =
+    hasHours && hasCycles ? "TSO / CSO" : hasHours ? "TSO" : "CSO";
+
+  const effective: PartCounterSource = lockedToTso ? "TSO" : value;
+
+  return (
+    <FormItem className="w-full space-y-1">
+      <FormLabel
+        className={labelStyle === "item" ? itemLabelClass : labelClass}
+      >
+        Contador
+      </FormLabel>
+      <div
+        role="group"
+        aria-label="Contador de referencia"
+        className={cn(
+          "grid h-11 w-full grid-cols-2 items-center gap-1 rounded-lg border border-slate-400/60 bg-background/60 p-1 backdrop-blur-md dark:border-slate-600/60",
+          hasHours && hasCycles ? "text-[11px]" : "text-xs",
+          labelStyle === "field" && "max-w-56",
+        )}
+      >
+        {(["TSN", "TSO"] as const).map((option) => {
+          const active = effective === option;
+          const disabled =
+            (lockedToTso && option === "TSN") ||
+            (option === "TSO" && !hasTso && !lockedToTso);
+
+          return (
+            <button
+              key={option}
+              type="button"
+              disabled={disabled}
+              onClick={() => onChange(option)}
+              className={cn(
+                "flex h-full items-center justify-center rounded-md px-1.5 font-medium whitespace-nowrap transition-colors",
+                active
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+                disabled && "cursor-not-allowed opacity-45",
+              )}
+            >
+              {option === "TSN" ? tsnLabel : tsoLabel}
+            </button>
+          );
+        })}
+      </div>
+
+      {lockedToTso && <p className={hintClass}>{lockedReason}</p>}
+      {!lockedToTso && !hasTso && (
+        <p className={hintClass}>
+          Sin {tsoLabel} registrado; se usa {tsnLabel}.
+        </p>
+      )}
+    </FormItem>
+  );
 }

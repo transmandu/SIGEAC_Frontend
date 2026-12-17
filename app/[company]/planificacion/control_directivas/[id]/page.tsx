@@ -55,6 +55,11 @@ import {
   selectTriggerClass,
 } from "@/components/forms/mantenimiento/planificacion/_theme";
 import {
+  counterSourcePrefix,
+  partCountersFor,
+  partHasTso,
+} from "@/components/forms/mantenimiento/planificacion/_shared";
+import {
   DirectiveControl,
   DirectiveControlItem,
   MaintenanceAircraftPart,
@@ -580,6 +585,7 @@ const DirectiveControlDetailPage = () => {
                           sectionLabel={label}
                           currentHours={Number(part.time_since_new ?? 0)}
                           currentCycles={Number(part.cycles_since_new ?? 0)}
+                          hasTso={partHasTso(part)}
                         />
                       )}
                     </div>
@@ -590,6 +596,7 @@ const DirectiveControlDetailPage = () => {
                       items={filtered.filter(
                         (i) => String(i.aircraft_part_id) === partId,
                       )}
+                      part={part}
                       emptyLabel="Ninguna directiva de este conjunto coincide con el filtro."
                       company={company}
                       control={control}
@@ -625,6 +632,7 @@ const DirectiveControlDetailPage = () => {
 
 function DirectivesTable({
   items,
+  part,
   emptyLabel,
   company,
   control,
@@ -633,6 +641,7 @@ function DirectivesTable({
   remainingPercentage,
 }: {
   items: DirectiveControlItem[];
+  part?: MaintenanceAircraftPart;
   emptyLabel: string;
   company: string;
   control: DirectiveControl;
@@ -751,7 +760,21 @@ function DirectivesTable({
                       ))}
                     </TableCell>
                     <TableCell className={COL.applied}>
-                      <span className="block truncate">{computed.applied}</span>
+                      {(() => {
+                        const sourcePrefix = counterSourcePrefix(item);
+                        return (
+                          <div className="relative">
+                            {sourcePrefix && computed.applied !== "—" && (
+                              <span className="pointer-events-none absolute bottom-full left-0 text-[10px] font-medium uppercase leading-none text-muted-foreground">
+                                {sourcePrefix}:
+                              </span>
+                            )}
+                            <span className="block truncate">
+                              {computed.applied}
+                            </span>
+                          </div>
+                        );
+                      })()}
                       {item.compliance_type === "ONE_TIME" && (
                         <span className="block truncate text-xs italic text-muted-foreground">
                           Fecha de referencia
@@ -868,14 +891,22 @@ function DirectivesTable({
                   />
                 </TableCell>
                 <TableCell className={COL.actions}>
-                  <ItemActionCell
-                    item={item}
-                    company={company}
-                    aircraftId={control.aircraft.id}
-                    currentHours={currentHours}
-                    currentCycles={currentCycles}
-                    controlRetired={!!control.retired_at}
-                  />
+                  {(() => {
+                    const counters =
+                      part && item.counter_source === "TSO"
+                        ? partCountersFor(part, "TSO")
+                        : { hours: currentHours, cycles: currentCycles };
+                    return (
+                      <ItemActionCell
+                        item={item}
+                        company={company}
+                        aircraftId={control.aircraft.id}
+                        currentHours={counters.hours}
+                        currentCycles={counters.cycles}
+                        controlRetired={!!control.retired_at}
+                      />
+                    );
+                  })()}
                 </TableCell>
               </TableRow>
             );
