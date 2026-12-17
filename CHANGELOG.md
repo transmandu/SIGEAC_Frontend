@@ -1,3 +1,7 @@
+## v4.148.0 — 2026-12-17
+
+- feat: enhance employee change log with display values and update labels
+
 ## v4.147.0 — 2026-12-16
 
 - feat: enhance inventory management with stock tracking and detail acc… (#482)
