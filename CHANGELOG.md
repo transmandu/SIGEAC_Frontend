@@ -1,3 +1,7 @@
+## v4.150.0 — 2026-12-17
+
+- feat: add counter source functionality to maintenance control items (#483)
+
 ## v4.149.0 — 2026-12-17
 
 - feat: add required indicators to compliance dialog and work order field
