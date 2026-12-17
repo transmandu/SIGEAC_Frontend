@@ -678,7 +678,9 @@ export function dirtyAt(list: unknown, index: number): unknown {
   return Array.isArray(list) ? list[index] : undefined;
 }
 
-export function partHasTso(part: MaintenanceAircraftPart | null | undefined): boolean {
+export function partHasTso(
+  part: MaintenanceAircraftPart | null | undefined,
+): boolean {
   if (!part) return false;
   return part.time_since_overhaul != null || part.cycles_since_overhaul != null;
 }
@@ -690,18 +692,20 @@ export function partCountersFor(
   if (!part) return { hours: 0, cycles: 0 };
   const useTso = source === "TSO";
   return {
-    hours: Number(useTso ? (part.time_since_overhaul ?? 0) : (part.time_since_new ?? 0)),
-    cycles: Number(useTso ? (part.cycles_since_overhaul ?? 0) : (part.cycles_since_new ?? 0)),
+    hours: Number(
+      useTso ? (part.time_since_overhaul ?? 0) : (part.time_since_new ?? 0),
+    ),
+    cycles: Number(
+      useTso ? (part.cycles_since_overhaul ?? 0) : (part.cycles_since_new ?? 0),
+    ),
   };
 }
 
-export function counterSourcePrefix(
-  item: {
-    aircraft_part_id?: number | string | null;
-    counter_source?: PartCounterSource;
-    intervals?: { counting_method: string }[];
-  },
-): string | null {
+export function counterSourcePrefix(item: {
+  aircraft_part_id?: number | string | null;
+  counter_source?: PartCounterSource;
+  intervals?: { counting_method: string }[];
+}): string | null {
   if (!item.aircraft_part_id) return null;
   const primary = item.intervals?.[0]?.counting_method;
   if (primary !== "HOURS" && primary !== "CYCLES") return null;
@@ -747,7 +751,9 @@ export function CounterSourceSwitch({
 
   return (
     <FormItem className="w-full space-y-1">
-      <FormLabel className={labelStyle === "item" ? itemLabelClass : labelClass}>
+      <FormLabel
+        className={labelStyle === "item" ? itemLabelClass : labelClass}
+      >
         Contador
       </FormLabel>
       <div

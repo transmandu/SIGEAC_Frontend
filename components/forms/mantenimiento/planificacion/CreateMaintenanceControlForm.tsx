@@ -448,7 +448,9 @@ function IntervalFields({
           render={({ field }) => (
             <FormItem className={itemClass}>
               {showLabels && (
-                <FormLabel className={cn(itemLabelClass, "flex items-center gap-1")}>
+                <FormLabel
+                  className={cn(itemLabelClass, "flex items-center gap-1")}
+                >
                   Lectura inicial
                   <TooltipProvider disableHoverableContent>
                     <Tooltip>

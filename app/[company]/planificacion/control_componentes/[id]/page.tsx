@@ -439,7 +439,8 @@ function ComponentsTable({
                   <span className="block truncate">{computed.applied}</span>
                   {computed.appliedSub && (
                     <span className="block truncate text-xs text-muted-foreground">
-                      {counterSourcePrefix(item) ?? "Padre"}: {computed.appliedSub}
+                      {counterSourcePrefix(item) ?? "Padre"}:{" "}
+                      {computed.appliedSub}
                     </span>
                   )}
                 </TableCell>

@@ -328,7 +328,9 @@ export function AddMaintenanceControlItemDialog({
       data: {
         item_type: itemType,
         aircraft_part_id: aircraftPartId ? Number(aircraftPartId) : undefined,
-        counter_source: aircraftPartId ? (values.counter_source ?? "TSN") : "TSN",
+        counter_source: aircraftPartId
+          ? (values.counter_source ?? "TSN")
+          : "TSN",
         description: values.description,
         declared_description: values.declared_description?.trim() || undefined,
         applied_date: values.applied_date

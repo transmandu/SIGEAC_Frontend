@@ -62,11 +62,7 @@ import {
   useUpdateComponentControl,
 } from "@/actions/mantenimiento/planificacion/control_componentes/actions";
 import { CreateMaintenanceProviderDialog } from "@/components/dialogs/mantenimiento/planificacion/CreateMaintenanceProviderDialog";
-import {
-  ComponentAction,
-  ComponentControl,
-  ControlItemFlag,
-} from "@/types";
+import { ComponentAction, ComponentControl, ControlItemFlag } from "@/types";
 import { CONTROL_ITEM_FLAGS } from "@/lib/controlItemFlags";
 import {
   appliedDateOf,
