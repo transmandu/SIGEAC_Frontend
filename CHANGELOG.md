@@ -1,3 +1,7 @@
+## v4.149.0 — 2026-12-17
+
+- feat: add required indicators to compliance dialog and work order field
+
 ## v4.148.0 — 2026-12-17
 
 - feat: enhance employee change log with display values and update labels
