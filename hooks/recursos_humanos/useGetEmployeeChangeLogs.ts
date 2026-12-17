@@ -12,6 +12,8 @@ export interface EmployeeChangeLogFieldDiff {
   label: string;
   from: string | number | boolean | null;
   to: string | number | boolean | null;
+  from_display?: string | null;
+  to_display?: string | null;
 }
 
 export interface EmployeeChangeLogItem {

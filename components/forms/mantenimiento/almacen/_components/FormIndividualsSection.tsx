@@ -49,7 +49,7 @@ export function FormIndividualsSection({
   disabled,
   fieldClassName,
 }: Props) {
-  if (editing && loading) {
+  if (loading) {
     return (
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
         <Loader2 className="size-3.5 animate-spin" />

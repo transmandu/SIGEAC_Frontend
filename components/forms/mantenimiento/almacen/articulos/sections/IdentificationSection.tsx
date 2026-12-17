@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronsUpDown, Hash, Loader2, Plus } from "lucide-react";
+import { useState } from "react";
 import type { Control, UseFormReturn } from "react-hook-form";
 
 import { CreateManufacturerDialog } from "@/components/dialogs/general/CreateManufacturerDialog";
@@ -55,6 +56,7 @@ export const SearchableSelect = <
   loading,
   disabled,
   renderLabel,
+  searchText,
 }: {
   options?: T[];
   value?: string;
@@ -65,11 +67,13 @@ export const SearchableSelect = <
   loading?: boolean;
   disabled?: boolean;
   renderLabel?: (option: T) => React.ReactNode;
+  searchText?: (option: T) => string;
 }) => {
+  const [open, setOpen] = useState(false);
   const selected = options?.find((option) => `${option.id}` === value);
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen} modal>
       <PopoverTrigger asChild>
         <FormControl>
           <Button
@@ -102,7 +106,7 @@ export const SearchableSelect = <
       >
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
-          <CommandList>
+          <CommandList className="max-h-60 overflow-y-auto">
             <CommandEmpty className="p-2 text-center text-xs">
               {emptyLabel}
             </CommandEmpty>
@@ -110,8 +114,11 @@ export const SearchableSelect = <
               {options?.map((option) => (
                 <CommandItem
                   key={option.id}
-                  value={option.name}
-                  onSelect={() => onSelect(option)}
+                  value={searchText ? searchText(option) : `${option.name} ${option.id}`}
+                  onSelect={() => {
+                    onSelect(option);
+                    setOpen(false);
+                  }}
                 >
                   <Check
                     className={cn(

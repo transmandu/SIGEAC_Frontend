@@ -37,7 +37,7 @@ const SOURCE_OPTIONS: FilterOption[] = [
 ];
 
 const employeeDisplayName = (log: EmployeeChangeLogItem) => {
-  if (!log.employee) return `EMPLEADO #${log.employee_id}`;
+  if (!log.employee) return "Empleado eliminado";
   return log.employee.full_name || fullName(log.employee);
 };
 

@@ -38,6 +38,8 @@ interface WorkOrderFieldProps {
   hint?: string;
   /** false cuando la orden es obligatoria (cerrar un cumplimiento). */
   optional?: boolean;
+  /** true al cerrar un cumplimiento: permite asociar también órdenes ya cerradas. */
+  allowClosed?: boolean;
 }
 
 /**
@@ -62,6 +64,7 @@ export function WorkOrderField({
   pendingWorkOrder,
   hint,
   optional = true,
+  allowClosed = false,
 }: WorkOrderFieldProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const { selectedCompany } = useCompanyStore();
@@ -73,9 +76,17 @@ export function WorkOrderField({
   const options = useMemo(
     () =>
       (workOrders ?? [])
-        .filter((wo) => wo.status !== "CLOSED" || String(wo.id) === value)
+        .filter(
+          (wo) =>
+            allowClosed || wo.status !== "CLOSED" || String(wo.id) === value,
+        )
         .map((wo) => ({ ...wo, name: wo.order_number })),
-    [workOrders, value],
+    [workOrders, value, allowClosed],
+  );
+
+  const selectedWorkOrder = useMemo(
+    () => options.find((wo) => String(wo.id) === value),
+    [options, value],
   );
 
   return (
@@ -103,17 +114,34 @@ export function WorkOrderField({
             placeholder={
               options.length
                 ? "Seleccione..."
-                : "Sin Órdenes de Trabajo abiertas"
+                : allowClosed
+                  ? "Sin Órdenes de Trabajo"
+                  : "Sin Órdenes de Trabajo abiertas"
             }
-            searchPlaceholder="Buscar orden de trabajo..."
-            emptyLabel="No se encontró ninguna orden de trabajo abierta."
+            searchPlaceholder="Buscar por número o descripción..."
+            emptyLabel={
+              allowClosed
+                ? "No se encontró ninguna orden de trabajo."
+                : "No se encontró ninguna orden de trabajo abierta."
+            }
             onSelect={(wo) => onChange(String(wo.id))}
+            searchText={(wo) =>
+              `${wo.order_number} ${wo.description ?? ""} ${wo.status} ${wo.id}`
+            }
             renderLabel={(wo) => (
-              <span className="flex items-center gap-2">
-                {wo.order_number}
-                <Badge variant="outline" className="text-[10px]">
-                  {wo.status}
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="shrink-0 font-medium">{wo.order_number}</span>
+                <Badge
+                  variant={wo.status === "CLOSED" ? "secondary" : "outline"}
+                  className="shrink-0 text-[10px]"
+                >
+                  {wo.status === "CLOSED" ? "CERRADA" : "ABIERTA"}
                 </Badge>
+                {wo.description && (
+                  <span className="truncate text-xs text-muted-foreground">
+                    {wo.description}
+                  </span>
+                )}
               </span>
             )}
           />
@@ -138,6 +166,13 @@ export function WorkOrderField({
             </Tooltip>
           </TooltipProvider>
         </div>
+
+        {selectedWorkOrder?.status === "CLOSED" && (
+          <p className="text-xs text-amber-600 dark:text-amber-400">
+            Esta orden de trabajo ya está cerrada; verifique que corresponda al
+            cumplimiento que está registrando.
+          </p>
+        )}
 
         {hint && (
           <FormDescription className={hintClass}>{hint}</FormDescription>

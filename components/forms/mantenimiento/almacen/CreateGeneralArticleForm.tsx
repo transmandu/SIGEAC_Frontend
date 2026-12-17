@@ -352,10 +352,14 @@ const CreateGeneralArticleForm = ({
   );
   const [individualsError, setIndividualsError] = useState<string | null>(null);
 
+  const targetArticleId = isEditing
+    ? (initialData?.id ?? null)
+    : useExisting
+      ? (selectedArticle?.id ?? null)
+      : null;
+
   const { data: individualsData, isLoading: individualsLoading } =
-    useGetGeneralArticleIndividuals(
-      isEditing ? (initialData?.id ?? null) : null,
-    );
+    useGetGeneralArticleIndividuals(targetArticleId);
   const individualsSummary = individualsData?.summary;
 
   // Dimensiones e identificación no se combinan: un artículo medido por
@@ -399,11 +403,17 @@ const CreateGeneralArticleForm = ({
   // identificar, o ninguna de las dos tarjetas se podría usar.
   const individualsBlocked = onlyDescription
     ? "No disponible en esta edición."
-    : dimensionActive
-      ? "Se mide por dimensiones: no se individualiza."
-      : isEditing && individualsSummary && !individualsSummary.individualizable
-        ? individualsSummary.blocker
-        : null;
+    : currentMode === "add" && !selectedArticle
+      ? "Seleccione primero el artículo al que va a sumar."
+      : currentMode === "add" && selectedArticle?.dimension
+        ? "Se mide por dimensiones: no se individualiza."
+        : dimensionActive
+          ? "Se mide por dimensiones: no se individualiza."
+          : (isEditing || currentMode === "add") &&
+              individualsSummary &&
+              !individualsSummary.individualizable
+            ? individualsSummary.blocker
+            : null;
   const individualsActive = !individualsBlocked;
 
   const individualsInvalid =
@@ -497,6 +507,7 @@ const CreateGeneralArticleForm = ({
         await addQuantityGeneralArticle.mutateAsync({
           id: selectedArticle.id,
           quantity: parseFloat(values.quantity.toFixed(2)),
+          individuals: identified ?? undefined,
         });
       } else if (values.mode === "edit") {
         await updateGeneralArticle.mutateAsync({
@@ -633,6 +644,8 @@ const CreateGeneralArticleForm = ({
                   onChange={(e) => {
                     setUseExisting(e.target.checked);
                     if (!e.target.checked) setSelectedArticle(null);
+                    setIndividuals(EMPTY_INDIVIDUALS_DRAFT);
+                    setIndividualsError(null);
                   }}
                   className="mt-0.5 h-4 w-4 accent-primary"
                 />
@@ -653,7 +666,11 @@ const CreateGeneralArticleForm = ({
                     const art = generalArticles?.find(
                       (a) => a.id.toString() === val,
                     );
-                    if (art) setSelectedArticle(art);
+                    if (art) {
+                      setSelectedArticle(art);
+                      setIndividuals(EMPTY_INDIVIDUALS_DRAFT);
+                      setIndividualsError(null);
+                    }
                   }}
                 >
                   <SelectTrigger className={cn(selectTriggerClass, "w-full")}>
@@ -1035,48 +1052,58 @@ const CreateGeneralArticleForm = ({
           {/* 40/60: los artículos individuales a la izquierda; a la derecha,
                 apiladas, equivalencias y medición. Con medidas no hay
                 equivalencias (la cantidad son piezas y se despacha en trazos),
-                así que esa tarjeta desaparece al activarlas. */}
-          {currentMode !== "add" && (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-10">
-              {/* Sin items-start: la tarjeta toma la altura de la columna de
-                    al lado y su contenido se centra en lo que sobra. */}
-              <section
-                className={cn(sectionClass, "flex flex-col lg:col-span-4")}
-              >
-                <SectionTitle
-                  icon={ScanBarcode}
-                  title="Identificar artículos"
-                  hint={
-                    isEditing
-                      ? "Identifique, uno por uno, los que aún no lo están."
-                      : "Identifique, uno por uno, los que entran."
-                  }
-                />
-                <div className="flex flex-1 flex-col justify-center">
-                  {individualsBlocked ? (
-                    <p className="text-center text-xs text-muted-foreground">
-                      {individualsBlocked}
-                    </p>
-                  ) : (
-                    <FormIndividualsSection
-                      editing={!!isEditing}
-                      loading={individualsLoading}
-                      summary={individualsSummary}
-                      types={individualsData?.types}
-                      quantity={watchedQuantity || 0}
-                      draft={individuals}
-                      onChange={(next) => {
-                        setIndividuals(next);
-                        setIndividualsError(null);
-                      }}
-                      serverError={individualsError}
-                      disabled={busy}
-                      fieldClassName={fieldClass}
-                    />
-                  )}
-                </div>
-              </section>
+                así que esa tarjeta desaparece al activarlas. Al sumar stock a
+                un artículo existente solo se muestran los individuales. */}
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-4",
+              currentMode !== "add" && "lg:grid-cols-10",
+            )}
+          >
+            {/* Sin items-start: la tarjeta toma la altura de la columna de
+                  al lado y su contenido se centra en lo que sobra. */}
+            <section
+              className={cn(
+                sectionClass,
+                "flex flex-col",
+                currentMode !== "add" && "lg:col-span-4",
+              )}
+            >
+              <SectionTitle
+                icon={ScanBarcode}
+                title="Identificar artículos"
+                hint={
+                  isEditing
+                    ? "Identifique, uno por uno, los que aún no lo están."
+                    : "Identifique, uno por uno, los que entran."
+                }
+              />
+              <div className="flex flex-1 flex-col justify-center">
+                {individualsBlocked ? (
+                  <p className="text-center text-xs text-muted-foreground">
+                    {individualsBlocked}
+                  </p>
+                ) : (
+                  <FormIndividualsSection
+                    editing={!!isEditing}
+                    loading={individualsLoading}
+                    summary={individualsSummary}
+                    types={individualsData?.types}
+                    quantity={watchedQuantity || 0}
+                    draft={individuals}
+                    onChange={(next) => {
+                      setIndividuals(next);
+                      setIndividualsError(null);
+                    }}
+                    serverError={individualsError}
+                    disabled={busy}
+                    fieldClassName={fieldClass}
+                  />
+                )}
+              </div>
+            </section>
 
+            {currentMode !== "add" && (
               <div className="flex min-w-0 flex-col gap-4 lg:col-span-6">
                 {!dimensionActive && (
                   <section className={sectionClass}>
@@ -1118,8 +1145,8 @@ const CreateGeneralArticleForm = ({
                   )}
                 </section>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Fuera del contenedor con scroll: opaco y siempre visible. */}

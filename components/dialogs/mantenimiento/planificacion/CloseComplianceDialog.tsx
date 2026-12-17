@@ -378,6 +378,7 @@ export function CloseComplianceDialog({
                       }
                       hint="Obligatoria: un cumplimiento no se cierra sin la Orden de Trabajo que lo culminó."
                       optional={false}
+                      allowClosed
                     />
                   )}
                 />

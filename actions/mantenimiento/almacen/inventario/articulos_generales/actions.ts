@@ -227,6 +227,7 @@ export const useUpdateGeneralArticle = () => {
 export interface IAddQuantityGeneralArticle {
   id: number;
   quantity: number;
+  individuals?: ArticleIndividualsInput;
 }
 
 // Suma sobre la existencia actual; no la fija. Para corregir el total se usa
@@ -237,12 +238,12 @@ export const useAddQuantityGeneralArticle = () => {
 
   const mutation = useMutation({
     mutationKey: ["add-quantity-general-article"],
-    mutationFn: async ({ id, quantity }: IAddQuantityGeneralArticle) => {
+    mutationFn: async ({ id, quantity, individuals }: IAddQuantityGeneralArticle) => {
       if (!selectedCompany?.slug)
         throw new Error("No hay compañía seleccionada");
       await axiosInstance.patch(
         `/${selectedCompany.slug}/add-quantity-general-article/${id}`,
-        { quantity },
+        { quantity, ...(individuals ? { individuals } : {}) },
       );
     },
     onSuccess: () => {

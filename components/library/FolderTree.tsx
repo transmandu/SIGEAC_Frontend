@@ -133,7 +133,6 @@ function FolderNodeRow({
   level = 0,
   isFolderExpanded,
   onToggleFolder,
-  onExpandFolder,
 }: {
   node: FolderNode;
   selectedFolderPath: string | null;
@@ -154,7 +153,6 @@ function FolderNodeRow({
   level: number;
   isFolderExpanded: (path: string) => boolean;
   onToggleFolder: (path: string) => void;
-  onExpandFolder: (path: string) => void;
 }) {
   const [dragOver, setDragOver] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -227,7 +225,6 @@ function FolderNodeRow({
           // no debe abrir la carpeta.
           if (!isOwnEvent(e)) return;
           onSelect(node.path, departmentName);
-          if (hasChildren) onExpandFolder(node.path);
         }}
         onContextMenu={
           menuActions.length > 0 ? contextMenu.onContextMenu : undefined
@@ -339,7 +336,6 @@ function FolderNodeRow({
               level={level + 1}
               isFolderExpanded={isFolderExpanded}
               onToggleFolder={onToggleFolder}
-              onExpandFolder={onExpandFolder}
             />
           ))}
         </div>
@@ -362,32 +358,22 @@ function FolderTree({
   onToggleDept,
   loadingDeptIds = [],
   canManage,
-  companySlug,
 }: FolderTreeProps) {
   const [openedDepts, setOpenedDepts] = useState<number[]>([]);
-  // Si el usuario contrae manualmente un departamento o carpeta mientras sigue
-  // en la misma ubicación, se respeta hasta que navegue a otra ruta.
+  // Estado en memoria (solo dura la sesión actual, sin localStorage):
+  // al abrir un departamento por primera vez todo arranca contraído, pero
+  // las carpetas desplegadas durante la sesión permanecen abiertas al retroceder
+  // hasta que el usuario las contraiga manualmente con su flecha.
   const [collapsedDeptsForKey, setCollapsedDeptsForKey] = useState<
     Record<number, string>
+  >({});
+  const [sessionExpanded, setSessionExpanded] = useState<
+    Record<string, boolean>
   >({});
   const [collapsedFoldersForKey, setCollapsedFoldersForKey] = useState<
     Record<string, string>
   >({});
   const [dragOverDeptId, setDragOverDeptId] = useState<number | null>(null);
-
-  const STORAGE_KEY = `biblioteca_expanded_folders_${companySlug}`;
-
-  const [expandedFolders, setExpandedFolders] = useState<
-    Record<string, boolean>
-  >(() => {
-    if (typeof window === "undefined") return {};
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
 
   const selectionKey = `${selectedDeptName ?? ""}::${selectedFolderPath ?? ""}`;
 
@@ -425,6 +411,26 @@ function FolderTree({
     };
   }, [departmentFolders, selectedDeptName, selectedFolderPath]);
 
+  // Al cambiar de ruta, recordamos en sesión las carpetas que se desplegaron
+  // para llegar hasta aquí, de modo que al retroceder no se cierren solas.
+  const [prevSelectionKey, setPrevSelectionKey] = useState(selectionKey);
+  if (prevSelectionKey !== selectionKey) {
+    setPrevSelectionKey(selectionKey);
+    if (activeFolderKeys.size > 0) {
+      setSessionExpanded((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        for (const key of activeFolderKeys) {
+          if (!next[key]) {
+            next[key] = true;
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }
+  }
+
   const isDeptExpanded = (deptId: number): boolean => {
     if (!isMultiDept) return true;
     if (openedDepts.includes(deptId)) return true;
@@ -436,14 +442,8 @@ function FolderTree({
   const isFolderExpanded = (deptId: number, path: string): boolean => {
     const key = `${deptId}:${path}`;
     if (collapsedFoldersForKey[key] === selectionKey) return false;
-    if (expandedFolders[key]) return true;
+    if (sessionExpanded[key]) return true;
     return activeFolderKeys.has(key);
-  };
-
-  const persistFolders = (next: Record<string, boolean>) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {}
   };
 
   const handleToggleFolder = (deptId: number, path: string) => {
@@ -452,11 +452,7 @@ function FolderTree({
 
     if (currentlyExpanded) {
       setCollapsedFoldersForKey((prev) => ({ ...prev, [key]: selectionKey }));
-      setExpandedFolders((prev) => {
-        const next = { ...prev, [key]: false };
-        persistFolders(next);
-        return next;
-      });
+      setSessionExpanded((prev) => ({ ...prev, [key]: false }));
     } else {
       setCollapsedFoldersForKey((prev) => {
         if (!(key in prev)) return prev;
@@ -464,28 +460,8 @@ function FolderTree({
         delete copy[key];
         return copy;
       });
-      setExpandedFolders((prev) => {
-        const next = { ...prev, [key]: true };
-        persistFolders(next);
-        return next;
-      });
+      setSessionExpanded((prev) => ({ ...prev, [key]: true }));
     }
-  };
-
-  const handleExpandFolder = (deptId: number, path: string) => {
-    const key = `${deptId}:${path}`;
-    setCollapsedFoldersForKey((prev) => {
-      if (!(key in prev)) return prev;
-      const copy = { ...prev };
-      delete copy[key];
-      return copy;
-    });
-    setExpandedFolders((prev) => {
-      if (prev[key]) return prev;
-      const next = { ...prev, [key]: true };
-      persistFolders(next);
-      return next;
-    });
   };
 
   const toggledDepts = useRef<Set<number>>(new Set());
@@ -662,9 +638,6 @@ function FolderTree({
                   }
                   onToggleFolder={(path) =>
                     handleToggleFolder(dept.departmentId, path)
-                  }
-                  onExpandFolder={(path) =>
-                    handleExpandFolder(dept.departmentId, path)
                   }
                 />
               ))

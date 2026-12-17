@@ -26,7 +26,12 @@ const PHOTO_LABEL: Record<string, string> = {
 function formatFieldValue(
   field: string,
   raw: EmployeeChangeLogFieldDiff["from"],
+  display?: string | null,
 ): string | null {
+  if (display && display.trim() !== "") {
+    return display;
+  }
+
   if (raw === null || raw === undefined || raw === "") {
     return null;
   }
@@ -58,7 +63,7 @@ function formatFieldValue(
   }
 
   if (field === "user_id") {
-    return `Usuario #${value}`;
+    return "Usuario eliminado";
   }
 
   return value;
@@ -100,8 +105,16 @@ export function EmployeeChangeLogExpandedRow({
         ) : (
           <dl className="divide-y divide-border/60">
             {log.changes.map((change) => {
-              const before = formatFieldValue(change.field, change.from);
-              const after = formatFieldValue(change.field, change.to);
+              const before = formatFieldValue(
+                change.field,
+                change.from,
+                change.from_display,
+              );
+              const after = formatFieldValue(
+                change.field,
+                change.to,
+                change.to_display,
+              );
 
               return (
                 <div
