@@ -115,7 +115,13 @@ export const buildDocumentSelectionFromArticle = (
 ): ArticleDocumentSelection[] => {
   const pendingByTypeId = new Map(
     current
-      .filter((doc) => doc.file || doc.isPhysical || doc.replaceDocumentId)
+      .filter(
+        (doc) =>
+          doc.file ||
+          doc.isPhysical ||
+          doc.isUnavailable ||
+          doc.replaceDocumentId,
+      )
       .map((doc) => [doc.typeId, doc]),
   );
 
@@ -147,7 +153,13 @@ export const isDocumentSelectionDirty = (
   initial: ArticleDocumentSelection[],
 ): boolean => {
   if (
-    current.some((doc) => doc.file || doc.isPhysical || doc.replaceDocumentId)
+    current.some(
+      (doc) =>
+        doc.file ||
+        doc.isPhysical ||
+        doc.isUnavailable ||
+        doc.replaceDocumentId,
+    )
   ) {
     return true;
   }
