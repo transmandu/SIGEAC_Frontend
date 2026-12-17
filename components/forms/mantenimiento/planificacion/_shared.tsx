@@ -701,16 +701,19 @@ export function partCountersFor(
   };
 }
 
-export function counterSourcePrefix(item: {
-  aircraft_part_id?: number | string | null;
-  counter_source?: PartCounterSource;
-  intervals?: { counting_method: string }[];
-}): string | null {
+export function counterSourcePrefix(
+  item: {
+    aircraft_part_id?: number | string | null;
+    counter_source?: PartCounterSource;
+    intervals?: { counting_method: string }[];
+  },
+  unit?: string,
+): string | null {
   if (!item.aircraft_part_id) return null;
-  const primary = item.intervals?.[0]?.counting_method;
-  if (primary !== "HOURS" && primary !== "CYCLES") return null;
+  const method = unit ?? item.intervals?.[0]?.counting_method;
+  if (method !== "HOURS" && method !== "CYCLES") return null;
   const isTso = item.counter_source === "TSO";
-  if (primary === "HOURS") return isTso ? "TSO" : "TSN";
+  if (method === "HOURS") return isTso ? "TSO" : "TSN";
   return isTso ? "CSO" : "CSN";
 }
 

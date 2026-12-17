@@ -123,6 +123,19 @@ const ArticleDocumentsDialog = ({
                             {req.document_type.regulation}
                           </p>
                         )}
+                        {req.documents
+                          .filter(
+                            (doc) =>
+                              doc.is_unavailable && doc.unavailable_reason,
+                          )
+                          .map((doc) => (
+                            <p
+                              key={`reason-${doc.id}`}
+                              className="text-[11px] text-muted-foreground"
+                            >
+                              Motivo: {doc.unavailable_reason}
+                            </p>
+                          ))}
                       </div>
                     </div>
 

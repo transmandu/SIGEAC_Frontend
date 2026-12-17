@@ -27,6 +27,7 @@ import {
   FileWarning,
   Fingerprint,
   Gauge,
+  Info,
   MapPin,
   Package,
   PencilLine,
@@ -479,6 +480,12 @@ export function ArticleDetailDialog({
                 <ul className="divide-y divide-border/50">
                   {requirements.map((req) => {
                     const consigned = req.documents.length > 0;
+                    const unavailableDoc = req.documents.find(
+                      (doc) => doc.is_unavailable,
+                    );
+                    const isUnavailableOnly =
+                      consigned &&
+                      req.documents.every((doc) => doc.is_unavailable);
 
                     return (
                       <li
@@ -488,12 +495,16 @@ export function ArticleDetailDialog({
                         <span
                           className={cn(
                             "flex size-7 shrink-0 items-center justify-center rounded-lg",
-                            consigned
-                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
-                              : "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400",
+                            isUnavailableOnly
+                              ? "bg-slate-100 text-slate-600 dark:bg-slate-800/70 dark:text-slate-300"
+                              : consigned
+                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
+                                : "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400",
                           )}
                         >
-                          {consigned ? (
+                          {isUnavailableOnly ? (
+                            <Info className="size-3.5" />
+                          ) : consigned ? (
                             <CheckCircle2 className="size-3.5" />
                           ) : (
                             <FileWarning className="size-3.5" />
@@ -504,9 +515,22 @@ export function ArticleDetailDialog({
                           <p className="truncate text-[13px] font-medium">
                             {req.document_type?.name ?? "Documento"}
                           </p>
-                          <p className="truncate text-[10px] text-muted-foreground">
-                            {req.document_type?.regulation ??
-                              (consigned ? "Consignado" : "Pendiente de carga")}
+                          <p
+                            className="truncate text-[10px] text-muted-foreground"
+                            title={
+                              isUnavailableOnly &&
+                              unavailableDoc?.unavailable_reason
+                                ? `Motivo: ${unavailableDoc.unavailable_reason}`
+                                : undefined
+                            }
+                          >
+                            {isUnavailableOnly &&
+                            unavailableDoc?.unavailable_reason
+                              ? `Motivo: ${unavailableDoc.unavailable_reason}`
+                              : (req.document_type?.regulation ??
+                                (consigned
+                                  ? "Consignado"
+                                  : "Pendiente de carga"))}
                           </p>
                         </div>
 

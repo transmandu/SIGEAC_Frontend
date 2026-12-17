@@ -79,6 +79,7 @@ import { useLinkComponentPendingWorkOrder } from "@/actions/mantenimiento/planif
 import { EstimateValue } from "@/components/planificacion/controles/EstimateValue";
 import { FarLegendItem } from "@/components/planificacion/controles/FarLegendItem";
 import { RemainingValue } from "@/components/planificacion/controles/RemainingValue";
+import { TruncatedText } from "@/components/planificacion/controles/TruncatedText";
 import { WorkOrderCell } from "@/components/planificacion/controles/WorkOrderCell";
 import { AddToQueueButton } from "@/components/planificacion/cola/AddToQueueButton";
 import {
@@ -194,19 +195,6 @@ function StatusLegend({
         </div>
       </PopoverContent>
     </Popover>
-  );
-}
-
-function TruncatedText({ children }: { children: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="block truncate">{children}</span>
-      </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-xs wrap-break-word">
-        {children}
-      </TooltipContent>
-    </Tooltip>
   );
 }
 
@@ -418,15 +406,15 @@ function ComponentsTable({
                     <ControlItemFlagBadges flags={item.flags} />
                   </span>
                 </TableCell>
-                <TableCell className={cn(COL.limit, "truncate")}>
-                  <span className="block truncate">{computed.frequency}</span>
+                <TableCell className={COL.limit}>
+                  <TruncatedText>{computed.frequency}</TruncatedText>
                   {computed.extras.map((extra, i) => (
-                    <span
+                    <TruncatedText
                       key={i}
-                      className="block truncate text-xs text-muted-foreground"
+                      className="text-xs text-muted-foreground"
                     >
-                      Ó {extra.frequency}
-                    </span>
+                      {`Ó ${extra.frequency}`}
+                    </TruncatedText>
                   ))}
                   <span className="block truncate text-[10px] text-muted-foreground/70">
                     {item.intervals
@@ -436,13 +424,23 @@ function ComponentsTable({
                   </span>
                 </TableCell>
                 <TableCell className={COL.applied}>
-                  <span className="block truncate">{computed.applied}</span>
+                  <TruncatedText>{computed.applied}</TruncatedText>
                   {computed.appliedSub && (
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {counterSourcePrefix(item) ?? "Padre"}:{" "}
-                      {computed.appliedSub}
-                    </span>
+                    <TruncatedText className="text-xs text-muted-foreground">
+                      {`${counterSourcePrefix(item) ?? "Padre"}: ${computed.appliedSub}`}
+                    </TruncatedText>
                   )}
+                  {computed.extras.map((extra, i) => {
+                    const extraPrefix = counterSourcePrefix(item, extra.unit);
+                    return extra.applied ? (
+                      <TruncatedText
+                        key={i}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {`${extraPrefix ? `${extraPrefix}: ` : ""}${extra.applied}`}
+                      </TruncatedText>
+                    ) : null;
+                  })}
                 </TableCell>
                 <TableCell className={cn(COL.since, "truncate")}>
                   {(item.computed?.intervals ?? []).map((iv, i) => (
@@ -459,15 +457,15 @@ function ComponentsTable({
                     </span>
                   ))}
                 </TableCell>
-                <TableCell className={cn(COL.next, "truncate")}>
-                  <span className="block truncate">{computed.next}</span>
+                <TableCell className={COL.next}>
+                  <TruncatedText>{computed.next}</TruncatedText>
                   {computed.extras.map((extra, i) => (
-                    <span
+                    <TruncatedText
                       key={i}
-                      className="block truncate text-xs text-muted-foreground"
+                      className="text-xs text-muted-foreground"
                     >
                       {extra.next}
-                    </span>
+                    </TruncatedText>
                   ))}
                 </TableCell>
                 <TableCell className={COL.remaining}>

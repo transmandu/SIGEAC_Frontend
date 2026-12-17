@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, FileWarning, PackageCheck } from "lucide-react";
+import { Check, FileWarning, Info, PackageCheck } from "lucide-react";
 
 import { Dialog } from "@/components/ui/dialog";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
@@ -11,11 +11,13 @@ import { CheckboxCard } from "@/components/forms/mantenimiento/almacen/_componen
 import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
 import { FilePickerField } from "@/components/misc/FilePickerField";
 import { TagBadge } from "@/components/misc/TagBadge";
+import { UnavailableDocumentReasonSelect } from "@/components/misc/UnavailableDocumentReasonSelect";
 import { PanelSection } from "@/components/forms/PanelSection";
 import {
   useConsignRequirementDocuments,
   type RequirementConsignment,
 } from "@/actions/mantenimiento/almacen/inventario/articulos/actions";
+import { useAuth } from "@/contexts/AuthContext";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { cn } from "@/lib/utils";
 import type { TransitArticle } from "@/types/purchase";
@@ -28,7 +30,22 @@ interface Props {
   onCompleted: () => void | Promise<void>;
 }
 
-type ConsignmentState = Record<number, { file?: File; isPhysical: boolean }>;
+const PURCHASING_ROLES = [
+  "SUPERUSER",
+  "JEFE_COMPRAS",
+  "ANALISTA_COMPRAS",
+  "ASISTENTE_COMPRAS",
+];
+
+type ConsignmentState = Record<
+  number,
+  {
+    file?: File;
+    isPhysical: boolean;
+    isUnavailable: boolean;
+    unavailableReason: string;
+  }
+>;
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_TYPES = [
@@ -51,7 +68,11 @@ export function PendingDocumentsDialog({
   onCompleted,
 }: Props) {
   const { selectedCompany } = useCompanyStore();
+  const { user } = useAuth();
   const { consignRequirementDocuments } = useConsignRequirementDocuments();
+  const canMarkUnavailable = (user?.roles ?? []).some((role) =>
+    PURCHASING_ROLES.includes(role.name),
+  );
 
   const [consignments, setConsignments] = useState<ConsignmentState>({});
 
@@ -63,8 +84,13 @@ export function PendingDocumentsDialog({
     setConsignments((prev) => ({
       ...prev,
       [requirementId]: {
-        ...prev[requirementId],
         isPhysical: prev[requirementId]?.isPhysical ?? false,
+        isUnavailable: file
+          ? false
+          : (prev[requirementId]?.isUnavailable ?? false),
+        unavailableReason: file
+          ? ""
+          : (prev[requirementId]?.unavailableReason ?? ""),
         file,
       },
     }));
@@ -72,11 +98,49 @@ export function PendingDocumentsDialog({
   const setPhysical = (requirementId: number, isPhysical: boolean) =>
     setConsignments((prev) => ({
       ...prev,
-      [requirementId]: { ...prev[requirementId], isPhysical },
+      [requirementId]: {
+        ...prev[requirementId],
+        isPhysical,
+        isUnavailable: isPhysical
+          ? false
+          : (prev[requirementId]?.isUnavailable ?? false),
+        unavailableReason: isPhysical
+          ? ""
+          : (prev[requirementId]?.unavailableReason ?? ""),
+      },
+    }));
+
+  const setUnavailable = (requirementId: number, isUnavailable: boolean) =>
+    setConsignments((prev) => ({
+      ...prev,
+      [requirementId]: {
+        file: isUnavailable ? undefined : prev[requirementId]?.file,
+        isPhysical: isUnavailable
+          ? false
+          : (prev[requirementId]?.isPhysical ?? false),
+        isUnavailable,
+        unavailableReason: isUnavailable
+          ? (prev[requirementId]?.unavailableReason ?? "")
+          : "",
+      },
+    }));
+
+  const setUnavailableReason = (requirementId: number, reason: string) =>
+    setConsignments((prev) => ({
+      ...prev,
+      [requirementId]: {
+        file: undefined,
+        isPhysical: false,
+        isUnavailable: true,
+        unavailableReason: reason,
+      },
     }));
 
   const isResolved = (requirementId: number) => {
     const entry = consignments[requirementId];
+    if (entry?.isUnavailable) {
+      return entry.unavailableReason.trim().length >= 5;
+    }
     return !!entry?.file || !!entry?.isPhysical;
   };
 
@@ -96,13 +160,18 @@ export function PendingDocumentsDialog({
   const handleConfirm = async () => {
     if (!selectedCompany?.slug || !allResolved) return;
 
-    const payload: RequirementConsignment[] = pendingRequirements.map(
-      (req) => ({
+    const payload: RequirementConsignment[] = pendingRequirements.map((req) => {
+      const entry = consignments[req.id];
+      return {
         requirementId: req.id,
-        file: consignments[req.id]?.file,
-        isPhysical: consignments[req.id]?.isPhysical ?? false,
-      }),
-    );
+        file: entry?.isUnavailable ? undefined : entry?.file,
+        isPhysical: entry?.isUnavailable ? false : (entry?.isPhysical ?? false),
+        isUnavailable: entry?.isUnavailable ?? false,
+        unavailableReason: entry?.isUnavailable
+          ? entry.unavailableReason.trim()
+          : undefined,
+      };
+    });
 
     try {
       await consignRequirementDocuments.mutateAsync({
@@ -140,8 +209,8 @@ export function PendingDocumentsDialog({
               <CopyPartNumberButton value={article.part_number} />
             </span>{" "}
             no puede pasar a recepción hasta consignar la documentación exigida
-            en la requisición. Suba cada documento o marque su recepción en
-            físico.
+            en la requisición. Suba cada documento, marque su recepción en
+            físico o indique si no se puede obtener.
           </>
         }
         footer={
@@ -189,13 +258,21 @@ export function PendingDocumentsDialog({
                 className={cn(
                   "transition-colors duration-200",
                   resolved &&
-                    "border-emerald-300/70 dark:border-emerald-700/40",
+                    (entry?.isUnavailable
+                      ? "border-slate-300/80 dark:border-slate-600/60"
+                      : "border-emerald-300/70 dark:border-emerald-700/40"),
                 )}
                 action={
                   resolved ? (
-                    <TagBadge tone="emerald" icon={Check}>
-                      Listo
-                    </TagBadge>
+                    entry?.isUnavailable ? (
+                      <TagBadge tone="slate" icon={Info}>
+                        No disponible
+                      </TagBadge>
+                    ) : (
+                      <TagBadge tone="emerald" icon={Check}>
+                        Listo
+                      </TagBadge>
+                    )
                   ) : undefined
                 }
               >
@@ -206,17 +283,47 @@ export function PendingDocumentsDialog({
                     acceptedTypes={ACCEPTED_TYPES}
                     typesLabel="PDF o imagen"
                     maxBytes={MAX_FILE_BYTES}
-                    disabled={busy}
+                    disabled={busy || entry?.isUnavailable}
                   />
 
                   <CheckboxCard
                     id={`physical-${req.id}`}
                     checked={entry?.isPhysical ?? false}
                     onCheckedChange={(checked) => setPhysical(req.id, checked)}
-                    disabled={busy}
+                    disabled={busy || entry?.isUnavailable}
                     label="Documento recibido en físico"
                     description="Sirve como constancia cuando no hay archivo que subir."
                   />
+
+                  {canMarkUnavailable && (
+                    <>
+                      <CheckboxCard
+                        id={`unavailable-${req.id}`}
+                        checked={entry?.isUnavailable ?? false}
+                        onCheckedChange={(checked) =>
+                          setUnavailable(req.id, checked)
+                        }
+                        disabled={busy}
+                        label="No se puede obtener"
+                        description="Indica que no es posible obtener este documento. Quedará registrado con su motivo."
+                      />
+
+                      {entry?.isUnavailable && (
+                        <div className="space-y-1">
+                          <UnavailableDocumentReasonSelect
+                            disabled={busy}
+                            value={entry.unavailableReason}
+                            onChange={(reason) =>
+                              setUnavailableReason(req.id, reason)
+                            }
+                          />
+                          <p className="text-[11px] text-muted-foreground">
+                            El motivo quedará visible en recepción e incoming.
+                          </p>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
               </PanelSection>
             );

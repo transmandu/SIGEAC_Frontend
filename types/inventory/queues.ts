@@ -37,13 +37,14 @@ export type IncomingBlockingReason =
   | "MISSING_PURCHASE_ORDER"
   | "MISSING_DOCUMENT_REQUIREMENTS"
   | "PENDING_DOCUMENTS"
-  | "MISSING_IDENTITY";
+  | "MISSING_IDENTITY"
+  | "UNAVAILABLE_DOCUMENTS";
 
 /** Lo que le falta al artículo para poder inspeccionarse. */
 export interface IncomingReadiness {
   ready: boolean;
   reasons: IncomingBlockingReason[];
-  /** Lo que falta de documentación en un consumible: no retiene, solo advierte. */
+  /** Advertencias no bloqueantes (consumibles sin doc. o docs marcados como no disponibles). */
   warnings?: IncomingBlockingReason[];
   has_purchase_order: boolean;
   /** La orden de compra tiene factura adjunta. */
@@ -55,6 +56,16 @@ export interface IncomingReadiness {
       name: string;
       regulation: string | null;
     } | null;
+  }[];
+  unavailable_documents?: {
+    id: number;
+    document_type: {
+      id: number;
+      name: string;
+      regulation: string | null;
+    } | null;
+    reason: string | null;
+    registered_by: string | null;
   }[];
 }
 

@@ -67,6 +67,9 @@ export type ArticleDocument = {
   file_path: string | null;
   file_url: string | null;
   is_physical: boolean;
+  is_unavailable?: boolean;
+  unavailable_reason?: string | null;
+  registered_by?: string | null;
 };
 
 /** Requerimiento documental de un artículo: tipo esperado + documentos consignados. */
