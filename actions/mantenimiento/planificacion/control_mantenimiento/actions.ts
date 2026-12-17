@@ -2,7 +2,7 @@ import type { ConfirmedReason } from "@/components/dialogs/mantenimiento/planifi
 import type { EditReasonValue } from "@/components/forms/mantenimiento/planificacion/EditReasonFields";
 import { invalidatePlanificationAudit } from "@/hooks/mantenimiento/planificacion/useGetPlanificationAuditStats";
 import axiosInstance from "@/lib/axios";
-import { MaintenanceControlItemInterval } from "@/types";
+import { MaintenanceControlItemInterval, PartCounterSource } from "@/types";
 import {
   useMutation,
   useQueryClient,
@@ -27,6 +27,7 @@ const invalidateCatalog = (queryClient: QueryClient) => {
 interface MaintenanceItemData {
   id?: number;
   maintenance_catalog_service_id?: number;
+  counter_source?: PartCounterSource;
   description: string;
   declared_description?: string;
   applied_date?: string;

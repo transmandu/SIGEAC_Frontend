@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import LoadingPage from "@/components/misc/LoadingPage";
 import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -45,6 +46,11 @@ import {
 } from "@/lib/maintenanceControlCalc";
 import { comparePartsByOrder, partTypeLabel } from "@/lib/maintenancePartTypes";
 import { FormSection } from "@/components/forms/mantenimiento/planificacion/_theme";
+import {
+  counterSourcePrefix,
+  partCountersFor,
+  partHasTso,
+} from "@/components/forms/mantenimiento/planificacion/_shared";
 import { MaintenanceAircraftPart, MaintenanceControlItem } from "@/types";
 import { cn } from "@/lib/utils";
 import { RecordAuditHistory } from "@/components/planificacion/auditoria/RecordAuditHistory";
@@ -292,6 +298,7 @@ function ItemActionCell({
 function MaintenanceItemsTable({
   items,
   aircraft,
+  part,
   emptyLabel,
   company,
   realAircraftId,
@@ -300,6 +307,7 @@ function MaintenanceItemsTable({
 }: {
   items: MaintenanceControlItem[];
   aircraft: { flight_hours: number | string; flight_cycles: number | string };
+  part?: MaintenanceAircraftPart | null;
   emptyLabel: string;
   company: string;
   realAircraftId: number | string;
@@ -405,38 +413,56 @@ function MaintenanceItemsTable({
                       una línea pequeña por intervalo: la fecha ocupa el mismo
                       lugar, del mismo tamaño, y se reserva una línea vacía por
                       cada intervalo que falte. */}
-                    {computed.extras.length === 0 ? (
-                      <div className="relative">
-                        <span className="block truncate">
-                          {computed.appliedPrimary}
-                        </span>
-                        {computed.appliedSecondary && (
-                          <span className="absolute left-0 top-full block w-full truncate text-muted-foreground">
-                            {computed.appliedSecondary}
+                    {(() => {
+                      const sourcePrefix = counterSourcePrefix(item);
+                      const showSource =
+                        sourcePrefix && computed.appliedPrimary !== "—";
+
+                      return computed.extras.length === 0 ? (
+                        <div className="relative">
+                          {showSource && (
+                            <span className="pointer-events-none absolute bottom-full left-0 text-[10px] font-medium uppercase leading-none text-muted-foreground">
+                              {sourcePrefix}:
+                            </span>
+                          )}
+                          <span className="block truncate">
+                            {computed.appliedPrimary}
                           </span>
-                        )}
-                      </div>
-                    ) : (
-                      <>
-                        <span className="block truncate">
-                          {computed.appliedPrimary}
-                        </span>
-                        {computed.extras.map((_, i) => (
-                          <span
-                            key={i}
-                            className={cn(
-                              "block truncate text-xs text-muted-foreground",
-                              !(i === 0 && computed.appliedSecondary) &&
-                                "invisible",
+                          {computed.appliedSecondary && (
+                            <span className="absolute left-0 top-full block w-full truncate text-muted-foreground">
+                              {computed.appliedSecondary}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <>
+                          <div className="relative">
+                            {showSource && (
+                              <span className="pointer-events-none absolute bottom-full left-0 text-[10px] font-medium uppercase leading-none text-muted-foreground">
+                                {sourcePrefix}:
+                              </span>
                             )}
-                          >
-                            {i === 0 && computed.appliedSecondary
-                              ? computed.appliedSecondary
-                              : " "}
-                          </span>
-                        ))}
-                      </>
-                    )}
+                            <span className="block truncate">
+                              {computed.appliedPrimary}
+                            </span>
+                          </div>
+                          {computed.extras.map((_, i) => (
+                            <span
+                              key={i}
+                              className={cn(
+                                "block truncate text-xs text-muted-foreground",
+                                !(i === 0 && computed.appliedSecondary) &&
+                                  "invisible",
+                              )}
+                            >
+                              {i === 0 && computed.appliedSecondary
+                                ? computed.appliedSecondary
+                                : " "}
+                            </span>
+                          ))}
+                        </>
+                      );
+                    })()}
                   </TableCell>
                   <TableCell className={cn(COL.next, "truncate")}>
                     <span className="block truncate">{computed.next}</span>
@@ -528,14 +554,25 @@ function MaintenanceItemsTable({
                     />
                   </TableCell>
                   <TableCell className={COL.actions}>
-                    <ItemActionCell
-                      item={item}
-                      company={company}
-                      aircraftId={realAircraftId}
-                      defaultHours={Number(aircraft.flight_hours ?? 0)}
-                      defaultCycles={Number(aircraft.flight_cycles ?? 0)}
-                      controlRetired={controlRetired}
-                    />
+                    {(() => {
+                      const counters =
+                        part && item.counter_source === "TSO"
+                          ? partCountersFor(part, "TSO")
+                          : {
+                              hours: Number(aircraft.flight_hours ?? 0),
+                              cycles: Number(aircraft.flight_cycles ?? 0),
+                            };
+                      return (
+                        <ItemActionCell
+                          item={item}
+                          company={company}
+                          aircraftId={realAircraftId}
+                          defaultHours={counters.hours}
+                          defaultCycles={counters.cycles}
+                          controlRetired={controlRetired}
+                        />
+                      );
+                    })()}
                   </TableCell>
                 </TableRow>
               );
@@ -775,6 +812,13 @@ const MaintenanceControlDetailPage = () => {
                         : undefined
                     }
                   />
+                  {p?.time_since_overhaul !== undefined &&
+                    p?.time_since_overhaul !== null && (
+                      <InfoItem
+                        label="TSO"
+                        value={`${fmtNumber(Number(p.time_since_overhaul))} hrs`}
+                      />
+                    )}
                   <InfoItem
                     label="CSN"
                     value={
@@ -784,6 +828,13 @@ const MaintenanceControlDetailPage = () => {
                         : undefined
                     }
                   />
+                  {p?.cycles_since_overhaul !== undefined &&
+                    p?.cycles_since_overhaul !== null && (
+                      <InfoItem
+                        label="CSO"
+                        value={fmtNumber(Number(p.cycles_since_overhaul))}
+                      />
+                    )}
                 </InfoSection>
               );
             })}
@@ -937,6 +988,7 @@ const MaintenanceControlDetailPage = () => {
                           currentCycles={Number(
                             part.aircraft_part?.cycles_since_new ?? 0,
                           )}
+                          hasTso={partHasTso(part.aircraft_part)}
                         />
                       )}
                     </div>
@@ -945,6 +997,7 @@ const MaintenanceControlDetailPage = () => {
                   {wrap(
                     <MaintenanceItemsTable
                       items={partItems}
+                      part={part.aircraft_part}
                       // Las horas/ciclos "actuales" de un servicio de parte son
                       // los de la PARTE (TSN/CSN), no los totales de la aeronave —
                       // una parte más nueva que el avión no puede medirse contra

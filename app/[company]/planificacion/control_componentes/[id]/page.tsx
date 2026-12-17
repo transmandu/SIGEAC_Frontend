@@ -62,6 +62,11 @@ import {
   FormSection,
   selectTriggerClass,
 } from "@/components/forms/mantenimiento/planificacion/_theme";
+import {
+  counterSourcePrefix,
+  partCountersFor,
+  partHasTso,
+} from "@/components/forms/mantenimiento/planificacion/_shared";
 import { ComponentControlItem, MaintenanceAircraftPart } from "@/types";
 import { cn } from "@/lib/utils";
 import { RecordAuditHistory } from "@/components/planificacion/auditoria/RecordAuditHistory";
@@ -312,6 +317,7 @@ function ComponentsTable({
   items,
   parentHours,
   parentCycles,
+  part,
   emptyLabel,
   company,
   aircraftId,
@@ -321,6 +327,7 @@ function ComponentsTable({
   items: ComponentControlItem[];
   parentHours: number;
   parentCycles: number;
+  part?: MaintenanceAircraftPart;
   emptyLabel: string;
   company: string;
   aircraftId: number | string;
@@ -432,7 +439,7 @@ function ComponentsTable({
                   <span className="block truncate">{computed.applied}</span>
                   {computed.appliedSub && (
                     <span className="block truncate text-xs text-muted-foreground">
-                      Padre: {computed.appliedSub}
+                      {counterSourcePrefix(item) ?? "Padre"}: {computed.appliedSub}
                     </span>
                   )}
                 </TableCell>
@@ -532,14 +539,22 @@ function ComponentsTable({
                   />
                 </TableCell>
                 <TableCell className={COL.actions}>
-                  <ItemActionCell
-                    item={item}
-                    company={company}
-                    aircraftId={aircraftId}
-                    parentHours={parentHours}
-                    parentCycles={parentCycles}
-                    controlRetired={controlRetired}
-                  />
+                  {(() => {
+                    const counters =
+                      part && item.counter_source === "TSO"
+                        ? partCountersFor(part, "TSO")
+                        : { hours: parentHours, cycles: parentCycles };
+                    return (
+                      <ItemActionCell
+                        item={item}
+                        company={company}
+                        aircraftId={aircraftId}
+                        parentHours={counters.hours}
+                        parentCycles={counters.cycles}
+                        controlRetired={controlRetired}
+                      />
+                    );
+                  })()}
                 </TableCell>
               </TableRow>
             );
@@ -799,6 +814,12 @@ const ComponentControlDetailPage = () => {
                       : undefined
                   }
                 />
+                {part.time_since_overhaul != null && (
+                  <InfoItem
+                    label="TSO"
+                    value={`${fmtNumber(Number(part.time_since_overhaul))} hrs`}
+                  />
+                )}
                 <InfoItem
                   label="CSN"
                   value={
@@ -807,6 +828,12 @@ const ComponentControlDetailPage = () => {
                       : undefined
                   }
                 />
+                {part.cycles_since_overhaul != null && (
+                  <InfoItem
+                    label="CSO"
+                    value={fmtNumber(Number(part.cycles_since_overhaul))}
+                  />
+                )}
               </InfoSection>
             ))}
           </div>
@@ -928,6 +955,7 @@ const ComponentControlDetailPage = () => {
                         sectionLabel={label}
                         currentHours={Number(part.time_since_new ?? 0)}
                         currentCycles={Number(part.cycles_since_new ?? 0)}
+                        hasTso={partHasTso(part)}
                       />
                     )}
                   </div>
@@ -938,6 +966,7 @@ const ComponentControlDetailPage = () => {
                     items={filtered.filter(
                       (i) => String(i.aircraft_part_id) === partId,
                     )}
+                    part={part}
                     parentHours={Number(part.time_since_new ?? 0)}
                     parentCycles={Number(part.cycles_since_new ?? 0)}
                     emptyLabel="Ningún componente de esta parte coincide con el filtro."

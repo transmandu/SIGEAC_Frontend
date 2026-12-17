@@ -7,6 +7,7 @@ import {
   ComponentLimitKind,
   ControlItemFlag,
   MaintenanceCountingMethod,
+  PartCounterSource,
 } from "@/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -24,6 +25,7 @@ export interface ComponentIntervalData {
 export interface ComponentItemData {
   id?: number;
   aircraft_part_id?: number | null;
+  counter_source?: PartCounterSource;
   maintenance_catalog_service_id?: number | null;
   maintenance_provider_id?: string;
   never_performed?: boolean;

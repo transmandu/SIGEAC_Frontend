@@ -62,7 +62,11 @@ import {
   useUpdateComponentControl,
 } from "@/actions/mantenimiento/planificacion/control_componentes/actions";
 import { CreateMaintenanceProviderDialog } from "@/components/dialogs/mantenimiento/planificacion/CreateMaintenanceProviderDialog";
-import { ComponentAction, ComponentControl, ControlItemFlag } from "@/types";
+import {
+  ComponentAction,
+  ComponentControl,
+  ControlItemFlag,
+} from "@/types";
 import { CONTROL_ITEM_FLAGS } from "@/lib/controlItemFlags";
 import {
   appliedDateOf,
@@ -86,8 +90,10 @@ import {
   AircraftSelect,
   CatalogManualField,
   CompactDateField,
+  CounterSourceSwitch,
   FUSELAGE,
   NumericInput,
+  ParentOption,
   ProviderSelect,
   RemainingPercentageField,
   useParentOptions,
@@ -163,6 +169,7 @@ const itemSchema = z.object({
   // deja como está); en una fila nueva lo exige el superRefine de abajo.
   applied_date: z.date().optional(),
   remaining_percentage: optionalPercentage,
+  counter_source: z.enum(["TSN", "TSO"]).optional(),
   intervals: z.array(intervalSchema).min(1, "Agregue al menos un intervalo"),
 });
 
@@ -607,12 +614,14 @@ function ComponentCard({
   arrayName,
   index,
   position,
+  part,
   onRemove,
 }: {
   control: Control<any>;
   arrayName: "items" | "part_items";
   index: number;
   position: number;
+  part?: ParentOption;
   onRemove: () => void;
 }) {
   const namePrefix = `${arrayName}.${index}`;
@@ -628,6 +637,10 @@ function ComponentCard({
   const description = useWatch({
     control,
     name: `${namePrefix}.description`,
+  }) as string;
+  const action = useWatch({
+    control,
+    name: `${namePrefix}.action`,
   }) as string;
   const neverPerformed =
     useWatch({ control, name: `${namePrefix}.never_performed` }) === true;
@@ -686,13 +699,30 @@ function ComponentCard({
         />
       </div>
 
-      <TextField
-        control={control}
-        name={`${namePrefix}.declared_description`}
-        label="Descripción en formatos"
-        placeholder="Cómo se redacta en la OT y los formatos INAC. Si se deja vacía se usa la descripción."
-        optional
-      />
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_200px]">
+        <TextField
+          control={control}
+          name={`${namePrefix}.declared_description`}
+          label="Descripción en formatos"
+          placeholder="Cómo se redacta en la OT y los formatos INAC. Si se deja vacía se usa la descripción."
+          optional
+        />
+        {part && (
+          <FormField
+            control={control}
+            name={`${namePrefix}.counter_source`}
+            render={({ field }) => (
+              <CounterSourceSwitch
+                value={field.value ?? "TSN"}
+                onChange={field.onChange}
+                units={usedMethods}
+                hasTso={part.hasTso}
+                lockedToTso={action === "OVERHAUL"}
+              />
+            )}
+          />
+        )}
+      </div>
 
       {/* El trabajo que arranca el conteo: qué se hizo, quién y cuándo. */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.5fr)_minmax(0,1.8fr)_minmax(0,130px)_minmax(0,100px)]">
@@ -928,6 +958,7 @@ function ComponentPartsSection({
                       arrayName="part_items"
                       index={row.index}
                       position={position}
+                      part={part}
                       onRemove={() => remove(row.index)}
                     />
                   )}
@@ -970,6 +1001,7 @@ function mapToFormItem(item: NonNullable<ComponentControl["items"]>[number]) {
     serial: item.serial,
     position: item.position ?? "",
     action: item.action,
+    counter_source: item.counter_source ?? ("TSN" as const),
     reference_document: item.reference_document ?? "",
     maintenance_provider_id: item.maintenance_provider_id
       ? String(item.maintenance_provider_id)
@@ -1118,6 +1150,11 @@ export default function CreateComponentControlForm({
             aircraft_part_id: item.aircraft_part_id
               ? Number(item.aircraft_part_id)
               : null,
+            counter_source: !item.aircraft_part_id
+              ? "TSN"
+              : item.action === "OVERHAUL"
+                ? "TSO"
+                : (item.counter_source ?? "TSN"),
             maintenance_provider_id: item.maintenance_provider_id || undefined,
             never_performed: item.never_performed ?? false,
             flags: item.flags ?? [],

@@ -6,6 +6,7 @@ import {
   DirectiveAuthority,
   DirectiveComplianceType,
   MaintenanceCountingMethod,
+  PartCounterSource,
 } from "@/types";
 import {
   useMutation,
@@ -30,6 +31,7 @@ export interface DirectiveIntervalData {
 export interface DirectiveItemData {
   id?: number;
   aircraft_part_id?: number | null;
+  counter_source?: PartCounterSource;
   maintenance_provider_id?: string;
   maintenance_catalog_service_id?: number | null;
   ad_number: string;

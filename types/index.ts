@@ -864,11 +864,14 @@ export type Retirable = {
 /** Banderas de un ítem de control; los códigos los define el backend (ControlItemFlag). */
 export type ControlItemFlag = "HAZARDOUS" | "EMERGENCY_EQUIPMENT";
 
+export type PartCounterSource = "TSN" | "TSO";
+
 export type ComponentControlItem = Retirable & {
   id?: number;
   component_control_id?: number;
   /** Motor/hélice del que cuelga; null = fuselaje. */
   aircraft_part_id?: number | string | null;
+  counter_source?: PartCounterSource;
   aircraft_part?: MaintenanceAircraftPart | null;
   maintenance_provider_id?: number | string | null;
   maintenance_provider?: MaintenanceProvider;
@@ -1012,6 +1015,7 @@ export type DirectiveControlItem = Retirable & {
   id?: number;
   directive_control_id?: number;
   aircraft_part_id?: number | string | null;
+  counter_source?: PartCounterSource;
   aircraft_part?: MaintenanceAircraftPart | null;
   maintenance_provider_id?: number | string | null;
   maintenance_provider?: MaintenanceProvider | null;
@@ -1060,6 +1064,7 @@ export type MaintenanceControlItem = Retirable & {
   maintenance_control_id?: number;
   /** Parte (motor/hélice...) a la que aplica; null = la aeronave. */
   aircraft_part_id?: number | null;
+  counter_source?: PartCounterSource;
   aircraft_part?: MaintenanceAircraftPart | null;
   maintenance_provider_id?: number | string | null;
   maintenance_provider?: MaintenanceProvider;
