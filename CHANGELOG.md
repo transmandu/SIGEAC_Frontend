@@ -1,3 +1,7 @@
+## v4.152.0 — 2026-12-17
+
+- feat: Include handling for unavailable documents in selection filters
+
 ## v4.151.0 — 2026-12-17
 
 - feat: Enhance document handling and UI for unavailable documents (#484)
