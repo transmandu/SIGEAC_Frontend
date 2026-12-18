@@ -50,26 +50,14 @@ type CalendarProps = {
   theme?: "dark" | "light";
 };
 
+// Mismos colores que los badges de estado de las actividades:
+// abierto = rojo, cerrado = verde, pendiente = ámbar.
 const eventStatus = {
-  // GREEN
+  // RED
   ABIERTO: {
     colorName: "abierto",
     lightColors: {
-      main: "#2ADE99", // rojo fuerte
-      container: "#B3FFCC",
-      onContainer: "#000",
-    },
-    darkColors: {
-      main: "#2ADE99", // rojo fuerte
-      container: "#B3FFCC",
-      onContainer: "#000",
-    },
-  },
-  // RED
-  CERRADO: {
-    colorName: "cerrado",
-    lightColors: {
-      main: "#FF1A1A", //
+      main: "#FF1A1A",
       container: "#FFA8A8",
       onContainer: "#000",
     },
@@ -79,17 +67,32 @@ const eventStatus = {
       onContainer: "#000",
     },
   },
+  // GREEN
+  CERRADO: {
+    colorName: "cerrado",
+    lightColors: {
+      main: "#2ADE99",
+      container: "#B3FFCC",
+      onContainer: "#000",
+    },
+    darkColors: {
+      main: "#2ADE99",
+      container: "#B3FFCC",
+      onContainer: "#000",
+    },
+  },
+  // AMBER
   PENDIENTE: {
     colorName: "pendiente",
     lightColors: {
-      main: "#10b981", // verde
-      container: "#d1fae5",
-      onContainer: "#064e3b",
+      main: "#F59E0B",
+      container: "#FDE68A",
+      onContainer: "#000",
     },
     darkColors: {
-      main: "#6ee7b7",
-      container: "#064e3b",
-      onContainer: "#d1fae5",
+      main: "#FCD34D",
+      container: "#78350F",
+      onContainer: "#FEF3C7",
     },
   },
 };
