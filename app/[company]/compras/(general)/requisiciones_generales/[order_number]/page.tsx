@@ -28,6 +28,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useUpdateRequisitionStatus } from "@/actions/mantenimiento/compras/requisiciones/actions";
 import { cn } from "@/lib/utils";
+import { SubstitutionFlowItem } from "@/app/[company]/compras/_components/SubstitutionFlowItem";
 import RequisitionActions from "./_components/RequisitionActions";
 import InfoSection from "./_components/InfoSection";
 import { RequisitionObservationsTrigger } from "@/components/misc/RequisitionObservationsTrigger";
@@ -379,13 +380,11 @@ const RequisitionPage = () => {
           {/* ===================== GENERAL ARTICLES ===================== */}
           {generalArticles?.length > 0 &&
             (() => {
-              const labelById = new Map<number, string>();
+              const byId = new Map<number, any>();
               const substitutedIds = new Set<number>();
 
               for (const item of generalArticles) {
-                if (item.id && item.description) {
-                  labelById.set(Number(item.id), item.description);
-                }
+                if (item.id) byId.set(Number(item.id), item);
                 if (item.replaced_article_requisition_id) {
                   substitutedIds.add(
                     Number(item.replaced_article_requisition_id),
@@ -395,25 +394,48 @@ const RequisitionPage = () => {
 
               return (
                 <div className="w-full space-y-2.5 md:px-6 lg:px-8">
-                  {generalArticles.map((article: any, idx: number) => (
-                    <GeneralArticleCard
-                      key={idx}
-                      article={article}
-                      onImageClick={setOpenImage}
-                      requisitionStatus={data?.status}
-                      requisitionId={data?.id}
-                      replacedLabel={
-                        article.replaced_article_requisition_id
-                          ? (labelById.get(
-                              Number(article.replaced_article_requisition_id),
-                            ) ?? null)
-                          : null
+                  {generalArticles
+                    .filter(
+                      (article: any) =>
+                        !article.id || !substitutedIds.has(Number(article.id)),
+                    )
+                    .map((article: any, idx: number) => {
+                      const replaced = article.replaced_article_requisition_id
+                        ? byId.get(
+                            Number(article.replaced_article_requisition_id),
+                          )
+                        : undefined;
+
+                      const card = (
+                        <GeneralArticleCard
+                          key={article.id ?? idx}
+                          article={article}
+                          onImageClick={setOpenImage}
+                          requisitionStatus={data?.status}
+                          requisitionId={data?.id}
+                          replacedLabel={replaced?.description ?? null}
+                        />
+                      );
+
+                      if (replaced) {
+                        return (
+                          <SubstitutionFlowItem
+                            key={`sub-${article.id ?? idx}`}
+                            className="mx-0"
+                            title={replaced.description || "Artículo"}
+                            category="General / Ferreteria"
+                            variant={replaced.variant_type}
+                            quantity={replaced.quantity}
+                            unitLabel={replaced.unit?.label}
+                            priority={replaced.priority}
+                          >
+                            {card}
+                          </SubstitutionFlowItem>
+                        );
                       }
-                      isSubstituted={
-                        !!article.id && substitutedIds.has(Number(article.id))
-                      }
-                    />
-                  ))}
+
+                      return card;
+                    })}
                 </div>
               );
             })()}

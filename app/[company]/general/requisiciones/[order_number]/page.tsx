@@ -32,6 +32,7 @@ import {
 
 import { useDeleteRequisition } from "@/actions/mantenimiento/compras/requisiciones/actions";
 import { canDeleteGeneralRequisition } from "@/app/[company]/general/requisiciones/_components/GeneralRequisitionRowActions";
+import { SubstitutionFlowItem } from "@/app/[company]/compras/_components/SubstitutionFlowItem";
 import { TransitUpdatesReadOnlyDialog } from "@/components/dialogs/mantenimiento/almacen/TransitUpdatesReadOnlyDialog";
 import { RequisitionObservationsTrigger } from "@/components/misc/RequisitionObservationsTrigger";
 import DownloadRequisitionPdfDialog from "@/components/dialogs/mantenimiento/compras/DownloadRequisitionPdfDialog";
@@ -2015,24 +2016,34 @@ const RequisitionPage = () => {
             </div>
 
             {(() => {
-              const allAero = batches.flatMap((b) => getBatchArticles(b));
-              const aeroLabelById = new Map<number, string>();
+              const flatAero = batches.flatMap((batch) =>
+                getBatchArticles(batch).map((article) => ({
+                  article,
+                  batchId: batch.id,
+                  batchName: batch.name,
+                  batchCategory: batch.category,
+                })),
+              );
+              const aeroById = new Map<
+                number,
+                { article: any; batchName?: string; batchCategory?: string }
+              >();
               const aeroSubIds = new Set<number>();
-              for (const item of allAero) {
-                if (item.id && item.article_part_number) {
-                  aeroLabelById.set(Number(item.id), item.article_part_number);
+              for (const entry of flatAero) {
+                if (entry.article.id) {
+                  aeroById.set(Number(entry.article.id), entry);
                 }
-                if (item.replaced_article_requisition_id) {
-                  aeroSubIds.add(Number(item.replaced_article_requisition_id));
+                if (entry.article.replaced_article_requisition_id) {
+                  aeroSubIds.add(
+                    Number(entry.article.replaced_article_requisition_id),
+                  );
                 }
               }
 
-              const genLabelById = new Map<number, string>();
+              const genById = new Map<number, any>();
               const genSubIds = new Set<number>();
               for (const item of generalArticles) {
-                if (item.id && item.description) {
-                  genLabelById.set(Number(item.id), item.description);
-                }
+                if (item.id) genById.set(Number(item.id), item);
                 if (item.replaced_article_requisition_id) {
                   genSubIds.add(Number(item.replaced_article_requisition_id));
                 }
@@ -2040,53 +2051,106 @@ const RequisitionPage = () => {
 
               return (
                 <div className="w-full space-y-2.5 md:px-6 lg:px-8">
-                  {batches.map((batch, batchIdx) =>
-                    getBatchArticles(batch).map((article, idx) => (
-                      <AeronauticalArticleCard
-                        key={`batch-${batch.id ?? batchIdx}-${article.id ?? idx}`}
-                        article={article}
-                        batchName={batch.name}
-                        batchCategory={batch.category}
-                        onImageClick={setViewerImage}
-                        requisitionStatus={data.status}
-                        requisitionId={data.id}
-                        showJourney={!isExternalReadOnly}
-                        hasReceptionAccess={hasReceptionAccess}
-                        replacedLabel={
-                          article.replaced_article_requisition_id
-                            ? (aeroLabelById.get(
-                                Number(article.replaced_article_requisition_id),
-                              ) ?? null)
-                            : null
-                        }
-                        isSubstituted={
-                          !!article.id && aeroSubIds.has(Number(article.id))
-                        }
-                      />
-                    )),
-                  )}
-
-                  {generalArticles.map((article) => (
-                    <GeneralArticleCard
-                      key={article.id}
-                      article={article}
-                      onImageClick={setViewerImage}
-                      requisitionStatus={data.status}
-                      requisitionId={data.id}
-                      showJourney={!isExternalReadOnly}
-                      hasReceptionAccess={hasReceptionAccess}
-                      replacedLabel={
+                  {flatAero
+                    .filter(
+                      ({ article }) =>
+                        !article.id || !aeroSubIds.has(Number(article.id)),
+                    )
+                    .map(({ article, batchId, batchName, batchCategory }, idx) => {
+                      const replacedEntry =
                         article.replaced_article_requisition_id
-                          ? (genLabelById.get(
+                          ? aeroById.get(
                               Number(article.replaced_article_requisition_id),
-                            ) ?? null)
-                          : null
+                            )
+                          : undefined;
+
+                      const card = (
+                        <AeronauticalArticleCard
+                          key={`batch-${batchId ?? idx}-${article.id ?? idx}`}
+                          article={article}
+                          batchName={batchName}
+                          batchCategory={batchCategory}
+                          onImageClick={setViewerImage}
+                          requisitionStatus={data.status}
+                          requisitionId={data.id}
+                          showJourney={!isExternalReadOnly}
+                          hasReceptionAccess={hasReceptionAccess}
+                          replacedLabel={
+                            replacedEntry?.article.article_part_number ?? null
+                          }
+                        />
+                      );
+
+                      if (replacedEntry) {
+                        const orig = replacedEntry.article;
+                        return (
+                          <SubstitutionFlowItem
+                            key={`aero-sub-${article.id ?? idx}`}
+                            className="mx-0"
+                            title={replacedEntry.batchName || "Artículo"}
+                            category={replacedEntry.batchCategory}
+                            partNumber={orig.article_part_number}
+                            altPartNumber={orig.article_alt_part_number}
+                            quantity={orig.quantity}
+                            unitLabel={
+                              isUnitaryCategory(replacedEntry.batchCategory)
+                                ? UNITARY_UNIT_LABEL
+                                : orig.unit?.label
+                            }
+                            priority={orig.priority}
+                          >
+                            {card}
+                          </SubstitutionFlowItem>
+                        );
                       }
-                      isSubstituted={
-                        !!article.id && genSubIds.has(Number(article.id))
+
+                      return card;
+                    })}
+
+                  {generalArticles
+                    .filter(
+                      (article) =>
+                        !article.id || !genSubIds.has(Number(article.id)),
+                    )
+                    .map((article) => {
+                      const replaced = article.replaced_article_requisition_id
+                        ? genById.get(
+                            Number(article.replaced_article_requisition_id),
+                          )
+                        : undefined;
+
+                      const card = (
+                        <GeneralArticleCard
+                          key={article.id}
+                          article={article}
+                          onImageClick={setViewerImage}
+                          requisitionStatus={data.status}
+                          requisitionId={data.id}
+                          showJourney={!isExternalReadOnly}
+                          hasReceptionAccess={hasReceptionAccess}
+                          replacedLabel={replaced?.description ?? null}
+                        />
+                      );
+
+                      if (replaced) {
+                        return (
+                          <SubstitutionFlowItem
+                            key={`gen-sub-${article.id}`}
+                            className="mx-0"
+                            title={replaced.description || "Artículo"}
+                            category="General / Ferreteria"
+                            variant={replaced.variant_type}
+                            quantity={replaced.quantity}
+                            unitLabel={replaced.unit?.label}
+                            priority={replaced.priority}
+                          >
+                            {card}
+                          </SubstitutionFlowItem>
+                        );
                       }
-                    />
-                  ))}
+
+                      return card;
+                    })}
                 </div>
               );
             })()}

@@ -26,6 +26,11 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useUpdateRequisitionStatus } from "@/actions/mantenimiento/compras/requisiciones/actions";
 import { cn } from "@/lib/utils";
+import {
+  isUnitaryCategory,
+  UNITARY_UNIT_LABEL,
+} from "@/lib/purchases/requisition-measure";
+import { SubstitutionFlowItem } from "@/app/[company]/compras/_components/SubstitutionFlowItem";
 import RequisitionActions from "./_components/RequisitionActions";
 import InfoSection from "./_components/InfoSection";
 import { RequisitionObservationsTrigger } from "@/components/misc/RequisitionObservationsTrigger";
@@ -366,58 +371,98 @@ const RequisitionPage = () => {
 
           {/* ===================== BATCH ===================== */}
           {(() => {
-            const allArticles = batches.flatMap(
-              (b: any) => b.batch_articles ?? [],
+            const flatEntries = batches.flatMap((batch: any) =>
+              (batch.batch_articles ?? []).map((article: any) => ({
+                article,
+                batchName: batch.name,
+                batchCategory: batch.category,
+              })),
             );
-            const labelById = new Map<number, string>();
+            const entryById = new Map<
+              number,
+              { article: any; batchName: string; batchCategory?: string }
+            >();
             const substitutedIds = new Set<number>();
 
-            for (const item of allArticles) {
-              if (item.id && item.article_part_number) {
-                labelById.set(Number(item.id), item.article_part_number);
+            for (const entry of flatEntries) {
+              if (entry.article.id) {
+                entryById.set(Number(entry.article.id), entry);
               }
-              if (item.replaced_article_requisition_id) {
+              if (entry.article.replaced_article_requisition_id) {
                 substitutedIds.add(
-                  Number(item.replaced_article_requisition_id),
+                  Number(entry.article.replaced_article_requisition_id),
                 );
               }
             }
 
             return (
               <div className="w-full space-y-2.5 md:px-6 lg:px-8">
-                {batches.map((batch: any, batchIdx: number) => (
-                  <div
-                    key={`${batch.name}-${batchIdx}`}
-                    className="space-y-2.5"
-                  >
-                    {(batch.batch_articles ?? []).map(
-                      (article: any, idx: number) => (
+                {flatEntries
+                  .filter(
+                    ({ article }: { article: any }) =>
+                      !article.id || !substitutedIds.has(Number(article.id)),
+                  )
+                  .map(
+                    (
+                      {
+                        article,
+                        batchName,
+                        batchCategory,
+                      }: {
+                        article: any;
+                        batchName: string;
+                        batchCategory?: string;
+                      },
+                      idx: number,
+                    ) => {
+                      const replacedEntry =
+                        article.replaced_article_requisition_id
+                          ? entryById.get(
+                              Number(article.replaced_article_requisition_id),
+                            )
+                          : undefined;
+
+                      const card = (
                         <ArticleCard
-                          key={`${article.article_part_number}-${idx}`}
+                          key={`${article.article_part_number}-${article.id ?? idx}`}
                           article={article}
-                          batchName={batch.name}
-                          batchCategory={batch.category}
+                          batchName={batchName}
+                          batchCategory={batchCategory}
                           onImageClick={setOpenImage}
                           requisitionStatus={data?.status}
                           requisitionId={data?.id}
                           replacedLabel={
-                            article.replaced_article_requisition_id
-                              ? (labelById.get(
-                                  Number(
-                                    article.replaced_article_requisition_id,
-                                  ),
-                                ) ?? null)
-                              : null
-                          }
-                          isSubstituted={
-                            !!article.id &&
-                            substitutedIds.has(Number(article.id))
+                            replacedEntry?.article.article_part_number ?? null
                           }
                         />
-                      ),
-                    )}
-                  </div>
-                ))}
+                      );
+
+                      if (replacedEntry) {
+                        const orig = replacedEntry.article;
+                        return (
+                          <SubstitutionFlowItem
+                            key={`sub-${article.id ?? idx}`}
+                            className="mx-0"
+                            title={replacedEntry.batchName || "Sin lote"}
+                            category={replacedEntry.batchCategory}
+                            partNumber={orig.article_part_number}
+                            altPartNumber={orig.article_alt_part_number}
+                            quantity={orig.quantity}
+                            unitLabel={
+                              isUnitaryCategory(replacedEntry.batchCategory)
+                                ? UNITARY_UNIT_LABEL
+                                : orig.unit?.label
+                            }
+                            priority={orig.priority}
+                          >
+                            {card}
+                          </SubstitutionFlowItem>
+                        );
+                      }
+
+                      return card;
+                    },
+                  )}
               </div>
             );
           })()}

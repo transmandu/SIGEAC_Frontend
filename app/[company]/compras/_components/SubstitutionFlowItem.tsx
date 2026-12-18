@@ -3,6 +3,7 @@ import { Repeat } from "lucide-react";
 
 import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 const PRIORITY_LABELS: Record<string, string> = {
   HIGH: "Alta",
@@ -20,6 +21,7 @@ interface SubstitutionFlowItemProps {
   quantity: string | number;
   unitLabel?: string | null;
   priority?: string | null;
+  className?: string;
   children: ReactNode;
 }
 
@@ -39,6 +41,7 @@ export function SubstitutionFlowItem({
   quantity,
   unitLabel,
   priority,
+  className,
   children,
 }: SubstitutionFlowItemProps) {
   const priorityLabel = priority
@@ -46,7 +49,7 @@ export function SubstitutionFlowItem({
     : null;
 
   return (
-    <div className="mx-3">
+    <div className={cn("mx-3", className)}>
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 bg-muted/25 px-3 py-1.5">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
