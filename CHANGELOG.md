@@ -1,3 +1,7 @@
+## v4.154.0 — 2026-12-18
+
+- feat: add flight log comparison and fixing functionality (#487)
+
 ## v4.153.0 — 2026-12-18
 
 - feat: add requisition observations feature and enhance quote management (#486)
