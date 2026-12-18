@@ -33,6 +33,7 @@ import {
 import { useDeleteRequisition } from "@/actions/mantenimiento/compras/requisiciones/actions";
 import { canDeleteGeneralRequisition } from "@/app/[company]/general/requisiciones/_components/GeneralRequisitionRowActions";
 import { TransitUpdatesReadOnlyDialog } from "@/components/dialogs/mantenimiento/almacen/TransitUpdatesReadOnlyDialog";
+import { RequisitionObservationsTrigger } from "@/components/misc/RequisitionObservationsTrigger";
 import DownloadRequisitionPdfDialog from "@/components/dialogs/mantenimiento/compras/DownloadRequisitionPdfDialog";
 import UpdateRequisitionPriorityDialog from "@/components/dialogs/mantenimiento/compras/UpdateRequisitionPriorityDialog";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
@@ -532,11 +533,13 @@ const ContextSection = ({
   icon: Icon,
   content,
   emptyMessage,
+  action,
 }: {
   title: string;
   icon: typeof FileText;
   content?: string | null;
   emptyMessage: string;
+  action?: React.ReactNode;
 }) => (
   <div className="relative flex h-full min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-700/60 dark:bg-slate-900/60">
     <div className="mb-3 flex shrink-0 items-center gap-3 select-none">
@@ -544,6 +547,7 @@ const ContextSection = ({
         {title}
       </span>
       <div className="h-px flex-1 bg-border/50" />
+      {action}
     </div>
 
     <div className="flex h-25 items-center justify-center overflow-y-auto sm:h-30">
@@ -699,6 +703,8 @@ const AeronauticalArticleCard = ({
   requisitionId,
   showJourney = true,
   hasReceptionAccess,
+  replacedLabel,
+  isSubstituted,
 }: {
   article: any;
   batchName?: string;
@@ -708,6 +714,8 @@ const AeronauticalArticleCard = ({
   requisitionId?: number;
   showJourney?: boolean;
   hasReceptionAccess: boolean;
+  replacedLabel?: string | null;
+  isSubstituted?: boolean;
 }) => {
   const showApprovalDetails =
     article.status &&
@@ -766,7 +774,7 @@ const AeronauticalArticleCard = ({
                 }}
                 className="select-none whitespace-nowrap rounded border-2 border-red-500/50 px-4 py-1 text-xl font-extrabold tracking-widest text-red-500/50 uppercase"
               >
-                No Cotizado
+                {isSubstituted ? "Sustituido" : "No Cotizado"}
               </motion.span>
             </div>
           )}
@@ -785,6 +793,31 @@ const AeronauticalArticleCard = ({
                   className="h-5 px-1.5 text-xs text-muted-foreground select-none"
                 >
                   {batchCategory}
+                </Badge>
+              )}
+              {article.added_by_purchasing && (
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "h-5 px-1.5 text-xs font-medium select-none",
+                    article.replaced_article_requisition_id
+                      ? "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:border-sky-400/35 dark:bg-sky-400/12 dark:text-sky-300"
+                      : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/12 dark:text-emerald-300",
+                  )}
+                >
+                  {article.replaced_article_requisition_id
+                    ? replacedLabel
+                      ? `Sustituto de ${replacedLabel}`
+                      : "Sustituto"
+                    : "Adicional"}
+                </Badge>
+              )}
+              {isSubstituted && (
+                <Badge
+                  variant="outline"
+                  className="h-5 px-1.5 text-xs font-medium select-none border-amber-500/30 bg-amber-500/10 text-amber-700 dark:border-amber-400/35 dark:bg-amber-400/12 dark:text-amber-300"
+                >
+                  Sustituido
                 </Badge>
               )}
             </div>
@@ -1088,6 +1121,19 @@ const AeronauticalArticleCard = ({
         />
       )}
 
+      {article.added_by_purchasing && article.substitution_reason && (
+        <div className="border-t border-border/50 bg-sky-500/4 px-3.5 py-1.5">
+          <span className="text-xs leading-none text-muted-foreground select-none">
+            {article.replaced_article_requisition_id
+              ? "Motivo de sustitución"
+              : "Motivo de adición"}
+          </span>
+          <p className="mt-0.5 text-xs text-foreground/80 wrap-anywhere">
+            {article.substitution_reason}
+          </p>
+        </div>
+      )}
+
       {article.justification && (
         <div className="border-t border-border/50 bg-muted/20 px-3.5 py-1.5">
           <span className="text-xs leading-none text-muted-foreground select-none">
@@ -1111,6 +1157,8 @@ const GeneralArticleCard = ({
   requisitionId,
   showJourney = true,
   hasReceptionAccess,
+  replacedLabel,
+  isSubstituted,
 }: {
   article: any;
   onImageClick: (image: string) => void;
@@ -1118,6 +1166,8 @@ const GeneralArticleCard = ({
   requisitionId?: number;
   showJourney?: boolean;
   hasReceptionAccess: boolean;
+  replacedLabel?: string | null;
+  isSubstituted?: boolean;
 }) => {
   const showApprovalDetails =
     article.status &&
@@ -1192,7 +1242,7 @@ const GeneralArticleCard = ({
                 }}
                 className="select-none whitespace-nowrap rounded border-2 border-red-500/50 px-4 py-1 text-xl font-extrabold tracking-widest text-red-500/50 uppercase"
               >
-                No Cotizado
+                {isSubstituted ? "Sustituido" : "No Cotizado"}
               </motion.span>
             </div>
           )}
@@ -1200,9 +1250,36 @@ const GeneralArticleCard = ({
 
         <div className={cn(isRejected && "opacity-40")}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 bg-muted/25 px-3.5 py-2">
-            <span className="truncate text-sm font-medium text-foreground">
-              General
-            </span>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm font-medium text-foreground">
+                General
+              </span>
+              {article.added_by_purchasing && (
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "h-5 px-1.5 text-xs font-medium select-none",
+                    article.replaced_article_requisition_id
+                      ? "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:border-sky-400/35 dark:bg-sky-400/12 dark:text-sky-300"
+                      : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/12 dark:text-emerald-300",
+                  )}
+                >
+                  {article.replaced_article_requisition_id
+                    ? replacedLabel
+                      ? `Sustituto de ${replacedLabel}`
+                      : "Sustituto"
+                    : "Adicional"}
+                </Badge>
+              )}
+              {isSubstituted && (
+                <Badge
+                  variant="outline"
+                  className="h-5 px-1.5 text-xs font-medium select-none border-amber-500/30 bg-amber-500/10 text-amber-700 dark:border-amber-400/35 dark:bg-amber-400/12 dark:text-amber-300"
+                >
+                  Sustituido
+                </Badge>
+              )}
+            </div>
             {article.requested_date && (
               <div className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
                 <CalendarDays className="size-3 opacity-70" />
@@ -1436,6 +1513,19 @@ const GeneralArticleCard = ({
           bare
           className="border-t border-border/50 bg-muted/20 px-3.5 py-1.5"
         />
+      )}
+
+      {article.added_by_purchasing && article.substitution_reason && (
+        <div className="border-t border-border/50 bg-sky-500/4 px-3.5 py-1.5">
+          <span className="text-xs leading-none text-muted-foreground select-none">
+            {article.replaced_article_requisition_id
+              ? "Motivo de sustitución"
+              : "Motivo de adición"}
+          </span>
+          <p className="mt-0.5 text-xs text-foreground/80 wrap-anywhere">
+            {article.substitution_reason}
+          </p>
+        </div>
       )}
 
       {article.justification && (
@@ -1888,6 +1978,16 @@ const RequisitionPage = () => {
                 icon={MessageSquare}
                 content={data.observation}
                 emptyMessage="Sin observaciones"
+                action={
+                  <RequisitionObservationsTrigger
+                    requisitionId={data.id}
+                    orderNumber={data.order_number}
+                    currentStatus={data.status}
+                    sourceCompany={sourceCompany}
+                    count={data.observations_count}
+                    mode="readonly"
+                  />
+                }
               />
             </div>
 
@@ -1914,35 +2014,82 @@ const RequisitionPage = () => {
               </div>
             </div>
 
-            <div className="w-full space-y-2.5 md:px-6 lg:px-8">
-              {batches.map((batch, batchIdx) =>
-                getBatchArticles(batch).map((article, idx) => (
-                  <AeronauticalArticleCard
-                    key={`batch-${batch.id ?? batchIdx}-${article.id ?? idx}`}
-                    article={article}
-                    batchName={batch.name}
-                    batchCategory={batch.category}
-                    onImageClick={setViewerImage}
-                    requisitionStatus={data.status}
-                    requisitionId={data.id}
-                    showJourney={!isExternalReadOnly}
-                    hasReceptionAccess={hasReceptionAccess}
-                  />
-                )),
-              )}
+            {(() => {
+              const allAero = batches.flatMap((b) => getBatchArticles(b));
+              const aeroLabelById = new Map<number, string>();
+              const aeroSubIds = new Set<number>();
+              for (const item of allAero) {
+                if (item.id && item.article_part_number) {
+                  aeroLabelById.set(Number(item.id), item.article_part_number);
+                }
+                if (item.replaced_article_requisition_id) {
+                  aeroSubIds.add(Number(item.replaced_article_requisition_id));
+                }
+              }
 
-              {generalArticles.map((article) => (
-                <GeneralArticleCard
-                  key={article.id}
-                  article={article}
-                  onImageClick={setViewerImage}
-                  requisitionStatus={data.status}
-                  requisitionId={data.id}
-                  showJourney={!isExternalReadOnly}
-                  hasReceptionAccess={hasReceptionAccess}
-                />
-              ))}
-            </div>
+              const genLabelById = new Map<number, string>();
+              const genSubIds = new Set<number>();
+              for (const item of generalArticles) {
+                if (item.id && item.description) {
+                  genLabelById.set(Number(item.id), item.description);
+                }
+                if (item.replaced_article_requisition_id) {
+                  genSubIds.add(Number(item.replaced_article_requisition_id));
+                }
+              }
+
+              return (
+                <div className="w-full space-y-2.5 md:px-6 lg:px-8">
+                  {batches.map((batch, batchIdx) =>
+                    getBatchArticles(batch).map((article, idx) => (
+                      <AeronauticalArticleCard
+                        key={`batch-${batch.id ?? batchIdx}-${article.id ?? idx}`}
+                        article={article}
+                        batchName={batch.name}
+                        batchCategory={batch.category}
+                        onImageClick={setViewerImage}
+                        requisitionStatus={data.status}
+                        requisitionId={data.id}
+                        showJourney={!isExternalReadOnly}
+                        hasReceptionAccess={hasReceptionAccess}
+                        replacedLabel={
+                          article.replaced_article_requisition_id
+                            ? (aeroLabelById.get(
+                                Number(article.replaced_article_requisition_id),
+                              ) ?? null)
+                            : null
+                        }
+                        isSubstituted={
+                          !!article.id && aeroSubIds.has(Number(article.id))
+                        }
+                      />
+                    )),
+                  )}
+
+                  {generalArticles.map((article) => (
+                    <GeneralArticleCard
+                      key={article.id}
+                      article={article}
+                      onImageClick={setViewerImage}
+                      requisitionStatus={data.status}
+                      requisitionId={data.id}
+                      showJourney={!isExternalReadOnly}
+                      hasReceptionAccess={hasReceptionAccess}
+                      replacedLabel={
+                        article.replaced_article_requisition_id
+                          ? (genLabelById.get(
+                              Number(article.replaced_article_requisition_id),
+                            ) ?? null)
+                          : null
+                      }
+                      isSubstituted={
+                        !!article.id && genSubIds.has(Number(article.id))
+                      }
+                    />
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         </div>
 

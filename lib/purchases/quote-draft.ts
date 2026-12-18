@@ -58,6 +58,7 @@ type DraftFormLine = {
   brand_model?: string;
   alt_part_number?: string;
   original_alt_part_number?: string;
+  is_proposal?: boolean;
 };
 
 /**
@@ -78,6 +79,7 @@ export function hasQuoteDraftContent(data: {
 
   return [...(data.articles ?? []), ...(data.general_articles ?? [])].some(
     (line) =>
+      !!line.is_proposal ||
       !!line.not_quoted ||
       !!line.unit_price ||
       !!line.reference?.trim() ||

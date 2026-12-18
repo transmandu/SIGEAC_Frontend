@@ -65,6 +65,9 @@ export interface BatchArticle {
   image?: string | null;
   aircraft?: string | { acronym: string } | null;
   document_types?: BatchArticleDocumentType[];
+  added_by_purchasing?: boolean;
+  replaced_article_requisition_id?: number | null;
+  substitution_reason?: string | null;
   lifecycle_stage?: ArticleLifecycleStage | null;
   /** Artículo físico de la línea y novedades vigentes de su bitácora de tránsito. */
   transit_article_id?: number | null;
@@ -95,6 +98,9 @@ export interface RequisitionGeneralArticle {
   third_party?: GeneralArticleThirdParty | null;
   employee?: GeneralArticleEmployee | null;
   authorized_employee?: GeneralArticleAuthorizedEmployee | null;
+  added_by_purchasing?: boolean;
+  replaced_article_requisition_id?: number | null;
+  substitution_reason?: string | null;
   lifecycle_stage?: ArticleLifecycleStage | null;
 }
 
@@ -197,6 +203,7 @@ export interface Requisition {
   type: RequisitionType;
   priority?: PurchasePriority | string;
   observation?: string | null;
+  observations_count?: number;
 }
 
 /**
@@ -248,6 +255,7 @@ export interface MyRequisition {
   batch?: RequisitionBatch[];
   general_articles?: RequisitionGeneralArticle[];
   purchase_order_summary?: RequisitionPurchaseOrderSummary | null;
+  observations_count?: number;
   is_external_agreement?: boolean;
   read_only?: boolean;
   source_company?: {
@@ -379,6 +387,7 @@ export interface RequisitionByOrderNumber {
   image?: string | null;
   submission_date?: string | null;
   observation?: string | null;
+  observations_count?: number;
   aircraft?: AeronauticalAircraft | AirlineAircraft | null;
   department?: Department | null;
   third_party?: ThirdParty | null;

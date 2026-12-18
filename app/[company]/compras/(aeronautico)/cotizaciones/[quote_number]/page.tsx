@@ -20,6 +20,7 @@ import MetaItem from "./_components/MetaItem";
 import InfoSection from "./_components/InfoSection";
 import QuoteArticleCard from "./_components/QuoteArticleCard";
 import QuoteGeneralArticleCard from "./_components/QuoteGeneralArticleCard";
+import { SubstitutionFlowItem } from "@/app/[company]/compras/_components/SubstitutionFlowItem";
 import QuoteOutOfScope from "./_components/QuoteOutOfScope";
 import {
   statusBadgeCls,
@@ -184,20 +185,152 @@ const QuotePage = () => {
           </div>
 
           {/* ===================== BATCH ===================== */}
-          <div className="space-y-2">
-            {articles.map((article) => (
-              <QuoteArticleCard key={article.id} article={article} />
-            ))}
-          </div>
+          {(() => {
+            const notQuotedAero = data?.not_quoted_articles ?? [];
+            const notQuotedById = new Map(
+              notQuotedAero
+                .filter((orig) => orig.article_requisition_order?.id)
+                .map((orig) => [
+                  Number(orig.article_requisition_order!.id),
+                  orig,
+                ]),
+            );
+            const substitutedIds = new Set<number>();
+
+            for (const item of articles) {
+              const repId =
+                item.proposal?.replaces_article_requisition_id ??
+                item.article_requisition_order?.replaced_article_requisition_id;
+              if (repId) substitutedIds.add(Number(repId));
+            }
+
+            return (
+              <div className="space-y-2">
+                {articles.map((article) => {
+                  const repId =
+                    article.proposal?.replaces_article_requisition_id ??
+                    article.article_requisition_order
+                      ?.replaced_article_requisition_id;
+                  const replacedArticle = repId
+                    ? (notQuotedById.get(Number(repId)) ?? null)
+                    : null;
+                  const origReq = replacedArticle?.article_requisition_order;
+
+                  if (origReq) {
+                    return (
+                      <SubstitutionFlowItem
+                        key={article.id}
+                        title={origReq.batch?.name ?? "Sin lote"}
+                        category={origReq.batch?.category}
+                        partNumber={origReq.article_part_number}
+                        altPartNumber={origReq.article_alt_part_number}
+                        quantity={origReq.quantity}
+                        unitLabel={origReq.unit?.label}
+                        priority={origReq.priority}
+                      >
+                        <QuoteArticleCard
+                          article={article}
+                          replacedLabel={origReq.article_part_number}
+                          className="mx-0"
+                        />
+                      </SubstitutionFlowItem>
+                    );
+                  }
+
+                  return (
+                    <QuoteArticleCard key={article.id} article={article} />
+                  );
+                })}
+
+                {notQuotedAero
+                  .filter((orig) => {
+                    const origReqId = orig.article_requisition_order?.id;
+                    return !origReqId || !substitutedIds.has(Number(origReqId));
+                  })
+                  .map((orig) => (
+                    <QuoteArticleCard key={orig.id} article={orig} />
+                  ))}
+              </div>
+            );
+          })()}
 
           {/* ===================== GENERAL ===================== */}
-          {generalArticles.length > 0 && (
-            <div className="space-y-2 mt-4">
-              {generalArticles.map((article) => (
-                <QuoteGeneralArticleCard key={article.id} article={article} />
-              ))}
-            </div>
-          )}
+          {(() => {
+            const notQuotedGen = data?.not_quoted_general_articles ?? [];
+            if (generalArticles.length === 0 && notQuotedGen.length === 0) {
+              return null;
+            }
+            const notQuotedById = new Map(
+              notQuotedGen
+                .filter((orig) => orig.general_article_requisition_order?.id)
+                .map((orig) => [
+                  Number(orig.general_article_requisition_order!.id),
+                  orig,
+                ]),
+            );
+            const substitutedIds = new Set<number>();
+
+            for (const item of generalArticles) {
+              const repId =
+                item.proposal?.replaces_article_requisition_id ??
+                item.general_article_requisition_order
+                  ?.replaced_article_requisition_id;
+              if (repId) substitutedIds.add(Number(repId));
+            }
+
+            return (
+              <div className="space-y-2 mt-4">
+                {generalArticles.map((article) => {
+                  const repId =
+                    article.proposal?.replaces_article_requisition_id ??
+                    article.general_article_requisition_order
+                      ?.replaced_article_requisition_id;
+                  const replacedArticle = repId
+                    ? (notQuotedById.get(Number(repId)) ?? null)
+                    : null;
+                  const origReq =
+                    replacedArticle?.general_article_requisition_order;
+
+                  if (origReq) {
+                    return (
+                      <SubstitutionFlowItem
+                        key={article.id}
+                        title={origReq.description}
+                        category="General / Ferreteria"
+                        variant={origReq.variant_type}
+                        quantity={origReq.quantity}
+                        unitLabel={origReq.unit?.label}
+                        priority={origReq.priority}
+                      >
+                        <QuoteGeneralArticleCard
+                          article={article}
+                          replacedLabel={origReq.description}
+                          className="mx-0"
+                        />
+                      </SubstitutionFlowItem>
+                    );
+                  }
+
+                  return (
+                    <QuoteGeneralArticleCard
+                      key={article.id}
+                      article={article}
+                    />
+                  );
+                })}
+
+                {notQuotedGen
+                  .filter((orig) => {
+                    const origReqId =
+                      orig.general_article_requisition_order?.id;
+                    return !origReqId || !substitutedIds.has(Number(origReqId));
+                  })
+                  .map((orig) => (
+                    <QuoteGeneralArticleCard key={orig.id} article={orig} />
+                  ))}
+              </div>
+            );
+          })()}
 
           {/* ── Total general ──────────────────────────────────────── */}
           <div className="flex justify-end pt-2 border-t border-border/60">

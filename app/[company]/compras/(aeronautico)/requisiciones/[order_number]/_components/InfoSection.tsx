@@ -1,4 +1,4 @@
-import { ElementType } from "react";
+import { ElementType, ReactNode } from "react";
 import LinkifiedText from "@/components/misc/LinkifiedText";
 
 interface InfoSectionProps {
@@ -6,6 +6,7 @@ interface InfoSectionProps {
   icon: ElementType;
   content?: string | null;
   emptyMessage: string;
+  action?: ReactNode;
 }
 
 const InfoSection = ({
@@ -13,6 +14,7 @@ const InfoSection = ({
   icon: Icon,
   content,
   emptyMessage,
+  action,
 }: InfoSectionProps) => {
   return (
     <div className="relative h-full min-w-0 flex flex-col rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60 p-4 sm:p-5 shadow-xs">
@@ -21,6 +23,7 @@ const InfoSection = ({
           {title}
         </span>
         <div className="h-px flex-1 bg-border/50" />
+        {action}
       </div>
 
       <div className="h-[100px] sm:h-[120px] overflow-y-auto flex items-center justify-center">

@@ -15,6 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
+import { RequisitionObservationsTrigger } from "@/components/misc/RequisitionObservationsTrigger";
 import RequisitionDropdownActions from "@/components/dropdowns/mantenimiento/compras/RequisitionDropdownActions";
 import { cn, formatRequestedDate } from "@/lib/utils";
 import {
@@ -330,19 +331,26 @@ export default function RequisitionPreviewPanel({
             </p>
           </div>
 
-          {requisition.observation && (
-            <div className="rounded-md border border-border/60 bg-linear-to-b from-muted/30 to-muted/10 p-3">
-              <div className="flex items-center gap-2 mb-2 select-none">
+          <div className="rounded-md border border-border/60 bg-linear-to-b from-muted/30 to-muted/10 p-3">
+            <div className="flex items-center justify-between gap-2 mb-2 select-none">
+              <div className="flex items-center gap-2">
                 <MessageSquare className="size-3.5 text-muted-foreground/60" />
                 <span className="text-xs font-semibold text-muted-foreground">
                   Observación
                 </span>
               </div>
-              <p className="text-sm text-foreground/80 whitespace-pre-wrap">
-                {requisition.observation}
-              </p>
+              <RequisitionObservationsTrigger
+                requisitionId={requisition.id}
+                orderNumber={requisition.order_number}
+                currentStatus={requisition.status}
+                count={requisition.observations_count}
+                mode="manage"
+              />
             </div>
-          )}
+            <p className="text-sm text-foreground/80 whitespace-pre-wrap">
+              {requisition.observation?.trim() || "Sin observaciones."}
+            </p>
+          </div>
         </div>
 
         {/* ── Artículos ────────────────────────────────────── */}
