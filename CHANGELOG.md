@@ -1,3 +1,7 @@
+## v4.152.1 — 2026-12-18
+
+- fix(sms): align airline calendar status colors with badges (#485)
+
 ## v4.152.0 — 2026-12-17
 
 - feat: Include handling for unavailable documents in selection filters
