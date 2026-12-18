@@ -137,9 +137,7 @@ export function CompareFlightLogDialog({
 
   const syncAutoFixSelection = (nextReport: FlightLogCompareReport) => {
     setSelectedDates(
-      nextReport.discrepancies
-        .filter((d) => d.can_auto_fix)
-        .map((d) => d.date),
+      nextReport.discrepancies.filter((d) => d.can_auto_fix).map((d) => d.date),
     );
   };
 
@@ -327,13 +325,21 @@ export function CompareFlightLogDialog({
                   </p>
                   <p>
                     Total período — Excel:{" "}
-                    <strong>{fmt3(report.summary.excel_total_hours)} hrs</strong>{" "}
+                    <strong>
+                      {fmt3(report.summary.excel_total_hours)} hrs
+                    </strong>{" "}
                     /{" "}
-                    <strong>{fmt3(report.summary.excel_total_cycles)} cyc</strong>{" "}
+                    <strong>
+                      {fmt3(report.summary.excel_total_cycles)} cyc
+                    </strong>{" "}
                     · Sistema:{" "}
-                    <strong>{fmt3(report.summary.system_total_hours)} hrs</strong>{" "}
+                    <strong>
+                      {fmt3(report.summary.system_total_hours)} hrs
+                    </strong>{" "}
                     /{" "}
-                    <strong>{fmt3(report.summary.system_total_cycles)} cyc</strong>
+                    <strong>
+                      {fmt3(report.summary.system_total_cycles)} cyc
+                    </strong>
                     {!report.matches && (
                       <>
                         {" "}
@@ -374,7 +380,9 @@ export function CompareFlightLogDialog({
                           <TableHead>Estado</TableHead>
                           <TableHead className="text-right">Excel</TableHead>
                           <TableHead className="text-right">Sistema</TableHead>
-                          <TableHead className="text-right">Diferencia</TableHead>
+                          <TableHead className="text-right">
+                            Diferencia
+                          </TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -395,10 +403,7 @@ export function CompareFlightLogDialog({
                   {autoFixableDates.length > 0 && (
                     <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-end">
                       <div className="flex-1 space-y-1">
-                        <Label
-                          htmlFor="compare-fix-reason"
-                          className="text-xs"
-                        >
+                        <Label htmlFor="compare-fix-reason" className="text-xs">
                           Motivo de corrección (auditoría, opcional)
                         </Label>
                         <Input
@@ -448,7 +453,8 @@ function DiscrepancyRows({
   onToggle: (checked: boolean) => void;
 }) {
   const meta = STATUS_META[item.status];
-  const hasDetail = Boolean(item.auto_fix_reason) || item.system_flights.length > 1;
+  const hasDetail =
+    Boolean(item.auto_fix_reason) || item.system_flights.length > 1;
 
   return (
     <Fragment>

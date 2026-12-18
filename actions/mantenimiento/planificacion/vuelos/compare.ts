@@ -3,9 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidateFlightData } from "./actions";
 
 export type FlightLogDiscrepancyStatus =
-  | "MISSING_IN_SYSTEM"
-  | "ONLY_IN_SYSTEM"
-  | "MISMATCH";
+  "MISSING_IN_SYSTEM" | "ONLY_IN_SYSTEM" | "MISMATCH";
 
 export interface FlightLogSystemFlight {
   id: number;
