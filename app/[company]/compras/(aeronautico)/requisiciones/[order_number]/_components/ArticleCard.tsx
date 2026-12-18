@@ -27,6 +27,8 @@ interface ArticleCardProps {
   requisitionStatus?: string;
   /** Solicitud a la que pertenece: de ahí sale el recorrido del artículo. */
   requisitionId?: number;
+  replacedLabel?: string | null;
+  isSubstituted?: boolean;
 }
 
 const ArticleCard = ({
@@ -36,6 +38,8 @@ const ArticleCard = ({
   onImageClick,
   requisitionStatus,
   requisitionId,
+  replacedLabel,
+  isSubstituted,
 }: ArticleCardProps) => {
   const showApprovalDetails = (status?: string) => {
     return status && status !== "PENDING" && status !== "REJECTED";
@@ -105,7 +109,7 @@ const ArticleCard = ({
                 }}
                 className="select-none whitespace-nowrap rounded border-2 border-red-500/50 px-4 py-1 text-xl font-extrabold uppercase tracking-widest text-red-500/50"
               >
-                No Cotizado
+                {isSubstituted ? "Sustituido" : "No Cotizado"}
               </motion.span>
             </div>
           )}
@@ -124,6 +128,31 @@ const ArticleCard = ({
                   className="h-5 px-1.5 text-xs text-muted-foreground select-none"
                 >
                   {batchCategory}
+                </Badge>
+              )}
+              {article.added_by_purchasing && (
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "h-5 px-1.5 text-xs font-medium select-none",
+                    article.replaced_article_requisition_id
+                      ? "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:border-sky-400/35 dark:bg-sky-400/12 dark:text-sky-300"
+                      : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/12 dark:text-emerald-300",
+                  )}
+                >
+                  {article.replaced_article_requisition_id
+                    ? replacedLabel
+                      ? `Sustituto de ${replacedLabel}`
+                      : "Sustituto"
+                    : "Adicional"}
+                </Badge>
+              )}
+              {isSubstituted && (
+                <Badge
+                  variant="outline"
+                  className="h-5 px-1.5 text-xs font-medium select-none border-amber-500/30 bg-amber-500/10 text-amber-700 dark:border-amber-400/35 dark:bg-amber-400/12 dark:text-amber-300"
+                >
+                  Sustituido
                 </Badge>
               )}
             </div>
@@ -438,6 +467,20 @@ const ArticleCard = ({
         bare
         className="border-t border-border/50 bg-muted/20 px-3.5 py-1.5"
       />
+
+      {/* MOTIVO DE SUSTITUCIÓN / ADICIÓN */}
+      {article.added_by_purchasing && article.substitution_reason && (
+        <div className="border-t border-border/50 bg-sky-500/4 px-3.5 py-1.5">
+          <span className="select-none text-xs leading-none text-muted-foreground">
+            {article.replaced_article_requisition_id
+              ? "Motivo de sustitución"
+              : "Motivo de adición"}
+          </span>
+          <p className="mt-0.5 text-xs text-foreground/80 wrap-anywhere">
+            {article.substitution_reason}
+          </p>
+        </div>
+      )}
 
       {/* JUSTIFICACIÓN */}
       {article.justification && (

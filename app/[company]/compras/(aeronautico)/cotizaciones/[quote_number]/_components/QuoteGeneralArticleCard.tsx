@@ -7,14 +7,30 @@ import QuoteComparisonToggle from "@/components/misc/QuoteComparisonToggle";
 
 interface QuoteGeneralArticleCardProps {
   article: GeneralArticleQuoteOrder;
+  replacedLabel?: string | null;
+  className?: string;
 }
 
 // ── Shared column widths so row 1 and row 2 fields line up vertically ──────
 const FIELDS_GRID_COLS = "grid-cols-2 gap-y-3 sm:grid-cols-[55px_90px_100px]";
 
-const QuoteGeneralArticleCard = ({ article }: QuoteGeneralArticleCardProps) => {
+const QuoteGeneralArticleCard = ({
+  article,
+  replacedLabel,
+  className,
+}: QuoteGeneralArticleCardProps) => {
   const req = article.general_article_requisition_order;
+  const proposal = article.proposal;
   const amount = article.quantity * Number(article.unit_price);
+
+  const description = req?.description ?? proposal?.proposed_description ?? "Artículo";
+  const variantType = req?.variant_type ?? proposal?.proposed_variant_type;
+
+  const isProposalOrAdded = Boolean(proposal || req?.added_by_purchasing);
+  const isSubstitute = Boolean(
+    proposal?.replaces_article_requisition_id ?? req?.replaced_article_requisition_id,
+  );
+  const proposalReason = proposal?.reason ?? req?.substitution_reason;
 
   const quantityChanged =
     req != null && Number(req.quantity) !== Number(article.quantity);
@@ -24,12 +40,18 @@ const QuoteGeneralArticleCard = ({ article }: QuoteGeneralArticleCardProps) => {
     req.unit.label !== article.unit.label;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60 overflow-hidden mx-3">
+    <div
+      className={cn(
+        "rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60 overflow-hidden mx-3",
+        article.is_not_quoted && "opacity-75",
+        className,
+      )}
+    >
       {/* HEADER */}
-      <div className="flex items-center justify-between border-b border-border/50 bg-muted/25 px-3 py-1.5">
+      <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/25 px-3 py-1.5">
         <div className="flex items-center gap-2 min-w-0">
           <span className="truncate text-sm font-medium text-foreground">
-            {req?.description || "Artículo"}
+            {description}
           </span>
           <Badge
             variant="secondary"
@@ -37,6 +59,31 @@ const QuoteGeneralArticleCard = ({ article }: QuoteGeneralArticleCardProps) => {
           >
             General / Ferreteria
           </Badge>
+          {article.is_not_quoted && (
+            <Badge
+              variant="outline"
+              className="h-5 px-1.5 text-xs font-medium select-none border-rose-500/30 bg-rose-500/10 text-rose-700 dark:border-rose-400/35 dark:bg-rose-400/12 dark:text-rose-300"
+            >
+              No cotizado
+            </Badge>
+          )}
+          {isProposalOrAdded && (
+            <Badge
+              variant="outline"
+              className={cn(
+                "h-5 px-1.5 text-xs font-medium select-none",
+                isSubstitute
+                  ? "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:border-sky-400/35 dark:bg-sky-400/12 dark:text-sky-300"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/12 dark:text-emerald-300",
+              )}
+            >
+              {isSubstitute
+                ? replacedLabel
+                  ? `Sustituto de ${replacedLabel}`
+                  : "Sustituto"
+                : "Adicional"}
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -52,7 +99,7 @@ const QuoteGeneralArticleCard = ({ article }: QuoteGeneralArticleCardProps) => {
               </span>
               <div className="flex items-center gap-2 min-w-0">
                 <div className="w-full max-w-75 text-sm bg-muted/40 border border-border/40 rounded px-2 py-1 truncate">
-                  {req?.variant_type || "N/A"}
+                  {variantType || "N/A"}
                 </div>
               </div>
             </div>
@@ -153,6 +200,15 @@ const QuoteGeneralArticleCard = ({ article }: QuoteGeneralArticleCardProps) => {
           </div>
         </div>
       </div>
+
+      {proposalReason && (
+        <div className="border-t border-border/50 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">
+            {isSubstitute ? "Motivo de sustitución: " : "Motivo de adición: "}
+          </span>
+          {proposalReason}
+        </div>
+      )}
 
       {/* COMPARATIVA SOLICITADO VS. COTIZADO + JUSTIFICACIÓN */}
       <QuoteComparisonToggle

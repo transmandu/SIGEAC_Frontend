@@ -37,6 +37,7 @@ const NOTIFICATION_INVALIDATION_RULES: NotificationRule[] = [
     keys: () => [
       ["requisitions-orders"],
       ["requisition-order"],
+      ["requisition-observations"],
       ["active-general-article-requisitions"],
     ],
   },

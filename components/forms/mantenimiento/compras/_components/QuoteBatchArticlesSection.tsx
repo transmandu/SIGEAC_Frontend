@@ -34,13 +34,14 @@ import {
 } from "@/components/ui/tooltip";
 import { quoteInputClass, quoteTriggerClass } from "./quote-field";
 import { AmountInput } from "@/components/misc/AmountInput";
-import { Ban, ArrowRight, Clock, Info } from "lucide-react";
-import type { Condition, Unit, Vendor } from "@/types";
+import { Ban, ArrowRight, Clock, Info, Plus, Repeat, Trash2 } from "lucide-react";
+import type { Batch, Condition, Unit, Vendor } from "@/types";
 import {
   LEAD_TIME_UNITS,
   articleNeedsJustification,
 } from "@/components/forms/mantenimiento/compras/CreateQuoteForm";
 import { RequiredIndicator } from "@/components/misc/RequiredIndicator";
+import { SearchableSelect } from "@/components/misc/SearchableSelect";
 import { VendorCombobox } from "@/components/forms/general/compras/_components/VendorCombobox";
 import { UnitCombobox } from "@/components/forms/general/compras/_components/UnitCombobox";
 import { ConditionCombobox } from "@/components/forms/general/compras/_components/ConditionCombobox";
@@ -58,6 +59,8 @@ interface QuoteBatchArticlesSectionProps {
   vendors?: Vendor[];
   locations?: LocationOption[];
   conditions?: Condition[];
+  batches?: Batch[];
+  onRemoveProposal?: (draftLineId: number) => void;
 }
 
 // ── Width scale shared across the operation rows ───────────────────────────
@@ -120,25 +123,79 @@ export function QuoteBatchArticlesSection({
   vendors,
   locations,
   conditions,
+  batches = [],
+  onRemoveProposal,
 }: QuoteBatchArticlesSectionProps) {
   const { control } = form;
 
-  const { fields } = useFieldArray({ control, name: "articles" });
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "articles",
+  });
   const articles = useWatch({ control, name: "articles" });
   const { isSubmitted } = useFormState({ control });
 
   const invalidCls = (empty: boolean) =>
     isSubmitted && empty && "border-destructive/60 ring-1 ring-destructive/30";
 
+  const addProposal = (replaces?: {
+    reqId: number;
+    partNumber?: string | null;
+    batchId?: string;
+    batch?: { name: string; category: string };
+    quantity?: string;
+    locationId?: string;
+    vendorId?: string;
+  }) => {
+    append({
+      is_proposal: true,
+      replaces_article_requisition_id: replaces?.reqId ?? null,
+      replaces_label: replaces?.partNumber ?? null,
+      proposal_reason: "",
+      batch_id: replaces?.batchId ?? "",
+      batch:
+        replaces?.batchId && replaces?.batch
+          ? replaces.batch
+          : { name: "", category: "" },
+      part_number: "",
+      alt_part_number: "",
+      original_alt_part_number: "",
+      quantity: replaces?.quantity ?? "1",
+      unit: undefined,
+      unit_price: "",
+      vendor_id: replaces?.vendorId ?? form.getValues("vendor_id") ?? undefined,
+      location_id:
+        replaces?.locationId ?? form.getValues("location_id") ?? undefined,
+      condition_id: undefined,
+      reference: "",
+      lead_time_value: "",
+      lead_time_unit: "día",
+      not_quoted: false,
+      quote_justification: "",
+    });
+  };
+
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-foreground select-none">
           Artículos
         </span>
-        <span className="text-xs text-muted-foreground tabular-nums select-none">
-          {fields.length} {fields.length === 1 ? "ítem" : "ítems"}
-        </span>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => addProposal()}
+            className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground max-sm:h-10"
+          >
+            <Plus className="size-3.5" />
+            Agregar adicional
+          </Button>
+          <span className="text-xs text-muted-foreground tabular-nums select-none">
+            {fields.length} {fields.length === 1 ? "ítem" : "ítems"}
+          </span>
+        </div>
       </div>
 
       <ScrollArea
@@ -146,9 +203,25 @@ export function QuoteBatchArticlesSection({
       >
         <div className="space-y-2">
           {fields.map((field, index) => {
-            const article = articles[index] ?? {};
-            const isNotQuoted = !!article.not_quoted;
-            const needsJustification = articleNeedsJustification(article);
+            const article = articles?.[index] ?? (field as any);
+            const batchCategory = article.batch?.category;
+            const isProposal = !!article.is_proposal;
+            const isSubstitute =
+              isProposal && !!article.replaces_article_requisition_id;
+            const isNotQuoted = !isProposal && !!article.not_quoted;
+            const hasSubstitute =
+              !isProposal &&
+              !!article.article_requisition_order_id &&
+              (articles ?? []).some(
+                (other: any) =>
+                  other?.is_proposal &&
+                  Number(other.replaces_article_requisition_id) ===
+                    Number(article.article_requisition_order_id),
+              );
+            const needsJustification =
+              !isProposal &&
+              !hasSubstitute &&
+              articleNeedsJustification(article);
 
             const quantityChanged =
               article.original_quantity !== undefined &&
@@ -194,62 +267,231 @@ export function QuoteBatchArticlesSection({
                     )}
                   </AnimatePresence>
 
-                  <div className={cn(isNotQuoted && "opacity-40")}>
+                  <div>
                     {/* HEADER */}
-                    <div className="flex items-center justify-between border-b border-border/50 bg-muted/30 px-3 py-1.5">
-                      <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/30 px-3 py-1.5">
+                      <div
+                        className={cn(
+                          "flex items-center gap-2 min-w-0",
+                          isNotQuoted && "opacity-50",
+                        )}
+                      >
                         <span className="truncate text-sm font-medium text-foreground select-none">
-                          {article.batch?.name || "Artículo"}
+                          {article.batch?.name ||
+                            (isProposal
+                              ? isSubstitute
+                                ? "Artículo sustituto"
+                                : "Artículo adicional"
+                              : "Artículo")}
                         </span>
 
-                        {article.batch?.category && (
+                        {batchCategory && (
                           <Badge
                             variant="secondary"
-                            className="h-5 px-2 text-xs font-medium text-muted-foreground select-none"
+                            className="h-5 px-1.5 text-xs font-medium text-muted-foreground select-none"
                           >
-                            {article.batch.category}
+                            {batchCategory}
+                          </Badge>
+                        )}
+
+                        {isProposal && (
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              "h-5 px-1.5 text-xs font-medium select-none",
+                              isSubstitute
+                                ? "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:border-sky-400/35 dark:bg-sky-400/12 dark:text-sky-300"
+                                : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/12 dark:text-emerald-300",
+                            )}
+                          >
+                            {isSubstitute
+                              ? article.replaces_label
+                                ? `Sustituto de ${article.replaces_label}`
+                                : "Sustituto"
+                              : "Adicional"}
                           </Badge>
                         )}
                       </div>
 
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              aria-label={
-                                isNotQuoted
+                      <div className="flex items-center gap-1.5 z-20 shrink-0">
+                        {!isProposal && isNotQuoted && !hasSubstitute && (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label="Agregar sustituto"
+                                  onClick={() =>
+                                    addProposal({
+                                      reqId: Number(
+                                        article.article_requisition_order_id,
+                                      ),
+                                      partNumber: article.part_number,
+                                      batchId: article.batch_id,
+                                      batch: article.batch,
+                                      quantity: article.quantity,
+                                      locationId: article.location_id,
+                                      vendorId: article.vendor_id,
+                                    })
+                                  }
+                                  className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-sky-500/10 hover:text-sky-600 max-sm:p-2.5"
+                                >
+                                  <Repeat className="size-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>Agregar sustituto</TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
+
+                        {isProposal ? (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={
+                                    isSubstitute
+                                      ? "Quitar artículo sustituto"
+                                      : "Quitar artículo adicional"
+                                  }
+                                  onClick={() => {
+                                    if (article.draft_line_id) {
+                                      onRemoveProposal?.(
+                                        Number(article.draft_line_id),
+                                      );
+                                    }
+                                    remove(index);
+                                  }}
+                                  className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive max-sm:p-2.5"
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {isSubstitute
+                                  ? "Quitar artículo sustituto"
+                                  : "Quitar artículo adicional"}
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        ) : (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={
+                                    isNotQuoted
+                                      ? "Incluir en la cotización"
+                                      : "No cotizar este artículo"
+                                  }
+                                  aria-pressed={isNotQuoted}
+                                  onClick={() =>
+                                    form.setValue(
+                                      `articles.${index}.not_quoted`,
+                                      !isNotQuoted,
+                                    )
+                                  }
+                                  className={cn(
+                                    "rounded-md p-1 transition-colors max-sm:p-2.5",
+                                    isNotQuoted
+                                      ? "bg-red-500/15 text-red-600"
+                                      : "text-muted-foreground hover:bg-muted/60 hover:text-red-500",
+                                  )}
+                                >
+                                  <Ban className="size-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {isNotQuoted
                                   ? "Incluir en la cotización"
-                                  : "No cotizar este artículo"
-                              }
-                              aria-pressed={isNotQuoted}
-                              onClick={() =>
-                                form.setValue(
-                                  `articles.${index}.not_quoted`,
-                                  !isNotQuoted,
-                                )
-                              }
-                              className={cn(
-                                "z-20 shrink-0 rounded-md p-1 transition-colors max-sm:p-2.5",
-                                isNotQuoted
-                                  ? "bg-red-500/15 text-red-600"
-                                  : "text-muted-foreground hover:bg-muted/60 hover:text-red-500",
-                              )}
-                            >
-                              <Ban className="size-3.5" />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {isNotQuoted
-                              ? "Incluir en la cotización"
-                              : "No cotizar este artículo"}
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
+                                  : "No cotizar este artículo"}
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
+                      </div>
                     </div>
 
+                    {isProposal && (
+                      <div className="grid grid-cols-1 sm:grid-cols-[1.2fr_1.8fr] gap-3 border-b border-border/40 bg-sky-500/3 px-3 py-2">
+                        <div className="space-y-0.5 min-w-0">
+                          <span className={LABEL_CLS}>
+                            {isSubstitute
+                              ? "Descripción sustituta"
+                              : "Descripción adicional"}
+                            <RequiredIndicator />
+                          </span>
+                          <SearchableSelect
+                            value={article.batch_id?.toString() ?? ""}
+                            onChange={(val) => {
+                              const picked = batches.find(
+                                (b) => b.id.toString() === val,
+                              );
+                              form.setValue(`articles.${index}.batch_id`, val);
+                              if (picked) {
+                                form.setValue(`articles.${index}.batch`, {
+                                  name: picked.name,
+                                  category: picked.category ?? "",
+                                });
+                                if (isUnitaryCategory(picked.category)) {
+                                  form.setValue(
+                                    `articles.${index}.unit`,
+                                    undefined,
+                                  );
+                                }
+                              }
+                            }}
+                            options={batches.map((b) => ({
+                              value: b.id.toString(),
+                              label: b.name,
+                              description: b.category,
+                            }))}
+                            placeholder="Seleccione una descripción..."
+                            searchPlaceholder="Buscar descripción..."
+                            invalid={isSubmitted && !article.batch_id}
+                            triggerClassName={quoteTriggerClass}
+                          />
+                        </div>
+
+                        <div className="space-y-0.5 min-w-0">
+                          <span className={LABEL_CLS}>
+                            {isSubstitute
+                              ? "Motivo de sustitución"
+                              : "Motivo de adición"}
+                            <RequiredIndicator />
+                          </span>
+                          <FormField
+                            control={control}
+                            name={`articles.${index}.proposal_reason`}
+                            render={({ field }) => (
+                              <Input
+                                {...field}
+                                maxLength={500}
+                                placeholder={
+                                  isSubstitute
+                                    ? "Explique por qué se sustituye este artículo..."
+                                    : "Explique por qué se agrega este artículo..."
+                                }
+                                className={cn(
+                                  quoteInputClass,
+                                  invalidCls(!article.proposal_reason?.trim()),
+                                )}
+                              />
+                            )}
+                          />
+                        </div>
+                      </div>
+                    )}
+
                     {/* BODY */}
-                    <div className="relative px-3 py-2.5 sm:pr-24">
+                    <div
+                      className={cn(
+                        "relative px-3 py-2.5 sm:pr-24",
+                        isNotQuoted && "opacity-40",
+                      )}
+                    >
                       {/* ── TOTAL (fijo a la derecha, centrado verticalmente respecto al body) ── */}
                       <div className="absolute right-3 top-1/2 flex -translate-y-1/2 flex-col items-end gap-0.5 max-sm:static max-sm:mb-2.5 max-sm:translate-y-0 max-sm:flex-row max-sm:items-baseline max-sm:justify-between">
                         <span className={LABEL_CLS}>Total</span>
@@ -279,11 +521,24 @@ export function QuoteBatchArticlesSection({
                               render={({ field }) => (
                                 <Input
                                   {...field}
-                                  readOnly
+                                  readOnly={!isProposal}
                                   disabled={isNotQuoted}
+                                  placeholder={
+                                    isProposal
+                                      ? isSubstitute
+                                        ? "P/N sustituto"
+                                        : "P/N adicional"
+                                      : undefined
+                                  }
                                   className={cn(
                                     quoteInputClass,
-                                    "min-w-0 flex-1 bg-none bg-muted/40 font-medium text-foreground",
+                                    "min-w-0 flex-1 font-mono font-medium text-foreground",
+                                    !isProposal && "bg-none bg-muted/40",
+                                    isProposal && "uppercase",
+                                    invalidCls(
+                                      !isNotQuoted &&
+                                        !article.part_number?.trim(),
+                                    ),
                                   )}
                                 />
                               )}
@@ -317,9 +572,7 @@ export function QuoteBatchArticlesSection({
                                   value = value.replace(/[^0-9.,]/g, "");
                                   value = value.replace(",", ".");
                                   // Entidades únicas: la cantidad cuenta artículos enteros.
-                                  if (
-                                    isUnitaryCategory(article.batch.category)
-                                  ) {
+                                  if (isUnitaryCategory(batchCategory)) {
                                     value = value.split(".")[0];
                                   }
                                   const parts = value.split(".");
@@ -526,11 +779,11 @@ export function QuoteBatchArticlesSection({
                         <div className="space-y-0.5 max-sm:order-4 min-w-0">
                           <span className={LABEL_CLS}>
                             Unidad
-                            {!isUnitaryCategory(article.batch.category) && (
+                            {!isUnitaryCategory(batchCategory) && (
                               <RequiredIndicator />
                             )}
                           </span>
-                          {isUnitaryCategory(article.batch.category) ? (
+                          {isUnitaryCategory(batchCategory) ? (
                             <UnitaryUnitField />
                           ) : (
                             <UnitCombobox
@@ -639,7 +892,13 @@ export function QuoteBatchArticlesSection({
                   </div>
                 </div>
 
-                {/* JUSTIFICACIÓN (solo si hay cambio de cantidad/unidad o exclusión) — siempre editable */}
+                {/* JUSTIFICACIÓN (solo si hay cambio de cantidad/unidad o exclusión sin sustituto) — siempre editable */}
+                {isNotQuoted && hasSubstitute && (
+                  <div className="border-t border-border/50 bg-sky-500/4 px-3 py-1.5 text-xs text-muted-foreground">
+                    Sustituido: el motivo se registra en el artículo sustituto.
+                  </div>
+                )}
+
                 {needsJustification && (
                   <div className="border-t border-border/50 bg-amber-50/40 px-3 py-2 dark:bg-amber-900/10">
                     <span className="select-none text-xs leading-none text-amber-700 dark:text-amber-400">

@@ -15,6 +15,7 @@ import {
   ClipboardX,
   FileClock,
   FileDown,
+  MessageSquareText,
   MoreHorizontal,
   Receipt,
   Tag,
@@ -23,6 +24,7 @@ import {
 import { RowAction, RowActionsBar, rowActionMenuClass } from "./RowAction";
 import DownloadRequisitionPdfDialog from "@/components/dialogs/mantenimiento/compras/DownloadRequisitionPdfDialog";
 import RequisitionDropdownDialogs from "@/components/dialogs/mantenimiento/compras/RequisitionDropdownDialogs";
+import { RequisitionObservationsDialog } from "@/components/dialogs/mantenimiento/compras/RequisitionObservationsDialog";
 import UpdateRequisitionPriorityDialog from "@/components/dialogs/mantenimiento/compras/UpdateRequisitionPriorityDialog";
 import { useOpenQuoteDraftEditor } from "@/components/dialogs/mantenimiento/compras/QuoteDraftEditorProvider";
 
@@ -52,6 +54,7 @@ const RequisitionDropdownActions = ({
   const [openReject, setOpenReject] = useState(false);
   const [openPriority, setOpenPriority] = useState(false);
   const [openPdf, setOpenPdf] = useState(false);
+  const [openObservations, setOpenObservations] = useState(false);
 
   const userRoles = user?.roles?.map((role) => role.name) || [];
   const isOwnRequisition = req.created_by?.id === user?.id;
@@ -150,6 +153,16 @@ const RequisitionDropdownActions = ({
           tone="text-orange-600"
           title="Rechazar solicitud"
           onSelect={run(() => setOpenReject(true))}
+        />
+      )}
+
+      {canSeeAllOptions && (
+        <RowAction
+          inBar={inBar}
+          icon={MessageSquareText}
+          tone="text-blue-600"
+          title="Observaciones"
+          onSelect={run(() => setOpenObservations(true))}
         />
       )}
 
@@ -254,6 +267,17 @@ const RequisitionDropdownActions = ({
             req={req}
             open={openPriority}
             setOpen={setOpenPriority}
+          />
+        )}
+
+        {canSeeAllOptions && openObservations && (
+          <RequisitionObservationsDialog
+            open={openObservations}
+            onOpenChange={setOpenObservations}
+            requisitionId={req.id}
+            orderNumber={req.order_number}
+            currentStatus={req.status}
+            mode="manage"
           />
         )}
       </>

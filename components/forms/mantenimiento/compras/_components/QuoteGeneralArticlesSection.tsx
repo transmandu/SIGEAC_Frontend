@@ -22,12 +22,13 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { AmountInput } from "@/components/misc/AmountInput";
-import { Ban, ArrowRight, Sparkles } from "lucide-react";
+import { Ban, ArrowRight, Plus, Repeat, Sparkles, Trash2 } from "lucide-react";
 import type { GeneralArticle, Retailer, Unit } from "@/types";
 import { articleNeedsJustification } from "@/components/forms/mantenimiento/compras/CreateQuoteForm";
 import { RequiredIndicator } from "@/components/misc/RequiredIndicator";
 import { RetailerCombobox } from "@/components/forms/general/compras/_components/RetailerCombobox";
 import { UnitCombobox } from "@/components/forms/general/compras/_components/UnitCombobox";
+import { Button } from "@/components/ui/button";
 import { useGetGeneralArticlesPurchaseCatalog } from "@/hooks/mantenimiento/compras/useGetGeneralArticlesPurchaseCatalog";
 import { useRef } from "react";
 import { SuggestInput } from "./SuggestInput";
@@ -47,6 +48,7 @@ interface QuoteGeneralArticlesSectionProps {
   retailers?: Retailer[];
   /** Todo artículo general se compra por medio de un comercio — el campo "Lugar de compra" siempre aplica en ese flujo. Los formularios que no lo usan (p. ej. el aeronáutico) simplemente omiten esta prop. */
   showRetailerField?: boolean;
+  onRemoveProposal?: (draftLineId: number) => void;
 }
 
 // ── Width scale shared across the operation rows ───────────────────────────
@@ -180,10 +182,14 @@ export function QuoteGeneralArticlesSection({
   locations,
   retailers,
   showRetailerField = false,
+  onRemoveProposal,
 }: QuoteGeneralArticlesSectionProps) {
   const { control } = form;
 
-  const { fields } = useFieldArray({ control, name: "general_articles" });
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "general_articles",
+  });
   const generalArticles = useWatch({ control, name: "general_articles" });
   const { isSubmitted } = useFormState({ control });
 
@@ -195,15 +201,59 @@ export function QuoteGeneralArticlesSection({
   const invalidCls = (empty: boolean) =>
     isSubmitted && empty && "border-destructive/60 ring-1 ring-destructive/30";
 
+  const addProposal = (replaces?: {
+    reqId: number;
+    description?: string | null;
+    quantity?: string;
+    unit?: string;
+    locationId?: string;
+    retailerId?: string;
+  }) => {
+    append({
+      is_proposal: true,
+      replaces_article_requisition_id: replaces?.reqId ?? null,
+      replaces_label: replaces?.description ?? null,
+      proposal_reason: "",
+      description: "",
+      variant_type: "",
+      brand_model: "",
+      original_brand_model: "",
+      retailer_id:
+        replaces?.retailerId ?? form.getValues("retailer_id") ?? undefined,
+      quantity: replaces?.quantity ?? "1",
+      unit: replaces?.unit ?? undefined,
+      unit_price: "",
+      location_id:
+        replaces?.locationId ?? form.getValues("location_id") ?? undefined,
+      reference: "",
+      lead_time_value: "",
+      lead_time_unit: "día",
+      not_quoted: false,
+      quote_justification: "",
+    });
+  };
+
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-foreground select-none">
           Artículos generales
         </span>
-        <span className="text-xs text-muted-foreground tabular-nums select-none">
-          {fields.length} {fields.length === 1 ? "ítem" : "ítems"}
-        </span>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => addProposal()}
+            className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground max-sm:h-10"
+          >
+            <Plus className="size-3.5" />
+            Agregar adicional
+          </Button>
+          <span className="text-xs text-muted-foreground tabular-nums select-none">
+            {fields.length} {fields.length === 1 ? "ítem" : "ítems"}
+          </span>
+        </div>
       </div>
 
       <ScrollArea
@@ -211,9 +261,24 @@ export function QuoteGeneralArticlesSection({
       >
         <div className="space-y-2">
           {fields.map((field, index) => {
-            const article = generalArticles[index] ?? {};
-            const isNotQuoted = !!article.not_quoted;
-            const needsJustification = articleNeedsJustification(article);
+            const article = generalArticles?.[index] ?? (field as any);
+            const isProposal = !!article.is_proposal;
+            const isSubstitute =
+              isProposal && !!article.replaces_article_requisition_id;
+            const isNotQuoted = !isProposal && !!article.not_quoted;
+            const hasSubstitute =
+              !isProposal &&
+              !!article.general_article_requisition_order_id &&
+              (generalArticles ?? []).some(
+                (other: any) =>
+                  other?.is_proposal &&
+                  Number(other.replaces_article_requisition_id) ===
+                    Number(article.general_article_requisition_order_id),
+              );
+            const needsJustification =
+              !isProposal &&
+              !hasSubstitute &&
+              articleNeedsJustification(article);
 
             const quantityChanged =
               article.original_quantity !== undefined &&
@@ -277,60 +342,217 @@ export function QuoteGeneralArticlesSection({
                     )}
                   </AnimatePresence>
 
-                  <div className={cn(isNotQuoted && "opacity-40")}>
+                  <div>
                     {/* HEADER */}
-                    <div className="flex items-center justify-between border-b border-border/50 bg-muted/30 px-3 py-1.5">
-                      <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/30 px-3 py-1.5">
+                      <div
+                        className={cn(
+                          "flex items-center gap-2 min-w-0",
+                          isNotQuoted && "opacity-50",
+                        )}
+                      >
                         <span className="truncate text-sm font-medium text-foreground select-none">
-                          {article.description || "Artículo"}
+                          {article.description ||
+                            (isProposal
+                              ? isSubstitute
+                                ? "Artículo sustituto"
+                                : "Artículo adicional"
+                              : "Artículo")}
                         </span>
 
                         <Badge
                           variant="secondary"
-                          className="h-5 px-2 text-xs font-medium text-muted-foreground select-none"
+                          className="h-5 px-1.5 text-xs font-medium text-muted-foreground select-none"
                         >
                           General/Ferreteria
                         </Badge>
+
+                        {isProposal && (
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              "h-5 px-1.5 text-xs font-medium select-none",
+                              isSubstitute
+                                ? "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:border-sky-400/35 dark:bg-sky-400/12 dark:text-sky-300"
+                                : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/12 dark:text-emerald-300",
+                            )}
+                          >
+                            {isSubstitute
+                              ? article.replaces_label
+                                ? `Sustituto de ${article.replaces_label}`
+                                : "Sustituto"
+                              : "Adicional"}
+                          </Badge>
+                        )}
                       </div>
 
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              aria-label={
-                                isNotQuoted
+                      <div className="flex items-center gap-1.5 z-20 shrink-0">
+                        {!isProposal && isNotQuoted && !hasSubstitute && (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label="Agregar sustituto"
+                                  onClick={() =>
+                                    addProposal({
+                                      reqId: Number(
+                                        article.general_article_requisition_order_id,
+                                      ),
+                                      description: article.description,
+                                      quantity: article.quantity,
+                                      unit: article.unit,
+                                      locationId: article.location_id,
+                                      retailerId: article.retailer_id,
+                                    })
+                                  }
+                                  className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-sky-500/10 hover:text-sky-600 max-sm:p-2.5"
+                                >
+                                  <Repeat className="size-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>Agregar sustituto</TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
+
+                        {isProposal ? (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={
+                                    isSubstitute
+                                      ? "Quitar artículo sustituto"
+                                      : "Quitar artículo adicional"
+                                  }
+                                  onClick={() => {
+                                    if (article.draft_line_id) {
+                                      onRemoveProposal?.(
+                                        Number(article.draft_line_id),
+                                      );
+                                    }
+                                    remove(index);
+                                  }}
+                                  className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive max-sm:p-2.5"
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {isSubstitute
+                                  ? "Quitar artículo sustituto"
+                                  : "Quitar artículo adicional"}
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        ) : (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={
+                                    isNotQuoted
+                                      ? "Incluir en la cotización"
+                                      : "No cotizar este artículo"
+                                  }
+                                  aria-pressed={isNotQuoted}
+                                  onClick={() =>
+                                    form.setValue(
+                                      `general_articles.${index}.not_quoted`,
+                                      !isNotQuoted,
+                                    )
+                                  }
+                                  className={cn(
+                                    "rounded-md p-1 transition-colors max-sm:p-2.5",
+                                    isNotQuoted
+                                      ? "bg-red-500/15 text-red-600"
+                                      : "text-muted-foreground hover:bg-muted/60 hover:text-red-500",
+                                  )}
+                                >
+                                  <Ban className="size-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {isNotQuoted
                                   ? "Incluir en la cotización"
-                                  : "No cotizar este artículo"
-                              }
-                              aria-pressed={isNotQuoted}
-                              onClick={() =>
-                                form.setValue(
-                                  `general_articles.${index}.not_quoted`,
-                                  !isNotQuoted,
-                                )
-                              }
-                              className={cn(
-                                "z-20 shrink-0 rounded-md p-1 transition-colors max-sm:p-2.5",
-                                isNotQuoted
-                                  ? "bg-red-500/15 text-red-600"
-                                  : "text-muted-foreground hover:bg-muted/60 hover:text-red-500",
-                              )}
-                            >
-                              <Ban className="size-3.5" />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {isNotQuoted
-                              ? "Incluir en la cotización"
-                              : "No cotizar este artículo"}
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
+                                  : "No cotizar este artículo"}
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
+                      </div>
                     </div>
 
+                    {isProposal && (
+                      <div className="grid grid-cols-1 sm:grid-cols-[1.2fr_1.8fr] gap-3 border-b border-border/40 bg-sky-500/3 px-3 py-2">
+                        <div className="space-y-0.5 min-w-0">
+                          <span className={LABEL_CLS}>
+                            {isSubstitute
+                              ? "Descripción sustituta"
+                              : "Descripción adicional"}
+                            <RequiredIndicator />
+                          </span>
+                          <FormField
+                            control={control}
+                            name={`general_articles.${index}.description`}
+                            render={({ field }) => (
+                              <Input
+                                {...field}
+                                maxLength={500}
+                                placeholder={
+                                  isSubstitute
+                                    ? "Nombre o descripción del sustituto..."
+                                    : "Nombre o descripción adicional..."
+                                }
+                                className={cn(
+                                  quoteInputClass,
+                                  invalidCls(!article.description?.trim()),
+                                )}
+                              />
+                            )}
+                          />
+                        </div>
+
+                        <div className="space-y-0.5 min-w-0">
+                          <span className={LABEL_CLS}>
+                            {isSubstitute
+                              ? "Motivo de sustitución"
+                              : "Motivo de adición"}
+                            <RequiredIndicator />
+                          </span>
+                          <FormField
+                            control={control}
+                            name={`general_articles.${index}.proposal_reason`}
+                            render={({ field }) => (
+                              <Input
+                                {...field}
+                                maxLength={500}
+                                placeholder={
+                                  isSubstitute
+                                    ? "Explique por qué se sustituye este artículo..."
+                                    : "Explique por qué se agrega este artículo..."
+                                }
+                                className={cn(
+                                  quoteInputClass,
+                                  invalidCls(!article.proposal_reason?.trim()),
+                                )}
+                              />
+                            )}
+                          />
+                        </div>
+                      </div>
+                    )}
+
                     {/* BODY */}
-                    <div className="relative px-3 py-2.5 sm:pr-24">
+                    <div
+                      className={cn(
+                        "relative px-3 py-2.5 sm:pr-24",
+                        isNotQuoted && "opacity-40",
+                      )}
+                    >
                       {/* ── TOTAL (fijo a la derecha, centrado verticalmente respecto al body) ── */}
                       <div className="absolute right-3 top-1/2 flex -translate-y-1/2 flex-col items-end gap-0.5 max-sm:static max-sm:mb-2.5 max-sm:translate-y-0 max-sm:flex-row max-sm:items-baseline max-sm:justify-between">
                         <span className={LABEL_CLS}>Total</span>
@@ -617,7 +839,13 @@ export function QuoteGeneralArticlesSection({
                   </div>
                 </div>
 
-                {/* JUSTIFICACIÓN (solo si hay cambio de cantidad/unidad o exclusión) — siempre editable */}
+                {/* JUSTIFICACIÓN (solo si hay cambio de cantidad/unidad o exclusión sin sustituto) — siempre editable */}
+                {isNotQuoted && hasSubstitute && (
+                  <div className="border-t border-border/50 bg-sky-500/4 px-3 py-1.5 text-xs text-muted-foreground">
+                    Sustituido: el motivo se registra en el artículo sustituto.
+                  </div>
+                )}
+
                 {needsJustification && (
                   <div className="border-t border-border/50 bg-amber-50/40 px-3 py-2 dark:bg-amber-900/10">
                     <span className="select-none text-xs leading-none text-amber-700 dark:text-amber-400">

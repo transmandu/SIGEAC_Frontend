@@ -30,6 +30,7 @@ import { useUpdateRequisitionStatus } from "@/actions/mantenimiento/compras/requ
 import { cn } from "@/lib/utils";
 import RequisitionActions from "./_components/RequisitionActions";
 import InfoSection from "./_components/InfoSection";
+import { RequisitionObservationsTrigger } from "@/components/misc/RequisitionObservationsTrigger";
 import ImageAttachment from "./_components/ImageAttachment";
 import GeneralArticleCard from "./_components/GeneralArticleCard";
 import ImageViewer from "@/components/misc/ImageViewer";
@@ -336,6 +337,17 @@ const RequisitionPage = () => {
               icon={MessageSquare}
               content={data?.observation}
               emptyMessage="Sin observaciones"
+              action={
+                data && (
+                  <RequisitionObservationsTrigger
+                    requisitionId={data.id}
+                    orderNumber={data.order_number}
+                    currentStatus={data.status}
+                    count={data.observations_count}
+                    mode="manage"
+                  />
+                )
+              }
             />
           </div>
 
@@ -365,19 +377,45 @@ const RequisitionPage = () => {
           </div>
 
           {/* ===================== GENERAL ARTICLES ===================== */}
-          {generalArticles?.length > 0 && (
-            <div className="w-full space-y-2.5 md:px-6 lg:px-8">
-              {generalArticles.map((article: any, idx: number) => (
-                <GeneralArticleCard
-                  key={idx}
-                  article={article}
-                  onImageClick={setOpenImage}
-                  requisitionStatus={data?.status}
-                  requisitionId={data?.id}
-                />
-              ))}
-            </div>
-          )}
+          {generalArticles?.length > 0 && (() => {
+            const labelById = new Map<number, string>();
+            const substitutedIds = new Set<number>();
+
+            for (const item of generalArticles) {
+              if (item.id && item.description) {
+                labelById.set(Number(item.id), item.description);
+              }
+              if (item.replaced_article_requisition_id) {
+                substitutedIds.add(
+                  Number(item.replaced_article_requisition_id),
+                );
+              }
+            }
+
+            return (
+              <div className="w-full space-y-2.5 md:px-6 lg:px-8">
+                {generalArticles.map((article: any, idx: number) => (
+                  <GeneralArticleCard
+                    key={idx}
+                    article={article}
+                    onImageClick={setOpenImage}
+                    requisitionStatus={data?.status}
+                    requisitionId={data?.id}
+                    replacedLabel={
+                      article.replaced_article_requisition_id
+                        ? (labelById.get(
+                            Number(article.replaced_article_requisition_id),
+                          ) ?? null)
+                        : null
+                    }
+                    isSubstituted={
+                      !!article.id && substitutedIds.has(Number(article.id))
+                    }
+                  />
+                ))}
+              </div>
+            );
+          })()}
         </div>
 
         {/* ── Image Modal ───────────────────────────────────────── */}

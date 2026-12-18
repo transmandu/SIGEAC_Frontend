@@ -12,6 +12,19 @@ export type RequisitionArticleStatus =
  */
 export type QuoteStatus = "DRAFT" | "PENDING" | "APPROVED" | "REJECTED";
 
+export interface ArticleQuoteProposal {
+  id?: number;
+  type?: "AERONAUTICAL" | "GENERAL";
+  replaces_article_requisition_id?: number | null;
+  reason: string;
+  proposed_batch_id?: number | null;
+  proposed_batch?: { id: number; name: string; category?: string | null } | null;
+  proposed_part_number?: string | null;
+  proposed_alt_part_number?: string | null;
+  proposed_description?: string | null;
+  proposed_variant_type?: string | null;
+}
+
 // ── Nested requisition article snapshot inside a quote article ─────────────
 export interface ArticleRequisitionOrderRef {
   id: number;
@@ -22,6 +35,9 @@ export interface ArticleRequisitionOrderRef {
   status: RequisitionArticleStatus;
   justification?: string | null;
   priority?: string | null;
+  added_by_purchasing?: boolean;
+  replaced_article_requisition_id?: number | null;
+  substitution_reason?: string | null;
   batch?: { id: number; name: string; category?: string | null } | null;
   unit?: Unit | null;
 }
@@ -35,6 +51,9 @@ export interface GeneralArticleRequisitionOrderRef {
   status: RequisitionArticleStatus;
   justification?: string | null;
   priority?: string | null;
+  added_by_purchasing?: boolean;
+  replaced_article_requisition_id?: number | null;
+  substitution_reason?: string | null;
   unit?: Unit | null;
 }
 
@@ -69,6 +88,7 @@ export interface ArticleQuoteOrder {
   condition?: { id: number; name: string } | null;
   unit?: Unit | null;
   article_requisition_order: ArticleRequisitionOrderRef | null;
+  proposal?: ArticleQuoteProposal | null;
 }
 
 // ── Quote article (general) ────────────────────────────────────────────────
@@ -93,6 +113,7 @@ export interface GeneralArticleQuoteOrder {
   location?: Location | null;
   unit?: Unit | null;
   general_article_requisition_order: GeneralArticleRequisitionOrderRef | null;
+  proposal?: ArticleQuoteProposal | null;
 }
 
 // ── Quote response (list & detail) ────────────────────────────────────────
@@ -131,7 +152,9 @@ export interface Quote {
     work_order?: { id: number; order_number: string } | null;
   };
   article_quote_order: ArticleQuoteOrder[];
+  not_quoted_articles?: ArticleQuoteOrder[];
   general_article_quote_order: GeneralArticleQuoteOrder[];
+  not_quoted_general_articles?: GeneralArticleQuoteOrder[];
   /**
    * Original quote this one complements (null for regular quotes). A
    * complementary quote documents the difference between what was actually
@@ -162,7 +185,7 @@ export interface QuoteAuthorizer {
 
 // ── Create quote mutation payload ──────────────────────────────────────────
 export interface CreateQuoteArticleData {
-  article_requisition_order_id: number;
+  article_requisition_order_id?: number | null;
   quantity: number;
   unit_price: number;
   total: number;
@@ -179,10 +202,11 @@ export interface CreateQuoteArticleData {
   quote_justification?: string | null;
   /** True when the article is deliberately not being quoted — the row is kept only to carry the exclusion justification. */
   is_not_quoted?: boolean;
+  proposal?: ArticleQuoteProposal | null;
 }
 
 export interface CreateQuoteGeneralArticleData {
-  general_article_requisition_order_id: number;
+  general_article_requisition_order_id?: number | null;
   quantity: number;
   unit_price: number;
   total: number;
@@ -199,6 +223,7 @@ export interface CreateQuoteGeneralArticleData {
   quote_justification?: string | null;
   /** True when the article is deliberately not being quoted — the row is kept only to carry the exclusion justification. */
   is_not_quoted?: boolean;
+  proposal?: ArticleQuoteProposal | null;
 }
 
 export interface CreateQuoteData {
@@ -230,7 +255,8 @@ export interface OpenQuoteDraftData {
  * cantidad vacíos: guardar a medias es la razón de ser del borrador.
  */
 export interface SaveQuoteDraftArticleData {
-  id: number;
+  id?: number;
+  _delete?: boolean;
   is_not_quoted?: boolean;
   quantity?: number | null;
   unit_price?: number | null;
@@ -244,10 +270,12 @@ export interface SaveQuoteDraftArticleData {
   quote_justification?: string | null;
   justification?: string | null;
   alt_part_number?: string | null;
+  proposal?: ArticleQuoteProposal | null;
 }
 
 export interface SaveQuoteDraftGeneralArticleData {
-  id: number;
+  id?: number;
+  _delete?: boolean;
   is_not_quoted?: boolean;
   quantity?: number | null;
   unit_price?: number | null;
@@ -260,6 +288,7 @@ export interface SaveQuoteDraftGeneralArticleData {
   lead_time?: string | null;
   quote_justification?: string | null;
   justification?: string | null;
+  proposal?: ArticleQuoteProposal | null;
 }
 
 export interface SaveQuoteDraftData {
@@ -307,6 +336,7 @@ export interface QuoteableRequisition {
   requested_by: string;
   justification: string;
   batch: {
+    id?: number;
     batch_articles: {
       id?: number;
       article_part_number: string;

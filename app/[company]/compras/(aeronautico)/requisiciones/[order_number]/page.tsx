@@ -28,6 +28,7 @@ import { useUpdateRequisitionStatus } from "@/actions/mantenimiento/compras/requ
 import { cn } from "@/lib/utils";
 import RequisitionActions from "./_components/RequisitionActions";
 import InfoSection from "./_components/InfoSection";
+import { RequisitionObservationsTrigger } from "@/components/misc/RequisitionObservationsTrigger";
 import ImageAttachment from "./_components/ImageAttachment";
 import ArticleCard from "./_components/ArticleCard";
 import ImageViewer from "@/components/misc/ImageViewer";
@@ -316,6 +317,17 @@ const RequisitionPage = () => {
               icon={MessageSquare}
               content={data?.observation}
               emptyMessage="Sin observaciones"
+              action={
+                data && (
+                  <RequisitionObservationsTrigger
+                    requisitionId={data.id}
+                    orderNumber={data.order_number}
+                    currentStatus={data.status}
+                    count={data.observations_count}
+                    mode="manage"
+                  />
+                )
+              }
             />
 
             {/* DOCUMENTOS REQUERIDOS POR ÍTEM */}
@@ -353,25 +365,58 @@ const RequisitionPage = () => {
           </div>
 
           {/* ===================== BATCH ===================== */}
-          <div className="w-full space-y-2.5 md:px-6 lg:px-8">
-            {batches.map((batch: any, batchIdx: number) => (
-              <div key={`${batch.name}-${batchIdx}`} className="space-y-2.5">
-                {(batch.batch_articles ?? []).map(
-                  (article: any, idx: number) => (
-                    <ArticleCard
-                      key={`${article.article_part_number}-${idx}`}
-                      article={article}
-                      batchName={batch.name}
-                      batchCategory={batch.category}
-                      onImageClick={setOpenImage}
-                      requisitionStatus={data?.status}
-                      requisitionId={data?.id}
-                    />
-                  ),
-                )}
+          {(() => {
+            const allArticles = batches.flatMap(
+              (b: any) => b.batch_articles ?? [],
+            );
+            const labelById = new Map<number, string>();
+            const substitutedIds = new Set<number>();
+
+            for (const item of allArticles) {
+              if (item.id && item.article_part_number) {
+                labelById.set(Number(item.id), item.article_part_number);
+              }
+              if (item.replaced_article_requisition_id) {
+                substitutedIds.add(
+                  Number(item.replaced_article_requisition_id),
+                );
+              }
+            }
+
+            return (
+              <div className="w-full space-y-2.5 md:px-6 lg:px-8">
+                {batches.map((batch: any, batchIdx: number) => (
+                  <div key={`${batch.name}-${batchIdx}`} className="space-y-2.5">
+                    {(batch.batch_articles ?? []).map(
+                      (article: any, idx: number) => (
+                        <ArticleCard
+                          key={`${article.article_part_number}-${idx}`}
+                          article={article}
+                          batchName={batch.name}
+                          batchCategory={batch.category}
+                          onImageClick={setOpenImage}
+                          requisitionStatus={data?.status}
+                          requisitionId={data?.id}
+                          replacedLabel={
+                            article.replaced_article_requisition_id
+                              ? (labelById.get(
+                                  Number(
+                                    article.replaced_article_requisition_id,
+                                  ),
+                                ) ?? null)
+                              : null
+                          }
+                          isSubstituted={
+                            !!article.id && substitutedIds.has(Number(article.id))
+                          }
+                        />
+                      ),
+                    )}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            );
+          })()}
         </div>
 
         {/* ── Image Modal ───────────────────────────────────────── */}

@@ -10,6 +10,7 @@ import { DialogButton } from "@/components/misc/DialogButton";
 import { Form } from "@/components/ui/form";
 import { useGetVendors } from "@/hooks/general/proveedores/useGetVendors";
 import { useGetLocationsByCompany } from "@/hooks/sistema/useGetLocationsByCompany";
+import { useGetBatchesByLocation } from "@/hooks/mantenimiento/almacen/renglones/useGetBatchesByLocation";
 import { useGetUnits } from "@/hooks/general/unidades/useGetPrimaryUnits";
 import { useGetConditions } from "@/hooks/general/condiciones/useGetConditions";
 import { useCompanyStore } from "@/stores/CompanyStore";
@@ -52,6 +53,12 @@ const FormSchema = z
     articles: z.array(
       z.object({
         article_requisition_order_id: z.number().optional(),
+        draft_line_id: z.number().optional(),
+        is_proposal: z.boolean().optional(),
+        replaces_article_requisition_id: z.number().nullable().optional(),
+        replaces_label: z.string().nullable().optional(),
+        proposal_reason: z.string().optional(),
+        batch_id: z.string().optional(),
         part_number: z.string(),
         alt_part_number: z.string().optional(),
         original_alt_part_number: z.string().optional(),
@@ -80,6 +87,11 @@ const FormSchema = z
     general_articles: z.array(
       z.object({
         general_article_requisition_order_id: z.number().optional(),
+        draft_line_id: z.number().optional(),
+        is_proposal: z.boolean().optional(),
+        replaces_article_requisition_id: z.number().nullable().optional(),
+        replaces_label: z.string().nullable().optional(),
+        proposal_reason: z.string().optional(),
         description: z.string(),
         variant_type: z.string().nullable().optional(),
         brand_model: z.string().optional(),
@@ -117,10 +129,27 @@ const FormSchema = z
     data.articles.forEach((article, index) => {
       if (article.not_quoted) return;
 
+      if (article.is_proposal) {
+        if (!article.batch_id) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "El renglón propuesto es obligatorio.",
+            path: ["articles", index, "batch_id"],
+          });
+        }
+        if (!article.proposal_reason?.trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "El motivo de la propuesta es obligatorio.",
+            path: ["articles", index, "proposal_reason"],
+          });
+        }
+      }
+
       const requiredFields: { key: keyof typeof article; message: string }[] = [
         { key: "quantity", message: "La cantidad es obligatoria." },
         // Componente, parte y herramienta son entidades únicas: no llevan unidad.
-        ...(isUnitaryCategory(article.batch.category)
+        ...(isUnitaryCategory(article.batch?.category)
           ? []
           : [{ key: "unit" as const, message: "La unidad es obligatoria." }]),
         { key: "part_number", message: "El número de parte es obligatorio." },
@@ -140,7 +169,7 @@ const FormSchema = z
       });
 
       if (
-        isUnitaryCategory(article.batch.category) &&
+        isUnitaryCategory(article.batch?.category) &&
         !Number.isInteger(Number(article.quantity))
       ) {
         ctx.addIssue({
@@ -162,6 +191,23 @@ const FormSchema = z
 
     data.general_articles.forEach((article, index) => {
       if (article.not_quoted) return;
+
+      if (article.is_proposal) {
+        if (!article.description?.trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "La descripción propuesta es obligatoria.",
+            path: ["general_articles", index, "description"],
+          });
+        }
+        if (!article.proposal_reason?.trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "El motivo de la propuesta es obligatorio.",
+            path: ["general_articles", index, "proposal_reason"],
+          });
+        }
+      }
 
       const requiredFields: { key: keyof typeof article; message: string }[] = [
         { key: "brand_model", message: "La marca/modelo es obligatoria." },
@@ -235,9 +281,19 @@ export function CreateQuoteForm({
   initialData?: unknown;
 }) {
   const timeZone = useCompanyTimezone();
-  const { selectedCompany } = useCompanyStore();
+  const { selectedCompany, selectedStation } = useCompanyStore();
   const { data: units } = useGetUnits(selectedCompany?.slug);
   const { data: conditions } = useGetConditions();
+  const { data: batches } = useGetBatchesByLocation(
+    selectedCompany?.slug,
+    selectedStation,
+  );
+  const deletedArticleProposalIdsRef = useRef<number[]>([]);
+  const deletedGeneralProposalIdsRef = useRef<number[]>([]);
+  const latestDraftRef = useRef<Quote | null>(draft ?? null);
+  useEffect(() => {
+    if (draft) latestDraftRef.current = draft;
+  }, [draft]);
   const { createQuote } = useCreateQuote();
   const { openQuoteDraft } = useOpenQuoteDraft();
   const { saveQuoteDraft } = useSaveQuoteDraft();
@@ -302,6 +358,7 @@ export function CreateQuoteForm({
 
       return {
         article_requisition_order_id: article.id as number | undefined,
+        batch_id: batch.id ? String(batch.id) : undefined,
         part_number: article.article_part_number,
         alt_part_number:
           saved?.deferred_alt_part_number ??
@@ -350,6 +407,63 @@ export function CreateQuoteForm({
     }),
   );
 
+  const savedArticleProposals = (draft?.article_quote_order ?? [])
+    .filter((line) => !line.article_requisition_order_id && line.proposal)
+    .map((line) => {
+      const proposal = line.proposal!;
+      const lead = splitLeadTime(line.lead_time);
+      const batch = proposal.proposed_batch;
+
+      return {
+        draft_line_id: line.id,
+        is_proposal: true,
+        replaces_article_requisition_id:
+          proposal.replaces_article_requisition_id ?? null,
+        replaces_label: proposal.replaces_article_requisition_id
+          ? (transformedArticles.find(
+              (a) =>
+                a.article_requisition_order_id ===
+                proposal.replaces_article_requisition_id,
+            )?.part_number ?? null)
+          : null,
+        proposal_reason: proposal.reason ?? "",
+        batch_id: proposal.proposed_batch_id
+          ? String(proposal.proposed_batch_id)
+          : "",
+        part_number: proposal.proposed_part_number ?? "",
+        alt_part_number: proposal.proposed_alt_part_number ?? "",
+        original_alt_part_number: "",
+        quantity: Number(line.quantity) > 0 ? String(Number(line.quantity)) : "1",
+        original_quantity: undefined,
+        unit: isUnitaryCategory(batch?.category)
+          ? undefined
+          : line.unit?.id
+            ? String(line.unit.id)
+            : undefined,
+        original_unit: undefined,
+        unit_price: asAmount(line.unit_price),
+        vendor_id: line.vendor?.id ? String(line.vendor.id) : undefined,
+        location_id: line.location?.id ? String(line.location.id) : undefined,
+        condition_id: line.condition?.id
+          ? String(line.condition.id)
+          : undefined,
+        reference: line.reference ?? "",
+        lead_time_value: lead.value,
+        lead_time_unit: lead.unit,
+        not_quoted: false,
+        quote_justification: "",
+        batch: {
+          name: batch?.name ?? "Artículo propuesto",
+          category: batch?.category ?? "",
+        },
+      };
+    });
+
+  const allTransformedArticles = [
+    ...transformedArticles,
+    ...savedArticleProposals,
+  ];
+
   const transformedGeneralArticles = (req.general_articles ?? []).map(
     (article: any) => {
       const saved = article.id
@@ -387,13 +501,55 @@ export function CreateQuoteForm({
     },
   );
 
+  const savedGeneralProposals = (draft?.general_article_quote_order ?? [])
+    .filter((line) => !line.general_article_requisition_order_id && line.proposal)
+    .map((line) => {
+      const proposal = line.proposal!;
+      const lead = splitLeadTime(line.lead_time);
+
+      return {
+        draft_line_id: line.id,
+        is_proposal: true,
+        replaces_article_requisition_id:
+          proposal.replaces_article_requisition_id ?? null,
+        replaces_label: proposal.replaces_article_requisition_id
+          ? (transformedGeneralArticles.find(
+              (a) =>
+                a.general_article_requisition_order_id ===
+                proposal.replaces_article_requisition_id,
+            )?.description ?? null)
+          : null,
+        proposal_reason: proposal.reason ?? "",
+        description: proposal.proposed_description ?? "",
+        variant_type: proposal.proposed_variant_type ?? "",
+        brand_model: line.brand_model ?? "",
+        original_brand_model: "",
+        quantity: Number(line.quantity) > 0 ? String(Number(line.quantity)) : "1",
+        original_quantity: undefined,
+        unit: line.unit?.id ? String(line.unit.id) : undefined,
+        original_unit: undefined,
+        unit_price: asAmount(line.unit_price),
+        location_id: line.location?.id ? String(line.location.id) : undefined,
+        reference: line.reference ?? "",
+        lead_time_value: lead.value,
+        lead_time_unit: lead.unit,
+        not_quoted: false,
+        quote_justification: "",
+      };
+    });
+
+  const allTransformedGeneralArticles = [
+    ...transformedGeneralArticles,
+    ...savedGeneralProposals,
+  ];
+
   const form = useForm<FormSchemaType>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
       justification: req.justification || "",
       observation: draft?.observation ?? "",
-      articles: transformedArticles,
-      general_articles: transformedGeneralArticles,
+      articles: allTransformedArticles,
+      general_articles: allTransformedGeneralArticles,
       // La cabecera también se retoma del borrador: sin esto, reabrirlo obligaba
       // a volver a elegir sede y proveedor, y la fecha guardada se perdía.
       ...(draft?.location_id ? { location_id: String(draft.location_id) } : {}),
@@ -516,7 +672,7 @@ export function CreateQuoteForm({
    */
   const buildDraftPayload = useCallback(
     (data: FormSchemaType, draftLines?: Quote | null) => {
-      const source = draftLines ?? draft;
+      const source = draftLines ?? latestDraftRef.current ?? draft;
 
       // Number(): el id del artículo de requisición llega como string en el JSON
       // (columna bigint de SQL Server), y Map.get() con clave numérica no
@@ -549,75 +705,162 @@ export function CreateQuoteForm({
           ),
       );
 
-      const articlesPayload = data.articles
-        .map((a): SaveQuoteDraftArticleData | null => {
-          const line = a.article_requisition_order_id
-            ? lineByRequisitionArticle.get(a.article_requisition_order_id)
-            : undefined;
-          if (!line) return null;
+      const articlesPayload = [
+        ...data.articles
+          .map((a): SaveQuoteDraftArticleData | null => {
+            if (a.is_proposal) {
+              return {
+                ...(a.draft_line_id ? { id: a.draft_line_id } : {}),
+                is_not_quoted: false,
+                quantity: a.quantity ? Number(a.quantity) : null,
+                unit_price: a.unit_price ? Number(a.unit_price) : null,
+                total: a.unit_price
+                  ? (Number(a.quantity) || 0) * Number(a.unit_price)
+                  : null,
+                unit_id:
+                  a.unit && !isUnitaryCategory(a.batch?.category)
+                    ? Number(a.unit)
+                    : null,
+                vendor_id: a.vendor_id ? Number(a.vendor_id) : null,
+                location_id: a.location_id ? Number(a.location_id) : null,
+                condition_id: a.condition_id ? Number(a.condition_id) : null,
+                reference: a.reference || null,
+                lead_time: a.lead_time_value
+                  ? `${a.lead_time_value} ${a.lead_time_unit ?? "día"}`
+                  : null,
+                proposal: {
+                  replaces_article_requisition_id:
+                    a.replaces_article_requisition_id ?? null,
+                  reason: a.proposal_reason ?? "",
+                  proposed_batch_id: a.batch_id ? Number(a.batch_id) : null,
+                  proposed_part_number: a.part_number || null,
+                  proposed_alt_part_number: a.alt_part_number || null,
+                },
+              };
+            }
 
-          return {
-            id: line.id,
-            is_not_quoted: !!a.not_quoted,
-            quantity: a.quantity ? Number(a.quantity) : null,
-            unit_price: a.unit_price ? Number(a.unit_price) : null,
-            total: a.unit_price
-              ? (Number(a.quantity) || 0) * Number(a.unit_price)
-              : null,
-            unit_id:
-              a.unit && !isUnitaryCategory(a.batch.category)
-                ? Number(a.unit)
-                : null,
-            vendor_id: a.vendor_id ? Number(a.vendor_id) : null,
-            location_id: a.location_id ? Number(a.location_id) : null,
-            condition_id: a.condition_id ? Number(a.condition_id) : null,
-            reference: a.reference || null,
-            lead_time: a.lead_time_value
-              ? `${a.lead_time_value} ${a.lead_time_unit ?? "día"}`
-              : null,
-            quote_justification: a.quote_justification || null,
-            alt_part_number:
-              a.alt_part_number &&
-              a.alt_part_number !== a.original_alt_part_number
-                ? a.alt_part_number
-                : null,
-          };
-        })
-        .filter((line): line is SaveQuoteDraftArticleData => line !== null);
+            const line = a.article_requisition_order_id
+              ? lineByRequisitionArticle.get(a.article_requisition_order_id)
+              : undefined;
+            if (!line) return null;
 
-      const generalPayload = data.general_articles
-        .map((a): SaveQuoteDraftGeneralArticleData | null => {
-          const line = a.general_article_requisition_order_id
-            ? lineByRequisitionGeneral.get(
-                a.general_article_requisition_order_id,
-              )
-            : undefined;
-          if (!line) return null;
+            const substituteReason = a.not_quoted
+              ? data.articles.find(
+                  (other) =>
+                    other.is_proposal &&
+                    Number(other.replaces_article_requisition_id) ===
+                      Number(a.article_requisition_order_id),
+                )?.proposal_reason?.trim()
+              : undefined;
 
-          return {
-            id: line.id,
-            is_not_quoted: !!a.not_quoted,
-            quantity: a.quantity ? Number(a.quantity) : null,
-            unit_price: a.unit_price ? Number(a.unit_price) : null,
-            total: a.unit_price
-              ? (Number(a.quantity) || 0) * Number(a.unit_price)
-              : null,
-            unit_id: a.unit ? Number(a.unit) : null,
-            location_id: a.location_id ? Number(a.location_id) : null,
-            brand_model:
-              a.brand_model && a.brand_model !== a.original_brand_model
-                ? a.brand_model
+            return {
+              id: line.id,
+              is_not_quoted: !!a.not_quoted,
+              quantity: a.quantity ? Number(a.quantity) : null,
+              unit_price: a.unit_price ? Number(a.unit_price) : null,
+              total: a.unit_price
+                ? (Number(a.quantity) || 0) * Number(a.unit_price)
                 : null,
-            reference: a.reference || null,
-            lead_time: a.lead_time_value
-              ? `${a.lead_time_value} ${a.lead_time_unit ?? "día"}`
-              : null,
-            quote_justification: a.quote_justification || null,
-          };
-        })
-        .filter(
-          (line): line is SaveQuoteDraftGeneralArticleData => line !== null,
-        );
+              unit_id:
+                a.unit && !isUnitaryCategory(a.batch?.category)
+                  ? Number(a.unit)
+                  : null,
+              vendor_id: a.vendor_id ? Number(a.vendor_id) : null,
+              location_id: a.location_id ? Number(a.location_id) : null,
+              condition_id: a.condition_id ? Number(a.condition_id) : null,
+              reference: a.reference || null,
+              lead_time: a.lead_time_value
+                ? `${a.lead_time_value} ${a.lead_time_unit ?? "día"}`
+                : null,
+              quote_justification:
+                substituteReason || a.quote_justification || null,
+              alt_part_number:
+                a.alt_part_number &&
+                a.alt_part_number !== a.original_alt_part_number
+                  ? a.alt_part_number
+                  : null,
+            };
+          })
+          .filter((line): line is SaveQuoteDraftArticleData => line !== null),
+        ...deletedArticleProposalIdsRef.current.map(
+          (id): SaveQuoteDraftArticleData => ({ id, _delete: true }),
+        ),
+      ];
+
+      const generalPayload = [
+        ...data.general_articles
+          .map((a): SaveQuoteDraftGeneralArticleData | null => {
+            if (a.is_proposal) {
+              return {
+                ...(a.draft_line_id ? { id: a.draft_line_id } : {}),
+                is_not_quoted: false,
+                quantity: a.quantity ? Number(a.quantity) : null,
+                unit_price: a.unit_price ? Number(a.unit_price) : null,
+                total: a.unit_price
+                  ? (Number(a.quantity) || 0) * Number(a.unit_price)
+                  : null,
+                unit_id: a.unit ? Number(a.unit) : null,
+                location_id: a.location_id ? Number(a.location_id) : null,
+                brand_model: a.brand_model || null,
+                reference: a.reference || null,
+                lead_time: a.lead_time_value
+                  ? `${a.lead_time_value} ${a.lead_time_unit ?? "día"}`
+                  : null,
+                proposal: {
+                  replaces_article_requisition_id:
+                    a.replaces_article_requisition_id ?? null,
+                  reason: a.proposal_reason ?? "",
+                  proposed_description: a.description || null,
+                  proposed_variant_type: a.variant_type || null,
+                },
+              };
+            }
+
+            const line = a.general_article_requisition_order_id
+              ? lineByRequisitionGeneral.get(
+                  a.general_article_requisition_order_id,
+                )
+              : undefined;
+            if (!line) return null;
+
+            const substituteReason = a.not_quoted
+              ? data.general_articles.find(
+                  (other) =>
+                    other.is_proposal &&
+                    Number(other.replaces_article_requisition_id) ===
+                      Number(a.general_article_requisition_order_id),
+                )?.proposal_reason?.trim()
+              : undefined;
+
+            return {
+              id: line.id,
+              is_not_quoted: !!a.not_quoted,
+              quantity: a.quantity ? Number(a.quantity) : null,
+              unit_price: a.unit_price ? Number(a.unit_price) : null,
+              total: a.unit_price
+                ? (Number(a.quantity) || 0) * Number(a.unit_price)
+                : null,
+              unit_id: a.unit ? Number(a.unit) : null,
+              location_id: a.location_id ? Number(a.location_id) : null,
+              brand_model:
+                a.brand_model && a.brand_model !== a.original_brand_model
+                  ? a.brand_model
+                  : null,
+              reference: a.reference || null,
+              lead_time: a.lead_time_value
+                ? `${a.lead_time_value} ${a.lead_time_unit ?? "día"}`
+                : null,
+              quote_justification:
+                substituteReason || a.quote_justification || null,
+            };
+          })
+          .filter(
+            (line): line is SaveQuoteDraftGeneralArticleData => line !== null,
+          ),
+        ...deletedGeneralProposalIdsRef.current.map(
+          (id): SaveQuoteDraftGeneralArticleData => ({ id, _delete: true }),
+        ),
+      ];
 
       return {
         quote_date:
@@ -634,6 +877,37 @@ export function CreateQuoteForm({
     },
     [draft, timeZone],
   );
+
+  const syncSavedDraft = (savedQuote?: Quote | null) => {
+    if (!savedQuote) return;
+    latestDraftRef.current = savedQuote;
+
+    const savedAeroProposals = (savedQuote.article_quote_order ?? []).filter(
+      (line) => !line.article_requisition_order_id && line.proposal,
+    );
+    let aeroCursor = 0;
+    form.getValues("articles").forEach((row, index) => {
+      if (!row.is_proposal) return;
+      const matched = savedAeroProposals[aeroCursor++];
+      if (matched && row.draft_line_id !== matched.id) {
+        form.setValue(`articles.${index}.draft_line_id`, matched.id);
+      }
+    });
+
+    const savedGenProposals = (
+      savedQuote.general_article_quote_order ?? []
+    ).filter(
+      (line) => !line.general_article_requisition_order_id && line.proposal,
+    );
+    let genCursor = 0;
+    form.getValues("general_articles").forEach((row, index) => {
+      if (!row.is_proposal) return;
+      const matched = savedGenProposals[genCursor++];
+      if (matched && row.draft_line_id !== matched.id) {
+        form.setValue(`general_articles.${index}.draft_line_id`, matched.id);
+      }
+    });
+  };
 
   /**
    * Guarda avance sin validar completitud: es la razón de ser del borrador.
@@ -679,17 +953,21 @@ export function CreateQuoteForm({
           company: selectedCompany.slug,
         });
         openedDraft = opened?.quote_order ?? null;
+        if (openedDraft) latestDraftRef.current = openedDraft;
         id = openedDraft?.id ?? null;
         if (id) setOpenedDraftId(id);
       }
 
       if (!id) return;
 
-      await saveQuoteDraft.mutateAsync({
+      const saved = await saveQuoteDraft.mutateAsync({
         id,
         data: buildDraftPayload(data, openedDraft),
         company: selectedCompany.slug,
       });
+      syncSavedDraft(saved?.quote_order);
+      deletedArticleProposalIdsRef.current = [];
+      deletedGeneralProposalIdsRef.current = [];
     } catch {
       return;
     }
@@ -715,11 +993,14 @@ export function CreateQuoteForm({
     // NO: el usuario vuelve a sus datos para corregir, con el toast de error
     // que ya emite la mutación.
     try {
-      await saveQuoteDraft.mutateAsync({
+      const saved = await saveQuoteDraft.mutateAsync({
         id: draftId,
         data: buildDraftPayload(form.getValues()),
         company: selectedCompany.slug,
       });
+      syncSavedDraft(saved?.quote_order);
+      deletedArticleProposalIdsRef.current = [];
+      deletedGeneralProposalIdsRef.current = [];
 
       await issueQuoteDraft.mutateAsync({
         id: draftId,
@@ -745,12 +1026,35 @@ export function CreateQuoteForm({
       return;
     }
 
+    const hasAeroSubstitute = (reqId?: number) =>
+      !!reqId &&
+      data.articles.some(
+        (other) =>
+          other.is_proposal &&
+          Number(other.replaces_article_requisition_id) === Number(reqId),
+      );
+    const hasGeneralSubstitute = (reqId?: number) =>
+      !!reqId &&
+      data.general_articles.some(
+        (other) =>
+          other.is_proposal &&
+          Number(other.replaces_article_requisition_id) === Number(reqId),
+      );
+
     const missingJustification =
       data.articles.some(
-        (a) => articleNeedsJustification(a) && !a.quote_justification?.trim(),
+        (a) =>
+          !a.is_proposal &&
+          !hasAeroSubstitute(a.article_requisition_order_id) &&
+          articleNeedsJustification(a) &&
+          !a.quote_justification?.trim(),
       ) ||
       data.general_articles.some(
-        (a) => articleNeedsJustification(a) && !a.quote_justification?.trim(),
+        (a) =>
+          !a.is_proposal &&
+          !hasGeneralSubstitute(a.general_article_requisition_order_id) &&
+          articleNeedsJustification(a) &&
+          !a.quote_justification?.trim(),
       );
     if (missingJustification) {
       toast.error(
@@ -759,7 +1063,7 @@ export function CreateQuoteForm({
       return;
     }
 
-    if (data.articles.some((a) => !a.article_requisition_order_id)) {
+    if (data.articles.some((a) => !a.is_proposal && !a.article_requisition_order_id)) {
       toast.error(
         "¡Ops! Uno o más artículos no tienen un identificador válido de la requisición. Recargue la página e intente de nuevo.",
       );
@@ -767,7 +1071,9 @@ export function CreateQuoteForm({
     }
 
     if (
-      data.general_articles.some((a) => !a.general_article_requisition_order_id)
+      data.general_articles.some(
+        (a) => !a.is_proposal && !a.general_article_requisition_order_id,
+      )
     ) {
       toast.error(
         "¡Ops! Uno o más artículos generales no tienen un identificador válido de la requisición. Recargue la página e intente de nuevo.",
@@ -783,15 +1089,17 @@ export function CreateQuoteForm({
       vendor_id: data.vendor_id ? Number(data.vendor_id) : null,
       observation: data.observation || null,
       articles: data.articles.map((a) => ({
-        article_requisition_order_id: a.article_requisition_order_id ?? 0,
-        is_not_quoted: !!a.not_quoted,
+        article_requisition_order_id: a.is_proposal
+          ? null
+          : (a.article_requisition_order_id ?? 0),
+        is_not_quoted: a.is_proposal ? false : !!a.not_quoted,
         quantity: a.not_quoted ? 0 : Number(a.quantity),
         unit_price: a.not_quoted ? 0 : Number(a.unit_price),
         total: a.not_quoted
           ? 0
           : (Number(a.quantity) || 0) * (Number(a.unit_price) || 0),
         unit_id:
-          a.unit && !isUnitaryCategory(a.batch.category)
+          a.unit && !isUnitaryCategory(a.batch?.category)
             ? Number(a.unit)
             : undefined,
         vendor_id: a.vendor_id ? Number(a.vendor_id) : undefined,
@@ -802,15 +1110,40 @@ export function CreateQuoteForm({
           ? `${a.lead_time_value} ${a.lead_time_unit ?? "día"}`
           : undefined,
         alt_part_number:
-          a.alt_part_number && a.alt_part_number !== a.original_alt_part_number
+          !a.is_proposal &&
+          a.alt_part_number &&
+          a.alt_part_number !== a.original_alt_part_number
             ? a.alt_part_number
             : undefined,
-        quote_justification: a.quote_justification || undefined,
+        quote_justification:
+          (a.not_quoted
+            ? data.articles.find(
+                (other) =>
+                  other.is_proposal &&
+                  Number(other.replaces_article_requisition_id) ===
+                    Number(a.article_requisition_order_id),
+              )?.proposal_reason?.trim()
+            : undefined) ||
+          a.quote_justification ||
+          undefined,
+        ...(a.is_proposal
+          ? {
+              proposal: {
+                replaces_article_requisition_id:
+                  a.replaces_article_requisition_id ?? null,
+                reason: a.proposal_reason ?? "",
+                proposed_batch_id: a.batch_id ? Number(a.batch_id) : null,
+                proposed_part_number: a.part_number,
+                proposed_alt_part_number: a.alt_part_number || null,
+              },
+            }
+          : {}),
       })),
       general_articles: data.general_articles.map((a) => ({
-        general_article_requisition_order_id:
-          a.general_article_requisition_order_id ?? 0,
-        is_not_quoted: !!a.not_quoted,
+        general_article_requisition_order_id: a.is_proposal
+          ? null
+          : (a.general_article_requisition_order_id ?? 0),
+        is_not_quoted: a.is_proposal ? false : !!a.not_quoted,
         quantity: a.not_quoted ? 0 : Number(a.quantity),
         unit_price: a.not_quoted ? 0 : Number(a.unit_price),
         total: a.not_quoted
@@ -819,14 +1152,36 @@ export function CreateQuoteForm({
         unit_id: a.unit ? Number(a.unit) : undefined,
         location_id: a.location_id ? Number(a.location_id) : undefined,
         brand_model:
-          a.brand_model && a.brand_model !== a.original_brand_model
+          a.brand_model &&
+          (a.is_proposal || a.brand_model !== a.original_brand_model)
             ? a.brand_model
             : undefined,
         reference: a.reference || undefined,
         lead_time: a.lead_time_value
           ? `${a.lead_time_value} ${a.lead_time_unit ?? "día"}`
           : undefined,
-        quote_justification: a.quote_justification || undefined,
+        quote_justification:
+          (a.not_quoted
+            ? data.general_articles.find(
+                (other) =>
+                  other.is_proposal &&
+                  Number(other.replaces_article_requisition_id) ===
+                    Number(a.general_article_requisition_order_id),
+              )?.proposal_reason?.trim()
+            : undefined) ||
+          a.quote_justification ||
+          undefined,
+        ...(a.is_proposal
+          ? {
+              proposal: {
+                replaces_article_requisition_id:
+                  a.replaces_article_requisition_id ?? null,
+                reason: a.proposal_reason ?? "",
+                proposed_description: a.description,
+                proposed_variant_type: a.variant_type || null,
+              },
+            }
+          : {}),
       })),
     };
     try {
@@ -869,6 +1224,10 @@ export function CreateQuoteForm({
             vendors={vendors}
             locations={locations}
             conditions={conditions}
+            batches={batches}
+            onRemoveProposal={(id) =>
+              deletedArticleProposalIdsRef.current.push(id)
+            }
           />
         )}
 
@@ -877,6 +1236,9 @@ export function CreateQuoteForm({
             form={form}
             units={units}
             locations={locations}
+            onRemoveProposal={(id) =>
+              deletedGeneralProposalIdsRef.current.push(id)
+            }
           />
         )}
 

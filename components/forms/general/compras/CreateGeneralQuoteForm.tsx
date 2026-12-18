@@ -42,6 +42,11 @@ const FormSchema = z
     general_articles: z.array(
       z.object({
         general_article_requisition_order_id: z.number().optional(),
+        draft_line_id: z.number().optional(),
+        is_proposal: z.boolean().optional(),
+        replaces_article_requisition_id: z.number().nullable().optional(),
+        replaces_label: z.string().nullable().optional(),
+        proposal_reason: z.string().optional(),
         description: z.string(),
         variant_type: z.string().optional(),
         brand_model: z.string().optional(),
@@ -79,6 +84,23 @@ const FormSchema = z
 
     data.general_articles.forEach((article, index) => {
       if (article.not_quoted) return;
+
+      if (article.is_proposal) {
+        if (!article.description?.trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "La descripción propuesta es obligatoria.",
+            path: ["general_articles", index, "description"],
+          });
+        }
+        if (!article.proposal_reason?.trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "El motivo de la propuesta es obligatorio.",
+            path: ["general_articles", index, "proposal_reason"],
+          });
+        }
+      }
 
       const requiredFields: { key: keyof typeof article; message: string }[] = [
         { key: "brand_model", message: "La marca/modelo es obligatoria." },
@@ -143,6 +165,11 @@ export function CreateGeneralQuoteForm({
   const [openedDraftId, setOpenedDraftId] = useState<number | null>(null);
   const draftId = draft?.id ?? openedDraftId;
   const [issueDialogOpen, setIssueDialogOpen] = useState(false);
+  const deletedGeneralProposalIdsRef = useRef<number[]>([]);
+  const latestDraftRef = useRef<Quote | null>(draft ?? null);
+  useEffect(() => {
+    if (draft) latestDraftRef.current = draft;
+  }, [draft]);
 
   const { data: locations } = useGetLocationsByCompany(selectedCompany?.slug);
 
@@ -216,12 +243,55 @@ export function CreateGeneralQuoteForm({
     },
   );
 
+  const savedGeneralProposals = (draft?.general_article_quote_order ?? [])
+    .filter((line) => !line.general_article_requisition_order_id && line.proposal)
+    .map((line) => {
+      const proposal = line.proposal!;
+      const lead = splitLeadTime(line.lead_time);
+
+      return {
+        draft_line_id: line.id,
+        is_proposal: true,
+        replaces_article_requisition_id:
+          proposal.replaces_article_requisition_id ?? null,
+        replaces_label: proposal.replaces_article_requisition_id
+          ? (transformedGeneralArticles.find(
+              (a) =>
+                a.general_article_requisition_order_id ===
+                proposal.replaces_article_requisition_id,
+            )?.description ?? null)
+          : null,
+        proposal_reason: proposal.reason ?? "",
+        description: proposal.proposed_description ?? "",
+        variant_type: proposal.proposed_variant_type ?? "",
+        brand_model: line.brand_model ?? "",
+        original_brand_model: "",
+        retailer_id: line.retailer?.id ? String(line.retailer.id) : undefined,
+        quantity: Number(line.quantity) > 0 ? String(Number(line.quantity)) : "1",
+        original_quantity: undefined,
+        unit: line.unit?.id ? String(line.unit.id) : undefined,
+        original_unit: undefined,
+        unit_price: asAmount(line.unit_price),
+        location_id: line.location?.id ? String(line.location.id) : undefined,
+        reference: line.reference ?? "",
+        lead_time_value: lead.value,
+        lead_time_unit: lead.unit,
+        not_quoted: false,
+        quote_justification: "",
+      };
+    });
+
+  const allTransformedGeneralArticles = [
+    ...transformedGeneralArticles,
+    ...savedGeneralProposals,
+  ];
+
   const form = useForm<FormSchemaType>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
       justification: req.justification || "",
       observation: draft?.observation ?? "",
-      general_articles: transformedGeneralArticles,
+      general_articles: allTransformedGeneralArticles,
       // La cabecera también se retoma del borrador: sin esto, reabrirlo obligaba
       // a volver a elegir sede y comercio, y la fecha guardada se perdía.
       ...(draft?.location_id ? { location_id: String(draft.location_id) } : {}),
@@ -322,7 +392,7 @@ export function CreateGeneralQuoteForm({
    */
   const buildDraftPayload = useCallback(
     (data: FormSchemaType, draftLines?: Quote | null) => {
-      const source = draftLines ?? draft;
+      const source = draftLines ?? latestDraftRef.current ?? draft;
 
       // Number(): el id llega como string en el JSON (bigint de SQL Server).
       const lineByRequisitionArticle = new Map(
@@ -339,41 +409,83 @@ export function CreateGeneralQuoteForm({
           ),
       );
 
-      const generalPayload = data.general_articles
-        .map((a): SaveQuoteDraftGeneralArticleData | null => {
-          const line = a.general_article_requisition_order_id
-            ? lineByRequisitionArticle.get(
-                a.general_article_requisition_order_id,
-              )
-            : undefined;
-          if (!line) return null;
+      const generalPayload = [
+        ...data.general_articles
+          .map((a): SaveQuoteDraftGeneralArticleData | null => {
+            if (a.is_proposal) {
+              return {
+                ...(a.draft_line_id ? { id: a.draft_line_id } : {}),
+                is_not_quoted: false,
+                quantity: a.quantity ? Number(a.quantity) : null,
+                unit_price: a.unit_price ? Number(a.unit_price) : null,
+                total: a.unit_price
+                  ? (Number(a.quantity) || 0) * Number(a.unit_price)
+                  : null,
+                unit_id: a.unit ? Number(a.unit) : null,
+                retailer_id: a.retailer_id ? Number(a.retailer_id) : null,
+                location_id: a.location_id ? Number(a.location_id) : null,
+                brand_model: a.brand_model || null,
+                reference: a.reference || null,
+                lead_time: a.lead_time_value
+                  ? `${a.lead_time_value} ${a.lead_time_unit ?? "día"}`
+                  : null,
+                proposal: {
+                  replaces_article_requisition_id:
+                    a.replaces_article_requisition_id ?? null,
+                  reason: a.proposal_reason ?? "",
+                  proposed_description: a.description || null,
+                  proposed_variant_type: a.variant_type || null,
+                },
+              };
+            }
 
-          return {
-            id: line.id,
-            is_not_quoted: !!a.not_quoted,
-            quantity: a.quantity ? Number(a.quantity) : null,
-            unit_price: a.unit_price ? Number(a.unit_price) : null,
-            total: a.unit_price
-              ? (Number(a.quantity) || 0) * Number(a.unit_price)
-              : null,
-            unit_id: a.unit ? Number(a.unit) : null,
-            retailer_id: a.retailer_id ? Number(a.retailer_id) : null,
-            location_id: a.location_id ? Number(a.location_id) : null,
-            // Se manda tal cual, sin comparar con original_brand_model: la
-            // marca/modelo es un dato propio de la cotización (la requisición
-            // general no lo tiene), así que en un borrador no es "un cambio"
-            // sino el valor capturado — y compararlo impedía borrarlo.
-            brand_model: a.brand_model || null,
-            reference: a.reference || null,
-            lead_time: a.lead_time_value
-              ? `${a.lead_time_value} ${a.lead_time_unit ?? "día"}`
-              : null,
-            quote_justification: a.quote_justification || null,
-          };
-        })
-        .filter(
-          (line): line is SaveQuoteDraftGeneralArticleData => line !== null,
-        );
+            const line = a.general_article_requisition_order_id
+              ? lineByRequisitionArticle.get(
+                  a.general_article_requisition_order_id,
+                )
+              : undefined;
+            if (!line) return null;
+
+            const substituteReason = a.not_quoted
+              ? data.general_articles.find(
+                  (other) =>
+                    other.is_proposal &&
+                    Number(other.replaces_article_requisition_id) ===
+                      Number(a.general_article_requisition_order_id),
+                )?.proposal_reason?.trim()
+              : undefined;
+
+            return {
+              id: line.id,
+              is_not_quoted: !!a.not_quoted,
+              quantity: a.quantity ? Number(a.quantity) : null,
+              unit_price: a.unit_price ? Number(a.unit_price) : null,
+              total: a.unit_price
+                ? (Number(a.quantity) || 0) * Number(a.unit_price)
+                : null,
+              unit_id: a.unit ? Number(a.unit) : null,
+              retailer_id: a.retailer_id ? Number(a.retailer_id) : null,
+              location_id: a.location_id ? Number(a.location_id) : null,
+              // Se manda tal cual, sin comparar con original_brand_model: la
+              // marca/modelo es un dato propio de la cotización (la requisición
+              // general no lo tiene), así que en un borrador no es "un cambio"
+              // sino el valor capturado — y compararlo impedía borrarlo.
+              brand_model: a.brand_model || null,
+              reference: a.reference || null,
+              lead_time: a.lead_time_value
+                ? `${a.lead_time_value} ${a.lead_time_unit ?? "día"}`
+                : null,
+              quote_justification:
+                substituteReason || a.quote_justification || null,
+            };
+          })
+          .filter(
+            (line): line is SaveQuoteDraftGeneralArticleData => line !== null,
+          ),
+        ...deletedGeneralProposalIdsRef.current.map(
+          (id): SaveQuoteDraftGeneralArticleData => ({ id, _delete: true }),
+        ),
+      ];
 
       return {
         quote_date:
@@ -391,6 +503,25 @@ export function CreateGeneralQuoteForm({
   );
 
   const isSavingDraft = openQuoteDraft.isPending || saveQuoteDraft.isPending;
+
+  const syncSavedDraft = (savedQuote?: Quote | null) => {
+    if (!savedQuote) return;
+    latestDraftRef.current = savedQuote;
+
+    const savedGenProposals = (
+      savedQuote.general_article_quote_order ?? []
+    ).filter(
+      (line) => !line.general_article_requisition_order_id && line.proposal,
+    );
+    let genCursor = 0;
+    form.getValues("general_articles").forEach((row, index) => {
+      if (!row.is_proposal) return;
+      const matched = savedGenProposals[genCursor++];
+      if (matched && row.draft_line_id !== matched.id) {
+        form.setValue(`general_articles.${index}.draft_line_id`, matched.id);
+      }
+    });
+  };
 
   /**
    * Guarda avance sin validar completitud: es la razón de ser del borrador.
@@ -431,17 +562,20 @@ export function CreateGeneralQuoteForm({
           company: selectedCompany.slug,
         });
         openedDraft = opened?.quote_order ?? null;
+        if (openedDraft) latestDraftRef.current = openedDraft;
         id = openedDraft?.id ?? null;
         if (id) setOpenedDraftId(id);
       }
 
       if (!id) return;
 
-      await saveQuoteDraft.mutateAsync({
+      const saved = await saveQuoteDraft.mutateAsync({
         id,
         data: buildDraftPayload(data, openedDraft),
         company: selectedCompany.slug,
       });
+      syncSavedDraft(saved?.quote_order);
+      deletedGeneralProposalIdsRef.current = [];
     } catch {
       return;
     }
@@ -460,11 +594,13 @@ export function CreateGeneralQuoteForm({
     // El borrador se guarda antes de emitir, porque el backend emite lo
     // guardado y no lo que esté en el formulario sin enviar.
     try {
-      await saveQuoteDraft.mutateAsync({
+      const saved = await saveQuoteDraft.mutateAsync({
         id: draftId,
         data: buildDraftPayload(form.getValues()),
         company: selectedCompany.slug,
       });
+      syncSavedDraft(saved?.quote_order);
+      deletedGeneralProposalIdsRef.current = [];
 
       await issueQuoteDraft.mutateAsync({
         id: draftId,
@@ -489,8 +625,20 @@ export function CreateGeneralQuoteForm({
       return;
     }
 
+    const hasGeneralSubstitute = (reqId?: number) =>
+      !!reqId &&
+      data.general_articles.some(
+        (other) =>
+          other.is_proposal &&
+          Number(other.replaces_article_requisition_id) === Number(reqId),
+      );
+
     const missingJustification = data.general_articles.some(
-      (a) => articleNeedsJustification(a) && !a.quote_justification?.trim(),
+      (a) =>
+        !a.is_proposal &&
+        !hasGeneralSubstitute(a.general_article_requisition_order_id) &&
+        articleNeedsJustification(a) &&
+        !a.quote_justification?.trim(),
     );
     if (missingJustification) {
       toast.error(
@@ -500,7 +648,9 @@ export function CreateGeneralQuoteForm({
     }
 
     if (
-      data.general_articles.some((a) => !a.general_article_requisition_order_id)
+      data.general_articles.some(
+        (a) => !a.is_proposal && !a.general_article_requisition_order_id,
+      )
     ) {
       toast.error(
         "¡Ops! Uno o más artículos generales no tienen un identificador válido de la requisición. Recargue la página e intente de nuevo.",
@@ -518,9 +668,10 @@ export function CreateGeneralQuoteForm({
       observation: data.observation || null,
       articles: [],
       general_articles: data.general_articles.map((a) => ({
-        general_article_requisition_order_id:
-          a.general_article_requisition_order_id ?? 0,
-        is_not_quoted: !!a.not_quoted,
+        general_article_requisition_order_id: a.is_proposal
+          ? null
+          : (a.general_article_requisition_order_id ?? 0),
+        is_not_quoted: a.is_proposal ? false : !!a.not_quoted,
         quantity: a.not_quoted ? 0 : Number(a.quantity),
         unit_price: a.not_quoted ? 0 : Number(a.unit_price),
         total: a.not_quoted
@@ -530,14 +681,36 @@ export function CreateGeneralQuoteForm({
         retailer_id: a.retailer_id ? Number(a.retailer_id) : undefined,
         location_id: a.location_id ? Number(a.location_id) : undefined,
         brand_model:
-          a.brand_model && a.brand_model !== a.original_brand_model
+          a.brand_model &&
+          (a.is_proposal || a.brand_model !== a.original_brand_model)
             ? a.brand_model
             : undefined,
         reference: a.reference || undefined,
         lead_time: a.lead_time_value
           ? `${a.lead_time_value} ${a.lead_time_unit ?? "día"}`
           : undefined,
-        quote_justification: a.quote_justification || undefined,
+        quote_justification:
+          (a.not_quoted
+            ? data.general_articles.find(
+                (other) =>
+                  other.is_proposal &&
+                  Number(other.replaces_article_requisition_id) ===
+                    Number(a.general_article_requisition_order_id),
+              )?.proposal_reason?.trim()
+            : undefined) ||
+          a.quote_justification ||
+          undefined,
+        ...(a.is_proposal
+          ? {
+              proposal: {
+                replaces_article_requisition_id:
+                  a.replaces_article_requisition_id ?? null,
+                reason: a.proposal_reason ?? "",
+                proposed_description: a.description,
+                proposed_variant_type: a.variant_type || null,
+              },
+            }
+          : {}),
       })),
     };
     try {
@@ -578,6 +751,9 @@ export function CreateGeneralQuoteForm({
           locations={locations}
           retailers={retailers}
           showRetailerField
+          onRemoveProposal={(id) =>
+            deletedGeneralProposalIdsRef.current.push(id)
+          }
         />
 
         {/* ── Total general ── */}
