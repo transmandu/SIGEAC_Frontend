@@ -6,6 +6,9 @@ import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
 interface RequiredDocumentsSectionProps {
   batches: {
     batch_articles: {
+      id?: number;
+      status?: string;
+      replaced_article_requisition_id?: number | null;
       article_part_number: string;
       document_types?: {
         id: number;
@@ -20,9 +23,21 @@ const RequiredDocumentsSection = ({
   batches,
 }: RequiredDocumentsSectionProps) => {
   const items = useMemo(() => {
-    return batches
-      .flatMap((batch) => batch.batch_articles ?? [])
-      .filter((article) => (article.document_types?.length ?? 0) > 0)
+    const allArticles = batches.flatMap((batch) => batch.batch_articles ?? []);
+    const substitutedIds = new Set<number>(
+      allArticles
+        .map((a) => a.replaced_article_requisition_id)
+        .filter((id): id is number => id != null)
+        .map(Number),
+    );
+
+    return allArticles
+      .filter(
+        (article) =>
+          (article.document_types?.length ?? 0) > 0 &&
+          article.status !== "REJECTED" &&
+          !(article.id && substitutedIds.has(Number(article.id))),
+      )
       .sort((a, b) =>
         a.article_part_number.localeCompare(b.article_part_number),
       );

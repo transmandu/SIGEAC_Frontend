@@ -171,6 +171,9 @@ export interface Requisition {
       aircraft?: string;
       priority?: PurchasePriority | string;
       lifecycle_stage?: ArticleLifecycleStage | null;
+      added_by_purchasing?: boolean;
+      replaced_article_requisition_id?: number | null;
+      substitution_reason?: string | null;
       transit_article_id?: number | null;
       transit_updates_count?: number;
     }[];
@@ -188,6 +191,9 @@ export interface Requisition {
     third_party?: GeneralArticleThirdParty | null;
     employee?: GeneralArticleEmployee | null;
     authorized_employee?: GeneralArticleAuthorizedEmployee | null;
+    added_by_purchasing?: boolean;
+    replaced_article_requisition_id?: number | null;
+    substitution_reason?: string | null;
     lifecycle_stage?: ArticleLifecycleStage | null;
   }[];
   justification: string;

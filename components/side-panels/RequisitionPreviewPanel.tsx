@@ -129,6 +129,8 @@ interface DestinationEntry {
 interface ArticleRowProps {
   title: string;
   typeBadge?: string;
+  statusTag?: { label: string; tone: "amber" | "sky" | "emerald" } | null;
+  muted?: boolean;
   details: DetailChipProps[];
   destinations: DestinationEntry[];
   quantity: string | number;
@@ -138,18 +140,45 @@ interface ArticleRowProps {
 const ArticleRow = ({
   title,
   typeBadge,
+  statusTag,
+  muted,
   details,
   destinations,
   quantity,
   unit,
-}: ArticleRowProps) => (
-  <div className="rounded-md border border-border/60 bg-background/80">
+}: ArticleRowProps) => {
+  const tagCls =
+    statusTag?.tone === "amber"
+      ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:border-amber-400/35 dark:bg-amber-400/12 dark:text-amber-300"
+      : statusTag?.tone === "sky"
+        ? "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:border-sky-400/35 dark:bg-sky-400/12 dark:text-sky-300"
+        : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/12 dark:text-emerald-300";
+
+  return (
+  <div
+    className={cn(
+      "rounded-md border border-border/60 bg-background/80",
+      muted && "opacity-65",
+    )}
+  >
     {/* ── Nivel 1: título + detalles ───────────────────── */}
     <div className="flex flex-col gap-1 px-3 pt-3 pb-2.5">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-sm font-semibold leading-snug wrap-break-word">
-          {title}
-        </span>
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="text-sm font-semibold leading-snug wrap-break-word">
+            {title}
+          </span>
+          {statusTag && (
+            <span
+              className={cn(
+                "inline-flex h-5 items-center rounded-md border px-1.5 text-xs font-medium select-none",
+                tagCls,
+              )}
+            >
+              {statusTag.label}
+            </span>
+          )}
+        </div>
         {typeBadge && (
           <span className="select-none shrink-0 rounded bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
             {typeBadge}
@@ -197,7 +226,8 @@ const ArticleRow = ({
       </span>
     </div>
   </div>
-);
+  );
+};
 
 export default function RequisitionPreviewPanel({
   requisition,
@@ -208,15 +238,38 @@ export default function RequisitionPreviewPanel({
 
   const batches = requisition.batch ?? [];
   const generalArticles = requisition.general_articles ?? [];
-  const hasArticles =
-    batches.some((batch: any) => batch.batch_articles?.length) ||
-    generalArticles.length > 0;
 
+  const allBatchArticles = batches.flatMap((b: any) => b.batch_articles ?? []);
+  const aeroLabelById = new Map<number, string>();
+  const aeroSubIds = new Set<number>();
+  for (const item of allBatchArticles) {
+    if (item.id && item.article_part_number) {
+      aeroLabelById.set(Number(item.id), item.article_part_number);
+    }
+    if (item.replaced_article_requisition_id) {
+      aeroSubIds.add(Number(item.replaced_article_requisition_id));
+    }
+  }
+
+  const genLabelById = new Map<number, string>();
+  const genSubIds = new Set<number>();
+  for (const item of generalArticles) {
+    if (item.id && item.description) {
+      genLabelById.set(Number(item.id), item.description);
+    }
+    if (item.replaced_article_requisition_id) {
+      genSubIds.add(Number(item.replaced_article_requisition_id));
+    }
+  }
+
+  const hasArticles = allBatchArticles.length + generalArticles.length > 0;
   const totalArticles =
-    batches.reduce(
-      (acc: number, batch: any) => acc + (batch.batch_articles?.length ?? 0),
-      0,
-    ) + generalArticles.length;
+    allBatchArticles.filter(
+      (a: any) => !a.id || !aeroSubIds.has(Number(a.id)),
+    ).length +
+    generalArticles.filter(
+      (a: any) => !a.id || !genSubIds.has(Number(a.id)),
+    ).length;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -410,11 +463,33 @@ export default function RequisitionPreviewPanel({
                     });
                   }
 
+                  const isSubstituted =
+                    !!article.id && aeroSubIds.has(Number(article.id));
+                  const replacedPn = article.replaced_article_requisition_id
+                    ? (aeroLabelById.get(
+                        Number(article.replaced_article_requisition_id),
+                      ) ?? null)
+                    : null;
+                  const statusTag = isSubstituted
+                    ? ({ label: "Sustituido", tone: "amber" } as const)
+                    : article.added_by_purchasing
+                      ? article.replaced_article_requisition_id
+                        ? ({
+                            label: replacedPn
+                              ? `Sustituto de ${replacedPn}`
+                              : "Sustituto",
+                            tone: "sky",
+                          } as const)
+                        : ({ label: "Adicional", tone: "emerald" } as const)
+                      : null;
+
                   return (
                     <ArticleRow
                       key={`batch-${batchIndex}-${articleIndex}`}
                       title={batch.name}
                       typeBadge={batch.category}
+                      statusTag={statusTag}
+                      muted={isSubstituted}
                       details={details}
                       destinations={destinations}
                       quantity={article.quantity ?? "-"}
@@ -479,11 +554,33 @@ export default function RequisitionPreviewPanel({
                 });
               }
 
+              const isSubstituted =
+                !!article.id && genSubIds.has(Number(article.id));
+              const replacedDesc = article.replaced_article_requisition_id
+                ? (genLabelById.get(
+                    Number(article.replaced_article_requisition_id),
+                  ) ?? null)
+                : null;
+              const statusTag = isSubstituted
+                ? ({ label: "Sustituido", tone: "amber" } as const)
+                : article.added_by_purchasing
+                  ? article.replaced_article_requisition_id
+                    ? ({
+                        label: replacedDesc
+                          ? `Sustituto de ${replacedDesc}`
+                          : "Sustituto",
+                        tone: "sky",
+                      } as const)
+                    : ({ label: "Adicional", tone: "emerald" } as const)
+                  : null;
+
               return (
                 <ArticleRow
                   key={`general-${article.id}`}
                   title={article.description ?? "N/A"}
                   typeBadge="General"
+                  statusTag={statusTag}
+                  muted={isSubstituted}
                   details={details}
                   destinations={destinations}
                   quantity={article.quantity ?? "-"}

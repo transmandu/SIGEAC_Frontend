@@ -42,6 +42,8 @@ interface ArticleRowProps {
   lifecycleStage?: ArticleLifecycleStage | null;
   transitArticleId?: number | null;
   transitUpdatesCount?: number;
+  statusTag?: { label: string; tone: "amber" | "sky" | "emerald" } | null;
+  muted?: boolean;
 }
 
 const ArticleRow = ({
@@ -54,23 +56,49 @@ const ArticleRow = ({
   lifecycleStage,
   transitArticleId,
   transitUpdatesCount,
+  statusTag,
+  muted,
 }: ArticleRowProps) => {
   const hasTrackingIcons =
     Boolean(lifecycleStage) ||
     (Boolean(transitArticleId) &&
       (lifecycleStage === "TRANSIT" || (transitUpdatesCount ?? 0) > 0));
 
+  const tagCls =
+    statusTag?.tone === "amber"
+      ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:border-amber-400/35 dark:bg-amber-400/12 dark:text-amber-300"
+      : statusTag?.tone === "sky"
+        ? "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:border-sky-400/35 dark:bg-sky-400/12 dark:text-sky-300"
+        : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/12 dark:text-emerald-300";
+
   return (
-    <div className="rounded-lg border border-slate-200/80 bg-white p-3 shadow-xs transition-colors hover:border-slate-300/90 dark:border-slate-700/60 dark:bg-slate-900/80 dark:hover:border-slate-600">
+    <div
+      className={cn(
+        "rounded-lg border border-slate-200/80 bg-white p-3 shadow-xs transition-colors hover:border-slate-300/90 dark:border-slate-700/60 dark:bg-slate-900/80 dark:hover:border-slate-600",
+        muted && "opacity-65",
+      )}
+    >
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-muted/70 text-muted-foreground ring-1 ring-inset ring-border/60 dark:bg-slate-800 dark:text-slate-400">
           <Icon className="size-3.5" aria-hidden />
         </span>
 
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-sm font-semibold text-foreground wrap-anywhere">
-            {title}
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="text-sm font-semibold text-foreground wrap-anywhere">
+              {title}
+            </p>
+            {statusTag && (
+              <span
+                className={cn(
+                  "inline-flex h-5 items-center rounded-md border px-1.5 text-xs font-medium select-none",
+                  tagCls,
+                )}
+              >
+                {statusTag.label}
+              </span>
+            )}
+          </div>
           {subtitle && (
             <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
           )}
@@ -131,12 +159,38 @@ export default function RequisitionArticlesPopover({ requisition }: Props) {
   const batches = requisition.batch ?? [];
   const generalArticles = requisition.general_articles ?? [];
 
-  const batchCount = batches.reduce(
-    (acc: number, batch: any) => acc + getBatchArticles(batch).length,
-    0,
-  );
-  const totalCount = batchCount + generalArticles.length;
-  const hasArticles = totalCount > 0;
+  const allBatchArticles = batches.flatMap((b: any) => getBatchArticles(b));
+  const aeroLabelById = new Map<number, string>();
+  const aeroSubIds = new Set<number>();
+  for (const item of allBatchArticles) {
+    if (item.id && item.article_part_number) {
+      aeroLabelById.set(Number(item.id), item.article_part_number);
+    }
+    if (item.replaced_article_requisition_id) {
+      aeroSubIds.add(Number(item.replaced_article_requisition_id));
+    }
+  }
+
+  const genLabelById = new Map<number, string>();
+  const genSubIds = new Set<number>();
+  for (const item of generalArticles) {
+    if (item.id && item.description) {
+      genLabelById.set(Number(item.id), item.description);
+    }
+    if (item.replaced_article_requisition_id) {
+      genSubIds.add(Number(item.replaced_article_requisition_id));
+    }
+  }
+
+  // Los originales sustituidos se muestran con su etiqueta pero no duplican el conteo activo.
+  const activeBatchCount = allBatchArticles.filter(
+    (a: any) => !a.id || !aeroSubIds.has(Number(a.id)),
+  ).length;
+  const activeGeneralCount = generalArticles.filter(
+    (a: any) => !a.id || !genSubIds.has(Number(a.id)),
+  ).length;
+  const totalCount = activeBatchCount + activeGeneralCount;
+  const hasArticles = allBatchArticles.length + generalArticles.length > 0;
 
   return (
     <Popover>
@@ -240,6 +294,26 @@ export default function RequisitionArticlesPopover({ requisition }: Props) {
                   fields.push({ label: "Aeronave", value: acronym });
                 }
 
+                const isSubstituted =
+                  !!article.id && aeroSubIds.has(Number(article.id));
+                const replacedPn = article.replaced_article_requisition_id
+                  ? (aeroLabelById.get(
+                      Number(article.replaced_article_requisition_id),
+                    ) ?? null)
+                  : null;
+                const statusTag = isSubstituted
+                  ? ({ label: "Sustituido", tone: "amber" } as const)
+                  : article.added_by_purchasing
+                    ? article.replaced_article_requisition_id
+                      ? ({
+                          label: replacedPn
+                            ? `Sustituto de ${replacedPn}`
+                            : "Sustituto",
+                          tone: "sky",
+                        } as const)
+                      : ({ label: "Adicional", tone: "emerald" } as const)
+                    : null;
+
                 return (
                   <ArticleRow
                     key={`batch-${batchIndex}-${articleIndex}`}
@@ -257,6 +331,8 @@ export default function RequisitionArticlesPopover({ requisition }: Props) {
                     lifecycleStage={article.lifecycle_stage}
                     transitArticleId={article.transit_article_id}
                     transitUpdatesCount={article.transit_updates_count}
+                    statusTag={statusTag}
+                    muted={isSubstituted}
                   />
                 );
               },
@@ -300,6 +376,26 @@ export default function RequisitionArticlesPopover({ requisition }: Props) {
               });
             }
 
+            const isSubstituted =
+              !!article.id && genSubIds.has(Number(article.id));
+            const replacedDesc = article.replaced_article_requisition_id
+              ? (genLabelById.get(
+                  Number(article.replaced_article_requisition_id),
+                ) ?? null)
+              : null;
+            const statusTag = isSubstituted
+              ? ({ label: "Sustituido", tone: "amber" } as const)
+              : article.added_by_purchasing
+                ? article.replaced_article_requisition_id
+                  ? ({
+                      label: replacedDesc
+                        ? `Sustituto de ${replacedDesc}`
+                        : "Sustituto",
+                      tone: "sky",
+                    } as const)
+                  : ({ label: "Adicional", tone: "emerald" } as const)
+                : null;
+
             return (
               <ArticleRow
                 key={`general-${article.id}`}
@@ -309,6 +405,8 @@ export default function RequisitionArticlesPopover({ requisition }: Props) {
                 quantity={article.quantity ?? "—"}
                 unit={article.unit?.label ?? "—"}
                 lifecycleStage={article.lifecycle_stage}
+                statusTag={statusTag}
+                muted={isSubstituted}
               />
             );
           })}
