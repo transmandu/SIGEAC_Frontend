@@ -1,3 +1,7 @@
+## v4.154.1 — 2026-12-18
+
+- fix: enhance requisition handling with substitution flow items and improved article mapping
+
 ## v4.154.0 — 2026-12-18
 
 - feat: add flight log comparison and fixing functionality (#487)
