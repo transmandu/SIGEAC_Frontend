@@ -190,7 +190,10 @@ const QuotePage = () => {
             const notQuotedById = new Map(
               notQuotedAero
                 .filter((orig) => orig.article_requisition_order?.id)
-                .map((orig) => [Number(orig.article_requisition_order!.id), orig]),
+                .map((orig) => [
+                  Number(orig.article_requisition_order!.id),
+                  orig,
+                ]),
             );
             const substitutedIds = new Set<number>();
 
@@ -234,7 +237,9 @@ const QuotePage = () => {
                     );
                   }
 
-                  return <QuoteArticleCard key={article.id} article={article} />;
+                  return (
+                    <QuoteArticleCard key={article.id} article={article} />
+                  );
                 })}
 
                 {notQuotedAero
@@ -307,7 +312,10 @@ const QuotePage = () => {
                   }
 
                   return (
-                    <QuoteGeneralArticleCard key={article.id} article={article} />
+                    <QuoteGeneralArticleCard
+                      key={article.id}
+                      article={article}
+                    />
                   );
                 })}
 

@@ -270,7 +270,10 @@ const QuotePage = () => {
                   }
 
                   return (
-                    <QuoteGeneralArticleCard key={article.id} article={article} />
+                    <QuoteGeneralArticleCard
+                      key={article.id}
+                      article={article}
+                    />
                   );
                 })}
 

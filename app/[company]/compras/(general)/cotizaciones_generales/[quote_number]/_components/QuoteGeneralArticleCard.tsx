@@ -23,12 +23,14 @@ const QuoteGeneralArticleCard = ({
   const proposal = article.proposal;
   const amount = article.quantity * Number(article.unit_price);
 
-  const description = req?.description ?? proposal?.proposed_description ?? "Artículo";
+  const description =
+    req?.description ?? proposal?.proposed_description ?? "Artículo";
   const variantType = req?.variant_type ?? proposal?.proposed_variant_type;
 
   const isProposalOrAdded = Boolean(proposal || req?.added_by_purchasing);
   const isSubstitute = Boolean(
-    proposal?.replaces_article_requisition_id ?? req?.replaced_article_requisition_id,
+    proposal?.replaces_article_requisition_id ??
+    req?.replaced_article_requisition_id,
   );
   const proposalReason = proposal?.reason ?? req?.substitution_reason;
 

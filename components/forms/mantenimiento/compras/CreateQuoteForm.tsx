@@ -433,7 +433,8 @@ export function CreateQuoteForm({
         part_number: proposal.proposed_part_number ?? "",
         alt_part_number: proposal.proposed_alt_part_number ?? "",
         original_alt_part_number: "",
-        quantity: Number(line.quantity) > 0 ? String(Number(line.quantity)) : "1",
+        quantity:
+          Number(line.quantity) > 0 ? String(Number(line.quantity)) : "1",
         original_quantity: undefined,
         unit: isUnitaryCategory(batch?.category)
           ? undefined
@@ -502,7 +503,9 @@ export function CreateQuoteForm({
   );
 
   const savedGeneralProposals = (draft?.general_article_quote_order ?? [])
-    .filter((line) => !line.general_article_requisition_order_id && line.proposal)
+    .filter(
+      (line) => !line.general_article_requisition_order_id && line.proposal,
+    )
     .map((line) => {
       const proposal = line.proposal!;
       const lead = splitLeadTime(line.lead_time);
@@ -524,7 +527,8 @@ export function CreateQuoteForm({
         variant_type: proposal.proposed_variant_type ?? "",
         brand_model: line.brand_model ?? "",
         original_brand_model: "",
-        quantity: Number(line.quantity) > 0 ? String(Number(line.quantity)) : "1",
+        quantity:
+          Number(line.quantity) > 0 ? String(Number(line.quantity)) : "1",
         original_quantity: undefined,
         unit: line.unit?.id ? String(line.unit.id) : undefined,
         original_unit: undefined,
@@ -745,12 +749,14 @@ export function CreateQuoteForm({
             if (!line) return null;
 
             const substituteReason = a.not_quoted
-              ? data.articles.find(
-                  (other) =>
-                    other.is_proposal &&
-                    Number(other.replaces_article_requisition_id) ===
-                      Number(a.article_requisition_order_id),
-                )?.proposal_reason?.trim()
+              ? data.articles
+                  .find(
+                    (other) =>
+                      other.is_proposal &&
+                      Number(other.replaces_article_requisition_id) ===
+                        Number(a.article_requisition_order_id),
+                  )
+                  ?.proposal_reason?.trim()
               : undefined;
 
             return {
@@ -824,12 +830,14 @@ export function CreateQuoteForm({
             if (!line) return null;
 
             const substituteReason = a.not_quoted
-              ? data.general_articles.find(
-                  (other) =>
-                    other.is_proposal &&
-                    Number(other.replaces_article_requisition_id) ===
-                      Number(a.general_article_requisition_order_id),
-                )?.proposal_reason?.trim()
+              ? data.general_articles
+                  .find(
+                    (other) =>
+                      other.is_proposal &&
+                      Number(other.replaces_article_requisition_id) ===
+                        Number(a.general_article_requisition_order_id),
+                  )
+                  ?.proposal_reason?.trim()
               : undefined;
 
             return {
@@ -1063,7 +1071,11 @@ export function CreateQuoteForm({
       return;
     }
 
-    if (data.articles.some((a) => !a.is_proposal && !a.article_requisition_order_id)) {
+    if (
+      data.articles.some(
+        (a) => !a.is_proposal && !a.article_requisition_order_id,
+      )
+    ) {
       toast.error(
         "¡Ops! Uno o más artículos no tienen un identificador válido de la requisición. Recargue la página e intente de nuevo.",
       );
@@ -1117,12 +1129,14 @@ export function CreateQuoteForm({
             : undefined,
         quote_justification:
           (a.not_quoted
-            ? data.articles.find(
-                (other) =>
-                  other.is_proposal &&
-                  Number(other.replaces_article_requisition_id) ===
-                    Number(a.article_requisition_order_id),
-              )?.proposal_reason?.trim()
+            ? data.articles
+                .find(
+                  (other) =>
+                    other.is_proposal &&
+                    Number(other.replaces_article_requisition_id) ===
+                      Number(a.article_requisition_order_id),
+                )
+                ?.proposal_reason?.trim()
             : undefined) ||
           a.quote_justification ||
           undefined,
@@ -1162,12 +1176,14 @@ export function CreateQuoteForm({
           : undefined,
         quote_justification:
           (a.not_quoted
-            ? data.general_articles.find(
-                (other) =>
-                  other.is_proposal &&
-                  Number(other.replaces_article_requisition_id) ===
-                    Number(a.general_article_requisition_order_id),
-              )?.proposal_reason?.trim()
+            ? data.general_articles
+                .find(
+                  (other) =>
+                    other.is_proposal &&
+                    Number(other.replaces_article_requisition_id) ===
+                      Number(a.general_article_requisition_order_id),
+                )
+                ?.proposal_reason?.trim()
             : undefined) ||
           a.quote_justification ||
           undefined,

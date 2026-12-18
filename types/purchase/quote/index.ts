@@ -18,7 +18,11 @@ export interface ArticleQuoteProposal {
   replaces_article_requisition_id?: number | null;
   reason: string;
   proposed_batch_id?: number | null;
-  proposed_batch?: { id: number; name: string; category?: string | null } | null;
+  proposed_batch?: {
+    id: number;
+    name: string;
+    category?: string | null;
+  } | null;
   proposed_part_number?: string | null;
   proposed_alt_part_number?: string | null;
   proposed_description?: string | null;

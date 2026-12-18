@@ -29,14 +29,18 @@ const QuoteArticleCard = ({
   const proposal = article.proposal;
   const amount = article.quantity * Number(article.unit_price);
 
-  const batchName = req?.batch?.name ?? proposal?.proposed_batch?.name ?? "Sin lote";
-  const batchCategory = req?.batch?.category ?? proposal?.proposed_batch?.category;
+  const batchName =
+    req?.batch?.name ?? proposal?.proposed_batch?.name ?? "Sin lote";
+  const batchCategory =
+    req?.batch?.category ?? proposal?.proposed_batch?.category;
   const partNumber = req?.article_part_number ?? proposal?.proposed_part_number;
-  const altPartNumber = req?.article_alt_part_number ?? proposal?.proposed_alt_part_number;
+  const altPartNumber =
+    req?.article_alt_part_number ?? proposal?.proposed_alt_part_number;
 
   const isProposalOrAdded = Boolean(proposal || req?.added_by_purchasing);
   const isSubstitute = Boolean(
-    proposal?.replaces_article_requisition_id ?? req?.replaced_article_requisition_id,
+    proposal?.replaces_article_requisition_id ??
+    req?.replaced_article_requisition_id,
   );
   const proposalReason = proposal?.reason ?? req?.substitution_reason;
 

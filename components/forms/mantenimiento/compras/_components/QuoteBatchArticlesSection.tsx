@@ -34,7 +34,15 @@ import {
 } from "@/components/ui/tooltip";
 import { quoteInputClass, quoteTriggerClass } from "./quote-field";
 import { AmountInput } from "@/components/misc/AmountInput";
-import { Ban, ArrowRight, Clock, Info, Plus, Repeat, Trash2 } from "lucide-react";
+import {
+  Ban,
+  ArrowRight,
+  Clock,
+  Info,
+  Plus,
+  Repeat,
+  Trash2,
+} from "lucide-react";
 import type { Batch, Condition, Unit, Vendor } from "@/types";
 import {
   LEAD_TIME_UNITS,

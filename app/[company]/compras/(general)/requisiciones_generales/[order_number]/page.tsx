@@ -377,45 +377,46 @@ const RequisitionPage = () => {
           </div>
 
           {/* ===================== GENERAL ARTICLES ===================== */}
-          {generalArticles?.length > 0 && (() => {
-            const labelById = new Map<number, string>();
-            const substitutedIds = new Set<number>();
+          {generalArticles?.length > 0 &&
+            (() => {
+              const labelById = new Map<number, string>();
+              const substitutedIds = new Set<number>();
 
-            for (const item of generalArticles) {
-              if (item.id && item.description) {
-                labelById.set(Number(item.id), item.description);
+              for (const item of generalArticles) {
+                if (item.id && item.description) {
+                  labelById.set(Number(item.id), item.description);
+                }
+                if (item.replaced_article_requisition_id) {
+                  substitutedIds.add(
+                    Number(item.replaced_article_requisition_id),
+                  );
+                }
               }
-              if (item.replaced_article_requisition_id) {
-                substitutedIds.add(
-                  Number(item.replaced_article_requisition_id),
-                );
-              }
-            }
 
-            return (
-              <div className="w-full space-y-2.5 md:px-6 lg:px-8">
-                {generalArticles.map((article: any, idx: number) => (
-                  <GeneralArticleCard
-                    key={idx}
-                    article={article}
-                    onImageClick={setOpenImage}
-                    requisitionStatus={data?.status}
-                    requisitionId={data?.id}
-                    replacedLabel={
-                      article.replaced_article_requisition_id
-                        ? (labelById.get(
-                            Number(article.replaced_article_requisition_id),
-                          ) ?? null)
-                        : null
-                    }
-                    isSubstituted={
-                      !!article.id && substitutedIds.has(Number(article.id))
-                    }
-                  />
-                ))}
-              </div>
-            );
-          })()}
+              return (
+                <div className="w-full space-y-2.5 md:px-6 lg:px-8">
+                  {generalArticles.map((article: any, idx: number) => (
+                    <GeneralArticleCard
+                      key={idx}
+                      article={article}
+                      onImageClick={setOpenImage}
+                      requisitionStatus={data?.status}
+                      requisitionId={data?.id}
+                      replacedLabel={
+                        article.replaced_article_requisition_id
+                          ? (labelById.get(
+                              Number(article.replaced_article_requisition_id),
+                            ) ?? null)
+                          : null
+                      }
+                      isSubstituted={
+                        !!article.id && substitutedIds.has(Number(article.id))
+                      }
+                    />
+                  ))}
+                </div>
+              );
+            })()}
         </div>
 
         {/* ── Image Modal ───────────────────────────────────────── */}

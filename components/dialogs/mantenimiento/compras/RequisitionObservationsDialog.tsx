@@ -1,7 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { History, MessageSquarePlus, MessageSquareText, Send } from "lucide-react";
+import {
+  History,
+  MessageSquarePlus,
+  MessageSquareText,
+  Send,
+} from "lucide-react";
 
 import { useCreateRequisitionObservation } from "@/actions/mantenimiento/compras/requisiciones/observations";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
@@ -159,7 +164,8 @@ export function RequisitionObservationsDialog({
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
             <span>
-              Solicitud <span className="font-mono font-semibold">{orderNumber}</span>
+              Solicitud{" "}
+              <span className="font-mono font-semibold">{orderNumber}</span>
             </span>
             {effectiveStatus && (
               <TagBadge tone={effectiveStatusInfo.tone}>
@@ -281,11 +287,13 @@ export function RequisitionObservationsDialog({
                     <ol className="relative space-y-3 pl-5 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-px before:bg-border/60">
                       {group.items.map((item, idx) => {
                         const meta = statusMeta(item.status);
-                        const isLatest =
-                          group === groupedByDay[0] && idx === 0;
+                        const isLatest = group === groupedByDay[0] && idx === 0;
 
                         return (
-                          <li key={item.id || `${group.dayKey}-${idx}`} className="relative">
+                          <li
+                            key={item.id || `${group.dayKey}-${idx}`}
+                            className="relative"
+                          >
                             <span
                               className={cn(
                                 "absolute -left-5 top-1 flex size-6 items-center justify-center rounded-full border text-[10px] font-semibold select-none",

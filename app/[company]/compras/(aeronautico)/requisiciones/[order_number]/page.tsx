@@ -386,7 +386,10 @@ const RequisitionPage = () => {
             return (
               <div className="w-full space-y-2.5 md:px-6 lg:px-8">
                 {batches.map((batch: any, batchIdx: number) => (
-                  <div key={`${batch.name}-${batchIdx}`} className="space-y-2.5">
+                  <div
+                    key={`${batch.name}-${batchIdx}`}
+                    className="space-y-2.5"
+                  >
                     {(batch.batch_articles ?? []).map(
                       (article: any, idx: number) => (
                         <ArticleCard
@@ -407,7 +410,8 @@ const RequisitionPage = () => {
                               : null
                           }
                           isSubstituted={
-                            !!article.id && substitutedIds.has(Number(article.id))
+                            !!article.id &&
+                            substitutedIds.has(Number(article.id))
                           }
                         />
                       ),
