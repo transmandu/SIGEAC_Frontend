@@ -1,3 +1,8 @@
+## v4.155.0 — 2026-12-18
+
+- Merge branch 'main' of https://github.com/transmandu/SIGEAC_Frontend
+- feat: enhance requisition and article handling with substitution tracking and status tagging
+
 ## v4.154.1 — 2026-12-18
 
 - fix: enhance requisition handling with substitution flow items and improved article mapping
