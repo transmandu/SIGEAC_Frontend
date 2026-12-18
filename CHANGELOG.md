@@ -1,3 +1,7 @@
+## v4.153.0 — 2026-12-18
+
+- feat: add requisition observations feature and enhance quote management (#486)
+
 ## v4.152.1 — 2026-12-18
 
 - fix(sms): align airline calendar status colors with badges (#485)
