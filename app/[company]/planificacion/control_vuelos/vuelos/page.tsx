@@ -16,6 +16,7 @@ import { DataTable } from "./data-table";
 import { AircraftStatsBanner } from "./_components/AircraftStatsBanner";
 import { useGetAverageCyclesAndHours } from "@/hooks/aerolinea/vuelos/useGetAverageCyclesAndHours";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { CompareFlightLogDialog } from "@/components/dialogs/mantenimiento/planificacion/CompareFlightLogDialog";
 import { ImportFlightLogDialog } from "@/components/dialogs/mantenimiento/planificacion/ImportFlightLogDialog";
 import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
 
@@ -98,7 +99,10 @@ const FlightControlPage = () => {
         <div className="flex flex-wrap items-center gap-2">
           <CreateFlightControlDialog defaultAircraftId={activeAircraftId} />
           {isSuperuser && (
-            <ImportFlightLogDialog defaultAircraftId={activeAircraftId} />
+            <>
+              <ImportFlightLogDialog defaultAircraftId={activeAircraftId} />
+              <CompareFlightLogDialog defaultAircraftId={activeAircraftId} />
+            </>
           )}
         </div>
 
