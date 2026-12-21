@@ -1,3 +1,9 @@
+## v4.155.2 — 2026-12-21
+
+- Merge pull request #490 from transmandu/fix/update-flight-status
+- style: formato automatico (prettier)
+- fix: remove unused flight status mutation and related UI elements
+
 ## v4.155.1 — 2026-12-21
 
 - fix: improve batch article handling in requisition and quote forms (#488)
