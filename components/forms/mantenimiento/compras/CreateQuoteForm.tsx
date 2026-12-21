@@ -349,8 +349,13 @@ export function CreateQuoteForm({
     return { value, unit };
   };
 
-  const transformedArticles = req.batch.flatMap((batch) =>
-    batch.batch_articles.map((article: any) => {
+  const transformedArticles = (req.batch ?? []).flatMap((batch: any) => {
+    const batchArticles = Array.isArray(batch?.batch_articles)
+      ? batch.batch_articles
+      : batch?.batch_articles
+        ? [batch.batch_articles]
+        : [];
+    return batchArticles.map((article: any) => {
       const saved = article.id
         ? savedByArticle.get(Number(article.id))
         : undefined;
@@ -404,8 +409,8 @@ export function CreateQuoteForm({
           category: batch.category ?? "",
         },
       };
-    }),
-  );
+    });
+  });
 
   const savedArticleProposals = (draft?.article_quote_order ?? [])
     .filter((line) => !line.article_requisition_order_id && line.proposal)

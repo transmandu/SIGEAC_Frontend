@@ -239,7 +239,14 @@ export default function RequisitionPreviewPanel({
   const batches = requisition.batch ?? [];
   const generalArticles = requisition.general_articles ?? [];
 
-  const allBatchArticles = batches.flatMap((b: any) => b.batch_articles ?? []);
+  const toBatchArticles = (b: any): any[] =>
+    Array.isArray(b?.batch_articles)
+      ? b.batch_articles
+      : b?.batch_articles
+        ? [b.batch_articles]
+        : [];
+
+  const allBatchArticles = batches.flatMap(toBatchArticles);
   const aeroLabelById = new Map<number, string>();
   const aeroSubIds = new Set<number>();
   for (const item of allBatchArticles) {
@@ -422,7 +429,7 @@ export default function RequisitionPreviewPanel({
 
           <div className="flex flex-col gap-3">
             {batches.flatMap((batch: any, batchIndex: number) =>
-              (batch.batch_articles ?? []).map(
+              toBatchArticles(batch).map(
                 (article: any, articleIndex: number) => {
                   const acronym =
                     typeof article.aircraft === "string"

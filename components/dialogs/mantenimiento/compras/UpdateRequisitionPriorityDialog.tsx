@@ -64,8 +64,13 @@ const PriorityForm = ({ req, setOpen, onSuccess }: Omit<Props, "open">) => {
   const [reason, setReason] = useState("");
   const headerChanged = !!headerPriority && headerPriority !== req.priority;
 
-  const articleItems: Item[] = (req.batch ?? []).flatMap((batch) =>
-    (batch.batch_articles ?? [])
+  const articleItems: Item[] = (req.batch ?? []).flatMap((batch) => {
+    const rawArticles = Array.isArray(batch?.batch_articles)
+      ? batch.batch_articles
+      : batch?.batch_articles
+        ? [batch.batch_articles]
+        : [];
+    return rawArticles
       .filter(
         (article): article is typeof article & { id: number } =>
           article.id != null,
@@ -75,8 +80,8 @@ const PriorityForm = ({ req, setOpen, onSuccess }: Omit<Props, "open">) => {
         title: article.article_part_number,
         subtitle: batch.name,
         priority: article.priority,
-      })),
-  );
+      }));
+  });
 
   const generalArticleItems: Item[] = (req.general_articles ?? []).map(
     (article) => ({
