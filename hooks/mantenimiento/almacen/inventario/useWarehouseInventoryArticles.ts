@@ -13,6 +13,7 @@ export interface WarehouseInventoryFilters {
   condition?: string;
   is_hazardous?: boolean;
   zone?: string;
+  tag_ids?: string;
   part_number_col?: string;
   serial_col?: string;
   description_col?: string;

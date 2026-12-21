@@ -1,4 +1,5 @@
 import type { ArticleDimension, GeneralArticleUnit } from "@/types";
+import type { InventoryTagSummary } from "@/types/inventory/tags";
 
 /**
  * Contratos de los listados de inventario. Cada pantalla tiene el suyo y
@@ -62,6 +63,10 @@ export interface WarehouseInventoryArticle {
   } | null;
   /** Clave del grupo cuando la vista agrupa. */
   group_key: string | null;
+  /** Etiquetas asignadas a esta unidad puntual. */
+  tags?: InventoryTagSummary[];
+  /** Etiquetas asignadas al número de parte (aplican a todas sus unidades). */
+  part_number_tags?: InventoryTagSummary[];
 }
 
 /** Fila del inventario de consulta de la compañía (aeronáutico). */
@@ -155,6 +160,8 @@ export interface WarehouseInventoryGeneralArticle {
   image: string | null;
   dimension: ArticleDimension | null;
   individuals: { total: number; stocked: number };
+  /** Etiquetas de inventario asignadas al artículo general. */
+  tags?: InventoryTagSummary[];
 }
 
 /** Fila del inventario de consulta de generales. */

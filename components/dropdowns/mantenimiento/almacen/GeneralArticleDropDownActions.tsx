@@ -10,6 +10,7 @@ import {
     Loader2,
     MoreHorizontal,
     Ruler,
+    Tag,
     Trash2,
 } from "lucide-react";
 import { useState } from "react";
@@ -30,6 +31,8 @@ import {
 import { useDeleteGeneralArticle } from "@/actions/mantenimiento/inventario/articulos/actions";
 import CreateGeneralArticleForm from "@/components/forms/mantenimiento/almacen/CreateGeneralArticleForm";
 import DimensionPiecesDialog from "@/components/dialogs/almacen/DimensionPiecesDialog";
+import { InventoryTagAssignDialog } from "@/components/misc/InventoryTagPills";
+import { useCanManageInventoryTags } from "@/hooks/helpers/useCanManageInventoryTags";
 import type { GeneralArticle } from "@/types";
 
 interface Props {
@@ -41,6 +44,9 @@ const GeneralArticleDropDownActions = ({ article }: Props) => {
     const [openEdit, setOpenEdit] = useState<boolean>(false);
     const [openDelete, setOpenDelete] = useState<boolean>(false);
     const [openPieces, setOpenPieces] = useState<boolean>(false);
+    const [openTags, setOpenTags] = useState<boolean>(false);
+    const canManageTags =
+        useCanManageInventoryTags() && article.tags !== undefined;
     const { deleteGeneralArticle } = useDeleteGeneralArticle();
 
     const handleDelete = async () => {
@@ -94,6 +100,20 @@ const GeneralArticleDropDownActions = ({ article }: Props) => {
                         </Tooltip>
                     )}
 
+                    {canManageTags && (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <DropdownMenuItem
+                                    className="cursor-pointer"
+                                    onSelect={() => setOpenTags(true)}
+                                >
+                                    <Tag className="size-5" />
+                                </DropdownMenuItem>
+                            </TooltipTrigger>
+                            <TooltipContent>Etiquetas</TooltipContent>
+                        </Tooltip>
+                    )}
+
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <DropdownMenuItem
@@ -113,6 +133,19 @@ const GeneralArticleDropDownActions = ({ article }: Props) => {
                     article={article}
                     open={openPieces}
                     onOpenChange={setOpenPieces}
+                />
+            )}
+
+            {canManageTags && (
+                <InventoryTagAssignDialog
+                    open={openTags}
+                    onOpenChange={setOpenTags}
+                    target={{
+                        type: "general_article",
+                        id: article.id,
+                        label: article.description,
+                    }}
+                    currentTags={article.tags ?? []}
                 />
             )}
 

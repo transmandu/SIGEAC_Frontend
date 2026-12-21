@@ -7,6 +7,26 @@ import { CheckCircle2, XCircle, Clock, Ruler } from "lucide-react";
 import { addDays, format, parseISO } from "date-fns";
 import ArticleDropdownActions from "@/components/dropdowns/mantenimiento/almacen/ArticleDropdownActions";
 import type { WarehouseInventoryArticle } from "@/types/inventory";
+import type { InventoryTagSummary } from "@/types/inventory/tags";
+import {
+  InventoryTagAssignDialog,
+  InventoryTagPills,
+} from "@/components/misc/InventoryTagPills";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { MoreHorizontal, Tag } from "lucide-react";
+import { useState } from "react";
 import { StatusColumnHeader } from "@/components/tables/StatusColumnHeader";
 import { Unit } from "@/types";
 import { formatCondition } from "@/lib/warehouse/conditions";
@@ -48,6 +68,10 @@ export interface IArticleSimple {
   batch_id: number;
   /** Clave del grupo cuando el servidor agrupa. */
   group_key?: string;
+  /** Etiquetas asignadas a esta unidad puntual. */
+  tags?: InventoryTagSummary[];
+  /** Etiquetas asignadas al número de parte (aplican a todas sus unidades). */
+  part_number_tags?: InventoryTagSummary[];
   min_quantity?: number | string;
   has_documentation?: boolean;
   aircraft?: AirlineAircraft;
@@ -166,6 +190,8 @@ export const flattenArticles = (
     is_hazardous: article.is_hazardous,
     batch_id: article.batch_id,
     group_key: article.group_key ?? undefined,
+    tags: article.tags ?? [],
+    part_number_tags: article.part_number_tags ?? [],
 
     has_documentation: article.has_documentation,
     unit: (article.unit as Unit | null) ?? undefined,
@@ -320,28 +346,96 @@ const quantityCol: AppColumnDef<IArticleSimple> = {
  * muestra en cualquier estado —el historial siempre se puede consultar— y es el
  * propio dropdown el que decide qué ítems ofrece según el estado y el rol.
  */
-const actionsCol: AppColumnDef<IArticleSimple> = {
+/** Menú de acciones para una fila agrupada por P/N (etiquetar todo el P/N). */
+function GroupTagsDropdownAction({
+  partNumber,
+  tags,
+}: {
+  partNumber: string;
+  tags: InventoryTagSummary[];
+}) {
+  const [openTags, setOpenTags] = useState(false);
+
+  return (
+    <div
+      className="flex justify-center"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <TooltipProvider>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="h-8 w-8 p-0">
+              <span className="sr-only">Abrir menu</span>
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="center" className="flex gap-2 justify-center">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuItem
+                  className="cursor-pointer"
+                  onSelect={() => setOpenTags(true)}
+                >
+                  <Tag className="size-5" />
+                </DropdownMenuItem>
+              </TooltipTrigger>
+              <TooltipContent>Etiquetas del P/N</TooltipContent>
+            </Tooltip>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </TooltipProvider>
+
+      <InventoryTagAssignDialog
+        open={openTags}
+        onOpenChange={setOpenTags}
+        target={{
+          type: "part_number",
+          partNumber,
+          label: `P/N ${partNumber}`,
+        }}
+        currentTags={tags}
+      />
+    </div>
+  );
+}
+
+const buildActionsCol = (
+  canManageTags = false,
+): AppColumnDef<IArticleSimple> => ({
   id: "actions",
   // El sticky y el fondo los aplica la celda desde meta.sticky: repetirlos
   // aquí pintaba un bloque opaco que no seguía el hover de la fila.
   header: () => <div className="text-center">Acciones</div>,
   cell: ({ row }) => {
     const item = row.original;
-    if (item.__isGroup) return null;
+
+    if (item.__isGroup) {
+      if (!canManageTags || !item.part_number) return null;
+      return (
+        <GroupTagsDropdownAction
+          partNumber={item.part_number}
+          tags={item.part_number_tags ?? []}
+        />
+      );
+    }
 
     return (
-      <div className="flex justify-center">
+      <div
+        className="flex justify-center"
+        onClick={(event) => event.stopPropagation()}
+      >
         <ArticleDropdownActions
           id={item.id}
           status={item.status}
           hasDocumentation={!!item.has_documentation}
           partNumber={item.part_number}
+          tags={item.tags}
         />
       </div>
     );
   },
   meta: { sticky: "right" } as any,
-};
+});
 
 /**
  * Lo que las columnas necesitan de la página: el filtro de estado, que viaja
@@ -352,6 +446,7 @@ export interface WarehouseColumnOptions {
   statusFilter?: string;
   onStatusFilterChange?: (value: string | undefined) => void;
   conditionOptions?: { value: string; label: string }[];
+  canManageTags?: boolean;
 }
 
 const buildBaseCols = (
@@ -385,8 +480,12 @@ const buildBaseCols = (
       <DataTableColumnHeader filter column={column} title="Part Number" />
     ),
     cell: ({ row }) => (
-      <div className="flex items-center justify-center">
+      <div className="flex flex-col items-center justify-center gap-1">
         <span className="font-bold text-base">{row.original.part_number}</span>
+        <InventoryTagPills
+          tags={row.original.tags}
+          inheritedTags={row.original.part_number_tags}
+        />
       </div>
     ),
   },
@@ -647,7 +746,7 @@ export const buildComponenteCols = (
 ): AppColumnDef<IArticleSimple>[] => [
   ...buildBaseCols(options),
   quantityCol,
-  actionsCol,
+  buildActionsCol(options.canManageTags),
 ];
 
 // CONSUMIBLE (con cantidad)
@@ -780,7 +879,7 @@ export const buildConsumibleCols = (
       );
     },
   },
-  actionsCol,
+  buildActionsCol(options.canManageTags),
 ];
 
 // HERRAMIENTA (sin cantidad)
@@ -863,7 +962,7 @@ export const buildHerramientaCols = (
       );
     },
   },
-  actionsCol,
+  buildActionsCol(options.canManageTags),
 ];
 
 // ALL (con cantidad porque mezcla categorías)
@@ -874,7 +973,7 @@ export const buildAllCategoriesCols = (
   // de estado necesita sus subestados de calibración.
   ...buildBaseCols(options, true),
   quantityCol,
-  actionsCol,
+  buildActionsCol(options.canManageTags),
 ];
 
 export const getColumnsByCategory = (
@@ -918,17 +1017,26 @@ export function groupSequentially(
 
   const flush = () => {
     if (!bucket.length) return;
-    result.push(
-      bucket.length === 1
-        ? bucket[0]
-        : {
-            ...bucket[0],
-            __isGroup: true,
-            __groupCount: bucket.length,
-            __groupStock: bucket.filter(isInWarehouseStock).length,
-            subRows: bucket,
-          },
-    );
+    if (bucket.length === 1) {
+      result.push(bucket[0]);
+    } else {
+      // Reunimos etiquetas únicas de las unidades del grupo para mostrarlas en la fila agrupada.
+      const unitTagMap = new Map<number, InventoryTagSummary>();
+      for (const item of bucket) {
+        for (const tag of item.tags ?? []) {
+          if (!unitTagMap.has(tag.id)) unitTagMap.set(tag.id, tag);
+        }
+      }
+
+      result.push({
+        ...bucket[0],
+        __isGroup: true,
+        __groupCount: bucket.length,
+        __groupStock: bucket.filter(isInWarehouseStock).length,
+        tags: [...unitTagMap.values()],
+        subRows: bucket,
+      });
+    }
     bucket = [];
   };
 

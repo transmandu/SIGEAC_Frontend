@@ -2373,6 +2373,7 @@ export type GeneralArticle = {
   warehouse?: Warehouse;
   warehouse_id?: number;
   primary_unit_id?: number | null;
+  tags?: { id: number; name: string; color: string }[];
   general_primary_unit: GeneralArticleUnit;
   /** Solo lo traen los listados de compras y supervisión. */
   cost?: number | null;

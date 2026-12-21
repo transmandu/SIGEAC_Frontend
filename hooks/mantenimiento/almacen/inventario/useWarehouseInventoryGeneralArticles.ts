@@ -1,9 +1,14 @@
 import { useCursorListing } from "@/hooks/helpers/useCursorListing";
 import { useCompanyStore } from "@/stores/CompanyStore";
+import type { IndividualType } from "@/types/general-article-individual";
 import type { WarehouseInventoryGeneralArticle } from "@/types/inventory";
+
+export type GeneralIndividualFilter = "all" | IndividualType | "NONE";
 
 export interface WarehouseGeneralFilters {
   search?: string;
+  individual_type?: IndividualType | "NONE";
+  tag_ids?: string;
   description_col?: string;
   brand_model_col?: string;
   variant_type_col?: string;

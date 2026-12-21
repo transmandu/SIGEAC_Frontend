@@ -20,7 +20,11 @@ import { ToolArticle } from "@/types";
 import {
   INDIVIDUAL_STATUS_LABEL,
   type ToolBoxIndividual,
+  type ToolHolder,
 } from "@/types/general-article-individual";
+import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
+import { formatInstant } from "@/lib/date";
+import { statusDisplay } from "@/lib/warehouse/statuses";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 
@@ -28,13 +32,63 @@ interface DialogProps {
   tools?: {
     article: ToolArticle;
     serial: string;
+    holder?: ToolHolder | null;
   }[];
   /** Herramientas de ferretería identificadas que guarda la caja. */
   individuals?: ToolBoxIndividual[];
   name: string;
 }
 
+function HolderDetails({
+  holder,
+  timeZone,
+}: {
+  holder?: ToolHolder | null;
+  timeZone: string;
+}) {
+  if (!holder) return null;
+
+  const when = holder.date
+    ? formatInstant(holder.date, timeZone, "dateTime")
+    : null;
+
+  return (
+    <div className="mt-1 rounded-md border bg-muted/40 px-2.5 py-1.5 text-center text-xs text-muted-foreground">
+      {holder.who && (
+        <p>
+          Entregada a:{" "}
+          <span className="font-medium text-foreground">{holder.who}</span>
+          {holder.destination && ` · ${holder.destination}`}
+        </p>
+      )}
+      {!holder.who && holder.destination && (
+        <p>
+          Destino:{" "}
+          <span className="font-medium text-foreground">
+            {holder.destination}
+          </span>
+        </p>
+      )}
+      {(when || holder.request_number) && (
+        <p className="tabular-nums">
+          {when && <>Desde: {when}</>}
+          {when && holder.request_number && " · "}
+          {holder.request_number && (
+            <>
+              Despacho:{" "}
+              <span className="font-medium text-foreground">
+                {holder.request_number}
+              </span>
+            </>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
 const ToolBoxToolsDialog = ({ tools, individuals, name }: DialogProps) => {
+  const timeZone = useCompanyTimezone();
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -76,6 +130,9 @@ const ToolBoxToolsDialog = ({ tools, individuals, name }: DialogProps) => {
                       <TooltipTrigger asChild>
                         <p className="text-muted-foreground italic cursor-pointer hover:text-black">
                           PN: {tool.article.part_number} - {tool.article.serial}
+                          {tool.article.status &&
+                            tool.article.status.toUpperCase() !== "INTOOLBOX" &&
+                            ` · ${statusDisplay(tool.article.status.toUpperCase())}`}
                         </p>
                       </TooltipTrigger>
                       <TooltipContent>
@@ -94,6 +151,9 @@ const ToolBoxToolsDialog = ({ tools, individuals, name }: DialogProps) => {
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
+                  {tool.article.status?.toUpperCase() !== "INTOOLBOX" && (
+                    <HolderDetails holder={tool.holder} timeZone={timeZone} />
+                  )}
                 </div>
               ))}
             </div>
@@ -112,6 +172,12 @@ const ToolBoxToolsDialog = ({ tools, individuals, name }: DialogProps) => {
                       {piece.status !== "INTOOLBOX" &&
                         ` · ${INDIVIDUAL_STATUS_LABEL[piece.status]}`}
                     </p>
+                    {piece.status !== "INTOOLBOX" && (
+                      <HolderDetails
+                        holder={piece.holder}
+                        timeZone={timeZone}
+                      />
+                    )}
                   </div>
                 ))}
               </div>
