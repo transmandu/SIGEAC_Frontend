@@ -3142,7 +3142,7 @@ export type UpdateChangeRequestPayload = {
 
 export type FlightType = "PAX" | "CARGO_ONLY" | "HYBRID";
 export type FlightStatus =
-  "DRAFT" | "IN_FLIGHT" | "FINALIZED" | "BORRADOR" | "EN_VUELO" | "FINALIZADO";
+  "DRAFT" | "FINALIZED" | "BORRADOR" | "FINALIZADO";
 export type LodgeType =
   | "TOURIST"
   | "PARTICULAR"
