@@ -1,3 +1,7 @@
+## v4.155.1 — 2026-12-21
+
+- fix: improve batch article handling in requisition and quote forms (#488)
+
 ## v4.155.0 — 2026-12-18
 
 - Merge branch 'main' of https://github.com/transmandu/SIGEAC_Frontend
