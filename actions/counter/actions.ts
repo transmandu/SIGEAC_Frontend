@@ -183,29 +183,6 @@ export const useDeletePaxFlight = (company: string) => {
   });
 };
 
-export const useMarkInFlight = (company: string) => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (id: number): Promise<PaxFlight> => {
-      const response = await axiosInstance.patch(
-        `/${company}/pax-flights/${id}/mark-in-flight`,
-      );
-      return response.data;
-    },
-    onSuccess: (updated) => {
-      toast.success(`Vuelo ${updated.flight_code} marcado como EN VUELO.`);
-      queryClient.invalidateQueries({ queryKey: ["pax-flights", company] });
-      queryClient.invalidateQueries({
-        queryKey: ["pax-flight", company, updated.id],
-      });
-    },
-    onError: (error) => {
-      notifyError(error, { action: "marcar el vuelo como en vuelo" });
-    },
-  });
-};
-
 export const useFinalizeFlight = (company: string) => {
   const queryClient = useQueryClient();
 

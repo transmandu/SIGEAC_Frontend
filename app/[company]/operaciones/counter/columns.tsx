@@ -18,7 +18,6 @@ import {
   Layers,
   CheckCircle2,
   Clock,
-  Send,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
@@ -41,7 +40,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   useDeletePaxFlight,
-  useMarkInFlight,
   useFinalizeFlight,
   downloadPaxFlightPdf,
 } from "@/actions/counter/actions";
@@ -61,12 +59,10 @@ const ActionsCell = ({
   const [isDownloading, setIsDownloading] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const deleteMutation = useDeletePaxFlight(company);
-  const markInFlightMutation = useMarkInFlight(company);
   const finalizeMutation = useFinalizeFlight(company);
   const flight = row.original;
   const status = flight.status as FlightStatus;
   const isDraft = status === "DRAFT" || status === "BORRADOR";
-  const isInFlight = status === "IN_FLIGHT" || status === "EN_VUELO";
   const isFinalized = status === "FINALIZED" || status === "FINALIZADO";
 
   const handleDelete = async () => {
@@ -87,21 +83,8 @@ const ActionsCell = ({
   return (
     <>
       <div className="flex items-center gap-1 justify-end">
-        {/* Botón Marcar En Vuelo — solo en DRAFT */}
+        {/* Botón Finalizar — solo en DRAFT */}
         {canWrite && isDraft && (
-          <Button
-            variant="ghost"
-            size="icon"
-            title="Marcar como En Vuelo"
-            onClick={() => markInFlightMutation.mutate(flight.id)}
-            disabled={markInFlightMutation.isPending}
-          >
-            <Send className="h-4 w-4 text-blue-500" />
-          </Button>
-        )}
-
-        {/* Botón Finalizar — solo en IN_FLIGHT */}
-        {canWrite && isInFlight && (
           <Button
             variant="ghost"
             size="icon"
@@ -314,13 +297,6 @@ export const getCounterColumns = (
         return (
           <Badge className="bg-yellow-500/10 text-yellow-700 border-yellow-300 dark:border-yellow-800 flex items-center gap-1 w-fit">
             <Clock className="h-3 w-3" /> Borrador
-          </Badge>
-        );
-      }
-      if (status === "EN_VUELO" || status === "IN_FLIGHT") {
-        return (
-          <Badge className="bg-blue-500/10 text-blue-600 border-blue-300 dark:border-blue-800 flex items-center gap-1 w-fit">
-            <Send className="h-3 w-3" /> En Vuelo
           </Badge>
         );
       }

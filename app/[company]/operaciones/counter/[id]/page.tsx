@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/card";
 import {
   usePaxFlight,
-  useMarkInFlight,
   useFinalizeFlight,
   downloadPaxFlightPdf,
 } from "@/actions/counter/actions";
@@ -34,7 +33,6 @@ import {
   Calendar,
   UserCheck,
   Clock,
-  Send,
   CheckCircle2,
 } from "lucide-react";
 
@@ -58,7 +56,6 @@ const PaxFlightDetailPage = () => {
   const { user } = useAuth();
 
   const { data: flight, isLoading, isError } = usePaxFlight(company, id);
-  const markInFlightMutation = useMarkInFlight(company);
   const finalizeMutation = useFinalizeFlight(company);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
@@ -141,12 +138,6 @@ const PaxFlightDetailPage = () => {
                     <Clock className="h-3 w-3 mr-1" /> Borrador
                   </Badge>
                 )}
-                {(flight.status === "EN_VUELO" ||
-                  flight.status === "IN_FLIGHT") && (
-                  <Badge className="bg-blue-500/10 text-blue-600 border-blue-300 dark:border-blue-800">
-                    <Send className="h-3 w-3 mr-1" /> En Vuelo
-                  </Badge>
-                )}
                 {(flight.status === "FINALIZADO" ||
                   flight.status === "FINALIZED") && (
                   <Badge className="bg-green-500/10 text-green-700 border-green-300 dark:border-green-800">
@@ -163,19 +154,6 @@ const PaxFlightDetailPage = () => {
           <div className="flex flex-wrap items-center gap-2">
             {canWrite &&
               (flight.status === "BORRADOR" || flight.status === "DRAFT") && (
-                <Button
-                  variant="outline"
-                  className="text-blue-600 border-blue-200 hover:bg-blue-50"
-                  onClick={() => markInFlightMutation.mutate(flight.id)}
-                  disabled={markInFlightMutation.isPending}
-                >
-                  <Send className="h-4 w-4 mr-2" /> Marcar En Vuelo
-                </Button>
-              )}
-
-            {canWrite &&
-              (flight.status === "EN_VUELO" ||
-                flight.status === "IN_FLIGHT") && (
                 <Button
                   className="bg-green-600 hover:bg-green-700 text-white"
                   onClick={() => finalizeMutation.mutate(flight.id)}
