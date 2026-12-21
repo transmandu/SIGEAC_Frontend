@@ -127,6 +127,8 @@ export interface ToolHolder {
   request_number: string | null;
   who: string | null;
   destination?: string | null;
+  status?: string | null;
+  date?: string | null;
   with_box?: boolean;
   tool_box_id?: number | null;
   /** El hecho es un regreso: la entrega es la que se cerraba. */

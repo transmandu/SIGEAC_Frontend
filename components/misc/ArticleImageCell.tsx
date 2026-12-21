@@ -40,7 +40,10 @@ const ArticleImageCell = ({
   }
 
   return (
-    <div className="flex justify-center">
+    <div
+      className="flex justify-center"
+      onClick={(event) => event.stopPropagation()}
+    >
       <Popover onOpenChange={(open) => open && setHasOpened(true)}>
         <PopoverTrigger asChild>
           <Button variant="ghost" size="icon" className="h-7 w-7">
@@ -49,7 +52,12 @@ const ArticleImageCell = ({
           </Button>
         </PopoverTrigger>
 
-        <PopoverContent className="w-auto p-2" side="left" align="center">
+        <PopoverContent
+          className="w-auto p-2"
+          side="left"
+          align="center"
+          onClick={(event) => event.stopPropagation()}
+        >
           <div className="relative flex h-60 w-60 items-center justify-center overflow-hidden rounded-md bg-muted/30">
             {isLoading && !hasError && (
               <Loader2 className="absolute h-5 w-5 animate-spin text-muted-foreground" />

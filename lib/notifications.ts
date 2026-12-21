@@ -74,6 +74,7 @@ const NOTIFICATION_ICONS: Record<string, LucideIcon> = {
   Truck,
   Undo2,
   UserPlus,
+  Wrench,
 };
 
 export const notificationIcon = (name?: string): LucideIcon =>
@@ -93,7 +94,7 @@ export const notificationTone = (type?: string): NotificationTone => {
   const value = (type ?? "").toUpperCase();
 
   if (
-    /BLOCKED|OUT_OF_SYNC|_DOWN|REJECTED|QUARANTINED|DISCARDED|ERROR_REPORT_SUBMITTED/.test(
+    /BLOCKED|OUT_OF_SYNC|_DOWN|REJECTED|QUARANTINED|DISCARDED|ERROR_REPORT_SUBMITTED|TOOL_CALIBRATION_URGENT/.test(
       value,
     )
   ) {
@@ -201,7 +202,7 @@ const AREA_BY_TYPE: [RegExp, NotificationArea][] = [
   ],
   [/^ENGINEERING_CHECK_REQUESTED/, "engineering"],
   [
-    /^(ARTICLE_|DISPATCH_RETURN|ENGINEERING_CHECK|GENERAL_ARTICLE_INTAKE|INCOMING_BLOCKED|LOCATION_TRANSFER|REQUISITION_STATUS_CHANGED|REQUISITION_OBSERVATION_ADDED)/,
+    /^(ARTICLE_|DISPATCH_RETURN|ENGINEERING_CHECK|GENERAL_ARTICLE_INTAKE|INCOMING_BLOCKED|LOCATION_TRANSFER|REQUISITION_STATUS_CHANGED|REQUISITION_OBSERVATION_ADDED|TOOL_)/,
     "warehouse",
   ],
   [/^(REQUISITION_|QUOTE_)/, "purchasing"],

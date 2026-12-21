@@ -1,7 +1,15 @@
 "use client";
 
 import { CreateBatchDialog } from "@/components/dialogs/mantenimiento/almacen/CreateBatchDialog";
+import { InventoryTagsManagerDialog } from "@/components/dialogs/mantenimiento/almacen/InventoryTagsManagerDialog";
 import { SearchAcrossLocationsDialog } from "@/components/dialogs/mantenimiento/almacen/SearchAcrossLocationsDialog";
+import {
+  InventoryActiveTagChips,
+  InventoryTagFilterPopover,
+} from "@/components/misc/InventoryTagFilterPopover";
+import { useCanManageInventoryTags } from "@/hooks/helpers/useCanManageInventoryTags";
+import { useInventoryTags } from "@/hooks/mantenimiento/almacen/inventario/useInventoryTags";
+import { useResettingState } from "@/hooks/useResettingState";
 import { ContentLayout } from "@/components/layout/ContentLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +26,10 @@ import {
   useWarehouseInventoryArticles,
   type InventoryCategory,
 } from "@/hooks/mantenimiento/almacen/inventario/useWarehouseInventoryArticles";
-import { useWarehouseInventoryGeneralArticles } from "@/hooks/mantenimiento/almacen/inventario/useWarehouseInventoryGeneralArticles";
+import {
+  useWarehouseInventoryGeneralArticles,
+  type GeneralIndividualFilter,
+} from "@/hooks/mantenimiento/almacen/inventario/useWarehouseInventoryGeneralArticles";
 import { useInventoryExport } from "@/hooks/mantenimiento/almacen/reportes/useGetWarehouseReports";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { useGetConditions } from "@/hooks/general/condiciones/useGetConditions";
@@ -27,8 +38,11 @@ import { conditionOptions } from "@/lib/warehouse/conditions";
 import { TooltipArrow } from "@radix-ui/react-tooltip";
 import { SortingState } from "@tanstack/react-table";
 import {
+  Boxes,
   Loader2,
   MapPin,
+  Monitor,
+  Package,
   Package2,
   PaintBucket,
   Puzzle,
@@ -118,6 +132,27 @@ const InventarioArticulosPage = () => {
   const debouncedSearch = useDebounce(partNumberSearch, 400);
   const [generalSearch, setGeneralSearch] = useState("");
   const debouncedGeneralSearch = useDebounce(generalSearch, 400);
+  const [generalTypeFilter, setGeneralTypeFilter] =
+    useState<GeneralIndividualFilter>("all");
+
+  const { selectedStation } = useCompanyStore();
+  const canManageTags = useCanManageInventoryTags();
+  const { data: inventoryTags = [], isSuccess: tagsLoaded } =
+    useInventoryTags();
+  const [selectedTagIds, setSelectedTagIds] = useResettingState<number[]>(
+    () => [],
+    [selectedStation],
+  );
+  const [tagsManagerOpen, setTagsManagerOpen] = useState(false);
+  // Si se elimina una etiqueta que estaba filtrando, se descarta sola para no
+  // dejar un filtro fantasma devolviendo 0 resultados.
+  const activeTagIds = useMemo(() => {
+    if (!tagsLoaded) return selectedTagIds;
+    const valid = new Set(inventoryTags.map((t) => t.id));
+    return selectedTagIds.filter((id) => valid.has(id));
+  }, [tagsLoaded, inventoryTags, selectedTagIds]);
+  const tagIdsParam =
+    activeTagIds.length > 0 ? activeTagIds.join(",") : undefined;
 
   const [sorting, setSorting] = useState<SortingState>([]);
   const [generalSorting, setGeneralSorting] = useState<SortingState>([]);
@@ -153,6 +188,7 @@ const InventarioArticulosPage = () => {
     tool_status: toolStatusFilter,
     condition: conditionFilter,
     zone: columnFilters.zone,
+    tag_ids: tagIdsParam,
     part_number_col: columnFilters.part_number,
     serial_col: columnFilters.serial,
     description_col: columnFilters.batch_name,
@@ -169,6 +205,9 @@ const InventarioArticulosPage = () => {
   const general = useWarehouseInventoryGeneralArticles(
     {
       search: debouncedGeneralSearch.trim() || undefined,
+      individual_type:
+        generalTypeFilter === "all" ? undefined : generalTypeFilter,
+      tag_ids: tagIdsParam,
       description_col: generalColumnFilters.description,
       brand_model_col: generalColumnFilters.brand_model,
       variant_type_col: generalColumnFilters.variant_type,
@@ -216,8 +255,9 @@ const InventarioArticulosPage = () => {
         statusFilter,
         onStatusFilterChange: setStatusFilter,
         conditionOptions: conditionFilterOptions,
+        canManageTags,
       }),
-    [activeCategory, statusFilter, conditionFilterOptions],
+    [activeCategory, statusFilter, conditionFilterOptions, canManageTags],
   );
 
   // Cuando el servidor agrupa, los artículos de un grupo llegan contiguos y
@@ -236,6 +276,17 @@ const InventarioArticulosPage = () => {
     () => buildGeneralColumns(getUnitOptions(units)),
     [units],
   );
+
+  // Mantiene el diálogo del grupo sincronizado tras etiquetar o editar sin cerrarlo.
+  const activeGroupRows = useMemo(() => {
+    if (!groupOpen || !groupPn) return groupRows;
+    const targetPn = groupPn.toUpperCase();
+    const match = currentData.find(
+      (row) =>
+        row.__isGroup && (row.part_number ?? "").toUpperCase() === targetPn,
+    );
+    return match?.subRows ?? groupRows;
+  }, [groupOpen, groupPn, currentData, groupRows]);
 
   const groupedUnit =
     aeronautical.groupedBy === "batch"
@@ -303,7 +354,7 @@ const InventarioArticulosPage = () => {
 
   const openGroup = (row: any) => {
     if (!row?.__isGroup || !row?.subRows?.length) return;
-    setGroupPn(row.part_number);
+    setGroupPn(row.part_number ?? "");
     setGroupRows(row.subRows);
     setGroupOpen(true);
   };
@@ -347,8 +398,8 @@ const InventarioArticulosPage = () => {
           </div>
 
           <div className="space-y-2">
-            <div className="mx-auto flex max-w-xl items-center gap-2">
-              <div className="relative flex-1">
+            <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-center gap-2">
+              <div className="relative min-w-60 flex-1">
                 <Input
                   placeholder={search.placeholder}
                   value={search.value}
@@ -367,6 +418,12 @@ const InventarioArticulosPage = () => {
                 )}
               </div>
 
+              <InventoryTagFilterPopover
+                tags={inventoryTags}
+                selectedIds={activeTagIds}
+                onChange={setSelectedTagIds}
+              />
+
               {/* El buscador de arriba filtra ESTA sede; este consulta las
                   demás sin cambiar la estación en la que se trabaja.
                   Solo en aeronáutico: la consulta es por número de parte y un
@@ -384,6 +441,11 @@ const InventarioArticulosPage = () => {
                 </Button>
               )}
             </div>
+            <InventoryActiveTagChips
+              tags={inventoryTags}
+              selectedIds={activeTagIds}
+              onChange={setSelectedTagIds}
+            />
             {search.debounced && (
               <p className="text-xs text-muted-foreground text-center">
                 Filtrando por:{" "}
@@ -440,6 +502,16 @@ const InventarioArticulosPage = () => {
                     open={batchOpen}
                     onOpenChange={setBatchOpen}
                   />
+
+                  {canManageTags && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setTagsManagerOpen(true)}
+                    >
+                      Etiquetas
+                    </Button>
+                  )}
 
                   {/* Botones exportación */}
                   <div className="flex gap-4 items-center">
@@ -544,6 +616,43 @@ const InventarioArticulosPage = () => {
             </TabsContent>
 
             <TabsContent value="general">
+              <Tabs
+                value={generalTypeFilter}
+                onValueChange={(v) =>
+                  setGeneralTypeFilter(v as GeneralIndividualFilter)
+                }
+              >
+                <TabsList
+                  className="mb-4 flex h-auto flex-wrap justify-center gap-2"
+                  aria-label="Tipo de identificador"
+                >
+                  <TabsTrigger className="flex gap-2" value="all">
+                    <Package2 className="size-5" /> Todos
+                  </TabsTrigger>
+                  <TabsTrigger className="flex gap-2" value="HARDWARE_TOOL">
+                    <Wrench className="size-5" /> Herramientas de ferretería
+                  </TabsTrigger>
+                  <TabsTrigger className="flex gap-2" value="IT_EQUIPMENT">
+                    <Monitor className="size-5" /> Equipos informáticos
+                  </TabsTrigger>
+                  <TabsTrigger className="flex gap-2" value="OTHER_EQUIPMENT">
+                    <Boxes className="size-5" /> Otros equipos
+                  </TabsTrigger>
+                  <TabsTrigger className="flex gap-2" value="NONE">
+                    <Package className="size-5" /> Sin identificar
+                  </TabsTrigger>
+                  {canManageTags && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setTagsManagerOpen(true)}
+                    >
+                      Etiquetas
+                    </Button>
+                  )}
+                </TabsList>
+              </Tabs>
+
               {general.isLoading ? (
                 <div className="flex w-full h-full justify-center items-center min-h-75">
                   <Loader2 className="size-24 animate-spin" />
@@ -576,8 +685,15 @@ const InventarioArticulosPage = () => {
           open={groupOpen}
           onOpenChange={setGroupOpen}
           partNumber={groupPn}
-          rows={groupRows}
+          rows={activeGroupRows}
         />
+
+        {canManageTags && (
+          <InventoryTagsManagerDialog
+            open={tagsManagerOpen}
+            onOpenChange={setTagsManagerOpen}
+          />
+        )}
 
         {individualsArticle && (
           <GeneralArticleIndividualsDialog

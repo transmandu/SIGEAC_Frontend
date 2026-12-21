@@ -35,6 +35,11 @@ import * as React from "react";
 
 import { useDeleteArticle } from "@/actions/mantenimiento/almacen/inventario/articulos/actions";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCanManageInventoryTags } from "@/hooks/helpers/useCanManageInventoryTags";
+import {
+  InventoryTagAssignPopover,
+  InventoryTagPills,
+} from "@/components/misc/InventoryTagPills";
 import { formatCondition } from "@/lib/warehouse/conditions";
 import {
   canModifyArticle,
@@ -124,6 +129,8 @@ export function PartNumberGroupDialog({
 }: Props) {
   const [query, setQuery] = React.useState("");
   const q = query.trim().toLowerCase();
+  const canManageTags = useCanManageInventoryTags();
+  const pnTags = rows[0]?.part_number_tags ?? [];
   const [historyArticleId, setHistoryArticleId] = useState<
     string | number | null
   >(null);
@@ -211,8 +218,8 @@ export function PartNumberGroupDialog({
               <span className="font-bold text-blue-800">{partNumber}</span>
             </DialogTitle>
 
-            <DialogDescription className="flex items-center justify-between gap-3">
-              <span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <DialogDescription>
                 {count
                   ? `${count} unidad(es) encontradas`
                   : "No hay artículos para mostrar."}
@@ -223,8 +230,27 @@ export function PartNumberGroupDialog({
                     <span className="font-medium text-foreground">{shown}</span>
                   </span>
                 )}
-              </span>
-            </DialogDescription>
+              </DialogDescription>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <InventoryTagPills
+                  inheritedTags={pnTags}
+                  maxVisible={6}
+                  className="justify-end"
+                />
+                {canManageTags && partNumber && (
+                  <InventoryTagAssignPopover
+                    target={{
+                      type: "part_number",
+                      partNumber,
+                      label: `P/N ${partNumber}`,
+                    }}
+                    currentTags={pnTags}
+                    buttonLabel="Etiquetas del P/N"
+                  />
+                )}
+              </div>
+            </div>
 
             {count > 0 && (
               <div className="relative">
@@ -341,7 +367,12 @@ export function PartNumberGroupDialog({
                             </div>
 
                             <div className="px-3 py-2 text-sm text-muted-foreground wrap-break-words">
-                              {desc}
+                              <div>{desc}</div>
+                              <InventoryTagPills
+                                tags={r.tags}
+                                maxVisible={4}
+                                className="mt-1 justify-start"
+                              />
                             </div>
 
                             <div className="px-3 py-2 text-center text-sm">
@@ -473,6 +504,18 @@ export function PartNumberGroupDialog({
                                   </TooltipContent>
                                 </Tooltip>
 
+                                {canManageTags && (
+                                  <InventoryTagAssignPopover
+                                    target={{
+                                      type: "article",
+                                      id: r.id,
+                                      label: `${r.part_number} (${serialOrLot})`,
+                                    }}
+                                    currentTags={r.tags ?? []}
+                                    compact
+                                  />
+                                )}
+
                                 {canModify && (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
@@ -548,6 +591,18 @@ export function PartNumberGroupDialog({
                                     <History className="mr-2 size-4" />
                                     Historial de estados
                                   </DropdownMenuItem>
+                                  {canManageTags && (
+                                    <InventoryTagAssignPopover
+                                      target={{
+                                        type: "article",
+                                        id: r.id,
+                                        label: `${r.part_number} (${serialOrLot})`,
+                                      }}
+                                      currentTags={r.tags ?? []}
+                                      compact
+                                    />
+                                  )}
+
                                   {canModify && (
                                     <DropdownMenuItem
                                       onSelect={() => goEdit(r.id)}

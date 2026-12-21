@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { GeneralArticle, Unit } from "@/types";
 import GeneralArticleDropDownActions from "@/components/dropdowns/mantenimiento/almacen/GeneralArticleDropDownActions";
 import ArticleImageCell from "@/components/misc/ArticleImageCell";
+import { InventoryTagPills } from "@/components/misc/InventoryTagPills";
 import { numericSortingFn, textSortingFn } from "@/lib/warehouse/sorting";
 import { formatQuantity } from "@/lib/utils";
 import { Ruler } from "lucide-react";
@@ -51,10 +52,11 @@ export const buildGeneralColumns = (
 
       return (
         <div className="flex justify-center">
-          <div className="max-w-130">
+          <div className="max-w-130 flex flex-col items-center gap-1">
             <p className="text-center font-bold text-sm" title={value}>
               {value}
             </p>
+            <InventoryTagPills tags={row.original.tags} />
           </div>
         </div>
       );

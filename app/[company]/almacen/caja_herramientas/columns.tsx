@@ -74,10 +74,35 @@ export const columns: AppColumnDef<ToolBox>[] = [
       <DataTableColumnHeader column={column} title="Cantidad de Herr." />
     ),
     cell: ({ row }) => {
+      const tools = row.original.tool ?? [];
+      const individuals = row.original.individuals ?? [];
+      const total = tools.length + individuals.length;
+
+      const inBox =
+        tools.filter(
+          (t) => (t.article?.status ?? "").toUpperCase() === "INTOOLBOX",
+        ).length + individuals.filter((p) => p.status === "INTOOLBOX").length;
+
+      const dispatched = total - inBox;
+
       return (
-        <p className="font-medium text-center">
-          {row.original.tool.length + (row.original.individuals?.length ?? 0)}
-        </p>
+        <div className="flex flex-col items-center">
+          <p className="font-medium tabular-nums">{total}</p>
+          {total > 0 && (
+            <p className="text-[11px] text-muted-foreground tabular-nums">
+              {inBox} en caja ·{" "}
+              <span
+                className={
+                  dispatched > 0
+                    ? "font-medium text-amber-700 dark:text-amber-400"
+                    : undefined
+                }
+              >
+                {dispatched} despachada{dispatched === 1 ? "" : "s"}
+              </span>
+            </p>
+          )}
+        </div>
       );
     },
   },
