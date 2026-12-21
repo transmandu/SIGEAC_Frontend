@@ -155,77 +155,82 @@ const ArticleRow = ({
         : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/12 dark:text-emerald-300";
 
   return (
-  <div
-    className={cn(
-      "rounded-md border border-border/60 bg-background/80",
-      muted && "opacity-65",
-    )}
-  >
-    {/* ── Nivel 1: título + detalles ───────────────────── */}
-    <div className="flex flex-col gap-1 px-3 pt-3 pb-2.5">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="text-sm font-semibold leading-snug wrap-break-word">
-            {title}
-          </span>
-          {statusTag && (
-            <span
-              className={cn(
-                "inline-flex h-5 items-center rounded-md border px-1.5 text-xs font-medium select-none",
-                tagCls,
-              )}
-            >
-              {statusTag.label}
+    <div
+      className={cn(
+        "rounded-md border border-border/60 bg-background/80",
+        muted && "opacity-65",
+      )}
+    >
+      {/* ── Nivel 1: título + detalles ───────────────────── */}
+      <div className="flex flex-col gap-1 px-3 pt-3 pb-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="text-sm font-semibold leading-snug wrap-break-word">
+              {title}
+            </span>
+            {statusTag && (
+              <span
+                className={cn(
+                  "inline-flex h-5 items-center rounded-md border px-1.5 text-xs font-medium select-none",
+                  tagCls,
+                )}
+              >
+                {statusTag.label}
+              </span>
+            )}
+          </div>
+          {typeBadge && (
+            <span className="select-none shrink-0 rounded bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+              {typeBadge}
             </span>
           )}
         </div>
-        {typeBadge && (
-          <span className="select-none shrink-0 rounded bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
-            {typeBadge}
-          </span>
+
+        {details.length > 0 && (
+          <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+            {details.map((d) => (
+              <span
+                key={d.label}
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+              >
+                {d.label}: <span className="text-foreground/70">{d.value}</span>
+                {d.copyable && (
+                  <CopyPartNumberButton
+                    value={String(d.value)}
+                    label={d.label}
+                  />
+                )}
+              </span>
+            ))}
+          </div>
         )}
       </div>
 
-      {details.length > 0 && (
-        <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-          {details.map((d) => (
-            <span
-              key={d.label}
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground"
-            >
-              {d.label}: <span className="text-foreground/70">{d.value}</span>
-              {d.copyable && (
-                <CopyPartNumberButton value={String(d.value)} label={d.label} />
-              )}
-            </span>
+      {/* ── Nivel 2: destinos ─────────────────────────────── */}
+      {destinations.length > 0 && (
+        <div className="flex flex-col gap-1 border-t border-border/50 px-3 py-2">
+          {destinations.map(({ key, label, value }) => (
+            <div key={key} className="flex items-baseline gap-1.5 text-xs">
+              <span className="shrink-0 text-muted-foreground">{label}:</span>
+              <span className="text-foreground/80 wrap-break-word">
+                {value}
+              </span>
+            </div>
           ))}
         </div>
       )}
-    </div>
 
-    {/* ── Nivel 2: destinos ─────────────────────────────── */}
-    {destinations.length > 0 && (
-      <div className="flex flex-col gap-1 border-t border-border/50 px-3 py-2">
-        {destinations.map(({ key, label, value }) => (
-          <div key={key} className="flex items-baseline gap-1.5 text-xs">
-            <span className="shrink-0 text-muted-foreground">{label}:</span>
-            <span className="text-foreground/80 wrap-break-word">{value}</span>
-          </div>
-        ))}
-      </div>
-    )}
-
-    {/* ── Nivel 3: cantidad ─────────────────────────────── */}
-    <div className="flex items-center justify-between border-t border-border/50 px-3 py-2">
-      <span className="text-xs text-muted-foreground">Cantidad</span>
-      <span className="text-sm font-semibold tabular-nums">
-        {quantity}{" "}
-        <span className="text-xs font-normal text-muted-foreground">
-          {unit}
+      {/* ── Nivel 3: cantidad ─────────────────────────────── */}
+      <div className="flex items-center justify-between border-t border-border/50 px-3 py-2">
+        <span className="text-xs text-muted-foreground">Cantidad</span>
+        <span className="text-sm font-semibold tabular-nums">
+          {quantity}{" "}
+          <span className="text-xs font-normal text-muted-foreground">
+            {unit}
+          </span>
         </span>
-      </span>
+      </div>
     </div>
-  </div>
   );
 };
 
@@ -239,7 +244,14 @@ export default function RequisitionPreviewPanel({
   const batches = requisition.batch ?? [];
   const generalArticles = requisition.general_articles ?? [];
 
-  const allBatchArticles = batches.flatMap((b: any) => b.batch_articles ?? []);
+  const toBatchArticles = (b: any): any[] =>
+    Array.isArray(b?.batch_articles)
+      ? b.batch_articles
+      : b?.batch_articles
+        ? [b.batch_articles]
+        : [];
+
+  const allBatchArticles = batches.flatMap(toBatchArticles);
   const aeroLabelById = new Map<number, string>();
   const aeroSubIds = new Set<number>();
   for (const item of allBatchArticles) {
@@ -264,12 +276,10 @@ export default function RequisitionPreviewPanel({
 
   const hasArticles = allBatchArticles.length + generalArticles.length > 0;
   const totalArticles =
-    allBatchArticles.filter(
-      (a: any) => !a.id || !aeroSubIds.has(Number(a.id)),
-    ).length +
-    generalArticles.filter(
-      (a: any) => !a.id || !genSubIds.has(Number(a.id)),
-    ).length;
+    allBatchArticles.filter((a: any) => !a.id || !aeroSubIds.has(Number(a.id)))
+      .length +
+    generalArticles.filter((a: any) => !a.id || !genSubIds.has(Number(a.id)))
+      .length;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -422,7 +432,7 @@ export default function RequisitionPreviewPanel({
 
           <div className="flex flex-col gap-3">
             {batches.flatMap((batch: any, batchIndex: number) =>
-              (batch.batch_articles ?? []).map(
+              toBatchArticles(batch).map(
                 (article: any, articleIndex: number) => {
                   const acronym =
                     typeof article.aircraft === "string"
