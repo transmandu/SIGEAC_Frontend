@@ -1,3 +1,7 @@
+## v4.156.0 — 2026-12-21
+
+- feat: add inventory tag management functionality (#489)
+
 ## v4.155.2 — 2026-12-21
 
 - Merge pull request #490 from transmandu/fix/update-flight-status
