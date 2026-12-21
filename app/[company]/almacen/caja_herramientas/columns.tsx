@@ -81,8 +81,7 @@ export const columns: AppColumnDef<ToolBox>[] = [
       const inBox =
         tools.filter(
           (t) => (t.article?.status ?? "").toUpperCase() === "INTOOLBOX",
-        ).length +
-        individuals.filter((p) => p.status === "INTOOLBOX").length;
+        ).length + individuals.filter((p) => p.status === "INTOOLBOX").length;
 
       const dispatched = total - inBox;
 

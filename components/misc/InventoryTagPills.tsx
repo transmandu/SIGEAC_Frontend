@@ -229,11 +229,16 @@ export function InventoryTagAssignDialog({
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
                     <span
-                      className={cn("size-2.5 shrink-0 rounded-full", style.dot)}
+                      className={cn(
+                        "size-2.5 shrink-0 rounded-full",
+                        style.dot,
+                      )}
                     />
                     <span className="truncate">{tag.name}</span>
                   </span>
-                  {checked && <Check className="size-4 shrink-0 text-primary" />}
+                  {checked && (
+                    <Check className="size-4 shrink-0 text-primary" />
+                  )}
                 </button>
               );
             })
@@ -403,7 +408,9 @@ export function InventoryTagAssignPopover({
                     />
                     <span className="truncate">{tag.name}</span>
                   </span>
-                  {checked && <Check className="size-3.5 shrink-0 text-primary" />}
+                  {checked && (
+                    <Check className="size-3.5 shrink-0 text-primary" />
+                  )}
                 </button>
               );
             })

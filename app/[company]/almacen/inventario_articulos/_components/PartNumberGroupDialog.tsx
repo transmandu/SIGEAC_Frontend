@@ -592,18 +592,18 @@ export function PartNumberGroupDialog({
                                     Historial de estados
                                   </DropdownMenuItem>
                                   {canManageTags && (
-                                  <InventoryTagAssignPopover
-                                    target={{
-                                      type: "article",
-                                      id: r.id,
-                                      label: `${r.part_number} (${serialOrLot})`,
-                                    }}
-                                    currentTags={r.tags ?? []}
-                                    compact
-                                  />
-                                )}
+                                    <InventoryTagAssignPopover
+                                      target={{
+                                        type: "article",
+                                        id: r.id,
+                                        label: `${r.part_number} (${serialOrLot})`,
+                                      }}
+                                      currentTags={r.tags ?? []}
+                                      compact
+                                    />
+                                  )}
 
-                                {canModify && (
+                                  {canModify && (
                                     <DropdownMenuItem
                                       onSelect={() => goEdit(r.id)}
                                     >

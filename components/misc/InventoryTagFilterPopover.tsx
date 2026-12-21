@@ -104,7 +104,9 @@ export function InventoryTagFilterPopover({
                     />
                     <span className="truncate">{tag.name}</span>
                   </span>
-                  {checked && <Check className="size-3.5 shrink-0 text-primary" />}
+                  {checked && (
+                    <Check className="size-3.5 shrink-0 text-primary" />
+                  )}
                 </button>
               );
             })
@@ -164,7 +166,9 @@ export function InventoryActiveTagChips({
             {tag.name}
             <button
               type="button"
-              onClick={() => onChange(selectedIds.filter((id) => id !== tag.id))}
+              onClick={() =>
+                onChange(selectedIds.filter((id) => id !== tag.id))
+              }
               aria-label={`Quitar filtro ${tag.name}`}
               className="ml-0.5 rounded-full p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
             >

@@ -369,7 +369,10 @@ function GroupTagsDropdownAction({
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="center" className="flex gap-2 justify-center">
+          <DropdownMenuContent
+            align="center"
+            className="flex gap-2 justify-center"
+          >
             <Tooltip>
               <TooltipTrigger asChild>
                 <DropdownMenuItem
