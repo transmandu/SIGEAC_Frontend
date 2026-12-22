@@ -105,23 +105,43 @@ function CompanyLogoEmblem({
   size = "lg",
 }: {
   company: Company;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "responsive";
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const showImage = Boolean(company.logo) && failedSrc !== company.logo;
 
   const boxSize =
-    size === "lg"
-      ? "h-16 w-16 rounded-2xl"
-      : size === "md"
-        ? "h-13 w-13 rounded-2xl"
-        : "h-6 w-6 rounded-md";
+    size === "responsive"
+      ? "h-16 w-16 rounded-2xl max-md:h-11 max-md:w-11 max-md:rounded-xl"
+      : size === "lg"
+        ? "h-16 w-16 rounded-2xl"
+        : size === "md"
+          ? "h-13 w-13 rounded-2xl max-sm:h-11 max-sm:w-11 max-sm:rounded-xl"
+          : "h-6 w-6 rounded-md";
 
   const iconSize =
-    size === "lg" ? "h-7 w-7" : size === "md" ? "h-5 w-5" : "h-3.5 w-3.5";
+    size === "responsive"
+      ? "h-7 w-7 max-md:h-5 max-md:w-5"
+      : size === "lg"
+        ? "h-7 w-7"
+        : size === "md"
+          ? "h-5 w-5 max-sm:h-4.5 max-sm:w-4.5"
+          : "h-3.5 w-3.5";
 
-  const imgPadding = size === "lg" ? "p-2" : size === "md" ? "p-1.5" : "p-0.5";
-  const imgSizes = size === "lg" ? "64px" : size === "md" ? "52px" : "24px";
+  const imgPadding =
+    size === "responsive"
+      ? "p-2 max-md:p-1.5"
+      : size === "lg"
+        ? "p-2"
+        : size === "md"
+          ? "p-1.5"
+          : "p-0.5";
+  const imgSizes =
+    size === "responsive" || size === "lg"
+      ? "64px"
+      : size === "md"
+        ? "52px"
+        : "24px";
 
   return (
     <div
@@ -609,7 +629,7 @@ function OverlayStage({
           safeClose();
         }
       }}
-      className="fixed inset-0 z-90 flex select-none flex-col items-center justify-center bg-slate-100/58 px-4 py-8 backdrop-blur-xl dark:bg-slate-950/68"
+      className="fixed inset-0 z-90 flex h-dvh select-none flex-col items-center justify-center overflow-hidden bg-slate-100/58 px-4 py-6 backdrop-blur-xl pb-[max(1.5rem,env(safe-area-inset-bottom))] dark:bg-slate-950/68 md:py-8"
     >
       {/* Velos atmosféricos suaves estilo nubes */}
       <div
@@ -625,7 +645,7 @@ function OverlayStage({
           whileTap={reducedMotion ? undefined : { scale: 0.94 }}
           onClick={safeClose}
           aria-label="Cerrar selector"
-          className="fixed right-5 top-5 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-300/80 bg-white/85 text-slate-700 shadow-md backdrop-blur-xl transition-colors hover:border-primary/50 hover:bg-white hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-primary/50 dark:hover:bg-slate-900 dark:hover:text-white"
+          className="fixed right-4 top-4 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-slate-300/80 bg-white/85 text-slate-700 shadow-md backdrop-blur-xl transition-colors touch-manipulation hover:border-primary/50 hover:bg-white hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-primary/50 dark:hover:bg-slate-900 dark:hover:text-white md:right-5 md:top-5 md:h-9 md:w-9"
         >
           <X className="h-4 w-4" />
         </motion.button>
@@ -633,7 +653,7 @@ function OverlayStage({
 
       <motion.div
         {...stageMotion}
-        className="relative z-10 flex w-full max-w-6xl flex-col items-center"
+        className="relative z-10 flex max-h-full w-full max-w-6xl flex-col items-center"
       >
         <AnimatePresence mode="wait" initial={false}>
           {phase.kind === "company" && (
@@ -648,15 +668,15 @@ function OverlayStage({
               }}
               className="flex w-full flex-col items-center"
             >
-              <div className="mb-7 flex flex-col items-center text-center">
-                <span className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-slate-300/80 bg-white/85 px-3 py-1 text-xs font-medium text-slate-700 shadow-xs backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-200">
+              <div className="mb-4 flex shrink-0 flex-col items-center text-center md:mb-7">
+                <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-slate-300/80 bg-white/85 px-3 py-1 text-xs font-medium text-slate-700 shadow-xs backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-200 md:mb-2.5">
                   <Building2 className="h-3.5 w-3.5 text-primary" />
                   Entorno de trabajo
                 </span>
-                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+                <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl md:text-2xl">
                   Seleccione una empresa
                 </h2>
-                <p className="mt-1 max-w-md text-xs text-slate-600 dark:text-slate-300 sm:text-sm">
+                <p className="mt-1 max-w-md text-xs text-slate-600 dark:text-slate-300 md:text-sm">
                   Elija la empresa a la que desea cambiar o mantenga su entorno
                   actual.
                 </p>
@@ -665,16 +685,18 @@ function OverlayStage({
               {errorMessage && (
                 <div
                   role="alert"
-                  className="mb-4 max-w-md rounded-xl border border-destructive/35 bg-white/90 px-3.5 py-2 text-center text-xs font-medium text-destructive shadow-md backdrop-blur-xl dark:bg-slate-900/90"
+                  className="mb-3 max-w-md shrink-0 rounded-xl border border-destructive/35 bg-white/90 px-3.5 py-2 text-center text-xs font-medium text-destructive shadow-md backdrop-blur-xl dark:bg-slate-900/90 md:mb-4"
                 >
                   {errorMessage}
                 </div>
               )}
 
-              <div className="w-full overflow-x-auto pb-2">
+              {/* Escritorio y tablet >= 768px: fila horizontal centrada.
+                  Móvil y tablet pequeña (< 768px): lista vertical compacta sin scroll horizontal. */}
+              <div className="w-full overflow-x-auto pb-2 max-md:max-h-[calc(100dvh-13.5rem)] max-md:max-w-md max-md:overflow-x-visible max-md:overflow-y-auto max-md:overscroll-contain max-md:px-1 max-md:py-1 max-md:pb-1">
                 <div
                   ref={cardsRowRef}
-                  className="mx-auto flex w-max items-stretch gap-5 px-4 py-6"
+                  className="mx-auto flex w-max flex-row items-stretch gap-5 px-4 py-6 max-md:mx-0 max-md:w-full max-md:flex-col max-md:gap-3 max-md:px-0 max-md:py-0"
                 >
                   {orderedCompanies.map((company, index) => {
                     const isCurrent = company.slug === originCompany.slug;
@@ -694,18 +716,18 @@ function OverlayStage({
                         onClick={() => void handleSelectCompany(company)}
                         initial={
                           reducedMotion
-                            ? { opacity: isCurrent ? 1 : 0.72 }
-                            : { opacity: 0, y: 18, scale: 0.95 }
+                            ? { opacity: isCurrent ? 1 : 0.85 }
+                            : { opacity: 0, y: 14, scale: 0.97 }
                         }
                         animate={{
-                          opacity: isCurrent || isChecking ? 1 : 0.74,
-                          y: isCurrent ? -4 : 0,
+                          opacity: isCurrent || isChecking ? 1 : 0.84,
+                          y: 0,
                           scale: 1,
                         }}
                         whileHover={
                           reducedMotion || checkingCompanyId !== null
                             ? undefined
-                            : { y: -8, scale: 1.025, opacity: 1 }
+                            : { y: -6, scale: 1.02, opacity: 1 }
                         }
                         whileTap={
                           reducedMotion || checkingCompanyId !== null
@@ -717,18 +739,20 @@ function OverlayStage({
                           opacity: { duration: 0.2, ease: EASE_OUT },
                           delay: reducedMotion
                             ? 0
-                            : Math.min(index * 0.05, 0.22),
+                            : Math.min(index * 0.045, 0.2),
                         }}
                         className={cn(
-                          "group relative flex w-56 shrink-0 cursor-pointer flex-col items-center justify-between rounded-3xl border px-5 py-6 text-center backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-200 sm:w-60",
+                          "group relative flex w-56 shrink-0 cursor-pointer flex-col items-center justify-between rounded-3xl border px-5 py-6 text-center backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-200 touch-manipulation lg:w-60",
+                          "max-md:w-full max-md:flex-row max-md:items-center max-md:gap-3.5 max-md:rounded-2xl max-md:px-4 max-md:py-3.5 max-md:text-left",
                           "focus-visible:outline-none focus-visible:opacity-100 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/35",
                           "disabled:cursor-wait",
                           isCurrent
-                            ? "border-primary/75 bg-white/95 shadow-[0_20px_50px_-14px_rgba(37,99,235,0.28)] ring-2 ring-primary/25 dark:border-primary/70 dark:bg-slate-900/90 dark:ring-primary/30"
-                            : "border-slate-300/75 bg-white/75 shadow-[0_10px_30px_-14px_rgba(15,23,42,0.16)] hover:border-primary/65 hover:bg-white/95 hover:ring-2 hover:ring-primary/20 hover:shadow-[0_20px_48px_-14px_rgba(37,99,235,0.24)] dark:border-white/15 dark:bg-slate-900/70 dark:hover:border-primary/65 dark:hover:bg-slate-900/90 dark:hover:ring-primary/25",
+                            ? "border-primary/75 bg-white/95 shadow-[0_20px_50px_-14px_rgba(37,99,235,0.28)] ring-2 ring-primary/25 dark:border-primary/70 dark:bg-slate-900/90 dark:ring-primary/30 md:-translate-y-1 max-md:shadow-[0_14px_34px_-14px_rgba(37,99,235,0.28)]"
+                            : "border-slate-300/75 bg-white/75 shadow-[0_10px_30px_-14px_rgba(15,23,42,0.16)] hover:border-primary/65 hover:bg-white/95 hover:ring-2 hover:ring-primary/20 hover:shadow-[0_20px_48px_-14px_rgba(37,99,235,0.24)] dark:border-white/15 dark:bg-slate-900/70 dark:hover:border-primary/65 dark:hover:bg-slate-900/90 dark:hover:ring-primary/25 max-md:bg-white/85 max-md:dark:bg-slate-900/78",
                         )}
                       >
-                        <div className="mb-4 flex min-h-6 w-full items-center justify-center">
+                        {/* Badge superior (solo escritorio/tablet grande) */}
+                        <div className="mb-4 hidden min-h-6 w-full items-center justify-center md:flex">
                           {isCurrent ? (
                             <TagBadge tone="emerald" icon={Check}>
                               Actual
@@ -738,21 +762,77 @@ function OverlayStage({
                           ) : null}
                         </div>
 
-                        <div className="flex flex-col items-center gap-3.5">
-                          <CompanyLogoEmblem company={company} size="lg" />
-                          <div className="space-y-1">
-                            <p className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">
-                              {company.name}
-                            </p>
+                        {/* Logo + nombre (centrado en escritorio, horizontal en móvil) */}
+                        <div className="flex flex-col items-center gap-3.5 max-md:min-w-0 max-md:flex-1 max-md:flex-row">
+                          <CompanyLogoEmblem
+                            company={company}
+                            size="responsive"
+                          />
+                          <div className="space-y-1 max-md:min-w-0 max-md:flex-1">
+                            <div className="flex items-center justify-center gap-2 max-md:justify-start">
+                              <p className="line-clamp-2 text-sm font-semibold leading-snug text-foreground max-md:line-clamp-1">
+                                {company.name}
+                              </p>
+                              <span className="shrink-0 md:hidden">
+                                {isCurrent ? (
+                                  <TagBadge tone="emerald" icon={Check}>
+                                    Actual
+                                  </TagBadge>
+                                ) : company.acronym ? (
+                                  <TagBadge tone="slate">
+                                    {company.acronym}
+                                  </TagBadge>
+                                ) : null}
+                              </span>
+                            </div>
+
                             {isCurrent && company.acronym ? (
-                              <p className="text-xs text-muted-foreground">
+                              <p className="hidden text-xs text-muted-foreground md:block">
                                 {company.acronym}
                               </p>
                             ) : null}
+
+                            {/* Subtítulo de estación en móvil */}
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground md:hidden">
+                              {isChecking ? (
+                                <span className="inline-flex items-center gap-1.5 font-medium text-primary">
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  Consultando estaciones…
+                                </span>
+                              ) : singleStation ? (
+                                <span className="inline-flex items-center gap-1 font-medium text-foreground/85">
+                                  <MapPin className="h-3 w-3 shrink-0 text-primary" />
+                                  Estación {singleStation.cod_iata}
+                                </span>
+                              ) : cachedLocs && cachedLocs.length > 1 ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <MapPin className="h-3 w-3 shrink-0" />
+                                  {cachedLocs.length} estaciones disponibles
+                                </span>
+                              ) : (
+                                <span>
+                                  {isCurrent
+                                    ? "Entorno actual"
+                                    : "Toque para cambiar"}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
 
-                        <div className="mt-5 flex w-full flex-col items-center gap-2 pt-1">
+                        {/* Indicador táctil derecho en móvil */}
+                        <span className="flex shrink-0 items-center text-muted-foreground md:hidden">
+                          {isChecking ? (
+                            <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                          ) : isCurrent ? (
+                            <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                          ) : (
+                            <ArrowRight className="h-4 w-4" />
+                          )}
+                        </span>
+
+                        {/* Pie informativo (solo escritorio/tablet grande) */}
+                        <div className="mt-5 hidden w-full flex-col items-center gap-2 pt-1 md:flex">
                           {isChecking ? (
                             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -786,7 +866,7 @@ function OverlayStage({
                 </div>
               </div>
 
-              <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+              <p className="mt-2 hidden text-xs text-slate-600 dark:text-slate-300 pointer-fine:md:block">
                 Use las flechas para recorrer o presione Esc para cancelar.
               </p>
             </motion.div>
@@ -804,8 +884,8 @@ function OverlayStage({
               }}
               className="flex w-full flex-col items-center"
             >
-              <div className="mb-7 flex flex-col items-center text-center">
-                <div className="mb-2.5 flex items-center gap-2">
+              <div className="mb-4 flex shrink-0 flex-col items-center text-center md:mb-7">
+                <div className="mb-2 flex flex-wrap items-center justify-center gap-2 md:mb-2.5">
                   {phase.fromCompanyStep && (
                     <button
                       type="button"
@@ -813,7 +893,7 @@ function OverlayStage({
                         setErrorMessage(null);
                         setPhase({ kind: "company" });
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-300/80 bg-white/85 px-3 py-1 text-xs font-medium text-slate-800 shadow-xs backdrop-blur-xl transition-colors hover:border-primary/50 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-100 dark:hover:border-primary/50 dark:hover:bg-slate-900"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-300/80 bg-white/85 px-3 py-1.5 text-xs font-medium text-slate-800 shadow-xs backdrop-blur-xl transition-colors touch-manipulation hover:border-primary/50 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-100 dark:hover:border-primary/50 dark:hover:bg-slate-900 md:py-1"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       Empresas
@@ -822,28 +902,28 @@ function OverlayStage({
 
                   <span className="inline-flex items-center gap-2 rounded-full border border-slate-300/80 bg-white/85 py-1 pl-1.5 pr-3 text-xs font-medium text-slate-800 shadow-xs backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-100">
                     <CompanyLogoEmblem company={phase.targetCompany} size="sm" />
-                    <span className="max-w-48 truncate">
+                    <span className="max-w-44 truncate sm:max-w-48">
                       {phase.targetCompany.name}
                     </span>
                   </span>
                 </div>
 
-                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+                <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl md:text-2xl">
                   {phase.fromCompanyStep
                     ? "Seleccione una estación"
                     : "Cambiar estación"}
                 </h2>
-                <p className="mt-1 max-w-md text-xs text-slate-600 dark:text-slate-300 sm:text-sm">
+                <p className="mt-1 max-w-md text-xs text-slate-600 dark:text-slate-300 md:text-sm">
                   {phase.fromCompanyStep
                     ? "Elija la estación con la que desea ingresar en esta empresa."
                     : "Seleccione la estación activa para continuar trabajando."}
                 </p>
               </div>
 
-              <div className="w-full overflow-x-auto pb-2">
+              <div className="w-full overflow-x-auto pb-2 max-md:max-h-[calc(100dvh-14.5rem)] max-md:max-w-md max-md:overflow-x-visible max-md:overflow-y-auto max-md:overscroll-contain max-md:px-1 max-md:py-1 max-md:pb-1">
                 <div
                   ref={cardsRowRef}
-                  className="mx-auto flex w-max items-stretch gap-5 px-4 py-6"
+                  className="mx-auto flex w-max flex-row items-stretch gap-5 px-4 py-6 max-md:mx-0 max-md:w-full max-md:flex-col max-md:gap-3 max-md:px-0 max-md:py-0"
                 >
                   {orderedStations.map((station, index) => {
                     const isCurrentStation =
@@ -869,18 +949,18 @@ function OverlayStage({
                         onClick={() => handleSelectStation(station)}
                         initial={
                           reducedMotion
-                            ? { opacity: isHighlighted ? 1 : 0.72 }
-                            : { opacity: 0, y: 18, scale: 0.95 }
+                            ? { opacity: isHighlighted ? 1 : 0.85 }
+                            : { opacity: 0, y: 14, scale: 0.97 }
                         }
                         animate={{
-                          opacity: isHighlighted ? 1 : 0.74,
-                          y: isCurrentStation ? -4 : 0,
+                          opacity: isHighlighted ? 1 : 0.84,
+                          y: 0,
                           scale: 1,
                         }}
                         whileHover={
                           reducedMotion
                             ? undefined
-                            : { y: -8, scale: 1.025, opacity: 1 }
+                            : { y: -6, scale: 1.02, opacity: 1 }
                         }
                         whileTap={
                           reducedMotion ? undefined : { scale: 0.985 }
@@ -890,19 +970,21 @@ function OverlayStage({
                           opacity: { duration: 0.2, ease: EASE_OUT },
                           delay: reducedMotion
                             ? 0
-                            : Math.min(index * 0.05, 0.22),
+                            : Math.min(index * 0.045, 0.2),
                         }}
                         className={cn(
-                          "group relative flex w-56 shrink-0 cursor-pointer flex-col items-center justify-between rounded-3xl border px-5 py-6 text-center backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-200 sm:w-60",
+                          "group relative flex w-56 shrink-0 cursor-pointer flex-col items-center justify-between rounded-3xl border px-5 py-6 text-center backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-200 touch-manipulation lg:w-60",
+                          "max-md:w-full max-md:flex-row max-md:items-center max-md:gap-3.5 max-md:rounded-2xl max-md:px-4 max-md:py-3.5 max-md:text-left",
                           "focus-visible:outline-none focus-visible:opacity-100 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/35",
                           isCurrentStation
-                            ? "border-primary/75 bg-white/95 shadow-[0_20px_50px_-14px_rgba(37,99,235,0.28)] ring-2 ring-primary/25 dark:border-primary/70 dark:bg-slate-900/90 dark:ring-primary/30"
+                            ? "border-primary/75 bg-white/95 shadow-[0_20px_50px_-14px_rgba(37,99,235,0.28)] ring-2 ring-primary/25 dark:border-primary/70 dark:bg-slate-900/90 dark:ring-primary/30 md:-translate-y-1 max-md:shadow-[0_14px_34px_-14px_rgba(37,99,235,0.28)]"
                             : isHighlighted
                               ? "border-primary/50 bg-white/88 shadow-[0_16px_42px_-14px_rgba(37,99,235,0.2)] ring-1 ring-primary/20 hover:border-primary/75 hover:bg-white/95 hover:ring-2 hover:ring-primary/25 dark:border-primary/45 dark:bg-slate-900/82 dark:hover:border-primary/70 dark:hover:bg-slate-900/90"
-                              : "border-slate-300/75 bg-white/75 shadow-[0_10px_30px_-14px_rgba(15,23,42,0.16)] hover:border-primary/65 hover:bg-white/95 hover:ring-2 hover:ring-primary/20 hover:shadow-[0_20px_48px_-14px_rgba(37,99,235,0.24)] dark:border-white/15 dark:bg-slate-900/70 dark:hover:border-primary/65 dark:hover:bg-slate-900/90 dark:hover:ring-primary/25",
+                              : "border-slate-300/75 bg-white/75 shadow-[0_10px_30px_-14px_rgba(15,23,42,0.16)] hover:border-primary/65 hover:bg-white/95 hover:ring-2 hover:ring-primary/20 hover:shadow-[0_20px_48px_-14px_rgba(37,99,235,0.24)] dark:border-white/15 dark:bg-slate-900/70 dark:hover:border-primary/65 dark:hover:bg-slate-900/90 dark:hover:ring-primary/25 max-md:bg-white/85 max-md:dark:bg-slate-900/78",
                         )}
                       >
-                        <div className="mb-4 flex min-h-6 w-full items-center justify-center gap-1.5">
+                        {/* Badge superior (solo md+) */}
+                        <div className="mb-4 hidden min-h-6 w-full items-center justify-center gap-1.5 md:flex">
                           {isCurrentStation ? (
                             <TagBadge tone="emerald" icon={Check}>
                               Actual
@@ -912,27 +994,48 @@ function OverlayStage({
                           ) : null}
                         </div>
 
-                        <div className="flex flex-col items-center gap-2.5">
-                          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-border/60 bg-background/80 text-primary shadow-2xs">
-                            <MapPin className="h-6 w-6" aria-hidden="true" />
+                        <div className="flex flex-col items-center gap-2.5 max-md:min-w-0 max-md:flex-1 max-md:flex-row max-md:gap-3.5">
+                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-border/60 bg-background/80 text-primary shadow-2xs max-md:h-11 max-md:w-11 max-md:rounded-xl">
+                            <MapPin className="h-6 w-6 max-md:h-5 max-md:w-5" aria-hidden="true" />
                           </div>
 
-                          <div className="space-y-1">
-                            <p className="font-mono text-lg font-bold tracking-wider text-foreground">
-                              {station.cod_iata}
-                            </p>
-                            <p className="line-clamp-2 text-xs font-medium leading-snug text-foreground/90">
+                          <div className="space-y-1 max-md:min-w-0 max-md:flex-1 max-md:space-y-0.5">
+                            <div className="flex items-center justify-center gap-2 max-md:justify-start">
+                              <p className="font-mono text-lg font-bold tracking-wider text-foreground max-md:text-base">
+                                {station.cod_iata}
+                              </p>
+                              <span className="shrink-0 md:hidden">
+                                {isCurrentStation ? (
+                                  <TagBadge tone="emerald" icon={Check}>
+                                    Actual
+                                  </TagBadge>
+                                ) : station.isMainBase ? (
+                                  <TagBadge tone="sky">Base principal</TagBadge>
+                                ) : null}
+                              </span>
+                            </div>
+                            <p className="line-clamp-2 text-xs font-medium leading-snug text-foreground/90 max-md:line-clamp-1">
                               {primaryLabel}
                             </p>
                             {secondaryLabel ? (
-                              <p className="line-clamp-1 text-xs text-muted-foreground">
+                              <p className="hidden line-clamp-1 text-xs text-muted-foreground md:block">
                                 {secondaryLabel}
                               </p>
                             ) : null}
                           </div>
                         </div>
 
-                        <div className="mt-5 flex w-full items-center justify-center pt-1">
+                        {/* Indicador táctil derecho en móvil */}
+                        <span className="flex shrink-0 items-center text-muted-foreground md:hidden">
+                          {isCurrentStation ? (
+                            <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                          ) : (
+                            <ArrowRight className="h-4 w-4" />
+                          )}
+                        </span>
+
+                        {/* Pie informativo (solo md+) */}
+                        <div className="mt-5 hidden w-full items-center justify-center pt-1 md:flex">
                           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors group-hover:text-foreground">
                             {isCurrentStation
                               ? "Mantener estación"
@@ -950,7 +1053,7 @@ function OverlayStage({
                 </div>
               </div>
 
-              <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+              <p className="mt-2 hidden text-xs text-slate-600 dark:text-slate-300 pointer-fine:md:block">
                 Use las flechas para recorrer o presione Esc para cancelar.
               </p>
             </motion.div>
@@ -1159,17 +1262,17 @@ function FlightArcTransition({
       animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
       exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
       transition={{ duration: reducedMotion ? 0.14 : 0.26, ease: EASE_OUT }}
-      className="flex w-full max-w-lg flex-col items-center rounded-3xl border border-slate-300/75 bg-white/88 px-6 py-7 text-center shadow-[0_24px_60px_-16px_rgba(15,23,42,0.25)] ring-1 ring-inset ring-white/75 backdrop-blur-xl sm:px-8 dark:border-white/15 dark:bg-slate-900/85 dark:ring-white/10"
+      className="flex w-full max-w-lg flex-col items-center rounded-3xl border border-slate-300/75 bg-white/88 px-4 py-6 text-center shadow-[0_24px_60px_-16px_rgba(15,23,42,0.25)] ring-1 ring-inset ring-white/75 backdrop-blur-xl sm:px-8 sm:py-7 dark:border-white/15 dark:bg-slate-900/85 dark:ring-white/10"
     >
       {/* Escena de ruta: origen + arco parabólico con avión y estela punteada + destino */}
-      <div className="flex w-full items-center justify-between gap-2 sm:gap-3">
+      <div className="flex w-full items-center justify-between gap-1.5 sm:gap-3">
         {/* Nodo origen */}
-        <div className="flex w-18 shrink-0 flex-col items-center gap-2 opacity-65 sm:w-22">
+        <div className="flex w-14 shrink-0 flex-col items-center gap-1.5 opacity-65 sm:w-22 sm:gap-2">
           {isCompanyChange ? (
             <CompanyLogoEmblem company={originCompany} size="md" />
           ) : (
-            <div className="flex h-13 w-13 items-center justify-center rounded-2xl border border-border/75 bg-card text-muted-foreground shadow-xs">
-              <MapPin className="h-5 w-5" aria-hidden="true" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/75 bg-card text-muted-foreground shadow-xs sm:h-13 sm:w-13 sm:rounded-2xl">
+              <MapPin className="h-4.5 w-4.5 sm:h-5 sm:w-5" aria-hidden="true" />
             </div>
           )}
           <span className="max-w-full truncate font-mono text-xs font-semibold tracking-wider text-muted-foreground">
@@ -1178,10 +1281,10 @@ function FlightArcTransition({
         </div>
 
         {/* Arco SVG con estela punteada y avión tangencial */}
-        <div className="relative -mt-6 flex-1">
+        <div className="relative -mt-5 flex-1 sm:-mt-6">
           <svg
             viewBox="0 0 300 84"
-            className="h-22 w-full overflow-visible"
+            className="h-18 w-full overflow-visible sm:h-22"
             aria-hidden="true"
           >
             <defs>
@@ -1261,12 +1364,12 @@ function FlightArcTransition({
         </div>
 
         {/* Nodo destino */}
-        <div className="flex w-18 shrink-0 flex-col items-center gap-2 sm:w-22">
+        <div className="flex w-14 shrink-0 flex-col items-center gap-1.5 sm:w-22 sm:gap-2">
           <motion.div
             animate={landed ? { scale: [1, 1.07, 1] } : { scale: 1 }}
             transition={{ duration: 0.28, ease: EASE_OUT }}
             className={cn(
-              "relative rounded-2xl transition-all duration-300",
+              "relative rounded-xl transition-all duration-300 sm:rounded-2xl",
               landed
                 ? "ring-2 ring-emerald-500/50 shadow-lg shadow-emerald-500/15"
                 : "ring-1 ring-primary/30 shadow-md shadow-primary/10",
@@ -1275,8 +1378,8 @@ function FlightArcTransition({
             {isCompanyChange ? (
               <CompanyLogoEmblem company={targetCompany} size="md" />
             ) : (
-              <div className="flex h-13 w-13 items-center justify-center rounded-2xl border border-primary/40 bg-card text-primary shadow-xs">
-                <MapPin className="h-5 w-5" aria-hidden="true" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/40 bg-card text-primary shadow-xs sm:h-13 sm:w-13 sm:rounded-2xl">
+                <MapPin className="h-4.5 w-4.5 sm:h-5 sm:w-5" aria-hidden="true" />
               </div>
             )}
           </motion.div>

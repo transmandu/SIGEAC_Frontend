@@ -125,11 +125,11 @@ export function NavbarContextSwitcher({
     }));
   };
 
-  // Mismo lenguaje visual exacto que `CompanySelect.tsx` (bootstrap)
+  // Mismo lenguaje visual que `CompanySelect.tsx` (bootstrap), con ancho ligeramente más compacto.
   const triggerBase = cn(
-    "group flex h-9 min-w-0 select-none items-center justify-between gap-2 rounded-lg px-3 text-left text-sm font-normal transition-all duration-200",
+    "group flex h-9 min-w-0 select-none items-center justify-between gap-2 rounded-lg px-3 text-left text-sm font-normal transition-all duration-200 touch-manipulation",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20",
-    stacked ? "w-full" : "w-[180px]",
+    stacked ? "mx-auto w-[88%] max-w-[220px]" : "w-[164px]",
   );
 
   const interactiveClasses = cn(
