@@ -1,3 +1,7 @@
+## v4.158.0 — 2026-12-22
+
+- feat: add tool dispatch functionality and UI components (#492)
+
 ## v4.157.0 — 2026-12-22
 
 - feat: add navbar context switcher component for company and station selection (#491)
