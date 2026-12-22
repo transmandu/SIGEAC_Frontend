@@ -31,6 +31,8 @@ interface IDispatchRequestAction {
     /** Identificados que salen; cuentan dentro de quantity. */
     individual_ids?: number[];
   }[];
+  /** Cajas de herramientas que salen completas. */
+  tool_box_ids?: number[];
   user_id: number;
   aircraft_id?: string;
   authorized_employee_id?: string;
@@ -44,6 +46,11 @@ interface IDispatchRequestAction {
    * en el acto como el resto de las salidas.
    */
   destination_location_id?: string;
+  /**
+   * Sede destino de préstamo (solo Salidas de Herramientas): la herramienta
+   * sigue perteneciendo al almacén de origen y queda pendiente de devolución.
+   */
+  loan_location_id?: string;
   approved_by?: string;
   delivered_by?: string;
   /**
@@ -116,12 +123,15 @@ export const useCreateDispatchRequest = () => {
     mutationFn: async ({
       data,
       company,
+      endpoint = "dispatch-order",
     }: {
       data: IDispatchRequestAction;
       company: string;
+      /** `tool-dispatch-order` para Salidas de Herramientas; por defecto `dispatch-order`. */
+      endpoint?: "dispatch-order" | "tool-dispatch-order";
     }) => {
       await axiosInstance.post(
-        `/${company}/dispatch-order`,
+        `/${company}/${endpoint}`,
         buildDispatchFormData(data),
         { headers: { "Content-Type": "multipart/form-data" } },
       );
@@ -130,6 +140,14 @@ export const useCreateDispatchRequest = () => {
       queryClient.invalidateQueries({
         queryKey: ["dispatches-requests", data.company, selectedStation],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["tool-dispatches", data.company, selectedStation],
+      });
+      queryClient.invalidateQueries({ queryKey: ["batches-in-warehouse"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-articles"] });
+      queryClient.invalidateQueries({ queryKey: ["general-articles"] });
+      queryClient.invalidateQueries({ queryKey: ["tool-boxes"] });
+      queryClient.invalidateQueries({ queryKey: ["tool-box-individuals"] });
 
       (toast.success("¡Creado!", {
         description: `La solicitud ha sido creado correctamente.`,
@@ -227,6 +245,9 @@ export const useDeleteDispatchRequest = () => {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["dispatches-requests", variables.company, selectedStation],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["tool-dispatches", variables.company, selectedStation],
       });
       queryClient.invalidateQueries({
         queryKey: [
@@ -329,6 +350,9 @@ export const useCreateDispatchReturn = () => {
         queryKey: ["dispatches-requests", variables.company, selectedStation],
       });
       queryClient.invalidateQueries({
+        queryKey: ["tool-dispatches", variables.company, selectedStation],
+      });
+      queryClient.invalidateQueries({
         queryKey: ["dispatch-returns", variables.id],
       });
       // La devolución repone stock, así que el inventario en pantalla quedó viejo.
@@ -364,6 +388,9 @@ export const useDeleteDispatchEvidence = () => {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["dispatches-requests", variables.company, selectedStation],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["tool-dispatches", variables.company, selectedStation],
       });
       toast.success("¡Eliminada!", {
         description: "La evidencia fue eliminada correctamente.",
@@ -452,6 +479,9 @@ export const useAcknowledgeTransfer = () => {
       queryClient.invalidateQueries({
         queryKey: ["dispatches-requests", variables.company, selectedStation],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["tool-dispatches", variables.company, selectedStation],
+      });
       // Al aprobar, los artículos entran a RECEPCIÓN de esta sede: el
       // inventario y la bandeja de recepción cambian.
       queryClient.invalidateQueries({ queryKey: ["warehouse-articles"] });
@@ -496,6 +526,9 @@ export const useSetDispatchWorkOrder = () => {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["dispatches-requests", variables.company, selectedStation],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["tool-dispatches", variables.company, selectedStation],
       });
       toast.success("¡Orden de trabajo registrada!");
     },

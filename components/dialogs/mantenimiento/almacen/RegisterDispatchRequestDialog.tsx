@@ -19,16 +19,16 @@ import {
 import { useState } from "react";
 import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
 import { ConsumableDispatchForm } from "@/components/forms/mantenimiento/almacen/ConsumableDispatchRequestForm";
-import { ToolDispatchForm } from "@/components/forms/mantenimiento/almacen/ToolDispatchForm";
 import { ComponentDispatchForm } from "@/components/forms/mantenimiento/almacen/ComponentDispatchForm";
 import { PartDispatchForm } from "@/components/forms/mantenimiento/almacen/PartDispatchForm";
-import { Drill, Package2, PaintBucket, Puzzle } from "lucide-react";
+import { ToolDispatchForm } from "@/components/forms/mantenimiento/almacen/ToolDispatchForm";
+import { Package2, PaintBucket, Puzzle, Wrench } from "lucide-react";
 
 const CATEGORIES = [
   { value: "consumible", label: "Consumible", icon: PaintBucket },
   { value: "componente", label: "Componente", icon: Package2 },
+  { value: "herramienta", label: "Herramienta", icon: Wrench },
   { value: "parte", label: "Parte", icon: Puzzle },
-  { value: "herramienta", label: "Herramienta", icon: Drill },
 ];
 
 export function RegisterDispatchRequestDialog() {
@@ -59,7 +59,9 @@ export function RegisterDispatchRequestDialog() {
             <div className="min-w-0">
               <DialogTitle className="text-2xl">Registro de Salida</DialogTitle>
               <DialogDescription className="mt-1">
-                Registre la salida de material del almacén.
+                {category === "herramienta"
+                  ? "La salida se registrará y gestionará desde Salidas de Herramientas."
+                  : "Registre la salida de material del almacén."}
               </DialogDescription>
             </div>
             <div className="shrink-0 space-y-1.5">
@@ -95,15 +97,15 @@ export function RegisterDispatchRequestDialog() {
                 onClose={() => setOpen(false)}
               />
             )}
-            {category === "herramienta" && (
-              <ToolDispatchForm
-                key="herramienta"
-                onClose={() => setOpen(false)}
-              />
-            )}
             {category === "componente" && (
               <ComponentDispatchForm
                 key="componente"
+                onClose={() => setOpen(false)}
+              />
+            )}
+            {category === "herramienta" && (
+              <ToolDispatchForm
+                key="herramienta"
                 onClose={() => setOpen(false)}
               />
             )}

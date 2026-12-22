@@ -952,6 +952,17 @@ export function buildQuickActionGroups({
           submenus: [],
         },
         {
+          href: `${warehouse}/solicitudes/salida_herramientas?accion=registrar-salida-herramientas`,
+          parentHref: `${warehouse}/solicitudes/salida_herramientas`,
+          label: "Registrar salida de herramientas",
+          keywords: ["nueva", "herramienta", "prestamo", "caja", "ferreteria"],
+          icon: Wrench,
+          active: false,
+          requiresTables: ["tool_dispatch_orders"],
+          roles: warehouseRoles,
+          submenus: [],
+        },
+        {
           href: `${warehouse}/solicitudes/salida_taller?accion=registrar-salida-taller`,
           parentHref: `${warehouse}/solicitudes/salida_taller`,
           label: "Registrar salida a taller",
