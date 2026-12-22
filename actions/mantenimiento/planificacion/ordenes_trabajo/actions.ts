@@ -310,3 +310,39 @@ export const useCloseWorkOrder = () => {
 
   return { closeWorkOrder: closeMutation };
 };
+
+export const useReopenWorkOrder = () => {
+  const queryClient = useQueryClient();
+
+  const reopenMutation = useMutation({
+    mutationFn: async ({
+      id,
+      company,
+    }: {
+      id: number | string;
+      company: string;
+    }) => {
+      const { data } = await axiosInstance.post(
+        `/${company}/work-orders/${id}/reopen`,
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["work-orders"],
+        exact: false,
+      });
+      queryClient.invalidateQueries({ queryKey: ["work-order"], exact: false });
+      invalidatePlanificationAudit(queryClient);
+      toast.success("¡Orden reabierta!", {
+        description:
+          "La orden de trabajo volvió a estado OPEN y ya puede editarse.",
+      });
+    },
+    onError: (error) => {
+      notifyError(error, { action: "reabrir la orden de trabajo" });
+    },
+  });
+
+  return { reopenWorkOrder: reopenMutation };
+};

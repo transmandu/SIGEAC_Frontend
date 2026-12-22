@@ -1,4 +1,7 @@
-import { useDeleteWorkOrder } from "@/actions/mantenimiento/planificacion/ordenes_trabajo/actions";
+import {
+  useDeleteWorkOrder,
+  useReopenWorkOrder,
+} from "@/actions/mantenimiento/planificacion/ordenes_trabajo/actions";
 import EditWorkOrderForm from "@/components/forms/mantenimiento/planificacion/ordenes_trabajo/EditWorkOrderForm";
 import {
   DropdownMenu,
@@ -6,10 +9,22 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/contexts/AuthContext";
+import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
 import { WorkOrder } from "@/types";
-import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
+import { Edit, LockOpen, MoreHorizontal, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -27,9 +42,23 @@ const WorkOrderDropdownActions = ({
 }) => {
   const [openDelete, setOpenDelete] = useState<boolean>(false);
   const [openEdit, setOpenEdit] = useState<boolean>(false);
+  const [openReopen, setOpenReopen] = useState<boolean>(false);
 
   const { deleteWorkOrder } = useDeleteWorkOrder();
+  const { reopenWorkOrder } = useReopenWorkOrder();
   const { selectedCompany } = useCompanyStore();
+  const { user } = useAuth();
+  const isSuperuser = useIsSuperuser();
+
+  const canReopen =
+    isSuperuser ||
+    (user?.roles?.some(
+      (role) =>
+        role.name === "JEFE_PLANIFICACION" ||
+        role.name === "ANALISTA_PLANIFICACION",
+    ) ??
+      false);
+  const isClosed = work_order.status === "CLOSED";
 
   return (
     <>
@@ -44,14 +73,27 @@ const WorkOrderDropdownActions = ({
           align="center"
           className="flex flex-col gap-2 justify-center"
         >
-          {/* Opción Editar */}
-          <DropdownMenuItem
-            onClick={() => setOpenEdit(true)}
-            className="cursor-pointer"
-          >
-            <Edit className="size-5 text-blue-500" />
-            <p className="pl-2">Editar</p>
-          </DropdownMenuItem>
+          {/* Opción Editar (solo si no está cerrada) */}
+          {!isClosed && (
+            <DropdownMenuItem
+              onClick={() => setOpenEdit(true)}
+              className="cursor-pointer"
+            >
+              <Edit className="size-5 text-blue-500" />
+              <p className="pl-2">Editar</p>
+            </DropdownMenuItem>
+          )}
+
+          {/* Opción Reabrir (solo si está cerrada y el rol está autorizado) */}
+          {isClosed && canReopen && (
+            <DropdownMenuItem
+              onClick={() => setOpenReopen(true)}
+              className="cursor-pointer"
+            >
+              <LockOpen className="size-5 text-amber-600" />
+              <p className="pl-2">Reabrir</p>
+            </DropdownMenuItem>
+          )}
 
           {/* Opción Eliminar */}
           <DropdownMenuItem
@@ -82,6 +124,39 @@ const WorkOrderDropdownActions = ({
           />
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={openReopen} onOpenChange={setOpenReopen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              ¿Reabrir la orden {work_order.order_number}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              La orden volverá a estado abierta para permitir correcciones y/o
+              edición. Esta reapertura quedará registrada en el historial de
+              auditoría.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={reopenWorkOrder.isPending}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={reopenWorkOrder.isPending}
+              onClick={async (e) => {
+                e.preventDefault();
+                await reopenWorkOrder.mutateAsync({
+                  id: work_order.id,
+                  company: selectedCompany!.slug,
+                });
+                setOpenReopen(false);
+              }}
+            >
+              Reabrir orden
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <ReasonConfirmDialog
         open={openDelete}
