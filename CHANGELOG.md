@@ -1,3 +1,7 @@
+## v4.157.0 — 2026-12-22
+
+- feat: add navbar context switcher component for company and station selection (#491)
+
 ## v4.156.0 — 2026-12-21
 
 - feat: add inventory tag management functionality (#489)
