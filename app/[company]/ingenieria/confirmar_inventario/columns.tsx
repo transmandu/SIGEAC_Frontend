@@ -10,6 +10,7 @@ import { addDays, format, parseISO } from "date-fns";
 import { BadgeCheck } from "lucide-react";
 import CheckingArticleDropdownActions from "./_components/CheckingArticleDropdownActionts";
 import { parseCalendarDate } from "@/lib/date";
+import { formatCondition } from "@/lib/warehouse/conditions";
 
 export type IArticleSimple = CheckingArticle;
 
@@ -87,6 +88,39 @@ const baseCols: AppColumnDef<IArticleSimple>[] = [
           >
             {`${formatQuantity(q)} ${unit}`}
           </Badge>
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: "condition",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Condición" />
+    ),
+    cell: ({ row }) => {
+      const c = formatCondition(row.original.condition);
+
+      return (
+        <div className="flex flex-col items-center text-center leading-tight">
+          {c ? (
+            <>
+              <span className="font-bold text-sm text-foreground">{c.es}</span>
+              {c.es !== c.en && (
+                <span className="text-xs text-muted-foreground italic">
+                  ({c.en})
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="text-xs text-muted-foreground font-bold">
+              SIN CONDICIÓN
+            </span>
+          )}
+          {(c?.en === "Safekeeping" || c?.en === "As Removed") && (
+            <span className="text-xs text-muted-foreground italic">
+              {row.original.aircraft ? row.original.aircraft.acronym : "N/A"}
+            </span>
+          )}
         </div>
       );
     },
@@ -179,6 +213,7 @@ const componenteCols: AppColumnDef<IArticleSimple>[] = [
           id={item.id}
           partNumber={item.part_number}
           canApprove={canApprove(item)}
+          hasDocumentation={!!item.has_documentation}
           scope={
             item.status?.toUpperCase() === "CHECKING" ? "checking" : "reception"
           }
@@ -216,6 +251,7 @@ export const consumibleCols: AppColumnDef<IArticleSimple>[] = [
           id={item.id}
           partNumber={item.part_number}
           canApprove={canApprove(item)}
+          hasDocumentation={!!item.has_documentation}
           scope={
             item.status?.toUpperCase() === "CHECKING" ? "checking" : "reception"
           }
@@ -282,6 +318,7 @@ export const herramientaCols: AppColumnDef<IArticleSimple>[] = [
           id={item.id}
           partNumber={item.part_number}
           canApprove={canApprove(item)}
+          hasDocumentation={!!item.has_documentation}
           scope={
             item.status?.toUpperCase() === "CHECKING" ? "checking" : "reception"
           }
