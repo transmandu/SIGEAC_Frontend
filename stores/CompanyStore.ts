@@ -9,6 +9,8 @@ interface CompanyState {
 
   setSelectedCompany: (company: Company | null) => void;
   setSelectedStation: (station: string) => void;
+  /** Cambia empresa y estación en una sola actualización atómica (sin pasar por estación vacía). */
+  setCompanyAndStation: (company: Company, station: string) => void;
   reset: () => void;
 }
 
@@ -46,6 +48,17 @@ export const useCompanyStore = create<CompanyState>()(
         set({
           selectedStation: station,
         }),
+
+      setCompanyAndStation: (company, station) => {
+        if (company.slug !== get().selectedCompany?.slug) {
+          resetSidebarState();
+        }
+
+        set({
+          selectedCompany: company,
+          selectedStation: station,
+        });
+      },
 
       /**
        * reset total consistente
