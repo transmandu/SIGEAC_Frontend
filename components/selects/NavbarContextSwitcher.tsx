@@ -238,9 +238,7 @@ export function NavbarContextSwitcher({
           currentCompany={selectedCompany}
           currentStationId={selectedStation}
           currentStations={stationList}
-          onClose={() =>
-            setOverlayState((prev) => ({ ...prev, open: false }))
-          }
+          onClose={() => setOverlayState((prev) => ({ ...prev, open: false }))}
         />
       )}
     </>

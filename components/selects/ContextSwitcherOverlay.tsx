@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -901,7 +908,10 @@ function OverlayStage({
                   )}
 
                   <span className="inline-flex items-center gap-2 rounded-full border border-slate-300/80 bg-white/85 py-1 pl-1.5 pr-3 text-xs font-medium text-slate-800 shadow-xs backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-100">
-                    <CompanyLogoEmblem company={phase.targetCompany} size="sm" />
+                    <CompanyLogoEmblem
+                      company={phase.targetCompany}
+                      size="sm"
+                    />
                     <span className="max-w-44 truncate sm:max-w-48">
                       {phase.targetCompany.name}
                     </span>
@@ -962,9 +972,7 @@ function OverlayStage({
                             ? undefined
                             : { y: -6, scale: 1.02, opacity: 1 }
                         }
-                        whileTap={
-                          reducedMotion ? undefined : { scale: 0.985 }
-                        }
+                        whileTap={reducedMotion ? undefined : { scale: 0.985 }}
                         transition={{
                           ...CARD_SPRING,
                           opacity: { duration: 0.2, ease: EASE_OUT },
@@ -996,7 +1004,10 @@ function OverlayStage({
 
                         <div className="flex flex-col items-center gap-2.5 max-md:min-w-0 max-md:flex-1 max-md:flex-row max-md:gap-3.5">
                           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-border/60 bg-background/80 text-primary shadow-2xs max-md:h-11 max-md:w-11 max-md:rounded-xl">
-                            <MapPin className="h-6 w-6 max-md:h-5 max-md:w-5" aria-hidden="true" />
+                            <MapPin
+                              className="h-6 w-6 max-md:h-5 max-md:w-5"
+                              aria-hidden="true"
+                            />
                           </div>
 
                           <div className="space-y-1 max-md:min-w-0 max-md:flex-1 max-md:space-y-0.5">
@@ -1060,10 +1071,7 @@ function OverlayStage({
           )}
 
           {phase.kind === "committing" && (
-            <FlightArcTransition
-              phase={phase}
-              reducedMotion={reducedMotion}
-            />
+            <FlightArcTransition phase={phase} reducedMotion={reducedMotion} />
           )}
         </AnimatePresence>
       </motion.div>
@@ -1119,7 +1127,11 @@ const { ARC_SAMPLES, ARC_TOTAL_LENGTH } = (() => {
 })();
 
 /** Interpola posición y tangente exacta en función de la fracción real de recorrido `s ∈ [0, 1]`. */
-function sampleArcAtFraction(s: number): { x: number; y: number; angle: number } {
+function sampleArcAtFraction(s: number): {
+  x: number;
+  y: number;
+  angle: number;
+} {
   const clamped = Math.min(1, Math.max(0, s));
   let lo = 0;
   let hi = ARC_SAMPLES.length - 1;
@@ -1272,7 +1284,10 @@ function FlightArcTransition({
             <CompanyLogoEmblem company={originCompany} size="md" />
           ) : (
             <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/75 bg-card text-muted-foreground shadow-xs sm:h-13 sm:w-13 sm:rounded-2xl">
-              <MapPin className="h-4.5 w-4.5 sm:h-5 sm:w-5" aria-hidden="true" />
+              <MapPin
+                className="h-4.5 w-4.5 sm:h-5 sm:w-5"
+                aria-hidden="true"
+              />
             </div>
           )}
           <span className="max-w-full truncate font-mono text-xs font-semibold tracking-wider text-muted-foreground">
@@ -1379,7 +1394,10 @@ function FlightArcTransition({
               <CompanyLogoEmblem company={targetCompany} size="md" />
             ) : (
               <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/40 bg-card text-primary shadow-xs sm:h-13 sm:w-13 sm:rounded-2xl">
-                <MapPin className="h-4.5 w-4.5 sm:h-5 sm:w-5" aria-hidden="true" />
+                <MapPin
+                  className="h-4.5 w-4.5 sm:h-5 sm:w-5"
+                  aria-hidden="true"
+                />
               </div>
             )}
           </motion.div>
