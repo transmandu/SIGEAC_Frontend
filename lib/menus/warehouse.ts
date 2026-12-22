@@ -72,16 +72,25 @@ export function buildWarehouseGroup({
       },
 
       {
-        // Dos flujos bajo un mismo padre: la salida corriente de
-        // material (traslados y terceros incluidos) y la salida a
-        // taller, que lleva su propio storyline de sucesos hasta que
-        // el material reingresa a inventario.
+        // Tres flujos bajo un mismo padre: la salida corriente de material
+        // (traslados y terceros incluidos), la salida a taller (con su
+        // storyline hasta reingreso) y la salida de herramientas (préstamo con
+        // control de devolución).
         href: `/${currentCompany?.slug}/almacen/solicitudes/salida`,
         label: "Solicitud de Salida",
-        active: isPathWithin(
-          pathname,
-          `/${currentCompany?.slug}/almacen/solicitudes/salida`,
-        ),
+        active:
+          isPathWithin(
+            pathname,
+            `/${currentCompany?.slug}/almacen/solicitudes/salida`,
+          ) ||
+          isPathWithin(
+            pathname,
+            `/${currentCompany?.slug}/almacen/solicitudes/salida_taller`,
+          ) ||
+          isPathWithin(
+            pathname,
+            `/${currentCompany?.slug}/almacen/solicitudes/salida_herramientas`,
+          ),
         icon: ClipboardCopy,
         roles: ALMACEN_ROLES,
         submenus: [
@@ -89,6 +98,11 @@ export function buildWarehouseGroup({
             href: `/${currentCompany?.slug}/almacen/solicitudes/salida`,
             label: "Salidas",
             requiresTables: ["dispatch_orders"],
+          },
+          {
+            href: `/${currentCompany?.slug}/almacen/solicitudes/salida_herramientas`,
+            label: "Salidas de Herramientas",
+            requiresTables: ["tool_dispatch_orders"],
           },
           {
             href: `/${currentCompany?.slug}/almacen/solicitudes/salida_taller`,

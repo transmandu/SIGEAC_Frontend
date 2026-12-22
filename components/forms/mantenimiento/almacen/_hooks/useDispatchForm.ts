@@ -380,6 +380,10 @@ export function useDispatchForm(
   const [addTab, setAddTab] = useState<"aero" | "general" | "boxes">("aero");
   const [openEmployee, setOpenEmployee] = useState(false);
   const [openThirdParty, setOpenThirdParty] = useState(false);
+  // En Salidas de Herramientas, "Otra sede" nace como préstamo (la herramienta
+  // sigue siendo nuestra y debe volver), pero permite cambiar a traslado
+  // definitivo si la pieza cambia de almacén con acuse de recibo.
+  const [locationMode, setLocationMode] = useState<"loan" | "transfer">("loan");
   const [selectedDepartment, setSelectedDepartment] =
     useState<Department | null>(null);
   const [qtyByKey, setQtyByKey] = useState<Record<string, string>>({});
@@ -1225,7 +1229,10 @@ export function useDispatchForm(
         setValue("third_party_id", "");
         setOpenThirdParty(false);
       }
-      if (value !== "location") setValue("destination_location_id", "");
+      if (value !== "location") {
+        setValue("destination_location_id", "");
+        setLocationMode("loan");
+      }
       if (
         value !== "aircraft" &&
         value !== "department" &&
@@ -1422,6 +1429,7 @@ export function useDispatchForm(
 
     await createDispatchRequest
       .mutateAsync({
+        endpoint: isTool ? "tool-dispatch-order" : "dispatch-order",
         data: {
           ...data,
           evidences,
@@ -1455,10 +1463,17 @@ export function useDispatchForm(
             data.dispatch_type === "other_company"
               ? data.destination_department_id
               : undefined,
-          // Con sede destino el backend abre un traslado: la salida queda
-          // en tránsito hasta que esa sede acusa recibo.
+          // Con sede destino: en herramientas puede ser préstamo (conserva
+          // almacén y espera devolución) o traslado definitivo con acuse.
           destination_location_id:
-            data.dispatch_type === "location"
+            data.dispatch_type === "location" &&
+            !(isTool && locationMode === "loan")
+              ? data.destination_location_id
+              : undefined,
+          loan_location_id:
+            data.dispatch_type === "location" &&
+            isTool &&
+            locationMode === "loan"
               ? data.destination_location_id
               : undefined,
         },
@@ -1476,12 +1491,14 @@ export function useDispatchForm(
 
         if (fieldErrors) {
           for (const [name, messages] of Object.entries(fieldErrors)) {
-            if (!SERVER_ERROR_FIELDS.has(name)) continue;
+            const targetField =
+              name === "loan_location_id" ? "destination_location_id" : name;
+            if (!SERVER_ERROR_FIELDS.has(targetField)) continue;
 
             const message = Array.isArray(messages)
               ? messages[0]
               : String(messages);
-            form.setError(name as keyof FormSchemaType, {
+            form.setError(targetField as keyof FormSchemaType, {
               type: "server",
               message,
             });
@@ -1538,6 +1555,8 @@ export function useDispatchForm(
     hardwareArticles,
     isHardwareLoading,
     // derived
+    locationMode,
+    setLocationMode,
     dispatchType,
     internalReceiverRequired,
     selectedThirdParty,

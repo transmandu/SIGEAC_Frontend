@@ -19,16 +19,14 @@ import {
 import { useState } from "react";
 import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
 import { ConsumableDispatchForm } from "@/components/forms/mantenimiento/almacen/ConsumableDispatchRequestForm";
-import { ToolDispatchForm } from "@/components/forms/mantenimiento/almacen/ToolDispatchForm";
 import { ComponentDispatchForm } from "@/components/forms/mantenimiento/almacen/ComponentDispatchForm";
 import { PartDispatchForm } from "@/components/forms/mantenimiento/almacen/PartDispatchForm";
-import { Drill, Package2, PaintBucket, Puzzle } from "lucide-react";
+import { Package2, PaintBucket, Puzzle } from "lucide-react";
 
 const CATEGORIES = [
   { value: "consumible", label: "Consumible", icon: PaintBucket },
   { value: "componente", label: "Componente", icon: Package2 },
   { value: "parte", label: "Parte", icon: Puzzle },
-  { value: "herramienta", label: "Herramienta", icon: Drill },
 ];
 
 export function RegisterDispatchRequestDialog() {
@@ -92,12 +90,6 @@ export function RegisterDispatchRequestDialog() {
             {category === "consumible" && (
               <ConsumableDispatchForm
                 key="consumible"
-                onClose={() => setOpen(false)}
-              />
-            )}
-            {category === "herramienta" && (
-              <ToolDispatchForm
-                key="herramienta"
                 onClose={() => setOpen(false)}
               />
             )}

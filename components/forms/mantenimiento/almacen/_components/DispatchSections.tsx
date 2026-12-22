@@ -261,6 +261,9 @@ export function DispatchRequestSection({
     isThirdPartiesLoading,
     transferLocations,
     isLocationsLoading,
+    isTool,
+    locationMode,
+    setLocationMode,
     dispatchType,
     selectedThirdParty,
     groupedThirdParties,
@@ -347,34 +350,69 @@ export function DispatchRequestSection({
           <BackdatedDispatchField form={form} canBackdate={canBackdate} />
 
           {dispatchType === "location" && (
-            <FormField
-              control={form.control}
-              name="destination_location_id"
-              render={({ field }) => (
+            <>
+              {isTool && (
                 <FormItem>
                   <FormLabel className="text-sm font-medium">
-                    Sede destino
+                    Modalidad
                   </FormLabel>
-                  <OptionCombobox
-                    options={transferLocations?.map((location) => ({
-                      value: location.id.toString(),
-                      label: locationLabel(location, " — "),
-                    }))}
-                    placeholder="Seleccione la sede destino..."
-                    searchPlaceholder="Buscar sede..."
-                    emptyText="No se encontraron sedes."
-                    value={field.value}
-                    loading={isLocationsLoading}
-                    onChange={field.onChange}
-                  />
+                  <Select
+                    value={locationMode}
+                    onValueChange={(value) =>
+                      setLocationMode(value as "loan" | "transfer")
+                    }
+                  >
+                    <SelectTrigger className="h-10 w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="loan">
+                        Préstamo (debe volver)
+                      </SelectItem>
+                      <SelectItem value="transfer">
+                        Traslado definitivo
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                   <p className="text-xs text-muted-foreground">
-                    La salida quedará en tránsito hasta que esa sede confirme la
-                    recepción.
+                    {locationMode === "loan"
+                      ? "Conserva el almacén de origen y queda en seguimiento hasta su devolución."
+                      : "Pasa a tránsito hasta que la otra sede acuse recibo y entre a su inventario."}
                   </p>
-                  <FormMessage />
                 </FormItem>
               )}
-            />
+
+              <FormField
+                control={form.control}
+                name="destination_location_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium">
+                      Sede destino
+                    </FormLabel>
+                    <OptionCombobox
+                      options={transferLocations?.map((location) => ({
+                        value: location.id.toString(),
+                        label: locationLabel(location, " — "),
+                      }))}
+                      placeholder="Seleccione la sede destino..."
+                      searchPlaceholder="Buscar sede..."
+                      emptyText="No se encontraron sedes."
+                      value={field.value}
+                      loading={isLocationsLoading}
+                      onChange={field.onChange}
+                    />
+                    {!isTool && (
+                      <p className="text-xs text-muted-foreground">
+                        La salida quedará en tránsito hasta que esa sede
+                        confirme la recepción.
+                      </p>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </>
           )}
 
           {dispatchType === "department" && (
