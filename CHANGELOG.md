@@ -1,3 +1,7 @@
+## v4.160.0 — 2026-12-22
+
+- feat: add documentation handling and condition display in article dro… (#494)
+
 ## v4.159.0 — 2026-12-22
 
 - feat: add functionality to reopen work orders and update related comp… (#493)
