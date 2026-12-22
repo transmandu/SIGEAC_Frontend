@@ -6,10 +6,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+import ArticleDocumentsDialog from "@/components/misc/ArticleDocumentsDialog";
 import { Button } from "@/components/ui/button";
 import type { CheckingScope } from "@/hooks/mantenimiento/almacen/inventario/useCheckingArticles";
 import { useCompanyStore } from "@/stores/CompanyStore";
-import { BadgeCheck, MoreHorizontal, SquarePen, Trash2 } from "lucide-react";
+import {
+  BadgeCheck,
+  FileText,
+  MoreHorizontal,
+  SquarePen,
+  Trash2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApproveArticlesDialog } from "./ApproveArticlesDialog";
@@ -20,15 +27,19 @@ const CheckingArticleDropdownActions = ({
   partNumber,
   scope,
   canApprove,
+  hasDocumentation,
 }: {
   id: number;
   partNumber: string;
   scope: CheckingScope;
   /** Un artículo ya aprobado por ingeniería no se vuelve a aprobar. */
   canApprove: boolean;
+  /** Si el artículo declara o tiene documentación consignada, se ofrece verla. */
+  hasDocumentation?: boolean;
 }) => {
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [documentsOpen, setDocumentsOpen] = useState(false);
   const router = useRouter();
   const { selectedCompany } = useCompanyStore();
 
@@ -53,6 +64,15 @@ const CheckingArticleDropdownActions = ({
             <SquarePen className="size-4" />
             Editar
           </DropdownMenuItem>
+          {hasDocumentation && (
+            <DropdownMenuItem
+              className="cursor-pointer gap-2"
+              onSelect={() => setDocumentsOpen(true)}
+            >
+              <FileText className="size-4" />
+              Ver documentación
+            </DropdownMenuItem>
+          )}
           {canApprove && (
             <DropdownMenuItem
               className="cursor-pointer gap-2"
@@ -73,6 +93,14 @@ const CheckingArticleDropdownActions = ({
         </DropdownMenuContent>
       </DropdownMenu>
 
+      {hasDocumentation && (
+        <ArticleDocumentsDialog
+          articleId={id}
+          partNumber={partNumber}
+          open={documentsOpen}
+          onOpenChange={setDocumentsOpen}
+        />
+      )}
       <ApproveArticlesDialog
         open={approveOpen}
         onOpenChange={setApproveOpen}

@@ -116,6 +116,8 @@ export interface CheckingArticle {
     requested_by: string | null;
   };
   condition: string | null;
+  has_documentation: boolean;
+  aircraft: { id: number; acronym: string } | null;
   quantity: number;
   unit: InventoryUnit | null;
   min_quantity: number | null;
