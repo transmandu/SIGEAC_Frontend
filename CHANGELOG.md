@@ -1,3 +1,7 @@
+## v4.159.0 — 2026-12-22
+
+- feat: add functionality to reopen work orders and update related comp… (#493)
+
 ## v4.158.0 — 2026-12-22
 
 - feat: add tool dispatch functionality and UI components (#492)
