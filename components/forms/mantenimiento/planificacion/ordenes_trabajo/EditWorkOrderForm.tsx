@@ -32,6 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { WorkOrder } from "@/types";
 import { zodResolver } from "@/lib/zod-resolver";
@@ -127,9 +128,13 @@ const EditWorkOrderForm = ({ work_order, onClose }: EditWorkOrderFormProps) => {
   const { deleteWorkOrderTask } = useDeleteWorkOrderTask();
 
   const isClosed = work_order.status === "CLOSED";
-  const isSuperuser = (user?.roles ?? []).some(
-    (role) => role.name.toUpperCase() === "SUPERUSER",
-  );
+  const isSuperuser = useIsSuperuser();
+  const canEditOrderNumber =
+    isSuperuser ||
+    (user?.roles ?? []).some((role) => {
+      const name = role.name.toUpperCase();
+      return name === "JEFE_PLANIFICACION" || name === "ANALISTA_PLANIFICACION";
+    });
 
   // ─── Estado local de tareas ─────────────────────────────────────────────
   const [tasks, setTasks] = useState<EditableTask[]>(() =>
@@ -282,7 +287,7 @@ const EditWorkOrderForm = ({ work_order, onClose }: EditWorkOrderFormProps) => {
         id: orderId,
         company,
         data: {
-          ...(isSuperuser ? { order_number: data.order_number } : {}),
+          ...(canEditOrderNumber ? { order_number: data.order_number } : {}),
           description: data.description,
           elaborated_by: data.elaborated_by,
           reviewed_by: data.reviewed_by,
@@ -362,7 +367,7 @@ const EditWorkOrderForm = ({ work_order, onClose }: EditWorkOrderFormProps) => {
         <div className="flex flex-wrap gap-3 items-center justify-between bg-muted/40 rounded-lg p-3 border">
           <div className="flex flex-col gap-1">
             <p className="text-xs text-muted-foreground">Número de Orden</p>
-            {isSuperuser ? (
+            {canEditOrderNumber ? (
               <Input
                 {...form.register("order_number")}
                 disabled={isClosed}

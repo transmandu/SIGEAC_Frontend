@@ -13,13 +13,16 @@ import {
 import { WorkOrder } from "@/types";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { Lock } from "lucide-react";
+import { Lock, LockOpen } from "lucide-react";
 import Link from "next/link";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import {
   useCloseWorkOrder,
+  useReopenWorkOrder,
   useUpdateWorkOrder,
 } from "@/actions/mantenimiento/planificacion/ordenes_trabajo/actions";
+import { useAuth } from "@/contexts/AuthContext";
+import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
 import { PdfPreviewDialog } from "@/components/dialogs/aerolinea/administracion/PdfPreviewDialog";
 import { Input } from "@/components/ui/input";
 import { FileDown, Loader2, Upload } from "lucide-react";
@@ -78,12 +81,24 @@ const WorkOrderAircraftDetailsCards = ({
     useState<string>("Freddy Guerrero");
   const [reportPagesTotal, setReportPagesTotal] = useState<string>("2");
   const [closeDialogOpen, setCloseDialogOpen] = useState(false);
+  const [reopenDialogOpen, setReopenDialogOpen] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
   const { closeWorkOrder } = useCloseWorkOrder();
+  const { reopenWorkOrder } = useReopenWorkOrder();
   const { updateWorkOrder } = useUpdateWorkOrder();
+  const { user } = useAuth();
+  const isSuperuser = useIsSuperuser();
+  const canReopen =
+    isSuperuser ||
+    (user?.roles?.some(
+      (role) =>
+        role.name === "JEFE_PLANIFICACION" ||
+        role.name === "ANALISTA_PLANIFICACION",
+    ) ??
+      false);
   const [isUploading, setIsUploading] = useState(false);
   const [isDownloadingDoc, setIsDownloadingDoc] = useState(false);
   const lastParamsRef = useRef<string>("");
@@ -363,6 +378,52 @@ const WorkOrderAircraftDetailsCards = ({
                       className="bg-red-600 hover:bg-red-700 text-white"
                     >
                       Si
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+            {work_order.status === "CLOSED" && canReopen && (
+              <AlertDialog
+                open={reopenDialogOpen}
+                onOpenChange={setReopenDialogOpen}
+              >
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="gap-2 border-amber-500/60 text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/30"
+                  >
+                    <LockOpen className="size-4" />
+                    Reabrir Orden de Trabajo
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      ¿Reabrir la orden {work_order.order_number}?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      La orden volverá a estado abierta para permitir
+                      correcciones y/o edición. Esta reapertura quedará
+                      registrada en el historial de auditoría.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={reopenWorkOrder.isPending}>
+                      Cancelar
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      disabled={reopenWorkOrder.isPending}
+                      onClick={async (e) => {
+                        e.preventDefault();
+                        await reopenWorkOrder.mutateAsync({
+                          id: work_order.id,
+                          company: companySlug,
+                        });
+                        setReopenDialogOpen(false);
+                      }}
+                    >
+                      Reabrir orden
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
