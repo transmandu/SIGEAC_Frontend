@@ -115,7 +115,8 @@ export const useGetToolDispatches = () => {
     setStatus,
     nextPage,
     prevPage,
-    hasNextPage: !isTransitioning && !!query.data?.next_cursor && !!query.data?.has_more,
+    hasNextPage:
+      !isTransitioning && !!query.data?.next_cursor && !!query.data?.has_more,
     hasPrevPage: !isTransitioning && effectiveStack.length > 1,
     pageIndex: effectiveStack.length - 1,
     pageSize,

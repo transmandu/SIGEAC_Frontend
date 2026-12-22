@@ -616,7 +616,8 @@ export function ToolDispatchForm({ onClose }: FormProps) {
             className="h-10 min-w-30 bg-primary text-white hover:bg-primary/90 disabled:bg-primary/70"
             disabled={
               createDispatchRequest?.isPending ||
-              aeronauticalCount + generalCount + selectedToolBoxes.length === 0 ||
+              aeronauticalCount + generalCount + selectedToolBoxes.length ===
+                0 ||
               hasBlockingQtyError ||
               hasInvalidQty
             }
