@@ -20,16 +20,33 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-import CompanySelect from "@/components/selects/CompanySelect";
+import { NavbarContextSwitcher } from "@/components/selects/NavbarContextSwitcher";
+import {
+  ContextSwitcherOverlay,
+  SwitcherInitialMode,
+} from "@/components/selects/ContextSwitcherOverlay";
+import { useAuth } from "@/contexts/AuthContext";
+import { useGetUserLocations } from "@/hooks/sistema/usuario/useGetUserLocations";
 
 import { useCompanyStore } from "@/stores/CompanyStore";
 
 import Logo from "@/components/misc/Logo";
 
 export function SheetMenu() {
+  const { user } = useAuth();
   const { selectedCompany, selectedStation } = useCompanyStore();
+  const { data: locations } = useGetUserLocations(selectedCompany?.slug);
 
   const [open, setOpen] = useState(false);
+  const [switcherState, setSwitcherState] = useState<{
+    open: boolean;
+    mode: SwitcherInitialMode;
+    sessionId: number;
+  }>({
+    open: false,
+    mode: "company",
+    sessionId: 0,
+  });
 
   const pathname = usePathname();
 
@@ -47,7 +64,8 @@ export function SheetMenu() {
   }
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <>
+      <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger className="lg:hidden" asChild>
         <motion.button
           whileTap={{
@@ -147,7 +165,17 @@ export function SheetMenu() {
 
         {/* COMPANY SELECT */}
         <div className="mt-2">
-          <CompanySelect />
+          <NavbarContextSwitcher
+            stacked
+            onRequestOpen={(mode) => {
+              setOpen(false);
+              setSwitcherState((prev) => ({
+                open: true,
+                mode,
+                sessionId: prev.sessionId + 1,
+              }));
+            }}
+          />
         </div>
 
         {/* MENU / STATE */}
@@ -160,6 +188,20 @@ export function SheetMenu() {
           </p>
         )}
       </SheetContent>
-    </Sheet>
+      </Sheet>
+
+      <ContextSwitcherOverlay
+        open={switcherState.open}
+        sessionId={switcherState.sessionId}
+        initialMode={switcherState.mode}
+        companies={user?.companies ?? []}
+        currentCompany={selectedCompany}
+        currentStationId={selectedStation}
+        currentStations={locations ?? []}
+        onClose={() =>
+          setSwitcherState((prev) => ({ ...prev, open: false }))
+        }
+      />
+    </>
   );
 }

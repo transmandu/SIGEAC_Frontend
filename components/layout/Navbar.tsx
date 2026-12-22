@@ -2,7 +2,7 @@
 
 import { UserNav } from "@/components/layout/UserNav";
 import { SheetMenu } from "@/components/sidebar/SheetMenu";
-import CompanySelect from "@/components/selects/CompanySelect";
+import { NavbarContextSwitcher } from "@/components/selects/NavbarContextSwitcher";
 import { ThemeToggler } from "./ThemeToggler";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import ErrorReportTrigger from "@/components/misc/ErrorReportTrigger";
@@ -34,7 +34,7 @@ export function Navbar() {
         {/* CENTRO */}
         <div className="hidden shrink-0 lg:flex justify-center">
           <div className="flex w-fit flex-nowrap items-center justify-center">
-            <CompanySelect />
+            <NavbarContextSwitcher />
           </div>
         </div>
 

@@ -530,7 +530,7 @@ const CompanyParametersPage = () => {
               <PanelSection
                 icon={BellRing}
                 title="Anticipación de las alertas de planificación"
-                hint="Con cuánta anticipación al vencimiento estimado empiezan a alertar los ítems medidos en horas o ciclos."
+                hint="Con cuánta anticipación al vencimiento (exacto en días o estimado en horas/ciclos) empiezan a alertar los ítems de planificación."
               >
                 <div className="space-y-4">
                   <div>
@@ -569,11 +569,10 @@ const CompanyParametersPage = () => {
                           {storedAdvance}{" "}
                           {storedAdvance === 1 ? "mes" : "meses"}
                         </span>
-                        . Un ítem en horas o ciclos alerta cuando su remanente
-                        está bajo el umbral y la fecha estimada de vencimiento
-                        cae dentro de este plazo (según el uso de los últimos 30
-                        días). Los vencidos y los límites en días no dependen de
-                        esto.
+                        . Un ítem alerta cuando su remanente está bajo el umbral
+                        y su fecha de vencimiento (exacta en días, o estimada en
+                        horas/ciclos según los últimos 30 días) cae dentro de
+                        este plazo. Los ítems vencidos alertan siempre.
                       </p>
                     )}
                   </div>
