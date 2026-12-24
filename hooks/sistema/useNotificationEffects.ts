@@ -15,6 +15,7 @@ type Notification = {
 interface Params {
   notifications: Notification[]
   unreadCount: number
+  isLoaded?: boolean
   open?: boolean
   scopeKey?: string | number
 }
@@ -22,6 +23,7 @@ interface Params {
 export function useNotificationEffects({
   notifications,
   unreadCount,
+  isLoaded = true,
   open = false,
   scopeKey,
 }: Params) {
@@ -29,7 +31,7 @@ export function useNotificationEffects({
 
   const prevIdsRef = useRef<string[]>([])
   const prevUnreadRef = useRef(0)
-  const isFirstLoadRef = useRef(true)
+  const hasBaselineRef = useRef(false)
   const scopeKeyRef = useRef(scopeKey)
 
   const playerRef = useRef<NotificationPlayer | null>(null)
@@ -82,15 +84,29 @@ export function useNotificationEffects({
    * Detectar nuevas notificaciones (websocket / react-query / polling)
    */
   useEffect(() => {
-    const currentIds = notifications?.map(n => n.id) ?? []
-
     const scopeChanged = scopeKeyRef.current !== scopeKey
 
-    if (isFirstLoadRef.current || scopeChanged) {
+    if (scopeChanged) {
+      scopeKeyRef.current = scopeKey
+      hasBaselineRef.current = false
+    }
+
+    // Esperar a que termine la carga inicial de la compañía activa antes de
+    // fijar la línea base; de lo contrario las notificaciones previas sin leer
+    // se detectan como si hubieran llegado en tiempo real.
+    if (!isLoaded) {
+      if (scopeChanged) {
+        setUnreadCount(0)
+      }
+      return
+    }
+
+    const currentIds = notifications?.map(n => n.id) ?? []
+
+    if (!hasBaselineRef.current) {
       prevIdsRef.current = currentIds
       prevUnreadRef.current = unreadCount
-      isFirstLoadRef.current = false
-      scopeKeyRef.current = scopeKey
+      hasBaselineRef.current = true
 
       // Sin sonido ni burst, pero el contador de la pestaña sí debe reflejar
       // lo que ya había pendiente al entrar o al cambiar de compañía.
@@ -127,5 +143,5 @@ export function useNotificationEffects({
 
     prevIdsRef.current = currentIds
     prevUnreadRef.current = unreadCount
-  }, [notifications, unreadCount, open, scopeKey])
+  }, [notifications, unreadCount, isLoaded, open, scopeKey])
 }

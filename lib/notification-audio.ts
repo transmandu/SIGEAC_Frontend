@@ -1,19 +1,14 @@
 /**
  * Reproductor del sonido de notificaciones.
  *
- * Los navegadores bloquean el audio hasta que hay un gesto del usuario. El
- * desbloqueo se hace reproduciendo con volumen 0 y restaurándolo después: si
- * se desbloquea con el volumen real, el propio desbloqueo suena, que es
- * justo lo que no se quiere en el primer click de la sesión.
+ * Intenta reproducir directamente sin bloquear por clic previo: tras iniciar
+ * sesión o cualquier interacción en la app el navegador ya concede el gesto.
+ * Si el navegador bloquea el autoplay (p. ej. tras recargar con F5 sin haber
+ * interactuado aún), el rechazo se ignora en silencio.
  */
 
-/** Un aviso viejo no debe sonar al volver a la pestaña horas después. */
-const PENDING_TTL_MS = 30_000;
-
-const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchstart'] as const;
-
 export type NotificationPlayer = {
-  /** Suena ya, o queda encolado si aún no hubo gesto del usuario. */
+  /** Reproduce el sonido de notificación si el navegador lo permite. */
   play: () => void;
   dispose: () => void;
 };
@@ -26,10 +21,7 @@ export function createNotificationPlayer(src: string): NotificationPlayer {
   const audio = new Audio(src);
   audio.preload = 'auto';
 
-  let unlocked = false;
   let disposed = false;
-  let pendingAt = 0;
-  let listening = false;
 
   const play = () => {
     if (disposed) return;
@@ -40,67 +32,14 @@ export function createNotificationPlayer(src: string): NotificationPlayer {
     voice.volume = 1;
 
     voice.play().catch(() => {
-      // El navegador volvió a bloquear: re-armar el desbloqueo.
-      unlocked = false;
-      arm();
+      // El navegador bloqueó el autoplay (p. ej. recarga sin interacción previa).
     });
   };
 
-  const flushPending = () => {
-    const fresh = pendingAt > 0 && Date.now() - pendingAt < PENDING_TTL_MS;
-    pendingAt = 0;
-    if (fresh) play();
-  };
-
-  const onGesture = () => {
-    if (disposed || unlocked) return;
-
-    // Volumen 0: el desbloqueo tiene que ser inaudible.
-    const previous = audio.volume;
-    audio.volume = 0;
-
-    audio
-      .play()
-      .then(() => {
-        audio.pause();
-        audio.currentTime = 0;
-        audio.volume = previous;
-
-        unlocked = true;
-        disarm();
-        flushPending();
-      })
-      .catch(() => {
-        audio.volume = previous;
-        // Sigue bloqueado: se reintenta en el próximo gesto.
-      });
-  };
-
-  function arm() {
-    if (listening || disposed) return;
-    listening = true;
-    UNLOCK_EVENTS.forEach(evt =>
-      window.addEventListener(evt, onGesture, { passive: true })
-    );
-  }
-
-  function disarm() {
-    if (!listening) return;
-    listening = false;
-    UNLOCK_EVENTS.forEach(evt => window.removeEventListener(evt, onGesture));
-  }
-
-  arm();
-
-  const queue = () => {
-    pendingAt = Date.now();
-  };
-
   return {
-    play: () => (unlocked ? play() : queue()),
+    play,
     dispose: () => {
       disposed = true;
-      disarm();
       audio.pause();
     },
   };

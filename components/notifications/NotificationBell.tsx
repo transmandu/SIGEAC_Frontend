@@ -25,19 +25,24 @@ export default function NotificationBell() {
   const { selectedCompany } = useCompanyStore();
   const { user } = useAuth();
 
-  const { notifications, unreadCount } = useNotifications(
+  const { notifications, unreadCount, isSuccess, isFetched } = useNotifications(
     selectedCompany?.slug,
     user?.id,
   );
+
+  const isLoaded = isSuccess && isFetched;
 
   const [open, setOpen] = useState(false);
   const [shake, setShake] = useState(false);
 
   const previousCount = useRef(unreadCount);
+  const previousScope = useRef(selectedCompany?.slug);
+  const hasShakeBaseline = useRef(false);
 
   useNotificationEffects({
     notifications,
     unreadCount,
+    isLoaded,
     open,
     scopeKey: selectedCompany?.slug,
   });
@@ -45,6 +50,21 @@ export default function NotificationBell() {
   const shakeTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (previousScope.current !== selectedCompany?.slug) {
+      previousScope.current = selectedCompany?.slug;
+      hasShakeBaseline.current = false;
+    }
+
+    if (!isLoaded) {
+      return;
+    }
+
+    if (!hasShakeBaseline.current) {
+      previousCount.current = unreadCount;
+      hasShakeBaseline.current = true;
+      return;
+    }
+
     if (unreadCount > previousCount.current) {
       setShake(true);
       if (shakeTimeout.current) clearTimeout(shakeTimeout.current);
@@ -52,7 +72,7 @@ export default function NotificationBell() {
     }
 
     previousCount.current = unreadCount;
-  }, [unreadCount]);
+  }, [unreadCount, isLoaded, selectedCompany?.slug]);
 
   useEffect(
     () => () => {
