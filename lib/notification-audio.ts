@@ -14,12 +14,12 @@ export type NotificationPlayer = {
 };
 
 export function createNotificationPlayer(src: string): NotificationPlayer {
-  if (typeof window === 'undefined') {
+  if (typeof window === "undefined") {
     return { play: () => {}, dispose: () => {} };
   }
 
   const audio = new Audio(src);
-  audio.preload = 'auto';
+  audio.preload = "auto";
 
   let disposed = false;
 
