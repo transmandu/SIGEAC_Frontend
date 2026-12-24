@@ -1,3 +1,7 @@
+## v4.161.0 — 2026-12-24
+
+- feat: enhance notification handling with loading state and improved e… (#496)
+
 ## v4.160.0 — 2026-12-22
 
 - feat: add documentation handling and condition display in article dro… (#494)
