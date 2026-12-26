@@ -11,35 +11,47 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Images,
   Shield,
   Target,
   Users,
 } from "lucide-react";
 
-import { CustomCard } from "@/components/cards/CustomCard";
 import { PolicyCard } from "@/components/cards/PolicyCard";
-import ActionPlanDialog from "@/components/dialogs/aerolinea/sms/ActionPlanDialog";
 import { ImageGalleryDialog } from "@/components/dialogs/general/ImageGalleryDialog";
-import { Badge } from "@/components/ui/badge";
+import { TagBadge } from "@/components/misc/TagBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
 import {
   AeronauticalpolicyImages,
-  emergencyPlans,
   emergencyPlansh74,
   policyCardsData,
   policyImagesOmac,
   smsConcepts,
 } from "@/lib/constants/sms-data";
-import { PillarCard } from "./PillarCard";
-import { PersonCard } from "./PersonCard";
+import { cn } from "@/lib/utils";
 import AeronauticalStrategiesTab from "./AeronauticalStrategiesTab";
+import { HangarActionPlanCard } from "./HangarActionPlanCard";
+import { HangarActionPlanDialog } from "./HangarActionPlanDialog";
+import { HangarActionTriggerButton } from "./HangarActionTriggerButton";
+import {
+  HangarSegmentedTabs,
+  HangarSegmentedTabsContent,
+  HangarSegmentedTabsList,
+  HangarSegmentedTabsTrigger,
+} from "./HangarSegmentedTabs";
+import { PersonCard } from "./PersonCard";
+import { PillarCard } from "./PillarCard";
+
+interface SurveyNumbersShape {
+  SMS_SURVEY?: string;
+  SMS_QUIZ?: string;
+}
 
 interface SMSTabsProps {
   company: string;
-  surveyNumbers: any;
+  surveyNumbers?: SurveyNumbersShape;
+  mode?: "authenticated" | "public";
 }
 
 const tabItems = [
@@ -53,11 +65,22 @@ const tabItems = [
 export const AeronauticalSMSTabs = ({
   company,
   surveyNumbers,
+  mode = "public",
 }: SMSTabsProps) => {
   const router = useRouter();
   const [isConceptOpen, setIsConceptOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const storageBaseUrl = process.env.NEXT_PUBLIC_STORAGE_BASE_URL;
+
+  const voluntaryHref =
+    mode === "authenticated"
+      ? `/${company}/general/reporte/voluntario`
+      : `/acceso_publico/${company}/sms/crear_reporte/voluntario`;
+
+  const obligatoryHref =
+    mode === "authenticated"
+      ? `/${company}/general/reporte/obligatorio`
+      : `/acceso_publico/${company}/sms/crear_reporte/obligatorio`;
 
   const responsibilities = [
     {
@@ -112,13 +135,13 @@ export const AeronauticalSMSTabs = ({
     },
   ];
 
-  const OmacGroupSMS = [
+  const omacGroupSMS = [
     {
-      title: "Comite de Seguridad Operacional",
+      title: "Comité de Seguridad Operacional",
       image: `${storageBaseUrl}images/sms/comite_sms.png`,
     },
     {
-      title: "Grupo de Accion de Seguridad Operacional",
+      title: "Grupo de Acción de Seguridad Operacional",
       image: `${storageBaseUrl}images/sms/grupo_de_seguridad.png`,
     },
   ];
@@ -127,49 +150,52 @@ export const AeronauticalSMSTabs = ({
     {
       title: "Reporte voluntario",
       description:
-        "Comunica situaciones, riesgos o hallazgos de forma preventiva.",
+        "Comunique situaciones, riesgos o hallazgos de forma preventiva.",
       icon: FileText,
-      onClick: () =>
-        router.push(`/acceso_publico/${company}/sms/crear_reporte/voluntario`),
-      className: "bg-yellow-500 text-slate-950 hover:bg-yellow-400",
+      onClick: () => router.push(voluntaryHref),
+      className:
+        "border border-amber-500/25 bg-linear-to-br from-amber-400/[0.11] via-white to-white hover:border-amber-500/50 hover:shadow-sm dark:border-amber-400/25 dark:from-amber-400/[0.12] dark:via-slate-900/80 dark:to-slate-900/60 dark:hover:border-amber-400/50",
+      iconClass:
+        "bg-amber-400 text-slate-950 shadow-2xs dark:bg-amber-400 dark:text-slate-950",
     },
     {
       title: "Reporte obligatorio",
       description:
-        "Registra eventos que requieren trazabilidad formal y seguimiento.",
+        "Registre eventos que requieren trazabilidad formal y seguimiento.",
       icon: Shield,
-      onClick: () =>
-        router.push(`/acceso_publico/${company}/sms/crear_reporte/obligatorio`),
+      onClick: () => router.push(obligatoryHref),
       className:
-        "border border-yellow-500/40 bg-background hover:bg-yellow-500/10",
+        "border border-slate-200 bg-white hover:border-amber-500/45 hover:bg-amber-400/[0.04] hover:shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60 dark:hover:border-amber-400/45 dark:hover:bg-amber-400/[0.06]",
+      iconClass:
+        "bg-amber-400 text-slate-950 shadow-2xs dark:bg-amber-400 dark:text-slate-950",
     },
   ];
 
   const keyPersonnel = [
     {
       initials: "DE",
-      role: "EJECUTIVO RESPONSABLE",
+      role: "Ejecutivo responsable",
       description:
         "Coordina la respuesta integral, activa los protocolos y lidera la toma de decisiones durante eventos críticos.",
       image: `${storageBaseUrl}images/sms/ejecutivo_responsable.png`,
     },
     {
       initials: "SMS",
-      role: "GERENTE SMS",
+      role: "Gerente SMS",
       description:
         "Supervisa la cultura de reporte, el análisis de riesgos y la mejora continua de la seguridad operacional.",
       image: `${storageBaseUrl}images/sms/gerente_sms.png`,
     },
     {
       initials: "OPS",
-      role: "COORDINADORA SMS",
+      role: "Coordinadora SMS",
       description:
         "Asegura la ejecución segura de las operaciones y la alineación del personal con los estándares operacionales.",
       image: `${storageBaseUrl}images/sms/coordinadora_sms.png`,
     },
     {
       initials: "MNT",
-      role: "ANALISTA SMS",
+      role: "Analista SMS",
       description:
         "Garantiza la condición aeronavegable, la prevención técnica y la trazabilidad de las acciones correctivas.",
       image: `${storageBaseUrl}images/sms/analista_sms.png`,
@@ -189,48 +215,36 @@ export const AeronauticalSMSTabs = ({
   };
 
   return (
-    <Tabs defaultValue="empresa" className="w-full">
-      <TabsList className="grid h-auto w-full grid-cols-2 gap-2 rounded-3xl border border-border/60 bg-muted/50 p-2 lg:grid-cols-5">
+    <HangarSegmentedTabs defaultValue="empresa" className="w-full">
+      <HangarSegmentedTabsList>
         {tabItems.map((tab) => {
           const Icon = tab.icon;
 
           return (
-            <TabsTrigger
-              key={tab.value}
-              value={tab.value}
-              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl px-3 py-3 text-xs sm:text-sm"
-            >
-              <Icon className="h-4 w-4 shrink-0" />
+            <HangarSegmentedTabsTrigger key={tab.value} value={tab.value}>
+              <Icon className="size-4 shrink-0" />
               <span>{tab.label}</span>
-            </TabsTrigger>
+            </HangarSegmentedTabsTrigger>
           );
         })}
-      </TabsList>
+      </HangarSegmentedTabsList>
 
-      <TabsContent value="empresa" className="mt-6 space-y-6">
+      <HangarSegmentedTabsContent value="empresa" className="mt-6 space-y-6">
         <div className="space-y-6">
           <div className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
-            <Card className="overflow-hidden border-border/60 bg-background/95 shadow-lg">
-              <CardContent className="space-y-8 p-5 sm:p-6 lg:p-8">
-                <div className="space-y-5">
-                  <Badge
-                    variant="warning"
-                    className="rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.2em]"
-                  >
-                    Cultura organizacional
-                  </Badge>
+            <Card className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60">
+              <CardContent className="space-y-6 p-5 sm:p-6 lg:p-8">
+                <div className="space-y-3">
+                  <TagBadge tone="amber">Cultura organizacional</TagBadge>
 
-                  <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
-                    <div className="space-y-4">
-                      <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl xl:text-4xl">
-                        Identidad corporativa y lineamientos del sistema
-                      </h2>
-                      <p className="text-sm leading-7 text-muted-foreground sm:text-base">
-                        Una composición más amplia para presentar misión, visión
-                        y principios SMS con mejor lectura y mejor
-                        aprovechamiento del espacio horizontal.
-                      </p>
-                    </div>
+                  <div className="space-y-2">
+                    <h2 className="text-xl font-semibold tracking-tight sm:text-2xl lg:text-3xl">
+                      Identidad corporativa y lineamientos del sistema
+                    </h2>
+                    <p className="text-sm leading-6 text-muted-foreground sm:text-base">
+                      Consulte la misión, la visión y los principios que orientan
+                      la seguridad operacional en nuestra organización.
+                    </p>
                   </div>
                 </div>
 
@@ -241,20 +255,19 @@ export const AeronauticalSMSTabs = ({
                       title={pillar.title}
                       image={pillar.image}
                     />
-                  ))}{" "}
+                  ))}
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-border/60 bg-linear-to-br from-muted/20 via-background to-background shadow-lg">
-              <CardHeader className="space-y-2">
+            <Card className="rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60">
+              <CardHeader className="space-y-1.5">
                 <CardTitle className="text-xl">Reportes de seguridad</CardTitle>
                 <p className="text-sm leading-6 text-muted-foreground">
-                  Accesos directos para iniciar reportes desde un bloque más
-                  compacto y equilibrado.
+                  Seleccione el tipo de reporte que desea registrar.
                 </p>
               </CardHeader>
-              <CardContent className="grid gap-3">
+              <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-1">
                 {reportActions.map((action) => {
                   const Icon = action.icon;
 
@@ -263,19 +276,23 @@ export const AeronauticalSMSTabs = ({
                       key={action.title}
                       type="button"
                       onClick={action.onClick}
-                      className={`group rounded-2xl p-4 text-left transition-all ${action.className}`}
+                      className={`group rounded-xl p-4 text-left transition-all ${action.className}`}
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div className="space-y-2">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-950/10 text-current">
-                            <Icon className="h-5 w-5" />
+                          <div
+                            className={`flex size-10 items-center justify-center rounded-lg ${action.iconClass}`}
+                          >
+                            <Icon className="size-5" />
                           </div>
-                          <p className="font-semibold">{action.title}</p>
-                          <p className="text-sm leading-6 text-current/80">
+                          <p className="font-semibold text-foreground">
+                            {action.title}
+                          </p>
+                          <p className="text-sm leading-6 text-muted-foreground">
                             {action.description}
                           </p>
                         </div>
-                        <ArrowRight className="mt-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                        <ArrowRight className="mt-1 size-4 shrink-0 text-amber-600 transition-transform group-hover:translate-x-1 dark:text-amber-400" />
                       </div>
                     </button>
                   );
@@ -284,29 +301,18 @@ export const AeronauticalSMSTabs = ({
             </Card>
           </div>
 
-          <Card className="border-border/60 bg-muted/20 shadow-lg">
+          <Card className="rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60">
             <CardHeader className="space-y-2">
               <CardTitle className="flex items-center gap-2 text-xl">
-                <BookOpen className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
+                <BookOpen className="size-5 text-amber-600 dark:text-amber-400" />
                 Política de seguridad operacional
               </CardTitle>
               <p className="text-sm leading-6 text-muted-foreground">
                 Principios rectores de una operación segura, justa y enfocada en
                 la gestión de riesgos.
               </p>
-              <ImageGalleryDialog
-                images={policyImagesOmac}
-                trigger={
-                  <Button
-                    variant="link"
-                    className="text-xs sm:text-base p-1 h-auto hover:no-underline text-yellow-600 hover:text-yellow-800 transition-colors"
-                  >
-                    Ver Políticas Completas
-                  </Button>
-                }
-              />
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {policyCardsData.map((policy, index) => (
                   <PolicyCard
@@ -315,25 +321,43 @@ export const AeronauticalSMSTabs = ({
                     icon={policy.icon}
                     description={policy.description}
                     className="h-full border border-border/60 bg-background/90 shadow-xs"
+                    iconClassName="bg-amber-400/15 ring-1 ring-amber-500/25 dark:bg-amber-400/12 dark:ring-amber-400/25"
+                    iconSvgClassName="text-amber-600 dark:text-amber-400"
                   />
                 ))}
+              </div>
+
+              <div className="flex justify-center pt-1">
+                <ImageGalleryDialog
+                  images={policyImagesOmac}
+                  trigger={
+                    <HangarActionTriggerButton
+                      type="button"
+                      size="sm"
+                      className="max-sm:h-10 max-sm:w-full"
+                    >
+                      <Images className="size-4" />
+                      Ver políticas completas
+                    </HangarActionTriggerButton>
+                  }
+                />
               </div>
             </CardContent>
           </Card>
         </div>
-      </TabsContent>
+      </HangarSegmentedTabsContent>
 
-      <TabsContent value="galeria" className="mt-6 space-y-4">
-        <Card className="border-border/60 shadow-lg">
-          <CardHeader className="space-y-2">
+      <HangarSegmentedTabsContent value="galeria" className="mt-6 space-y-4">
+        <Card className="rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60">
+          <CardHeader className="space-y-1.5">
             <CardTitle className="flex items-center gap-2 text-xl">
-              <BookOpen className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
+              <BookOpen className="size-5 text-amber-600 dark:text-amber-400" />
               Galería institucional
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
-            <div className="overflow-hidden rounded-[1.75rem] border border-border/60 bg-muted/20">
-              <div className="relative h-70 sm:h-95 lg:h-[460px]">
+            <div className="overflow-hidden rounded-xl border border-border/60 bg-muted/20">
+              <div className="relative h-64 sm:h-95 lg:h-115">
                 <Image
                   src={currentGalleryImage.src}
                   alt={currentGalleryImage.alt}
@@ -342,12 +366,12 @@ export const AeronauticalSMSTabs = ({
                 />
                 <div className="absolute inset-0 bg-linear-to-t from-slate-950/80 via-transparent to-transparent" />
 
-                <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-4 p-5 text-white sm:flex-row sm:items-end sm:justify-between">
-                  <div className="max-w-2xl space-y-2">
-                    <p className="text-xs uppercase tracking-[0.2em] text-slate-200">
+                <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 p-4 text-white sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:p-5">
+                  <div className="max-w-2xl space-y-1.5 sm:space-y-2">
+                    <p className="text-xs tracking-widest text-slate-200 tabular-nums">
                       {galleryIndex + 1} / {companyGallery.length}
                     </p>
-                    <p className="text-lg font-semibold sm:text-2xl">
+                    <p className="text-base font-semibold sm:text-2xl">
                       {currentGalleryImage.alt}
                     </p>
                   </div>
@@ -357,33 +381,35 @@ export const AeronauticalSMSTabs = ({
                       type="button"
                       size="icon"
                       variant="secondary"
-                      className="h-10 w-10 rounded-full bg-white/15 text-white hover:bg-white/25"
+                      aria-label="Imagen anterior"
+                      className="size-10 rounded-lg bg-white/15 text-white hover:bg-white/25"
                       onClick={previousGalleryImage}
                     >
-                      <ChevronLeft className="h-4 w-4" />
+                      <ChevronLeft className="size-4" />
                     </Button>
                     <Button
                       type="button"
                       size="icon"
                       variant="secondary"
-                      className="h-10 w-10 rounded-full bg-white/15 text-white hover:bg-white/25"
+                      aria-label="Imagen siguiente"
+                      className="size-10 rounded-lg bg-white/15 text-white hover:bg-white/25"
                       onClick={nextGalleryImage}
                     >
-                      <ChevronRight className="h-4 w-4" />
+                      <ChevronRight className="size-4" />
                     </Button>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-3 p-3">
+              <div className="grid grid-cols-3 gap-2 p-2.5 sm:grid-cols-4 sm:gap-3 sm:p-3">
                 {companyGallery.map((image, index) => (
                   <button
                     key={`${image.alt}-${index}`}
                     type="button"
                     onClick={() => setGalleryIndex(index)}
-                    className={`relative h-16 overflow-hidden rounded-2xl border sm:h-20 ${
+                    className={`relative h-14 overflow-hidden rounded-lg border sm:h-20 ${
                       index === galleryIndex
-                        ? "border-yellow-500 ring-2 ring-yellow-500/40"
+                        ? "border-amber-500 ring-2 ring-amber-500/40"
                         : "border-border/60 opacity-70 hover:opacity-100"
                     }`}
                   >
@@ -398,27 +424,37 @@ export const AeronauticalSMSTabs = ({
               </div>
             </div>
 
-            <ImageGalleryDialog
-              images={companyGallery}
-              trigger={
-                <Button className="w-full bg-yellow-500 text-slate-950 hover:bg-yellow-400 sm:w-auto">
-                  Ver galería completa
-                </Button>
-              }
-            />
+            <div className="flex justify-center">
+              <ImageGalleryDialog
+                images={companyGallery}
+                trigger={
+                  <HangarActionTriggerButton
+                    type="button"
+                    size="sm"
+                    className="max-sm:h-10 max-sm:w-full"
+                  >
+                    <Images className="size-4" />
+                    Ver galería completa
+                  </HangarActionTriggerButton>
+                }
+              />
+            </div>
           </CardContent>
         </Card>
-      </TabsContent>
+      </HangarSegmentedTabsContent>
 
-      <TabsContent value="personal-clave" className="mt-6 space-y-4">
-        <Card className="border-border/60 shadow-lg">
-          <CardHeader className="space-y-2">
+      <HangarSegmentedTabsContent
+        value="personal-clave"
+        className="mt-6 space-y-6"
+      >
+        <Card className="rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60">
+          <CardHeader className="space-y-1.5">
             <CardTitle className="flex items-center gap-2 text-xl">
-              <Users className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
+              <Users className="size-5 text-amber-600 dark:text-amber-400" />
               Personal clave
             </CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-5 lg:grid-cols-2">
+          <CardContent className="grid gap-5 xl:grid-cols-2">
             {keyPersonnel.map((person) => (
               <PersonCard
                 key={person.role}
@@ -430,69 +466,86 @@ export const AeronauticalSMSTabs = ({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="space-y-2">
+        <Card className="rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60">
+          <CardHeader className="space-y-1.5">
             <CardTitle className="flex items-center gap-2 text-xl">
-              <Users className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
+              <Users className="size-5 text-amber-600 dark:text-amber-400" />
               Grupos
             </CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-5 lg:grid-cols-2">
-            <PillarCard
-              key={OmacGroupSMS[0].title}
-              title={OmacGroupSMS[0].title}
-              image={OmacGroupSMS[0].image}
-            />
-
-            <PillarCard
-              key={OmacGroupSMS[1].title}
-              title={OmacGroupSMS[1].title}
-              image={OmacGroupSMS[1].image}
-            />
+          <CardContent className="grid gap-5 md:grid-cols-2">
+            {omacGroupSMS.map((group) => (
+              <PillarCard
+                key={group.title}
+                title={group.title}
+                image={group.image}
+              />
+            ))}
           </CardContent>
         </Card>
-      </TabsContent>
+      </HangarSegmentedTabsContent>
 
-      <TabsContent value="estrategias" className="mt-6 space-y-4">
+      <HangarSegmentedTabsContent
+        value="estrategias"
+        className="mt-6 space-y-4"
+      >
         <AeronauticalStrategiesTab
           company={company}
+          mode={mode}
           isConceptOpen={isConceptOpen}
           setIsConceptOpen={setIsConceptOpen}
           smsConcepts={smsConcepts}
           responsibilities={responsibilities}
           surveyNumbers={surveyNumbers}
         />
-      </TabsContent>
+      </HangarSegmentedTabsContent>
 
-      <TabsContent value="plan-respuesta" className="mt-6 space-y-4">
-        <Card className="min-h-75 border-border/60 shadow-lg">
+      <HangarSegmentedTabsContent
+        value="plan-respuesta"
+        className="mt-6 space-y-4"
+      >
+        <Card className="min-h-75 rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60">
           <CardHeader>
-            <CardTitle className="text-sm sm:text-xl">
+            <CardTitle className="text-base sm:text-xl">
               Plan de respuesta ante la emergencia de {company.toUpperCase()}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm sm:text-base">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {emergencyPlansh74.map((plan, index) => (
-                <div key={index} className="flex items-stretch">
-                  <ActionPlanDialog
-                    title={`${plan.cardData?.stepsTitle}`}
-                    actionSteps={plan.actionSteps}
+            <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-4 lg:grid-cols-6">
+              {emergencyPlansh74.map((plan, index) => {
+                const isFiveItems = emergencyPlansh74.length === 5;
+                const isLastOddOnTablet =
+                  emergencyPlansh74.length % 2 === 1 &&
+                  index === emergencyPlansh74.length - 1;
+
+                return (
+                  <div
+                    key={index}
+                    className={cn(
+                      "flex items-stretch sm:col-span-2 lg:col-span-2",
+                      isFiveItems && index === 3 && "lg:col-start-2",
+                      isLastOddOnTablet && "sm:col-start-2 lg:col-start-auto",
+                    )}
                   >
-                    <CustomCard
-                      imageUrl={plan.cardData.imageUrl}
-                      imageAlt={plan.cardData.imageAlt}
-                      title={plan.cardData.title}
-                      description={plan.cardData.description}
-                      actionLink={plan.cardData.actionLink}
-                    />
-                  </ActionPlanDialog>
-                </div>
-              ))}
+                    <HangarActionPlanDialog
+                      title={`${plan.cardData?.stepsTitle}`}
+                      actionSteps={plan.actionSteps}
+                    >
+                      <HangarActionPlanCard
+                        imageUrl={plan.cardData.imageUrl}
+                        imageAlt={plan.cardData.imageAlt}
+                        title={plan.cardData.title}
+                        description={plan.cardData.description}
+                        actionLink={plan.cardData.actionLink}
+                      />
+                    </HangarActionPlanDialog>
+                  </div>
+                );
+              })}
             </div>
           </CardContent>
         </Card>
-      </TabsContent>
-    </Tabs>
+      </HangarSegmentedTabsContent>
+    </HangarSegmentedTabs>
   );
 };

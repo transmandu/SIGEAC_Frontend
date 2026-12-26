@@ -1,51 +1,41 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { GuestContentLayout } from "@/components/layout/GuestContentLayout";
-import { useGetSurveySettingNumbers } from "@/hooks/sms/survey/useGetSurveySettingNumbers";
-import { useIsOmac } from "@/hooks/sistema/useIsOmac";
-
-// Componentes Airline
-import { AirlineSMSTabs } from "./_components/AirlineSMSTabs";
-import AirlinePresentationCard from "./_components/AirlinePresentationCard";
-
-// Componentes Aeronautical
-import AeronauticalPresentationCard from "./_components/AeronauticalPresentationCard";
-import { AeronauticalSMSTabs } from "./_components/AeronauticalSMSTabs";
 import { Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+
+import { SmsPortalView } from "@/app/[company]/general/reporte/_components/SmsPortalView";
+import { GuestContentLayout } from "@/components/layout/GuestContentLayout";
+import { useIsOmac } from "@/hooks/sistema/useIsOmac";
+import { useRedirectAuthenticatedSms } from "./_components/useRedirectAuthenticatedSms";
+
 const SMSPage = () => {
-    const params = useParams();
-    const company = params.company as string;
+  const params = useParams();
+  const company = params.company as string;
+  const { isCheckingSession, isRedirecting } = useRedirectAuthenticatedSms(
+    company,
+    company ? `/${company}/general/reporte/pagina_de_sms` : null,
+  );
+  const { data: isOMAC, isLoading: isOMACLoading } = useIsOmac(company);
 
-    // Queries
-    const { data: surveyNumbers } = useGetSurveySettingNumbers(company);
-    const { data: isOMAC, isLoading: isOMACLoading } = useIsOmac(company); // Pasamos el slug/id
-
-    // Manejo de carga inicial
-    if (isOMACLoading) {
-        return (
-            <GuestContentLayout title="Seguridad Operacional SMS">
-                <div className="flex flex-col justify-center items-center w-full h-[70vh]">
-                    <Loader2 className="h-12 w-12 sm:h-20 sm:w-20 animate-spin text-primary origin-center" />
-                </div>
-            </GuestContentLayout>
-        );
-    }
-
-    const PresentationCard = isOMAC ? AeronauticalPresentationCard : AirlinePresentationCard;
-    const SMSTabs = isOMAC ? AeronauticalSMSTabs : AirlineSMSTabs;
+  if (isCheckingSession || isRedirecting || isOMACLoading) {
     return (
-        <GuestContentLayout title="Seguridad Operacional SMS">
-            <div className={cn(
-                "flex flex-col justify-start items-center", // Clases base siempre presentes
-                !isOMAC && "w-full max-w-6xl mx-auto px-4"   // Solo si NO es OMAC
-            )}>
-                <PresentationCard company={company} />
-                <SMSTabs company={company} surveyNumbers={surveyNumbers} />
-            </div>
-        </GuestContentLayout>
+      <GuestContentLayout title="Seguridad Operacional SMS">
+        <div className="flex h-[70vh] w-full flex-col items-center justify-center">
+          <Loader2 className="size-12 origin-center animate-spin text-primary sm:size-20" />
+        </div>
+      </GuestContentLayout>
     );
+  }
+
+  return (
+    <GuestContentLayout title="Seguridad Operacional SMS">
+      <SmsPortalView
+        company={company}
+        isOMAC={Boolean(isOMAC)}
+        mode="public"
+      />
+    </GuestContentLayout>
+  );
 };
 
-export default SMSPage
+export default SMSPage;

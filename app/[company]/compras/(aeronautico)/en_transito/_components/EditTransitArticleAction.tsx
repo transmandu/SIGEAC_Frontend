@@ -86,17 +86,25 @@ export function EditTransitArticleAction({
                 <p className="font-semibold">
                   Almacén no puede inspeccionar este artículo
                 </p>
-                <ul className="mt-1 space-y-0.5">
+                <ul className="mt-1.5 space-y-1">
                   {blockingReasons.map((reason) => (
-                    <li key={reason}>
-                      • {INCOMING_REASON_LABELS[reason] ?? reason}
-                      <span className="block pl-3 text-muted-foreground">
-                        {reasonAction(
-                          reason,
-                          "purchasing",
-                          article.batch?.category,
-                        )}
-                      </span>
+                    <li key={reason} className="flex items-start gap-2">
+                      <span
+                        aria-hidden
+                        className="mt-1.5 size-1.5 shrink-0 rounded-full bg-muted-foreground/65"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-medium wrap-anywhere">
+                          {INCOMING_REASON_LABELS[reason] ?? reason}
+                        </p>
+                        <p className="text-muted-foreground wrap-anywhere">
+                          {reasonAction(
+                            reason,
+                            "purchasing",
+                            article.batch?.category,
+                          )}
+                        </p>
+                      </div>
                     </li>
                   ))}
                 </ul>

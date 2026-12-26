@@ -239,7 +239,7 @@ const RequisitionPage = () => {
               size="icon"
               aria-label="Descargar PDF"
               onClick={() => setOpenPdf(true)}
-              className="group size-11 rounded-xl border border-transparent text-blue-600 transition-all duration-200 hover:border-border/40 hover:bg-muted/60 hover:text-blue-700 hover:shadow-xs active:scale-95 dark:text-blue-400"
+              className="group size-11 rounded-xl border border-transparent text-blue-600 transition-all duration-200 hover:border-border/40 hover:bg-muted/60 hover:text-blue-700 hover:shadow-xs active:scale-95 dark:text-blue-400 dark:hover:text-blue-300"
             >
               <FileDown className="size-5 transition-transform duration-200 group-hover:scale-110" />
             </Button>
@@ -258,7 +258,7 @@ const RequisitionPage = () => {
                 size="icon"
                 aria-label="Cambiar prioridad"
                 onClick={() => setOpenPriority(true)}
-                className="group size-11 rounded-xl border border-transparent text-amber-600 transition-all duration-200 hover:border-border/40 hover:bg-muted/60 hover:text-amber-700 hover:shadow-xs active:scale-95 dark:text-amber-400"
+                className="group size-11 rounded-xl border border-transparent text-amber-600 transition-all duration-200 hover:border-border/40 hover:bg-muted/60 hover:text-amber-700 hover:shadow-xs active:scale-95 dark:text-amber-400 dark:hover:text-amber-300"
               >
                 <Tag className="size-5 transition-transform duration-200 group-hover:scale-110" />
               </Button>
@@ -278,7 +278,7 @@ const RequisitionPage = () => {
                 size="icon"
                 aria-label="Eliminar solicitud"
                 onClick={() => setOpenDelete(true)}
-                className="group size-11 rounded-xl border border-transparent text-red-600 transition-all duration-200 hover:border-border/40 hover:bg-muted/60 hover:text-red-700 hover:shadow-xs active:scale-95 dark:text-red-400"
+                className="group size-11 rounded-xl border border-transparent text-red-600 transition-all duration-200 hover:border-border/40 hover:bg-muted/60 hover:text-red-700 hover:shadow-xs active:scale-95 dark:text-red-400 dark:hover:text-red-300"
               >
                 <Trash2 className="size-5 transition-transform duration-200 group-hover:scale-110" />
               </Button>

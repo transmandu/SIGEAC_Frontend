@@ -15,12 +15,15 @@ export const createSurveyValidator = (
       ? z.string().optional()
       : z
           .string()
-          .email("Email inválido")
-          .min(1, "El email es obligatorio")
-          .refine(() => !emailValidation.isLoading, "Verificando email...")
+          .email("Correo electrónico inválido")
+          .min(1, "El correo electrónico es obligatorio")
+          .refine(
+            () => !emailValidation.isLoading,
+            "Verificando correo electrónico..."
+          )
           .refine(
             () => !emailValidation.hasCompleted,
-            "Este email ya ha respondido esta encuesta"
+            "Este correo electrónico ya ha respondido esta encuesta"
           ),
     responses: z
       .array(

@@ -12,7 +12,7 @@ import {
 
 import { cn } from "@/lib/utils";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,7 +33,7 @@ import Link from "next/link";
 export function GuestUserNav() {
   const { loading } = useAuth();
 
-  const initials = "G";
+  const initials = "I";
 
   return (
     <DropdownMenu>
@@ -42,6 +42,8 @@ export function GuestUserNav() {
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
               <motion.button
+                type="button"
+                aria-label="Menú de invitado"
                 whileHover={{
                   scale: 1.03,
                 }}
@@ -64,18 +66,11 @@ export function GuestUserNav() {
                   className="h-8 w-8"
                   onContextMenu={(e) => e.preventDefault()}
                 >
-                  <AvatarImage
-                    src={" "}
-                    alt="Avatar"
-                    className="object-cover"
-                    sizes="32px"
-                  />
-
                   <AvatarFallback
                     className={cn(
                       "bg-transparent",
-                      "text-[10px] font-medium",
-                      "text-foreground/80"
+                      "text-xs font-medium",
+                      "text-foreground/80",
                     )}
                   >
                     {loading ? (
@@ -125,7 +120,6 @@ export function GuestUserNav() {
           >
             <div className="flex items-center gap-3">
               <Avatar className="h-10 w-10 border border-border/60">
-                <AvatarImage src={" "} alt="Avatar" className="object-cover" sizes="40px" />
                 <AvatarFallback className="text-xs">
                   {initials}
                 </AvatarFallback>
@@ -156,7 +150,7 @@ export function GuestUserNav() {
                 className="flex items-center gap-2"
               >
                 <LogIn className="w-4 h-4 text-muted-foreground" />
-                Iniciar Sesión
+                Iniciar sesión
               </Link>
             </DropdownMenuItem>
           </DropdownMenuGroup>

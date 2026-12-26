@@ -110,14 +110,20 @@ export default function TransitSubRow({ row }: Props) {
 
           <ul className="mt-1.5 space-y-1">
             {blockingReasons.map((reason) => (
-              <li key={reason} className="text-xs">
-                <span className="font-medium text-slate-800 dark:text-slate-200">
-                  {INCOMING_REASON_LABELS[reason] ?? reason}
-                </span>
-                <span className="ml-1 text-muted-foreground">
-                  —{" "}
-                  {reasonAction(reason, "purchasing", article.batch?.category)}
-                </span>
+              <li key={reason} className="flex items-start gap-2 text-xs">
+                <span
+                  aria-hidden
+                  className="mt-1.5 size-1.5 shrink-0 rounded-full bg-red-500/70 dark:bg-red-400/70"
+                />
+                <div className="min-w-0">
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
+                    {INCOMING_REASON_LABELS[reason] ?? reason}
+                  </span>
+                  <span className="ml-1 text-muted-foreground">
+                    —{" "}
+                    {reasonAction(reason, "purchasing", article.batch?.category)}
+                  </span>
+                </div>
               </li>
             ))}
           </ul>

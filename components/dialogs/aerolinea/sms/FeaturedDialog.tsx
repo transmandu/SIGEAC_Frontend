@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { fullScreenOnMobile } from "@/components/dialogs/shared/FormDialogContent";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
@@ -53,23 +54,31 @@ export default function FeaturesDialog({
   return (
     <>
       {/* El div que activa el dialog al hacer click */}
-      <div onClick={() => handleOpenChange(true)} className="cursor-pointer">
+      <div
+        onClick={() => handleOpenChange(true)}
+        className="h-full cursor-pointer"
+      >
         {children}
       </div>
 
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-        <DialogContent className="max-w-6xl max-h-[80vh] overflow-y-auto">
+        <DialogContent
+          className={cn(
+            "overflow-y-auto max-sm:p-4 sm:max-h-[85dvh] sm:w-[calc(100%-2rem)] sm:max-w-6xl",
+            fullScreenOnMobile,
+          )}
+        >
           <DialogHeader>
-            <DialogTitle className="text-center text-2xl">
+            <DialogTitle className="pr-8 text-center text-xl font-semibold sm:text-2xl">
               Responsabilidades SMS
             </DialogTitle>
-            <DialogDescription className="text-center text-base">
+            <DialogDescription className="text-center text-sm sm:text-base">
               Conozca las responsabilidades del personal en materia de Sistema
               de Gestión de Seguridad
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-6 md:grid-cols-2">
             {features.map((feature, index) => (
               <Card
                 key={index}

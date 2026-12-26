@@ -90,7 +90,7 @@ export default function QuoteActions({
                 variant="ghost"
                 size="icon"
                 onClick={() => setOpenApprove(true)}
-                className={`${itemBase} text-emerald-600`}
+                className={`${itemBase} text-emerald-600 dark:text-emerald-400`}
               >
                 <ClipboardCheck className={iconBase} />
               </Button>
@@ -107,7 +107,7 @@ export default function QuoteActions({
                 variant="ghost"
                 size="icon"
                 onClick={() => setOpenReject(true)}
-                className={`${itemBase} text-orange-600`}
+                className={`${itemBase} text-orange-600 dark:text-orange-400`}
               >
                 <ClipboardX className={iconBase} />
               </Button>
@@ -123,7 +123,7 @@ export default function QuoteActions({
               variant="ghost"
               size="icon"
               onClick={() => setOpenPdf(true)}
-              className={`${itemBase} text-blue-600`}
+              className={`${itemBase} text-blue-600 dark:text-blue-400`}
             >
               <FileDown className={iconBase} />
             </Button>
@@ -138,7 +138,7 @@ export default function QuoteActions({
               variant="ghost"
               size="icon"
               onClick={() => setOpenSigned(true)}
-              className={`${itemBase} ${quote.signed_document ? "text-emerald-600" : "text-slate-600"}`}
+              className={`${itemBase} ${quote.signed_document ? "text-emerald-600 dark:text-emerald-400" : "text-slate-600 dark:text-slate-400"}`}
             >
               {quote.signed_document ? (
                 <FileCheck2 className={iconBase} />
@@ -162,7 +162,7 @@ export default function QuoteActions({
                 variant="ghost"
                 size="icon"
                 onClick={() => setOpenDelete(true)}
-                className={`${itemBase} text-red-600`}
+                className={`${itemBase} text-red-600 dark:text-red-400`}
               >
                 <Trash2 className={iconBase} />
               </Button>
@@ -179,7 +179,7 @@ export default function QuoteActions({
                 variant="ghost"
                 size="icon"
                 onClick={() => setOpenCascadeDelete(true)}
-                className={`${itemBase} text-red-700`}
+                className={`${itemBase} text-red-700 dark:text-red-400`}
               >
                 <AlertOctagon className={iconBase} />
               </Button>

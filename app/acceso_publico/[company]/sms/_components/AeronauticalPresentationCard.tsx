@@ -4,15 +4,20 @@ import Image from "next/image";
 
 interface PresentationCardProps {
   company: string;
+  mode?: "authenticated" | "public";
 }
 
-const AeronauticalPresentationCard = ({ company }: PresentationCardProps) => {
+const AeronauticalPresentationCard = ({
+  company,
+  mode = "public",
+}: PresentationCardProps) => {
   const storageBaseUrl = process.env.NEXT_PUBLIC_STORAGE_BASE_URL;
+  const Heading = mode === "authenticated" ? "h2" : "h1";
 
   return (
-    <section className="mb-8 w-full">
-      <div className="relative overflow-hidden rounded-4xl border border-border/60 shadow-2xl">
-        <div className="relative h-95 w-full sm:h-130 lg:h-175">
+    <section className="mb-6 w-full sm:mb-8">
+      <div className="relative overflow-hidden rounded-xl border border-slate-200 shadow-sm dark:border-slate-700/60">
+        <div className="relative flex min-h-85 w-full flex-col justify-between gap-6 p-4 sm:min-h-115 sm:p-8 lg:min-h-145 lg:p-10">
           <Image
             src={`${storageBaseUrl}images/sms/sms_airplane_page.png`}
             alt="Portada del Sistema de Gestión de Seguridad Operacional"
@@ -21,26 +26,26 @@ const AeronauticalPresentationCard = ({ company }: PresentationCardProps) => {
             className="object-cover object-center"
           />
 
-          <div className="absolute inset-0 bg-linear-to-r from-slate-950/30 via-transparent to-transparent" />
-          <div className="absolute inset-0 bg-linear-to-t from-slate-950/55 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-r from-slate-950/35 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t from-slate-950/65 via-transparent to-transparent" />
 
-          <div className="absolute left-5 top-5 sm:left-8 sm:top-8 lg:left-12 lg:top-12">
-            <div className="inline-flex items-center rounded-full border border-white/15 bg-slate-950/35 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.24em] text-white/90 backdrop-blur-md">
+          <div className="relative z-10">
+            <div className="inline-flex items-center rounded-md border border-white/20 bg-slate-950/45 px-3 py-1 text-xs font-medium text-white/95 backdrop-blur-md">
               Portal SMS Aeronáutico
             </div>
           </div>
 
-          <div className="absolute bottom-5 left-5 right-5 sm:bottom-8 sm:left-8 sm:right-8 lg:bottom-12 lg:left-auto lg:right-12">
-            <div className="max-w-md rounded-[1.75rem] border border-white/12 bg-slate-950/40 p-5 text-white shadow-2xl backdrop-blur-md sm:p-6">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-slate-200">
+          <div className="relative z-10 lg:ml-auto">
+            <div className="max-w-md rounded-xl border border-white/15 bg-slate-950/50 p-4 text-white shadow-lg backdrop-blur-md sm:p-6">
+              <p className="text-xs font-medium tracking-wider text-slate-200">
                 {company.toUpperCase()}
               </p>
-              <h1 className="mt-2 text-2xl font-semibold leading-tight sm:text-3xl">
+              <Heading className="mt-2 text-xl font-semibold leading-tight sm:text-3xl">
                 Sistema de Gestión de Seguridad Operacional
-              </h1>
-              <p className="mt-3 text-sm leading-6 text-slate-200">
-                Una presencia visual más limpia para que la portada sea el
-                centro de atención.
+              </Heading>
+              <p className="mt-2.5 text-sm leading-6 text-slate-200">
+                Consulte las políticas, estrategias, boletines y canales de
+                reporte para promover una operación segura.
               </p>
             </div>
           </div>

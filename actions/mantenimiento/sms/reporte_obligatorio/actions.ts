@@ -4,9 +4,9 @@ import { toast } from "sonner";
 import { notifyError } from "@/lib/notify-error";
 
 interface ObligatoryReportData {
-  report_date: Date;
+  report_date: Date | string;
   report_time: string;
-  incident_date: Date;
+  incident_date: Date | string;
   incident_time: string;
   incident_location_id: string;
   report_location_id: string;
@@ -28,23 +28,28 @@ interface UpdateObligatoryReportData {
   company: string | null;
   id: string;
   data: {
-    report_number: string;
+    report_number?: string;
     description: string;
-    incident_location: string;
-    report_date: Date;
-    incident_date: Date;
+    incident_location?: string;
+    incident_location_id?: string;
+    report_location_id?: string;
+    report_date: Date | string;
+    report_time?: string;
+    incident_date: Date | string;
     incident_time: string;
-    flight_time: string;
-    pilot_id: string | number;
-    copilot_id: string | number;
-    aircraft_id: string | number;
-    flight_number: string;
-    flight_origin: string;
-    flight_destiny: string;
-    flight_alt_destiny: string;
+    flight_time?: string;
+    pilot_id?: string | number;
+    copilot_id?: string | number;
+    aircraft_id?: string | number;
+    flight_number?: string;
+    flight_origin?: string;
+    flight_destiny?: string;
+    flight_alt_destiny?: string;
+    name?: string;
+    last_name?: string;
     incidents?: string[];
     status: string;
-    danger_identification_id: string | number | null;
+    danger_identification_id?: string | number | null;
     other_incidents?: string;
     email?: string | null;
     phone_number?: string | null;
@@ -151,11 +156,11 @@ export const useUpdateObligatoryReport = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["obligatory-reports"] });
       toast.success("¡Actualizado!", {
-        description: `El reporte voluntario ha sido actualizado correctamente.`,
+        description: `El reporte obligatorio ha sido actualizado correctamente.`,
       });
     },
     onError: (error) => {
-      notifyError(error, { action: "actualizar el reporte voluntario" });
+      notifyError(error, { action: "actualizar el reporte obligatorio" });
       console.log(error);
     },
   });

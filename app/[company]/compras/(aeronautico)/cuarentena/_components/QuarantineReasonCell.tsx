@@ -139,15 +139,16 @@ export function QuarantineReasonCell({ record }: { record: QuarantineRecord }) {
                 <CircleHelp aria-hidden className="mt-px size-3.5 shrink-0" />
                 Puntos que no pasaron la inspección de entrada
               </p>
-              <ol className="list-none space-y-1.5 border-t pt-2">
+              <ul className="list-none space-y-1.5 border-t pt-2">
                 {points.map((point, index) => (
-                  <li key={`${index}-${point.label}`} className="flex gap-2">
+                  <li
+                    key={`${index}-${point.label}`}
+                    className="flex items-start gap-2"
+                  >
                     <span
                       aria-hidden
-                      className="grid size-4 shrink-0 place-items-center rounded-full bg-muted text-[10px] font-semibold leading-none text-muted-foreground"
-                    >
-                      {index + 1}
-                    </span>
+                      className="mt-1.5 size-1.5 shrink-0 rounded-full bg-rose-500/75 dark:bg-rose-400/75"
+                    />
                     <div className="min-w-0">
                       <p className="font-medium wrap-anywhere">{point.label}</p>
                       {point.observation && (
@@ -158,7 +159,7 @@ export function QuarantineReasonCell({ record }: { record: QuarantineRecord }) {
                     </div>
                   </li>
                 ))}
-              </ol>
+              </ul>
             </div>
           ) : (
             <div className="space-y-2">

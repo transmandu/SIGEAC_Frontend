@@ -7,10 +7,11 @@ interface VoluntaryReportData {
   company: string | null;
   reportData: {
     report_number?: string;
-    identification_date: Date;
-    report_date: Date;
+    identification_date: Date | string;
+    report_date: Date | string;
     danger_location: string;
     danger_area: string;
+    airport_location?: string;
     description: string;
     possible_consequences: string;
     status: string;
@@ -18,6 +19,10 @@ interface VoluntaryReportData {
     last_name?: string;
     phone?: string;
     email?: string;
+    reporter_name?: string;
+    reporter_last_name?: string;
+    reporter_phone?: string;
+    reporter_email?: string;
     image?: File | string;
     document?: File | string;
     library_folder_paths?: string[];
@@ -29,8 +34,8 @@ interface UpdateVoluntaryReportData {
   id: string;
   data: {
     report_number?: string;
-    report_date: Date;
-    identification_date: Date;
+    report_date: Date | string;
+    identification_date: Date | string;
     danger_location: string;
     danger_area: string;
     description: string;
@@ -178,7 +183,10 @@ export const useAcceptVoluntaryReport = () => {
   };
 };
 
-export const useGetNextReportNumber = (company: string | null) => {
+export const useGetNextReportNumber = (
+  company: string | null,
+  enabled = true,
+) => {
   return useQuery<NextNumberResponse>({
     queryKey: ["next-voluntary-report-number", company],
     queryFn: async () => {
@@ -187,7 +195,7 @@ export const useGetNextReportNumber = (company: string | null) => {
       );
       return data;
     },
-    enabled: !!company,
+    enabled: !!company && enabled,
     staleTime: 5000,
     retry: 1,
   });

@@ -13,121 +13,122 @@ import FeaturesDialog from "@/components/dialogs/aerolinea/sms/FeaturedDialog";
 import { SMSConceptsDialog } from "@/components/dialogs/aerolinea/sms/SMSConceptsDialog";
 import { ImageGalleryDialog } from "@/components/dialogs/general/ImageGalleryDialog";
 import { MissionVision } from "@/components/misc/MissionVision";
+import {
+  SegmentedTabs,
+  SegmentedTabsContent,
+  SegmentedTabsList,
+  SegmentedTabsTrigger,
+} from "@/components/misc/SegmentedTabs";
+import { TagBadge } from "@/components/misc/TagBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
 import {
   emergencyPlans,
   policyCardsData,
   policyImages,
   smsConcepts,
 } from "@/lib/constants/sms-data";
+import { cn } from "@/lib/utils";
+
+interface SurveyNumbersShape {
+  SMS_SURVEY?: string;
+  SMS_QUIZ?: string;
+}
 
 interface SMSTabsProps {
   company: string;
-  surveyNumbers: any; // Puedes tiparlo mejor si tienes la interfaz de tus settings, ej: { SMS_SURVEY: string, SMS_QUIZ: string }
+  surveyNumbers?: SurveyNumbersShape;
+  mode?: "authenticated" | "public";
 }
 
-export const AirlineSMSTabs = ({ company, surveyNumbers }: SMSTabsProps) => {
+export const AirlineSMSTabs = ({
+  company,
+  surveyNumbers,
+  mode = "public",
+}: SMSTabsProps) => {
   const router = useRouter();
   const [isConceptOpen, setIsConceptOpen] = useState(false);
 
-  const SMSresponsibilities = [
+  const bulletinsHref =
+    mode === "authenticated"
+      ? `/${company}/general/reporte/comunicados`
+      : `/acceso_publico/${company}/sms/comunicados`;
+
+  const buildSurveyHref = (surveyNumber: string) =>
+    mode === "authenticated"
+      ? `/${company}/general/reporte/encuesta/${surveyNumber}`
+      : `/acceso_publico/${company}/sms/encuesta/${surveyNumber}`;
+
+  const surveyNumber = surveyNumbers?.SMS_SURVEY;
+  const quizNumber = surveyNumbers?.SMS_QUIZ;
+
+  const smsResponsibilities = [
     {
       image: `${process.env.NEXT_PUBLIC_STORAGE_BASE_URL}images/sms/risk_icon.png`,
       title: "Responsabilidades SMS Dueños de Proceso",
       items: [
-        "Mitigar los Riesgos",
-        "Participar en los Simulacros de Emergencias",
-        "Participar en las Actividades de SMS",
-        "Contar con los Conocimientos de las Politicas",
+        "Mitigar los riesgos identificados.",
+        "Participar en los simulacros de emergencias.",
+        "Participar en las actividades de SMS.",
+        "Conocer y aplicar las políticas vigentes.",
       ],
     },
     {
       image: `${process.env.NEXT_PUBLIC_STORAGE_BASE_URL}images/sms/caution.png`,
       title: "Responsabilidades SMS Resto del Personal",
       items: [
-        "Identificar Peligros",
-        "Participar en los Simulacros de Emergencias",
-        "Participar en las Actividades de SMS",
-        "Contar con los Conocimientos de las Politicas",
+        "Identificar peligros y reportarlos oportunamente.",
+        "Participar en los simulacros de emergencias.",
+        "Participar en las actividades de SMS.",
+        "Conocer y cumplir las políticas vigentes.",
       ],
     },
   ];
 
   return (
-    <Tabs defaultValue="politicas" className="w-full">
-      <TabsList className="grid h-auto w-full grid-cols-2 gap-2 p-2 lg:grid-cols-4">
-        <TabsTrigger
-          value="politicas"
-          className="flex-col sm:flex-row items-center justify-center gap-2 px-2 sm:px-4"
-        >
-          <div>
-            <BookOpen className="h-4 w-4 shrink-0" />
-          </div>
-          <div>
-            <span className="truncate text-xs sm:text-sm">Políticas</span>
-          </div>
-        </TabsTrigger>
-        <TabsTrigger
-          value="empresa"
-          className="flex-col sm:flex-row items-center justify-center gap-2 px-2 sm:px-4"
-        >
-          <div>
-            <Building className="h-4 w-4 shrink-0" />
-          </div>
-          <div>
-            <span className="truncate text-xs sm:text-sm">Empresa</span>
-          </div>
-        </TabsTrigger>
-        <TabsTrigger
-          value="estrategias"
-          className="flex-col sm:flex-row items-center justify-center gap-2 px-2 sm:px-4"
-        >
-          <div>
-            <Target className="h-4 w-4 shrink-0" />
-          </div>
-          <div>
-            <span className="truncate text-xs sm:text-sm">Estrategias</span>
-          </div>
-        </TabsTrigger>
-        <TabsTrigger
-          value="plan-respuesta"
-          className="flex-col sm:flex-row items-center justify-center gap-2 px-2 sm:px-4"
-        >
-          <div>
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-          </div>
-          <div>
-            <span className="truncate text-xs sm:text-sm">Plan Respuesta</span>
-          </div>
-        </TabsTrigger>
-      </TabsList>
+    <SegmentedTabs defaultValue="politicas" className="w-full">
+      <SegmentedTabsList>
+        <SegmentedTabsTrigger value="politicas">
+          <BookOpen className="size-4 shrink-0" />
+          <span>Políticas</span>
+        </SegmentedTabsTrigger>
+        <SegmentedTabsTrigger value="empresa">
+          <Building className="size-4 shrink-0" />
+          <span>Empresa</span>
+        </SegmentedTabsTrigger>
+        <SegmentedTabsTrigger value="estrategias">
+          <Target className="size-4 shrink-0" />
+          <span>Estrategias</span>
+        </SegmentedTabsTrigger>
+        <SegmentedTabsTrigger value="plan-respuesta">
+          <AlertTriangle className="size-4 shrink-0" />
+          <span>Plan de respuesta</span>
+        </SegmentedTabsTrigger>
+      </SegmentedTabsList>
 
       {/* CONTENIDO PARA POLÍTICAS */}
-      <TabsContent value="politicas" className="space-y-4 mt-4 sm:mt-6">
-        <Card className="min-h-75 sm:min-h-100">
+      <SegmentedTabsContent value="politicas" className="mt-6 space-y-4">
+        <Card className="min-h-75 rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60 sm:min-h-100">
           <CardHeader>
-            <CardTitle className="text-lg sm:text-xl flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
               Políticas del Sistema de Gestión de Seguridad
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 sm:space-y-4 text-sm sm:text-base">
-            <div className="flex justify-center items-center">
+          <CardContent className="space-y-4 text-sm sm:text-base">
+            <div className="flex items-center justify-center">
               <ImageGalleryDialog
                 images={policyImages}
                 trigger={
                   <Button
                     variant="link"
-                    className="text-xs sm:text-base p-1 h-auto hover:no-underline text-blue-600 hover:text-blue-800 transition-colors"
+                    className="h-auto p-1 text-sm text-blue-600 transition-colors hover:text-blue-800 hover:no-underline dark:text-blue-400 dark:hover:text-blue-300 sm:text-base"
                   >
-                    Ver Políticas Completas
+                    Ver políticas completas
                   </Button>
                 }
               />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch transition-all duration-500 ease-out opacity-0 animate-fade-in">
+            <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2">
               {policyCardsData.map((policy, index) => (
                 <div key={index} className="h-full">
                   <PolicyCard
@@ -142,136 +143,176 @@ export const AirlineSMSTabs = ({ company, surveyNumbers }: SMSTabsProps) => {
             </div>
           </CardContent>
         </Card>
-      </TabsContent>
+      </SegmentedTabsContent>
 
       {/* CONTENIDO PARA NUESTRA EMPRESA */}
-      <TabsContent value="empresa" className="space-y-4 mt-4 sm:mt-6">
-        <Card className="min-h-75 sm:min-h-100 transition-all duration-700 ease-out opacity-0 animate-fade-in">
+      <SegmentedTabsContent value="empresa" className="mt-6 space-y-4">
+        <Card className="min-h-75 rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60 sm:min-h-100">
           <CardHeader>
-            <CardTitle className="text-lg sm:text-xl flex items-center gap-2 transition-all duration-800 ease-out opacity-0 animate-fade-in delay-100">
-              Nuestra Empresa
+            <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+              Nuestra empresa
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 sm:space-y-4 text-sm sm:text-base">
-            <div className="transition-all duration-900 ease-out opacity-0 animate-fade-in delay-200">
-              <MissionVision />
-            </div>
-            <div className="pt-4 border-t transition-all duration-1000 ease-out opacity-0 animate-fade-in delay-300">
+          <CardContent className="space-y-4 text-sm sm:text-base">
+            <MissionVision />
+            <div className="border-t border-border/60 pt-4">
               <div className="flex justify-center">
                 <Image
                   src={`${process.env.NEXT_PUBLIC_STORAGE_BASE_URL}images/sms/sms_airplane_page.png`}
                   alt="Nuestra empresa - instalaciones y equipo"
                   width={600}
                   height={400}
-                  className="rounded-lg max-w-full h-auto max-h-64 object-cover shadow-md transition-all duration-500 ease-out hover:shadow-xl hover:scale-105"
+                  className="h-auto max-h-64 max-w-full rounded-xl object-cover shadow-xs"
                 />
               </div>
             </div>
           </CardContent>
         </Card>
-      </TabsContent>
+      </SegmentedTabsContent>
 
       {/* CONTENIDO PARA ESTRATEGIAS */}
-      <TabsContent value="estrategias" className="space-y-4 mt-4 sm:mt-6">
-        <Card className="min-h-75 sm:min-h-100">
+      <SegmentedTabsContent value="estrategias" className="mt-6 space-y-4">
+        <Card className="min-h-75 rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60 sm:min-h-100">
           <CardHeader>
-            <CardTitle className="text-lg sm:text-xl flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
               Estrategias de Seguridad Operacional
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 sm:space-y-4 text-sm sm:text-base">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch transition-all duration-900 ease-out opacity-0 animate-fade-in delay-200">
+          <CardContent className="space-y-4 text-sm sm:text-base">
+            <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
               {/* Términos SMS */}
-              <div
-                className="border-l-4 border-l-blue-500 pl-4 flex flex-col cursor-pointer"
+              <button
+                type="button"
+                className="flex cursor-pointer flex-col border-l-4 border-l-blue-500 pl-4 text-left"
                 onClick={() => setIsConceptOpen(true)}
               >
                 <StrategyCard
                   title="Términos SMS"
-                  description="Lista de Conceptos Relacionados al SMS."
-                  className="h-full hover:scale-105 cursor-pointer"
+                  description="Consulte el glosario de conceptos relacionados con el SMS."
+                  className="h-full transition-colors hover:border-blue-400/50"
                 />
-              </div>
+              </button>
 
               <SMSConceptsDialog
                 concepts={smsConcepts}
                 title="Glosario de Términos SMS"
-                description="Definiciones esenciales para comprender el Sistema de Gestión de Seguridad"
+                description="Definiciones esenciales para comprender el Sistema de Gestión de Seguridad."
                 open={isConceptOpen}
                 onOpenChange={setIsConceptOpen}
               />
 
               {/* Responsabilidades SMS */}
-              <FeaturesDialog features={SMSresponsibilities}>
-                <div className="border-l-4 border-l-blue-500 pl-4 flex flex-col">
+              <FeaturesDialog features={smsResponsibilities}>
+                <div className="flex h-full flex-col border-l-4 border-l-blue-500 pl-4 text-left">
                   <StrategyCard
                     title="Responsabilidades SMS"
-                    description="Responsabilidades del Personal en Materia de SMS"
-                    className="h-full hover:scale-105 cursor-pointer"
+                    description="Conozca las responsabilidades del personal en materia de SMS."
+                    className="h-full cursor-pointer transition-colors hover:border-blue-400/50"
                   />
                 </div>
               </FeaturesDialog>
 
               {/* Encuestas SMS */}
-              <div
-                className="border-l-4 border-l-blue-500 pl-4 cursor-pointer flex flex-col w-full"
-                onClick={() =>
-                  router.push(
-                    `/acceso_publico/${company}/sms/encuesta/${surveyNumbers?.SMS_SURVEY}`,
-                  )
+              <button
+                type="button"
+                disabled={!surveyNumber}
+                onClick={
+                  surveyNumber
+                    ? () => router.push(buildSurveyHref(surveyNumber))
+                    : undefined
                 }
+                className={cn(
+                  "flex w-full flex-col border-l-4 border-l-blue-500 pl-4 text-left",
+                  surveyNumber
+                    ? "cursor-pointer"
+                    : "cursor-not-allowed opacity-60",
+                )}
               >
                 <StrategyCard
-                  title="Encuestas SMS"
-                  description="Evalúa tus conocimientos en SMS"
-                  className="hover:scale-105 h-full"
+                  title={
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span>Encuestas SMS</span>
+                      {!surveyNumber && (
+                        <TagBadge tone="slate">No disponible</TagBadge>
+                      )}
+                    </span>
+                  }
+                  description={
+                    surveyNumber
+                      ? "Evalúe sus conocimientos en materia de SMS."
+                      : "Actualmente no hay una encuesta SMS configurada."
+                  }
+                  className={cn(
+                    "h-full transition-colors",
+                    surveyNumber && "hover:border-blue-400/50",
+                  )}
                 />
-              </div>
+              </button>
 
               {/* Trivia SMS */}
-              <div
-                className="border-l-4 border-l-blue-500 pl-4 cursor-pointer flex flex-col w-full"
-                onClick={() =>
-                  router.push(
-                    `/acceso_publico/${company}/sms/encuesta/${surveyNumbers?.SMS_QUIZ}`,
-                  )
+              <button
+                type="button"
+                disabled={!quizNumber}
+                onClick={
+                  quizNumber
+                    ? () => router.push(buildSurveyHref(quizNumber))
+                    : undefined
                 }
+                className={cn(
+                  "flex w-full flex-col border-l-4 border-l-blue-500 pl-4 text-left",
+                  quizNumber
+                    ? "cursor-pointer"
+                    : "cursor-not-allowed opacity-60",
+                )}
               >
                 <StrategyCard
-                  title="Trivia SMS"
-                  description="Pon a prueba tus conocimientos en materia de SMS"
-                  className="hover:scale-105 h-full"
+                  title={
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span>Trivia SMS</span>
+                      {!quizNumber && (
+                        <TagBadge tone="slate">No disponible</TagBadge>
+                      )}
+                    </span>
+                  }
+                  description={
+                    quizNumber
+                      ? "Ponga a prueba sus conocimientos en materia de SMS."
+                      : "Actualmente no hay una trivia SMS configurada."
+                  }
+                  className={cn(
+                    "h-full transition-colors",
+                    quizNumber && "hover:border-blue-400/50",
+                  )}
                 />
-              </div>
+              </button>
 
               {/* Comunicados SMS */}
-              <div
-                className="border-l-4 border-l-blue-500 pl-4 flex flex-col"
-                onClick={() =>
-                  router.push(`/acceso_publico/${company}/sms/comunicados`)
-                }
+              <button
+                type="button"
+                className="flex cursor-pointer flex-col border-l-4 border-l-blue-500 pl-4 text-left sm:col-span-2"
+                onClick={() => router.push(bulletinsHref)}
               >
                 <StrategyCard
                   title="Comunicados SMS"
-                  description="Información referente a los boletines de SMS"
-                  className="h-full hover:scale-105 cursor-pointer"
+                  description="Consulte los boletines y comunicados preventivos de SMS."
+                  className="h-full transition-colors hover:border-blue-400/50"
                 />
-              </div>
+              </button>
             </div>
           </CardContent>
         </Card>
-      </TabsContent>
+      </SegmentedTabsContent>
 
       {/* CONTENIDO PARA PLAN DE RESPUESTA */}
-      <TabsContent value="plan-respuesta" className="space-y-4 mt-4 sm:mt-6">
-        <Card className="min-h-75 sm:min-h-100">
+      <SegmentedTabsContent value="plan-respuesta" className="mt-6 space-y-4">
+        <Card className="min-h-75 rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700/60 dark:bg-slate-900/60 sm:min-h-100">
           <CardHeader>
-            <CardTitle className="text-sm sm:text-xl flex items-center gap-2">
-              Plan de Respuesta Ante la Emergencia de {company.toUpperCase()}
+            <CardTitle className="flex items-center gap-2 text-base sm:text-xl">
+              Plan de respuesta ante la emergencia de {company.toUpperCase()}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 sm:space-y-4 text-sm sm:text-base">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+          <CardContent className="space-y-4 text-sm sm:text-base">
+            <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {emergencyPlans.map((plan, index) => (
                 <div key={index} className="flex items-stretch">
                   <ActionPlanDialog
@@ -291,7 +332,7 @@ export const AirlineSMSTabs = ({ company, surveyNumbers }: SMSTabsProps) => {
             </div>
           </CardContent>
         </Card>
-      </TabsContent>
-    </Tabs>
+      </SegmentedTabsContent>
+    </SegmentedTabs>
   );
 };

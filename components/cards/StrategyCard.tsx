@@ -26,7 +26,7 @@ export function StrategyCard({
             className={cn(
                 "w-full transition-all duration-300 hover:shadow-md",
                 // Responsive padding y márgenes
-                "p-2 sm:p-4 md:p-6",
+                "p-3.5 sm:p-4 md:p-6",
                 className
             )}
         >

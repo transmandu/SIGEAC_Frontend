@@ -363,8 +363,6 @@ varios módulos significa que es transversal; **huérfano** significa cero consu
 | `CreateCourseForm` | `forms/aerolinea/sms/CreateCourseForm.tsx` | general | 419 |
 | `CreateExamForm` | `forms/aerolinea/sms/CreateExamForm.tsx` | general | 174 |
 | `CreateFollowUpControlForm` | `forms/aerolinea/sms/CreateFollowUpControlForm.tsx` | sms | 249 |
-| `CreateGeneralObligatoryReportForm` | `forms/aerolinea/sms/CreateGeneralObligatoryReportForm.tsx` | _app_root | 853 |
-| `CreateGeneralVoluntaryReportForm` | `forms/aerolinea/sms/CreateGeneralVoluntaryReportForm.tsx` | _app_root | 632 |
 | `CreateDangerIdentificationForm` | `forms/aerolinea/sms/CreateIdentificationForm.tsx` | sms | 632 |
 | `CreateInformationSourceForm` | `forms/aerolinea/sms/CreateInformationSourceForm.tsx` | ajustes | 122 |
 | `CreateMitigationMeasureForm` | `forms/aerolinea/sms/CreateMitigationMeasureForm.tsx` | sms | 314 |

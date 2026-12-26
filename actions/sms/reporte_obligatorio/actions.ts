@@ -7,8 +7,8 @@ interface ObligatoryReportData {
   report_number?: string;
   description: string;
   incident_location: string;
-  report_date: Date;
-  incident_date: Date;
+  report_date: Date | string;
+  incident_date: Date | string;
   incident_time: string;
   flight_time: string;
   pilot_id: string;
@@ -33,11 +33,11 @@ interface UpdateObligatoryReportData {
   company: string | null;
   id: string;
   data: {
-    report_number: string;
+    report_number?: string;
     description: string;
     incident_location: string;
-    report_date: Date;
-    incident_date: Date;
+    report_date: Date | string;
+    incident_date: Date | string;
     incident_time: string;
     flight_time: string;
     pilot_id: string | number;
@@ -49,7 +49,7 @@ interface UpdateObligatoryReportData {
     flight_alt_destiny: string;
     incidents?: string[];
     status: string;
-    danger_identification_id: string | number | null;
+    danger_identification_id?: string | number | null;
     other_incidents?: string;
     email?: string | null;
     phone_number?: string | null;
@@ -152,11 +152,11 @@ export const useUpdateObligatoryReport = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["obligatory-reports"] });
       toast.success("¡Actualizado!", {
-        description: `El reporte voluntario ha sido actualizado correctamente.`,
+        description: `El reporte obligatorio ha sido actualizado correctamente.`,
       });
     },
     onError: (error) => {
-      notifyError(error, { action: "actualizar el reporte voluntario" });
+      notifyError(error, { action: "actualizar el reporte obligatorio" });
       console.log(error);
     },
   });
@@ -192,7 +192,10 @@ export const useAcceptObligatoryReport = () => {
   };
 };
 
-export const useGetNextReportNumber = (company: string | null) => {
+export const useGetNextReportNumber = (
+  company: string | null,
+  enabled = true,
+) => {
   return useQuery<NextNumberResponse>({
     queryKey: ["next-obligatory-report-number", company],
     queryFn: async () => {
@@ -201,7 +204,7 @@ export const useGetNextReportNumber = (company: string | null) => {
       );
       return data;
     },
-    enabled: !!company,
+    enabled: !!company && enabled,
     staleTime: 5000,
     retry: 1,
   });
