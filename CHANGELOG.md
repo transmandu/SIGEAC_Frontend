@@ -1,3 +1,7 @@
+## v4.163.0 — 2026-12-26
+
+- feat: update SMS survey validator messages to improve clarity and con… (#498)
+
 ## v4.162.0 — 2026-12-26
 
 - feat: add time range filter functionality to DataTableHeader (#497)
