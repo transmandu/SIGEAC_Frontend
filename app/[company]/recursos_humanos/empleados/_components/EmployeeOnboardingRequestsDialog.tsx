@@ -43,10 +43,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { OnboardingApprovalFlow } from "./OnboardingApprovalFlow";
-import {
-  formatDocument,
-  OnboardingRequestCard,
-} from "./OnboardingRequestCard";
+import { formatDocument, OnboardingRequestCard } from "./OnboardingRequestCard";
 
 type StatusFilter = "ALL" | OnboardingRequestStatus;
 

@@ -52,14 +52,8 @@ import { cn } from "@/lib/utils";
 import type { Employee } from "@/types";
 
 import { GenerateUpdateLinkSection } from "./GenerateUpdateLinkSection";
-import {
-  formatDocument,
-  UpdateLinkHistoryRow,
-} from "./UpdateLinkHistoryRow";
-import {
-  UpdateLinkQrView,
-  type SelectedQrView,
-} from "./UpdateLinkQrView";
+import { formatDocument, UpdateLinkHistoryRow } from "./UpdateLinkHistoryRow";
+import { UpdateLinkQrView, type SelectedQrView } from "./UpdateLinkQrView";
 
 type StatusFilter = "ALL" | EmployeeUpdateLinkStatus;
 

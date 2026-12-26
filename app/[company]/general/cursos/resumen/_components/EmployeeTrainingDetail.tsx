@@ -79,11 +79,7 @@ export function EmployeeTrainingDetail({
       {/* Cabecera de la ficha del empleado */}
       <div className="border-b border-border/60 bg-muted/20 px-5 py-4">
         <div className="mb-3 lg:hidden">
-          <ActionTriggerButton
-            type="button"
-            size="sm"
-            onClick={onBack}
-          >
+          <ActionTriggerButton type="button" size="sm" onClick={onBack}>
             <ArrowLeft className="size-3.5" />
             Volver al directorio
           </ActionTriggerButton>
@@ -91,7 +87,10 @@ export function EmployeeTrainingDetail({
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3.5">
-            <ParticipantAvatar employee={employee} className="size-12 text-sm" />
+            <ParticipantAvatar
+              employee={employee}
+              className="size-12 text-sm"
+            />
             <div className="min-w-0">
               <h2 className="truncate text-lg font-bold tracking-tight text-foreground">
                 {personName(employee)}

@@ -103,8 +103,6 @@ export const columns: AppColumnDef<SmsTrainingGroup>[] = [
     header: () => <span>Acciones</span>,
     meta: { title: "Acciones" },
     enableSorting: false,
-    cell: ({ row }) => (
-      <SmsTrainingGroupDropdownActions group={row.original} />
-    ),
+    cell: ({ row }) => <SmsTrainingGroupDropdownActions group={row.original} />,
   },
 ];

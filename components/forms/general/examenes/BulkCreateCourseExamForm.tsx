@@ -366,10 +366,7 @@ export const BulkCreateCourseExamForm = ({
         <FormDialogFooter className="-mx-4 sm:-mx-6">
           {effectivePhase === "done" ? (
             <>
-              <DialogButton
-                tone="secondary"
-                onClick={resetForAnotherBatch}
-              >
+              <DialogButton tone="secondary" onClick={resetForAnotherBatch}>
                 Cargar otro lote
               </DialogButton>
               <DialogButton tone="secondary" onClick={onClose}>

@@ -82,7 +82,9 @@ export interface TimeRangeFilterValue {
 
 const normalizeHhMm = (raw: unknown): string => {
   if (raw === null || raw === undefined) return "";
-  const match = String(raw).trim().match(/^(\d{1,2}):(\d{2})/);
+  const match = String(raw)
+    .trim()
+    .match(/^(\d{1,2}):(\d{2})/);
   if (!match) return "";
   const h = Number(match[1]);
   const m = Number(match[2]);
@@ -294,9 +296,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
       ...(next.from ? { from: next.from } : {}),
       ...(next.to ? { to: next.to } : {}),
     };
-    column.setFilterValue(
-      cleaned.from || cleaned.to ? cleaned : undefined,
-    );
+    column.setFilterValue(cleaned.from || cleaned.to ? cleaned : undefined);
   };
 
   const rangeLabel = () => {
@@ -560,9 +560,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
                       type="button"
                       onClick={() =>
                         applyTimeRange(
-                          active
-                            ? {}
-                            : { from: preset.from, to: preset.to },
+                          active ? {} : { from: preset.from, to: preset.to },
                         )
                       }
                       className={cn(
@@ -598,9 +596,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
                   </span>
                   <TimeField
                     value={timeRangeValue.to ?? ""}
-                    onChange={(to) =>
-                      applyTimeRange({ ...timeRangeValue, to })
-                    }
+                    onChange={(to) => applyTimeRange({ ...timeRangeValue, to })}
                     minuteStep={15}
                   />
                 </div>

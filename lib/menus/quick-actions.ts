@@ -334,7 +334,12 @@ export function buildQuickActionGroups({
           parentHref: `${general}/calendario`,
           entryType: "view",
           label: "Notificaciones del calendario",
-          keywords: ["recordatorios", "in-app", "alertas", "administrar calendario"],
+          keywords: [
+            "recordatorios",
+            "in-app",
+            "alertas",
+            "administrar calendario",
+          ],
           icon: BellRing,
           active: false,
           requiresTables: ["calendar_events"],

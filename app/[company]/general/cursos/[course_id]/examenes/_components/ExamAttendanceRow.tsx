@@ -66,7 +66,8 @@ export function ExamAttendanceRow({
   const employee = attendance.employee ?? {};
   const firstName = employee.first_name ?? "Empleado";
   const lastName = employee.last_name ?? "";
-  const employeeName = personName(employee) || `${firstName} ${lastName}`.trim();
+  const employeeName =
+    personName(employee) || `${firstName} ${lastName}`.trim();
   const dni = String(attendance.employee_dni ?? employee.dni ?? "—");
   const scoreInputId = `score-${dni.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 

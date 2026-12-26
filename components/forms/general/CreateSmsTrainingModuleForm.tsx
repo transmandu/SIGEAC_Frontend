@@ -9,10 +9,7 @@ import {
   useUpdateSmsTrainingModule,
 } from "@/actions/general/cursos/training-modules";
 import { FormDialogFooter } from "@/components/dialogs/shared/FormDialogContent";
-import {
-  PanelFieldLabel,
-  PanelSection,
-} from "@/components/forms/PanelSection";
+import { PanelFieldLabel, PanelSection } from "@/components/forms/PanelSection";
 import {
   fieldClass,
   textareaClass,
@@ -110,7 +107,9 @@ export function CreateSmsTrainingModuleForm({ onSuccess, module }: Props) {
                       type="text"
                       inputMode="numeric"
                       className={fieldClass}
-                      value={field.value === undefined ? "" : String(field.value)}
+                      value={
+                        field.value === undefined ? "" : String(field.value)
+                      }
                       onChange={(e) => {
                         const digits = e.target.value.replace(/\D+/g, "");
                         field.onChange(digits === "" ? "" : Number(digits));

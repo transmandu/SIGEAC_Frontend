@@ -26,7 +26,7 @@ const fetchAttendanceList = async ({
   course_id: string;
 }): Promise<AttendanceData[]> => {
   const { data } = await axiosInstance.get(
-    `/general/${company}/course/${course_id}/attendance-list`
+    `/general/${company}/course/${course_id}/attendance-list`,
   );
   return data;
 };

@@ -148,8 +148,7 @@ export default function PublicEmployeeUpdatePage() {
       if (isAxiosError(error)) {
         const httpStatus = error.response?.status;
         const body = error.response?.data as
-          | { message?: string; status?: LinkStatus }
-          | undefined;
+          { message?: string; status?: LinkStatus } | undefined;
 
         if (httpStatus === 422) {
           setDniError(

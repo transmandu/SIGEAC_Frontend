@@ -57,10 +57,7 @@ import { DateField } from "@/components/misc/DateField";
 import { TimeField } from "@/components/misc/TimeField";
 import { DialogButton } from "@/components/misc/DialogButton";
 import { FormDialogFooter } from "@/components/dialogs/shared/FormDialogContent";
-import {
-  PanelFieldLabel,
-  PanelSection,
-} from "@/components/forms/PanelSection";
+import { PanelFieldLabel, PanelSection } from "@/components/forms/PanelSection";
 import {
   fieldClass,
   selectTriggerClass,
@@ -154,12 +151,12 @@ export function CreateCourseForm({
       start_time: initialData
         ? initialData.start_time
         : selectedDate
-          ? selectedDate.split(" ")[1] ?? ""
+          ? (selectedDate.split(" ")[1] ?? "")
           : "",
       end_time: initialData
         ? initialData.end_time
         : selectedDate
-          ? selectedDate.split(" ")[1] ?? ""
+          ? (selectedDate.split(" ")[1] ?? "")
           : "",
       training_group_ids: [],
       library_folder_paths: initialData?.library_folder_paths ?? [],
@@ -297,11 +294,7 @@ export function CreateCourseForm({
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-col gap-4"
       >
-        <PanelSection
-          icon={GraduationCap}
-          title="Datos del curso"
-          compact
-        >
+        <PanelSection icon={GraduationCap} title="Datos del curso" compact>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField
               control={form.control}
@@ -428,11 +421,7 @@ export function CreateCourseForm({
           </div>
         </PanelSection>
 
-        <PanelSection
-          icon={CalendarClock}
-          title="Programación"
-          compact
-        >
+        <PanelSection icon={CalendarClock} title="Programación" compact>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField
               control={form.control}
@@ -441,10 +430,7 @@ export function CreateCourseForm({
                 <FormItem data-tour="cursos-create-fechas">
                   <PanelFieldLabel>Fecha de inicio *</PanelFieldLabel>
                   <FormControl>
-                    <DateField
-                      value={field.value}
-                      onChange={field.onChange}
-                    />
+                    <DateField value={field.value} onChange={field.onChange} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -522,11 +508,7 @@ export function CreateCourseForm({
                   <PanelFieldLabel preventClick>
                     Grupos de capacitación
                   </PanelFieldLabel>
-                  <Popover
-                    modal
-                    open={groupsOpen}
-                    onOpenChange={setGroupsOpen}
-                  >
+                  <Popover modal open={groupsOpen} onOpenChange={setGroupsOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <button

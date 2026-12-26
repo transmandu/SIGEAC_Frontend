@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { Plus } from "lucide-react";
 
 import { CoursesDataTable } from "@/app/[company]/general/cursos/_components/CoursesDataTable";

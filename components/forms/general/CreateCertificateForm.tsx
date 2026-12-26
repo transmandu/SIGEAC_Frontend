@@ -104,10 +104,7 @@ export const CreateCertificateForm = ({
 
     const formData = new FormData();
     formData.append("course_id", selectedCourseId);
-    formData.append(
-      "completion_date",
-      toCalendarPayload(companyNow()) ?? "",
-    );
+    formData.append("completion_date", toCalendarPayload(companyNow()) ?? "");
     formData.append("employee_dni", finalDni);
     formData.append("document", selectedFile as File);
 

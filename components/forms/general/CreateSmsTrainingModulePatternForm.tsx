@@ -19,10 +19,7 @@ import {
   useUpdateSmsTrainingModulePattern,
 } from "@/actions/general/cursos/training-modules";
 import { FormDialogFooter } from "@/components/dialogs/shared/FormDialogContent";
-import {
-  PanelFieldLabel,
-  PanelSection,
-} from "@/components/forms/PanelSection";
+import { PanelFieldLabel, PanelSection } from "@/components/forms/PanelSection";
 import {
   fieldClass,
   textareaClass,
@@ -151,9 +148,7 @@ export function CreateSmsTrainingModulePatternForm({
   );
 
   const modulesError = form.formState.errors.modules as
-    | { message?: string }
-    | Array<{ message?: string }>
-    | undefined;
+    { message?: string } | Array<{ message?: string }> | undefined;
   const modulesErrorMessage = Array.isArray(modulesError)
     ? modulesError[0]?.message
     : modulesError?.message;
@@ -359,7 +354,8 @@ export function CreateSmsTrainingModulePatternForm({
                     const initialVal = Number(
                       watchedModules[index]?.initial_hours || 0,
                     );
-                    const recurrentVal = Math.round((initialVal / 2) * 100) / 100;
+                    const recurrentVal =
+                      Math.round((initialVal / 2) * 100) / 100;
 
                     return (
                       <div

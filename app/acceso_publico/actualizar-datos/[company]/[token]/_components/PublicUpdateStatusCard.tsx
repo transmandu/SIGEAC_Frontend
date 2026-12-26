@@ -4,11 +4,7 @@ import type { BasicDataEmployeeSource } from "@/components/forms/general/basicDa
 import { cn } from "@/lib/utils";
 
 export type LinkStatus =
-  | "active"
-  | "used"
-  | "expired"
-  | "revoked"
-  | "not_found";
+  "active" | "used" | "expired" | "revoked" | "not_found";
 export type SessionMatch = "none" | "self" | "other";
 
 export interface PublicLinkInfo {

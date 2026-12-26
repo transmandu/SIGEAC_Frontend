@@ -118,9 +118,7 @@ const EditCertificateForm = ({
           </div>
 
           <div className="space-y-1.5">
-            <PanelStaticLabel>
-              Reemplazar archivo (opcional)
-            </PanelStaticLabel>
+            <PanelStaticLabel>Reemplazar archivo (opcional)</PanelStaticLabel>
             <div
               onClick={() => fileInputRef.current?.click()}
               className={cn(
@@ -187,7 +185,10 @@ const EditCertificateForm = ({
           icon={<Save className="size-4" />}
           busy={isPending}
           disabled={
-            isDataLoading || !selectedCourseId || !completionDate || !selectedDni
+            isDataLoading ||
+            !selectedCourseId ||
+            !completionDate ||
+            !selectedDni
           }
           className="min-w-36"
         >

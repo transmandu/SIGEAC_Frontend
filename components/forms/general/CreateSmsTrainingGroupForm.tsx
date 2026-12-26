@@ -18,10 +18,7 @@ import {
   useUpdateSmsTrainingGroup,
 } from "@/actions/general/cursos/training-groups";
 import { FormDialogFooter } from "@/components/dialogs/shared/FormDialogContent";
-import {
-  PanelFieldLabel,
-  PanelSection,
-} from "@/components/forms/PanelSection";
+import { PanelFieldLabel, PanelSection } from "@/components/forms/PanelSection";
 import {
   fieldClass,
   textareaClass,
@@ -260,9 +257,7 @@ export function CreateSmsTrainingGroupForm({ onSuccess, group }: Props) {
                       <Command>
                         <CommandInput placeholder="Buscar cargo…" />
                         <CommandList id="training-group-job-titles-list">
-                          <CommandEmpty>
-                            No se encontraron cargos.
-                          </CommandEmpty>
+                          <CommandEmpty>No se encontraron cargos.</CommandEmpty>
                           <CommandGroup>
                             {jobTitles?.map((jobTitle) => {
                               const isSelected = selectedIds.includes(
@@ -335,11 +330,7 @@ export function CreateSmsTrainingGroupForm({ onSuccess, group }: Props) {
             type="submit"
             tone="primary"
             icon={
-              group ? (
-                <Save className="size-4" />
-              ) : (
-                <Plus className="size-4" />
-              )
+              group ? <Save className="size-4" /> : <Plus className="size-4" />
             }
             busy={mutation.isPending}
             className="min-w-35"

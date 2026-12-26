@@ -10,7 +10,7 @@ const fetchCoursesById = async ({
   company?: string;
 }): Promise<Course> => {
   const { data } = await axiosInstance.get(
-    `/general/${company}/course-by/${id}`
+    `/general/${company}/course-by/${id}`,
   );
   return data;
 };

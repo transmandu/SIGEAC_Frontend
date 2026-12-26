@@ -165,7 +165,7 @@ export const toImageSrc = (raw?: string | null) => {
   return raw.startsWith("data:image") ? raw : `data:image/jpeg;base64,${raw}`;
 };
 
-export const getBatchArticles = <T,>(
+export const getBatchArticles = <T>(
   batch: { batch_articles?: T[] | T | null } | null | undefined,
 ): T[] => {
   if (Array.isArray(batch?.batch_articles)) return batch.batch_articles;

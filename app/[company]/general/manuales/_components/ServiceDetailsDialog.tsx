@@ -4,10 +4,7 @@ import { BookOpen, ClipboardList, Plane, Wrench } from "lucide-react";
 
 import { PanelSection } from "@/components/forms/PanelSection";
 import { TagBadge } from "@/components/misc/TagBadge";
-import {
-  CATEGORY_LABELS,
-  STATUS_LABELS,
-} from "@/lib/maintenanceCatalogLabels";
+import { CATEGORY_LABELS, STATUS_LABELS } from "@/lib/maintenanceCatalogLabels";
 import type { CatalogManual, CatalogService } from "@/types/maintenanceCatalog";
 import { formatIntervals } from "./catalog-format";
 import {

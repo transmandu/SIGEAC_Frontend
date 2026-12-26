@@ -25,7 +25,8 @@ export function SelectionActionBar({
   return (
     <div className="flex shrink-0 items-center gap-3 border-b bg-primary/5 px-4 py-2 max-sm:px-3">
       <span className="text-[13px] font-semibold text-primary">
-        {count} {count === 1 ? "documento seleccionado" : "documentos seleccionados"}
+        {count}{" "}
+        {count === 1 ? "documento seleccionado" : "documentos seleccionados"}
       </span>
       <StripButton icon={ArrowRightLeft} onClick={onMove} className="ml-auto">
         Mover a...

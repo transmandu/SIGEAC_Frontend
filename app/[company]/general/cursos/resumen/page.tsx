@@ -77,7 +77,8 @@ const ResumenCapacitacionPage = () => {
   const selectedEmployee = useMemo(
     () =>
       selectedDni
-        ? (employees ?? []).find((emp: any) => emp.dni === selectedDni) ?? null
+        ? ((employees ?? []).find((emp: any) => emp.dni === selectedDni) ??
+          null)
         : null,
     [employees, selectedDni],
   );

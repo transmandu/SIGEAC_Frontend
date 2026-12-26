@@ -584,8 +584,9 @@ export const BulkCreateCertificateForm = ({
               Cada PDF se asigna por la cédula al inicio del nombre
             </p>
             <p className="mt-1 opacity-85">
-              Ejemplo: <span className="font-mono">27506361_juan_perez.pdf</span>.
-              El curso y la fecha se aplican a todo el lote. Al finalizar verá el
+              Ejemplo:{" "}
+              <span className="font-mono">27506361_juan_perez.pdf</span>. El
+              curso y la fecha se aplican a todo el lote. Al finalizar verá el
               balance de importados y fallidos.
             </p>
           </div>

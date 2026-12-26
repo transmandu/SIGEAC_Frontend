@@ -18,7 +18,10 @@ import DashboardModal from "@/components/library/DashboardModal";
 import MoveDocumentsDialog from "@/components/library/MoveDocumentsDialog";
 import DownloadFoldersDialog from "@/components/library/DownloadFoldersDialog";
 import type { DroppedFileEntry } from "@/lib/Library/folder-drop";
-import libraryService, { type Document, type FolderNode } from "@/lib/libraryService";
+import libraryService, {
+  type Document,
+  type FolderNode,
+} from "@/lib/libraryService";
 import { notifyError } from "@/lib/notify-error";
 import UploadModal from "@/app/[company]/general/biblioteca/UploadModal";
 import type { FolderActionTarget } from "./biblioteca-helpers";

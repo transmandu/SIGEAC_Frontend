@@ -10,9 +10,12 @@ interface CourseAttendanceStats {
   not_attended_percentage: number;
 }
 
-const fetchCourseAttendanceStats = async (course_id: string, company?: string) => {
+const fetchCourseAttendanceStats = async (
+  course_id: string,
+  company?: string,
+) => {
   const { data } = await axiosInstance.get(
-    `general/${company}/course/${course_id}/attendance-stats`
+    `general/${company}/course/${course_id}/attendance-stats`,
   );
   return data;
 };

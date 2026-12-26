@@ -363,10 +363,7 @@ export function CourseParticipantsSection({
                           {personName(item.employee)}
                         </p>
                         <p className="text-xs tabular-nums text-muted-foreground">
-                          {formatDni(
-                            item.employee_dni,
-                            item.employee.dni_type,
-                          )}
+                          {formatDni(item.employee_dni, item.employee.dni_type)}
                         </p>
                       </div>
                     </div>

@@ -566,56 +566,58 @@ const RequisitionPage = () => {
                       ({ article }) =>
                         !article.id || !aeroSubIds.has(Number(article.id)),
                     )
-                    .map(({ article, batchId, batchName, batchCategory }, idx) => {
-                      const replacedEntry =
-                        article.replaced_article_requisition_id
-                          ? aeroById.get(
-                              Number(article.replaced_article_requisition_id),
-                            )
-                          : undefined;
+                    .map(
+                      ({ article, batchId, batchName, batchCategory }, idx) => {
+                        const replacedEntry =
+                          article.replaced_article_requisition_id
+                            ? aeroById.get(
+                                Number(article.replaced_article_requisition_id),
+                              )
+                            : undefined;
 
-                      const card = (
-                        <AeronauticalArticleCard
-                          key={`batch-${batchId ?? idx}-${article.id ?? idx}`}
-                          article={article}
-                          batchName={batchName}
-                          batchCategory={batchCategory}
-                          onImageClick={setViewerImage}
-                          requisitionStatus={data.status}
-                          requisitionId={data.id}
-                          showJourney={!isExternalReadOnly}
-                          hasReceptionAccess={hasReceptionAccess}
-                          replacedLabel={
-                            replacedEntry?.article.article_part_number ?? null
-                          }
-                        />
-                      );
-
-                      if (replacedEntry) {
-                        const orig = replacedEntry.article;
-                        return (
-                          <SubstitutionFlowItem
-                            key={`aero-sub-${article.id ?? idx}`}
-                            className="mx-0"
-                            title={replacedEntry.batchName || "Artículo"}
-                            category={replacedEntry.batchCategory}
-                            partNumber={orig.article_part_number}
-                            altPartNumber={orig.article_alt_part_number}
-                            quantity={orig.quantity}
-                            unitLabel={
-                              isUnitaryCategory(replacedEntry.batchCategory)
-                                ? UNITARY_UNIT_LABEL
-                                : orig.unit?.label
+                        const card = (
+                          <AeronauticalArticleCard
+                            key={`batch-${batchId ?? idx}-${article.id ?? idx}`}
+                            article={article}
+                            batchName={batchName}
+                            batchCategory={batchCategory}
+                            onImageClick={setViewerImage}
+                            requisitionStatus={data.status}
+                            requisitionId={data.id}
+                            showJourney={!isExternalReadOnly}
+                            hasReceptionAccess={hasReceptionAccess}
+                            replacedLabel={
+                              replacedEntry?.article.article_part_number ?? null
                             }
-                            priority={orig.priority}
-                          >
-                            {card}
-                          </SubstitutionFlowItem>
+                          />
                         );
-                      }
 
-                      return card;
-                    })}
+                        if (replacedEntry) {
+                          const orig = replacedEntry.article;
+                          return (
+                            <SubstitutionFlowItem
+                              key={`aero-sub-${article.id ?? idx}`}
+                              className="mx-0"
+                              title={replacedEntry.batchName || "Artículo"}
+                              category={replacedEntry.batchCategory}
+                              partNumber={orig.article_part_number}
+                              altPartNumber={orig.article_alt_part_number}
+                              quantity={orig.quantity}
+                              unitLabel={
+                                isUnitaryCategory(replacedEntry.batchCategory)
+                                  ? UNITARY_UNIT_LABEL
+                                  : orig.unit?.label
+                              }
+                              priority={orig.priority}
+                            >
+                              {card}
+                            </SubstitutionFlowItem>
+                          );
+                        }
+
+                        return card;
+                      },
+                    )}
 
                   {generalArticles
                     .filter(

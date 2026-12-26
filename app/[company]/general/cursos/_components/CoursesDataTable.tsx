@@ -34,11 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  appTableFeatures,
-  type AppColumnDef,
-  type AppRow,
-} from "@/lib/table";
+import { appTableFeatures, type AppColumnDef, type AppRow } from "@/lib/table";
 import { cn } from "@/lib/utils";
 
 const SKELETON_ROWS = 5;
@@ -93,8 +89,7 @@ export function CoursesDataTable<TData extends RowData>({
 
   const handleColumnFiltersChange = (
     updater:
-      | ColumnFiltersState
-      | ((prev: ColumnFiltersState) => ColumnFiltersState),
+      ColumnFiltersState | ((prev: ColumnFiltersState) => ColumnFiltersState),
   ) => {
     setColumnFilters(updater);
     setPagination((prev) =>
@@ -268,9 +263,7 @@ export function CoursesDataTable<TData extends RowData>({
                       <TableRow
                         data-state={isExpanded ? "expanded" : undefined}
                         onClick={
-                          canExpand
-                            ? () => row.toggleExpanded()
-                            : undefined
+                          canExpand ? () => row.toggleExpanded() : undefined
                         }
                         className={cn(
                           "group/row transition-colors hover:bg-muted/30",
@@ -300,7 +293,9 @@ export function CoursesDataTable<TData extends RowData>({
                                   />
                                 </span>
                                 <span className="inline-flex w-full items-center justify-center gap-1 text-xs font-medium text-muted-foreground md:hidden">
-                                  {isExpanded ? "Ocultar detalle" : "Ver detalle"}
+                                  {isExpanded
+                                    ? "Ocultar detalle"
+                                    : "Ver detalle"}
                                   <ChevronDown
                                     className={cn(
                                       "h-3.5 w-3.5 transition-transform duration-200",

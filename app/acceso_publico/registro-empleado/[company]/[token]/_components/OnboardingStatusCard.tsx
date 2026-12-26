@@ -3,10 +3,7 @@
 import { cn } from "@/lib/utils";
 
 export type OnboardingLinkStatus =
-  | "active"
-  | "disabled"
-  | "already_submitted"
-  | "not_found";
+  "active" | "disabled" | "already_submitted" | "not_found";
 export type SessionAction = "none" | "open_create_form" | "redirect_dashboard";
 
 export interface PublicOnboardingInfo {

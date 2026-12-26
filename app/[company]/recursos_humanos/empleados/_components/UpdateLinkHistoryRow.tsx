@@ -63,9 +63,9 @@ export function UpdateLinkHistoryRow({
         </div>
 
         <p className="text-xs text-muted-foreground tabular-nums">
-          Creado:{" "}
-          <FormattedInstant value={item.created_at} format="dateTime" /> ·
-          Vence: <FormattedInstant value={item.expires_at} format="dateTime" />
+          Creado: <FormattedInstant value={item.created_at} format="dateTime" />{" "}
+          · Vence:{" "}
+          <FormattedInstant value={item.expires_at} format="dateTime" />
           {item.used_at && (
             <>
               {" "}

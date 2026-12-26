@@ -58,7 +58,9 @@ const CourseDropdownActions = ({ course }: { course: Course }) => {
   const isClosed = isCourseClosedStatus(course.status);
   const today = startOfDay(companyNow());
   const courseEndDate = parseCalendarDate(course.end_date);
-  const canFinish = Boolean(courseEndDate && courseEndDate <= today && !isClosed);
+  const canFinish = Boolean(
+    courseEndDate && courseEndDate <= today && !isClosed,
+  );
 
   const handleDelete = async () => {
     await deleteCourse.mutateAsync({

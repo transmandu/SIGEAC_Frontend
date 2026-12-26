@@ -19,10 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DateField } from "@/components/misc/DateField";
 import { DialogButton } from "@/components/misc/DialogButton";
 import { FormDialogFooter } from "@/components/dialogs/shared/FormDialogContent";
-import {
-  PanelFieldLabel,
-  PanelSection,
-} from "@/components/forms/PanelSection";
+import { PanelFieldLabel, PanelSection } from "@/components/forms/PanelSection";
 import {
   fieldClass,
   textareaClass,
@@ -106,10 +103,7 @@ export function CreateExamForm({ onClose, courseId }: FormProps) {
                 <FormItem>
                   <PanelFieldLabel>Fecha del examen *</PanelFieldLabel>
                   <FormControl>
-                    <DateField
-                      value={field.value}
-                      onChange={field.onChange}
-                    />
+                    <DateField value={field.value} onChange={field.onChange} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

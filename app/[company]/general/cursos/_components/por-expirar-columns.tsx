@@ -10,7 +10,10 @@ import {
   exactOptionFilterFn,
 } from "@/components/tables/DataTableHeader";
 import { SMSTrainingExpiring } from "@/hooks/sms/useGetSMSTrainingExpiring";
-import { trainingStatusLabelEs, trainingStatusTone } from "@/lib/cursos/statuses";
+import {
+  trainingStatusLabelEs,
+  trainingStatusTone,
+} from "@/lib/cursos/statuses";
 import { formatCalendarDate } from "@/lib/date";
 import { fullName } from "@/lib/person-name";
 import { type AppColumnDef } from "@/lib/table";

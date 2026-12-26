@@ -176,8 +176,7 @@ export function DateRangeField({
         {/* Atajos rápidos de periodo */}
         <div className="flex flex-wrap items-center gap-1.5 border-b border-border/60 bg-muted/30 px-3 py-2">
           {presets.map((preset) => {
-            const active =
-              value.from === preset.from && value.to === preset.to;
+            const active = value.from === preset.from && value.to === preset.to;
             return (
               <button
                 key={preset.label}

@@ -184,9 +184,7 @@ export function LibraryStoragePanel({
             </div>
 
             <div>
-              <PanelStaticLabel>
-                Tamaño máximo por video (MB)
-              </PanelStaticLabel>
+              <PanelStaticLabel>Tamaño máximo por video (MB)</PanelStaticLabel>
               <Input
                 inputMode="numeric"
                 value={videoMb}

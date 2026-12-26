@@ -1,6 +1,13 @@
 "use client";
 
-import { CalendarClock, CopyCheck, FileText, Folder, Tags, X } from "lucide-react";
+import {
+  CalendarClock,
+  CopyCheck,
+  FileText,
+  Folder,
+  Tags,
+  X,
+} from "lucide-react";
 import { fieldClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
 import { OptionCombobox } from "@/components/forms/general/OptionCombobox";
 import {
@@ -212,9 +219,7 @@ export function UploadItemFields({
                     <TooltipTrigger asChild>
                       <button
                         type="button"
-                        onClick={() =>
-                          onPatch(item.id, { relativeFolder: "" })
-                        }
+                        onClick={() => onPatch(item.id, { relativeFolder: "" })}
                         aria-label="Quitar subcarpeta automática"
                         className="grid size-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
                       >

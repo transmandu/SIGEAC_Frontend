@@ -48,8 +48,7 @@ export default function PublicEmployeeOnboardingPage() {
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 404) {
         const body = error.response.data as
-          | Partial<PublicOnboardingInfo>
-          | undefined;
+          Partial<PublicOnboardingInfo> | undefined;
         return {
           status: "not_found",
           session_action: "none",

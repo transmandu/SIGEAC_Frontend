@@ -30,7 +30,7 @@ const fetchGetCourseEnrollementStatus = async ({
   company: string | null;
 }): Promise<EmplooyesEnrolled> => {
   const { data } = await axiosInstance.get(
-    `/general/${company}/enrollement-status/${course_id}`
+    `/general/${company}/enrollement-status/${course_id}`,
   );
   return data;
 };

@@ -41,10 +41,10 @@ export const useGetCourseExamAttendance = ({
       const [courseAttendanceResponse, examAttendanceResponse] =
         await Promise.all([
           axiosInstance.get<CourseAttendance[]>(
-            `/general/${company}/course/${course_id}/attendance-list`
+            `/general/${company}/course/${course_id}/attendance-list`,
           ),
           axiosInstance.get<ExamAttendance[]>(
-            `/general/${company}/course-exam/${exam_id}/attendance`
+            `/general/${company}/course-exam/${exam_id}/attendance`,
           ),
         ]);
 
@@ -52,12 +52,12 @@ export const useGetCourseExamAttendance = ({
         examAttendanceResponse.data.map((attendance) => [
           attendance.employee_dni,
           attendance,
-        ])
+        ]),
       );
 
       return courseAttendanceResponse.data.map((courseAttendance) => {
         const examAttendance = examAttendanceByDni.get(
-          courseAttendance.employee_dni
+          courseAttendance.employee_dni,
         );
 
         return {
