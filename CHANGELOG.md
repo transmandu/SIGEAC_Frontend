@@ -1,3 +1,7 @@
+## v4.162.0 — 2026-12-26
+
+- feat: add time range filter functionality to DataTableHeader (#497)
+
 ## v4.161.0 — 2026-12-24
 
 - feat: enhance notification handling with loading state and improved e… (#496)
