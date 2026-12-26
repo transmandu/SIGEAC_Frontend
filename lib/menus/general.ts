@@ -44,34 +44,35 @@ export function buildGeneralGroup({
         icon: Presentation,
         submenus: [
           {
-            href: `/${currentCompany?.slug}/general/cursos/calendario`,
-            label: "Calendario",
-          },
-          {
             href: `/${currentCompany?.slug}/general/cursos`,
             label: "Cursos",
             requiresTables: ["courses"],
+            roles: ["SUPERUSER", "JEFE_SMS", "ANALISTA_SMS"],
           },
           {
             href: `/${currentCompany?.slug}/general/cursos/matriz-capacitacion`,
             label: "Programación de Personal Aeronáutico",
+            requiresTables: ["courses"],
             roles: ["SUPERUSER", "JEFE_SMS", "ANALISTA_SMS"],
           },
           {
             href: `/${currentCompany?.slug}/general/cursos/estadisticas`,
             label: "Estadísticas",
+            requiresTables: ["courses"],
+            roles: ["SUPERUSER", "JEFE_SMS", "ANALISTA_SMS"],
           },
           {
-            href: `/${currentCompany?.slug}/sms/certificados`,
+            href: `/${currentCompany?.slug}/general/cursos/certificados`,
             label: "Certificados",
             requiresTables: ["certificates"],
-            roles: [],
+            roles: ["SUPERUSER", "JEFE_SMS", "ANALISTA_SMS"],
           },
 
           {
             href: `/${currentCompany?.slug}/general/cursos/resumen`,
             label: "Resumen",
-            roles: [],
+            requiresTables: ["courses"],
+            roles: ["SUPERUSER", "JEFE_SMS", "ANALISTA_SMS"],
           },
         ],
       },

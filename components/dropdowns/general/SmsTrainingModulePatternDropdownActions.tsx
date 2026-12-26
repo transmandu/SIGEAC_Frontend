@@ -2,16 +2,15 @@
 
 import { useState } from "react";
 import { Layers3, Pencil, Power, PowerOff, Trash2 } from "lucide-react";
+
 import {
   useDeleteSmsTrainingModulePattern,
   useToggleSmsTrainingModulePatternActive,
 } from "@/actions/general/cursos/training-modules";
+import { CoursesRowActions } from "@/app/[company]/general/cursos/_components/CoursesRowActions";
+import { ConfirmActionDialog } from "@/components/dialogs/shared/ConfirmActionDialog";
 import { ConfirmDeleteDialog } from "@/components/dialogs/shared/ConfirmDeleteDialog";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
-import {
-  SettingsRowActions,
-  type RowAction,
-} from "@/components/dropdowns/SettingsRowActions";
 import { CreateSmsTrainingModulePatternForm } from "@/components/forms/general/CreateSmsTrainingModulePatternForm";
 import { Dialog } from "@/components/ui/dialog";
 import { useCompanyStore } from "@/stores/CompanyStore";
@@ -23,6 +22,7 @@ const SmsTrainingModulePatternDropdownActions = ({
   pattern: SmsTrainingModulePattern;
 }) => {
   const [openEdit, setOpenEdit] = useState(false);
+  const [openToggle, setOpenToggle] = useState(false);
   const [openDelete, setOpenDelete] = useState(false);
   const { selectedCompany } = useCompanyStore();
   const { deleteSmsTrainingModulePattern } =
@@ -30,37 +30,31 @@ const SmsTrainingModulePatternDropdownActions = ({
   const { toggleSmsTrainingModulePatternActive } =
     useToggleSmsTrainingModulePatternActive();
 
-  const actions: RowAction[] = [
-    {
-      key: "edit",
-      label: "Editar patrón",
-      icon: Pencil,
-      tone: "blue",
-      onSelect: () => setOpenEdit(true),
-    },
-    {
-      key: "toggle-active",
-      label: pattern.is_active ? "Desactivar patrón" : "Activar patrón",
-      icon: pattern.is_active ? PowerOff : Power,
-      tone: "default",
-      onSelect: () =>
-        toggleSmsTrainingModulePatternActive.mutate({
-          id: pattern.id,
-          company: selectedCompany!.slug,
-        }),
-    },
-    {
-      key: "delete",
-      label: "Eliminar patrón",
-      icon: Trash2,
-      tone: "red",
-      onSelect: () => setOpenDelete(true),
-    },
-  ];
-
   return (
     <>
-      <SettingsRowActions actions={actions} />
+      <CoursesRowActions
+        label={`Acciones del patrón ${pattern.name}`}
+        actions={[
+          {
+            label: "Editar patrón",
+            icon: Pencil,
+            tone: "blue",
+            onSelect: () => setOpenEdit(true),
+          },
+          {
+            label: pattern.is_active ? "Desactivar patrón" : "Activar patrón",
+            icon: pattern.is_active ? PowerOff : Power,
+            tone: "default",
+            onSelect: () => setOpenToggle(true),
+          },
+          {
+            label: "Eliminar patrón",
+            icon: Trash2,
+            tone: "red",
+            onSelect: () => setOpenDelete(true),
+          },
+        ]}
+      />
 
       <Dialog open={openEdit} onOpenChange={setOpenEdit}>
         <FormDialogContent
@@ -75,6 +69,27 @@ const SmsTrainingModulePatternDropdownActions = ({
           />
         </FormDialogContent>
       </Dialog>
+
+      <ConfirmActionDialog
+        open={openToggle}
+        onOpenChange={setOpenToggle}
+        tone={pattern.is_active ? "amber" : "primary"}
+        icon={pattern.is_active ? PowerOff : Power}
+        title={pattern.is_active ? "Desactivar patrón" : "Activar patrón"}
+        entityName={pattern.name}
+        confirmLabel={pattern.is_active ? "Desactivar" : "Activar"}
+        isPending={toggleSmsTrainingModulePatternActive.isPending}
+        onConfirm={() =>
+          toggleSmsTrainingModulePatternActive.mutateAsync({
+            id: pattern.id,
+            company: selectedCompany!.slug,
+          })
+        }
+      >
+        {pattern.is_active
+          ? "El patrón dejará de aparecer disponible al crear o editar grupos."
+          : "El patrón volverá a estar disponible al crear o editar grupos."}
+      </ConfirmActionDialog>
 
       <ConfirmDeleteDialog
         open={openDelete}

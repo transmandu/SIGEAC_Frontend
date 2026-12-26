@@ -30,11 +30,13 @@ const StatBox = ({
   value: number;
   valueClassName?: string;
 }) => (
-  <div className="rounded-md border bg-background p-2">
-    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+  <div className="rounded-lg border border-border/60 bg-background p-2.5">
+    <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
       {label}
     </p>
-    <p className={cn("text-lg font-bold", valueClassName)}>{value}</p>
+    <p className={cn("mt-0.5 text-lg font-bold tabular-nums", valueClassName)}>
+      {value}
+    </p>
   </div>
 );
 
@@ -71,19 +73,19 @@ export const CertificateImportProgressBar = ({
   importFailed,
 }: CertificateImportProgressBarProps) => {
   return (
-    <div className="rounded-lg border bg-accent/20 p-4">
+    <div className="rounded-xl border border-slate-200 bg-muted/20 p-4 dark:border-slate-700/60">
       <div className="mb-2 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">
+          <p className="truncate text-sm font-semibold text-foreground">
             {resolveTitle(phase, importFailed, percentage)}
           </p>
           <p className="truncate text-xs text-muted-foreground">
             {courseName
               ? `${courseName}${completionDate ? ` · ${completionDate}` : ""}`
-              : "Asignando cada archivo al empleado indicado por su DNI"}
+              : "Asignando cada archivo al empleado indicado por su cédula"}
           </p>
         </div>
-        <span className="shrink-0 font-mono text-lg font-bold">
+        <span className="shrink-0 text-lg font-bold tabular-nums text-foreground">
           {percentage}%
         </span>
       </div>
@@ -95,18 +97,18 @@ export const CertificateImportProgressBar = ({
         <StatBox
           label="Importados"
           value={imported}
-          valueClassName="text-green-600 dark:text-green-400"
+          valueClassName="text-emerald-600 dark:text-emerald-400"
         />
         <StatBox
           label="Fallidos"
           value={failed}
-          valueClassName="text-red-600 dark:text-red-400"
+          valueClassName="text-rose-600 dark:text-rose-400"
         />
       </div>
 
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="mt-3 text-xs tabular-nums text-muted-foreground">
         {processed} de {total} archivos revisados
-        {phase === "processing" && " · puedes dejar esta ventana abierta"}
+        {phase === "processing" && " · puede dejar esta ventana abierta"}
       </p>
 
       {error && (

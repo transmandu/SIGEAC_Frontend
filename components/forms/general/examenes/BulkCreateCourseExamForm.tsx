@@ -6,7 +6,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   FileCheck2,
   FileText,
-  Loader2,
   Trash2,
   UploadCloud,
   UserCheck,
@@ -27,12 +26,13 @@ import {
   normalizeDni,
 } from "@/lib/cursos/exam-bulk";
 
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { PanelSection } from "@/components/forms/PanelSection";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { CertificateImportProgress } from "@/components/forms/general/certificados/_components/CertificateImportProgress";
 import type { CertificateImportPhase } from "@/components/forms/general/certificados/_components/types";
-import { lastFirstName } from "@/lib/person-name";
+import { FormDialogFooter } from "@/components/dialogs/shared/FormDialogContent";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { fullName } from "@/lib/person-name";
 
 // PHP descarta en silencio los archivos que superan `max_file_uploads` (20 por
 // defecto). Nos quedamos en ese límite y acotamos también el tamaño total para
@@ -208,7 +208,7 @@ export const BulkCreateCourseExamForm = ({
       } else {
         toast.warning("No se asignó ningún examen", {
           description:
-            "Revisa el detalle de los archivos al final del resumen.",
+            "Revise el detalle de los archivos al final del resumen.",
         });
       }
     }
@@ -294,7 +294,7 @@ export const BulkCreateCourseExamForm = ({
     event.preventDefault();
 
     if (files.length === 0) {
-      toast.error("Agrega al menos un archivo");
+      toast.error("Agregue al menos un archivo");
       return;
     }
 
@@ -363,216 +363,202 @@ export const BulkCreateCourseExamForm = ({
           results={results}
         />
 
-        <div className="flex justify-end gap-3 border-t pt-4">
+        <FormDialogFooter className="-mx-4 sm:-mx-6">
           {effectivePhase === "done" ? (
             <>
-              <Button variant="outline" onClick={resetForAnotherBatch}>
+              <DialogButton
+                tone="secondary"
+                onClick={resetForAnotherBatch}
+              >
                 Cargar otro lote
-              </Button>
-              <Button onClick={onClose}>Cerrar</Button>
+              </DialogButton>
+              <DialogButton tone="secondary" onClick={onClose}>
+                Cerrar
+              </DialogButton>
             </>
           ) : (
-            <Button disabled>
-              {effectivePhase === "uploading" ? (
-                <>
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                  Subiendo...
-                </>
-              ) : (
-                <>
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                  Procesando...
-                </>
-              )}
-            </Button>
+            <DialogButton tone="primary" busy disabled>
+              {effectivePhase === "uploading" ? "Subiendo…" : "Procesando…"}
+            </DialogButton>
           )}
-        </div>
+        </FormDialogFooter>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 py-2">
-      <div className="rounded-md border bg-accent/20 px-3 py-2">
-        <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-          Examen
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <PanelSection icon={FileText} title="Examen seleccionado" compact>
+        <p className="truncate text-sm font-semibold text-foreground">
+          {examName}
         </p>
-        <p className="truncate text-sm font-semibold">{examName}</p>
-      </div>
+      </PanelSection>
 
-      <div className="grid gap-2">
-        <div className="flex items-center justify-between">
-          <Label>Archivos de examen</Label>
-          <span className="text-[11px] text-muted-foreground">
-            {files.length}/{MAX_FILES}
-          </span>
-        </div>
+      <PanelSection
+        icon={UploadCloud}
+        title="Archivos de examen"
+        hint={`${files.length}/${MAX_FILES} archivos`}
+        compact
+      >
+        <div className="space-y-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"
+            multiple
+            className="hidden"
+            onChange={(event) => {
+              addFiles(event.target.files);
+              event.target.value = "";
+            }}
+          />
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"
-          multiple
-          className="hidden"
-          onChange={(event) => {
-            addFiles(event.target.files);
-            event.target.value = "";
-          }}
-        />
-
-        <div
-          onDragOver={(event) => {
-            event.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={(event) => {
-            event.preventDefault();
-            setIsDragging(false);
-          }}
-          onDrop={(event) => {
-            event.preventDefault();
-            setIsDragging(false);
-            addFiles(event.dataTransfer.files);
-          }}
-          onClick={() => fileInputRef.current?.click()}
-          className={cn(
-            "cursor-pointer rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors",
-            isDragging
-              ? "border-blue-500 bg-blue-50/60 dark:bg-blue-950/20"
-              : "border-border bg-background hover:border-blue-400 hover:bg-accent/20",
-          )}
-        >
-          <UploadCloud className="mx-auto mb-2 size-8 text-muted-foreground" />
-          <p className="text-sm font-medium">
-            {isDragging
-              ? "Suelta los exámenes aquí"
-              : "Arrastra los exámenes o haz clic para seleccionarlos"}
-          </p>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            PDF, JPG, PNG o WebP · máx. 10 MB por archivo · hasta {MAX_FILES}{" "}
-            archivos · 90 MB en total
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-blue-600 dark:text-blue-400">
-            El nombre debe empezar con el DNI: 12345678_nombre_apellido.pdf
-          </p>
-        </div>
-
-        {files.length > 0 && (
-          <div className="rounded-md border">
-            <div className="flex items-center justify-between border-b px-3 py-2">
-              <div className="flex items-center gap-3 text-xs">
-                <span className="flex items-center gap-1 text-green-600 dark:text-green-400">
-                  <UserCheck className="size-3.5" />
-                  {matchedCount} con empleado
-                </span>
-                <span className="flex items-center gap-1 text-red-600 dark:text-red-400">
-                  <UserX className="size-3.5" />
-                  {files.length - matchedCount} sin coincidencia
-                </span>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 text-xs"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setFiles([]);
-                }}
-              >
-                <Trash2 className="mr-1 size-3.5" />
-                Quitar todos
-              </Button>
-            </div>
-
-            <ScrollArea className="h-56">
-              <div className="flex flex-col divide-y">
-                {files.map((item) => {
-                  const employee = matchEmployee(item.dni);
-
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex items-center gap-2 px-3 py-2"
-                    >
-                      <FileText
-                        className={cn(
-                          "size-4 shrink-0",
-                          employee
-                            ? "text-green-600 dark:text-green-400"
-                            : "text-red-600 dark:text-red-400",
-                        )}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-medium">
-                          {item.file.name}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          {item.dni
-                            ? `DNI ${item.dni}`
-                            : "Sin DNI en el nombre"}
-                          {employee
-                            ? ` · ${lastFirstName(employee)}`
-                            : " · No se encontró un empleado con asistencia"}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-7 shrink-0"
-                        onClick={() => removeFile(item.id)}
-                        aria-label={`Quitar ${item.file.name}`}
-                      >
-                        <X className="size-3.5" />
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-            </ScrollArea>
+          <div
+            onDragOver={(event) => {
+              event.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={(event) => {
+              event.preventDefault();
+              setIsDragging(false);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setIsDragging(false);
+              addFiles(event.dataTransfer.files);
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            className={cn(
+              "cursor-pointer rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors",
+              isDragging
+                ? "border-primary bg-primary/5"
+                : "border-slate-300 bg-background hover:border-primary/40 hover:bg-muted/30 dark:border-slate-700",
+            )}
+          >
+            <UploadCloud className="mx-auto mb-2 size-8 text-muted-foreground" />
+            <p className="text-sm font-medium text-foreground">
+              {isDragging
+                ? "Suelte los exámenes aquí"
+                : "Arrastre los exámenes o haga clic para seleccionarlos"}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              PDF, JPG, PNG o WebP · máx. 10 MB por archivo · hasta {MAX_FILES}{" "}
+              archivos · 90 MB en total
+            </p>
+            <p className="mt-1 text-xs font-medium text-primary">
+              El nombre debe empezar con la cédula: 12345678_nombre_apellido.pdf
+            </p>
           </div>
-        )}
+
+          {files.length > 0 && (
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/30 px-3.5 py-2">
+                <div className="flex flex-wrap items-center gap-3 text-xs font-medium tabular-nums">
+                  <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                    <UserCheck className="size-3.5" />
+                    {matchedCount} con empleado
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400">
+                    <UserX className="size-3.5" />
+                    {files.length - matchedCount} sin coincidencia
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setFiles([]);
+                  }}
+                  className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Trash2 className="size-3.5" />
+                  Quitar todos
+                </button>
+              </div>
+
+              <ScrollArea className="h-56">
+                <div className="flex flex-col divide-y divide-border/60">
+                  {files.map((item) => {
+                    const employee = matchEmployee(item.dni);
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-center gap-2.5 px-3.5 py-2"
+                      >
+                        <FileText
+                          className={cn(
+                            "size-4 shrink-0",
+                            employee
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400",
+                          )}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-medium text-foreground">
+                            {item.file.name}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {item.dni
+                              ? `Cédula ${item.dni}`
+                              : "Sin cédula en el nombre"}
+                            {employee
+                              ? ` · ${fullName(employee)}`
+                              : " · No se encontró un empleado con asistencia"}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeFile(item.id)}
+                          aria-label={`Quitar ${item.file.name}`}
+                          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </ScrollArea>
+            </div>
+          )}
+        </div>
+      </PanelSection>
+
+      <div className="rounded-xl border border-primary/20 bg-primary/5 px-3.5 py-3 text-xs text-slate-700 dark:text-slate-300">
+        <p className="flex items-center gap-1.5 font-semibold text-primary">
+          <FileCheck2 className="size-3.5 shrink-0" />
+          Cada archivo se asigna por la cédula del nombre
+        </p>
+        <p className="mt-1 text-muted-foreground">
+          Ejemplo:{" "}
+          <span className="font-mono text-foreground">
+            27506361_juan_perez.pdf
+          </span>
+          . Solo se aceptan empleados activos con asistencia registrada en este
+          curso. Al finalizar verá el balance de importados y fallidos.
+        </p>
       </div>
 
-      <div className="rounded-md border border-blue-200 bg-blue-50/60 p-3 text-[11px] text-blue-800 dark:border-blue-900/40 dark:bg-blue-950/20 dark:text-blue-200">
-        <p className="flex items-center gap-1 font-semibold">
-          <FileCheck2 className="size-3.5" />
-          Cada archivo se asigna por el DNI del nombre
-        </p>
-        <p className="mt-1 opacity-80">
-          Ejemplo: <span className="font-mono">27506361_juan_perez.pdf</span>.
-          Solo se aceptan empleados activos con asistencia registrada en este
-          curso. Al finalizar verás el balance de importados y fallidos.
-        </p>
-      </div>
-
-      <div className="flex justify-end gap-3 border-t pt-4">
-        <Button
-          type="button"
-          variant="outline"
+      <FormDialogFooter className="-mx-4 sm:-mx-6">
+        <DialogButton
+          tone="cancel"
           onClick={onClose}
           disabled={isUploading || loadingEmployees}
         >
           Cancelar
-        </Button>
-        <Button
+        </DialogButton>
+        <DialogButton
           type="submit"
-          disabled={
-            isUploading || loadingEmployees || files.length === 0 || !examId
-          }
+          tone="primary"
+          icon={<UploadCloud className="size-4" />}
+          busy={isUploading}
+          disabled={loadingEmployees || files.length === 0 || !examId}
           className="min-w-40"
         >
-          {isUploading ? (
-            <>
-              <Loader2 className="mr-2 size-4 animate-spin" />
-              Enviando...
-            </>
-          ) : (
-            `Cargar ${files.length || ""} examen${files.length === 1 ? "" : "es"}`
-          )}
-        </Button>
-      </div>
+          {`Cargar ${files.length || ""} examen${files.length === 1 ? "" : "es"}`}
+        </DialogButton>
+      </FormDialogFooter>
     </form>
   );
 };

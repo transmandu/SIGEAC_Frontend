@@ -21,7 +21,7 @@ interface Props {
 
 export const useGetCourseExams = ({ course_id, company }: Props) => {
   return useQuery({
-    queryKey: ["course-exams", course_id],
+    queryKey: ["course-exams", company, course_id],
     queryFn: async (): Promise<Exam[]> => {
       const response = await axiosInstance.get(
         `/general/${company}/course/${course_id}/exams`

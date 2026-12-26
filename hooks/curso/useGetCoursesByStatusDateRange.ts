@@ -30,9 +30,16 @@ const fetchCoursesByStatusDateRange = async ({
 
 export const useGetCoursesByStatusDateRange = (data: data) => {
   return useQuery<IdNameSchema[]>({
-    queryKey: ["course-stats"],
+    queryKey: [
+      "courses-by-status-date-range",
+      data.company,
+      data.location_id,
+      data.status,
+      data.from,
+      data.to,
+    ],
     queryFn: () => fetchCoursesByStatusDateRange(data),
     staleTime: 1000 * 60 * 5,
-    enabled: !!data.company && !!data.location_id,
+    enabled: !!data.company && !!data.location_id && !!data.from && !!data.to,
   });
 };

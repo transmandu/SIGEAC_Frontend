@@ -27,30 +27,34 @@ export function SmsTrainingGroupEmployees({
             inicial / {group.pattern.recurrent_total_hours}h recurrente
           </p>
 
-          <div className="overflow-hidden rounded-md border bg-background">
-            <div className="grid grid-cols-[60px_minmax(0,1.5fr)_100px_100px] gap-3 border-b bg-muted/60 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              <span>N.º</span>
-              <span>Módulo</span>
-              <span>Inicial</span>
-              <span>Recurrente</span>
-            </div>
+          <div className="overflow-x-auto rounded-md border bg-background">
+            <div className="min-w-[420px]">
+              <div className="grid grid-cols-[60px_minmax(0,1.5fr)_100px_100px] gap-3 border-b bg-muted/60 px-3 py-2 text-xs font-semibold text-muted-foreground">
+                <span>N.º</span>
+                <span>Módulo</span>
+                <span>Inicial</span>
+                <span>Recurrente</span>
+              </div>
 
-            <div className="max-h-48 overflow-y-auto">
-              {group.pattern.modules.map((module) => (
-                <div
-                  key={module.id}
-                  className="grid grid-cols-[60px_minmax(0,1.5fr)_100px_100px] gap-3 border-b px-3 py-2 text-sm last:border-b-0"
-                >
-                  <span className="font-medium">{module.number}</span>
-                  <span>{module.name}</span>
-                  <span className="text-muted-foreground">
-                    {Number(module.pivot.initial_hours)}h
-                  </span>
-                  <span className="text-muted-foreground">
-                    {Number(module.pivot.initial_hours) / 2}h
-                  </span>
-                </div>
-              ))}
+              <div className="max-h-48 overflow-y-auto">
+                {group.pattern.modules.map((module) => (
+                  <div
+                    key={module.id}
+                    className="grid grid-cols-[60px_minmax(0,1.5fr)_100px_100px] gap-3 border-b px-3 py-2 text-sm last:border-b-0"
+                  >
+                    <span className="font-medium tabular-nums">
+                      {module.number}
+                    </span>
+                    <span className="min-w-0 truncate">{module.name}</span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {Number(module.pivot.initial_hours)}h
+                    </span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {Number(module.pivot.initial_hours) / 2}h
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -75,26 +79,32 @@ export function SmsTrainingGroupEmployees({
             No hay empleados activos con los cargos de este grupo.
           </p>
         ) : (
-          <div className="overflow-hidden rounded-md border bg-background">
-            <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-3 border-b bg-muted/60 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              <span>Nombre</span>
-              <span>Cédula</span>
-              <span>Cargo</span>
-            </div>
+          <div className="overflow-x-auto rounded-md border bg-background">
+            <div className="min-w-[440px]">
+              <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-3 border-b bg-muted/60 px-3 py-2 text-xs font-semibold text-muted-foreground">
+                <span>Nombre</span>
+                <span>Cédula</span>
+                <span>Cargo</span>
+              </div>
 
-            <div className="max-h-64 overflow-y-auto">
-              {employees.map((employee) => (
-                <div
-                  key={employee.dni}
-                  className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-3 border-b px-3 py-2 text-sm last:border-b-0"
-                >
-                  <span className="font-medium">{fullName(employee)}</span>
-                  <span className="text-muted-foreground">{employee.dni}</span>
-                  <span className="text-muted-foreground">
-                    {employee.job_title?.name ?? "—"}
-                  </span>
-                </div>
-              ))}
+              <div className="max-h-64 overflow-y-auto">
+                {employees.map((employee) => (
+                  <div
+                    key={employee.dni}
+                    className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-3 border-b px-3 py-2 text-sm last:border-b-0"
+                  >
+                    <span className="min-w-0 truncate font-medium">
+                      {fullName(employee)}
+                    </span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {employee.dni}
+                    </span>
+                    <span className="min-w-0 truncate text-muted-foreground">
+                      {employee.job_title?.name ?? "—"}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

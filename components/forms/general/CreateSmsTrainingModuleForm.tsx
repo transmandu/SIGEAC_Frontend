@@ -2,32 +2,42 @@
 
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { Loader2 } from "lucide-react";
+import { BookOpen, Plus, Save } from "lucide-react";
+
 import {
   useCreateSmsTrainingModule,
   useUpdateSmsTrainingModule,
 } from "@/actions/general/cursos/training-modules";
-import { Button } from "@/components/ui/button";
+import { FormDialogFooter } from "@/components/dialogs/shared/FormDialogContent";
+import {
+  PanelFieldLabel,
+  PanelSection,
+} from "@/components/forms/PanelSection";
+import {
+  fieldClass,
+  textareaClass,
+} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { DialogButton } from "@/components/misc/DialogButton";
 import {
   Form,
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { zodResolver } from "@/lib/zod-resolver";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { SmsTrainingModule } from "@/types";
 
 const moduleSchema = z.object({
   number: z.coerce
-    .number({ error: "El número es obligatorio" })
+    .number({ error: "El número es obligatorio." })
     .int()
-    .min(1, "El número debe ser mayor a 0"),
-  name: z.string().min(1, "El nombre es obligatorio"),
+    .min(1, "El número debe ser mayor a 0."),
+  name: z.string().trim().min(1, "El nombre es obligatorio."),
   description: z.string().optional(),
 });
 
@@ -87,65 +97,95 @@ export function CreateSmsTrainingModuleForm({ onSuccess, module }: Props) {
         }}
         className="space-y-4"
       >
-        <FormField
-          control={form.control}
-          name="number"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Número</FormLabel>
-              <FormControl>
-                <Input type="number" min={1} {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <PanelSection icon={BookOpen} title="Datos del módulo" compact>
+          <div className="space-y-4">
+            <FormField
+              control={form.control}
+              name="number"
+              render={({ field }) => (
+                <FormItem>
+                  <PanelFieldLabel>Número *</PanelFieldLabel>
+                  <FormControl>
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      className={fieldClass}
+                      value={field.value === undefined ? "" : String(field.value)}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D+/g, "");
+                        field.onChange(digits === "" ? "" : Number(digits));
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Nombre del módulo</FormLabel>
-              <FormControl>
-                <Input placeholder="Ej: Introducción al SMS" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <PanelFieldLabel>Nombre del módulo *</PanelFieldLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Ej.: Introducción al SMS"
+                      className={fieldClass}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <FormField
-          control={form.control}
-          name="description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Descripción (opcional)</FormLabel>
-              <FormControl>
-                <Textarea
-                  placeholder="Descripción opcional"
-                  className="min-h-20"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <PanelFieldLabel>Descripción</PanelFieldLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Descripción opcional"
+                      className={cn(textareaClass, "min-h-20")}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </PanelSection>
 
-        <Button
-          className="mt-2 w-full bg-primary text-white hover:bg-blue-900 disabled:bg-primary/70"
-          type="submit"
-          disabled={mutation.isPending}
-        >
-          {mutation.isPending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : module ? (
-            "Actualizar módulo"
-          ) : (
-            "Crear módulo"
-          )}
-        </Button>
+        <FormDialogFooter className="-mx-4 sm:-mx-6">
+          {onSuccess ? (
+            <DialogButton
+              tone="cancel"
+              disabled={mutation.isPending}
+              onClick={onSuccess}
+            >
+              Cancelar
+            </DialogButton>
+          ) : null}
+          <DialogButton
+            type="submit"
+            tone="primary"
+            icon={
+              module ? (
+                <Save className="h-4 w-4" />
+              ) : (
+                <Plus className="h-4 w-4" />
+              )
+            }
+            busy={mutation.isPending}
+            className="min-w-35"
+          >
+            {module ? "Actualizar módulo" : "Crear módulo"}
+          </DialogButton>
+        </FormDialogFooter>
       </form>
     </Form>
   );

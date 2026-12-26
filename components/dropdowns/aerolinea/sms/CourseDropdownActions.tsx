@@ -1,60 +1,49 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { startOfDay } from "date-fns";
+import {
+  ClipboardPenLine,
+  Download,
+  Eye,
+  FileText,
+  GraduationCap,
+  Lock,
+  LockOpen,
+  Trash2,
+  UserCheck,
+  Users,
+} from "lucide-react";
+
 import {
   useDeleteCourse,
   useFinishCourse,
   useReopenCourse,
 } from "@/actions/general/cursos/actions";
+import { CoursesRowActions } from "@/app/[company]/general/cursos/_components/CoursesRowActions";
+import { ConfirmActionDialog } from "@/components/dialogs/shared/ConfirmActionDialog";
+import { ConfirmDeleteDialog } from "@/components/dialogs/shared/ConfirmDeleteDialog";
+import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
+import { PdfEndpointPreviewDialog } from "@/components/dialogs/shared/PdfEndpointPreviewDialog";
 import { AddCourseAttendanceForm } from "@/components/forms/aerolinea/sms/AddCourseAtendanceForm";
 import { AddToCourseForm } from "@/components/forms/aerolinea/sms/AddToCourseForm";
 import { CreateCourseForm } from "@/components/forms/aerolinea/sms/CreateCourseForm";
-import { PdfEndpointPreviewDialog } from "@/components/dialogs/shared/PdfEndpointPreviewDialog";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { isCourseClosedStatus } from "@/lib/cursos/statuses";
+import { companyNow, parseCalendarDate } from "@/lib/date";
 import { useCompanyStore } from "@/stores/CompanyStore";
+import { Dialog } from "@/components/ui/dialog";
 import { Course } from "@/types";
-import { startOfDay } from "date-fns";
-import {
-  ClipboardPenLine,
-  Download,
-  EyeIcon,
-  FileText,
-  Loader2,
-  LockKeyholeOpen,
-  LockOpen,
-  MoreHorizontal,
-  Plus,
-  Trash2,
-  UserCheck,
-} from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { companyNow } from "@/lib/date";
 
 const CourseDropdownActions = ({ course }: { course: Course }) => {
-  const [open, setOpen] = useState<boolean>(false);
-  const [openEdit, setOpenEdit] = useState<boolean>(false);
+  const router = useRouter();
   const { selectedCompany } = useCompanyStore();
   const { deleteCourse } = useDeleteCourse();
   const { finishCourse } = useFinishCourse();
   const { reopenCourse } = useReopenCourse();
-  const [openDelete, setOpenDelete] = useState<boolean>(false);
+
+  const [openEdit, setOpenEdit] = useState(false);
+  const [openDelete, setOpenDelete] = useState(false);
   const [openAdd, setOpenAdd] = useState(false);
   const [openStatus, setOpenStatus] = useState(false);
   const [openAttendance, setOpenAttendance] = useState(false);
@@ -66,13 +55,16 @@ const CourseDropdownActions = ({ course }: { course: Course }) => {
     ? `/${selectedCompany.slug}/library/documents/${course.library_document_id}/download`
     : "";
 
-  const router = useRouter();
+  const isClosed = isCourseClosedStatus(course.status);
+  const today = startOfDay(companyNow());
+  const courseEndDate = parseCalendarDate(course.end_date);
+  const canFinish = Boolean(courseEndDate && courseEndDate <= today && !isClosed);
+
   const handleDelete = async () => {
     await deleteCourse.mutateAsync({
       id: course.id.toString(),
       company: selectedCompany!.slug,
     });
-    setOpenDelete(false);
   };
 
   const handleCloseCourse = async () => {
@@ -80,7 +72,6 @@ const CourseDropdownActions = ({ course }: { course: Course }) => {
       id: course.id.toString(),
       company: selectedCompany!.slug,
     });
-    setOpenStatus(false);
   };
 
   const handleReopenCourse = async () => {
@@ -88,346 +79,170 @@ const CourseDropdownActions = ({ course }: { course: Course }) => {
       id: course.id.toString(),
       company: selectedCompany!.slug,
     });
-    setOpenReopen(false);
   };
-
-  const realnow = startOfDay(companyNow());
-  const CourseDate = startOfDay(course.end_date);
-  const isClosed = course.status === "CERRADO";
 
   return (
     <>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <TooltipProvider>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-8 w-8 p-0"
-                data-tour="cursos-actions"
-              >
-                <span className="sr-only">Abrir menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </PopoverTrigger>
+      <div data-tour="cursos-actions">
+        <CoursesRowActions
+          label={`Acciones del curso ${course.name}`}
+          actions={[
+            {
+              label: "Ver detalle",
+              icon: Eye,
+              tone: "blue",
+              onSelect: () =>
+                router.push(
+                  `/${selectedCompany?.slug}/general/cursos/${course.id}`,
+                ),
+            },
+            {
+              label: isClosed ? "Ver exámenes" : "Gestionar exámenes",
+              icon: FileText,
+              onSelect: () =>
+                router.push(
+                  `/${selectedCompany?.slug}/general/cursos/${course.id}/examenes`,
+                ),
+            },
+            {
+              label: "Ver documento",
+              icon: Download,
+              tone: "blue",
+              hidden: !hasLibraryDocument || !libraryDocumentEndpoint,
+              onSelect: () => setOpenDocument(true),
+            },
+            {
+              label: "Editar curso",
+              icon: ClipboardPenLine,
+              tone: "blue",
+              hidden: isClosed,
+              onSelect: () => setOpenEdit(true),
+            },
+            {
+              label: "Participantes",
+              icon: Users,
+              hidden: isClosed,
+              onSelect: () => setOpenAdd(true),
+            },
+            {
+              label: "Asistencia",
+              icon: UserCheck,
+              hidden: isClosed,
+              onSelect: () => setOpenAttendance(true),
+            },
+            {
+              label: "Finalizar curso",
+              icon: Lock,
+              hidden: !canFinish,
+              onSelect: () => setOpenStatus(true),
+            },
+            {
+              label: "Reabrir curso",
+              icon: LockOpen,
+              tone: "blue",
+              hidden: !isClosed,
+              onSelect: () => setOpenReopen(true),
+            },
+            {
+              label: "Eliminar curso",
+              icon: Trash2,
+              tone: "red",
+              hidden: isClosed,
+              onSelect: () => setOpenDelete(true),
+            },
+          ]}
+        />
+      </div>
 
-            <PopoverContent
-              align="end"
-              className="w-auto p-2 flex flex-row gap-2"
-            >
-              {!isClosed && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setOpenDelete(true)}
-                >
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Trash2 className="h-4 w-4 text-red-500" />
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Eliminar</TooltipContent>
-                  </Tooltip>
-                </Button>
-              )}
-
-              {!isClosed && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setOpenEdit(true)}
-                >
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <ClipboardPenLine className="h-4 w-4" />
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Editar</TooltipContent>
-                  </Tooltip>
-                </Button>
-              )}
-
-              {hasLibraryDocument && libraryDocumentEndpoint && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setOpenDocument(true)}
-                >
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Download className="h-4 w-4 text-blue-400" />
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      Ver / Descargar documento
-                    </TooltipContent>
-                  </Tooltip>
-                </Button>
-              )}
-
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => {
-                  router.push(
-                    `/${selectedCompany?.slug}/general/cursos/${course.id}`,
-                  );
-                }}
-              >
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <EyeIcon className="h-4 w-4" />
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">Ver</TooltipContent>
-                </Tooltip>
-              </Button>
-
-              {!isClosed && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setOpenAdd(true)}
-                >
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Plus className="h-4 w-4" />
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      Agregar personas
-                    </TooltipContent>
-                  </Tooltip>
-                </Button>
-              )}
-
-              {!isClosed && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setOpenAttendance(true)}
-                >
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <UserCheck className="h-4 w-4" />
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Asistencia</TooltipContent>
-                  </Tooltip>
-                </Button>
-              )}
-
-              {!isClosed && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => {
-                    router.push(
-                      `/${selectedCompany?.slug}/general/cursos/${course.id}/examenes`,
-                    );
-                  }}
-                >
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <FileText className="h-4 w-4" />
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      Gestionar Examenes
-                    </TooltipContent>
-                  </Tooltip>
-                </Button>
-              )}
-
-              {CourseDate <= realnow && !isClosed && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setOpenStatus(true)}
-                >
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <LockKeyholeOpen className="h-4 w-4 text-green-400" />
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Finalizar</TooltipContent>
-                  </Tooltip>
-                </Button>
-              )}
-
-              {isClosed && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setOpenReopen(true)}
-                >
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <LockOpen className="h-4 w-4 text-blue-400" />
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Reabrir</TooltipContent>
-                  </Tooltip>
-                </Button>
-              )}
-            </PopoverContent>
-          </Popover>
-        </TooltipProvider>
-
-        <Dialog open={openDelete} onOpenChange={setOpenDelete}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle className="text-center">
-                ¿Seguro que desea eliminar el curso??
-              </DialogTitle>
-              <DialogDescription className="text-center p-2 mb-0 pb-0">
-                Esta acción es irreversible y estaría eliminando por completo el
-                curso seleccionado.
-              </DialogDescription>
-            </DialogHeader>
-
-            <DialogFooter className="flex flex-col-reverse gap-2 md:gap-0">
-              <Button
-                className="bg-rose-400 hover:bg-white hover:text-black hover:border hover:border-black"
-                onClick={() => setOpenDelete(false)}
-                type="submit"
-              >
-                Cancelar
-              </Button>
-
-              <Button
-                disabled={finishCourse.isPending}
-                className="hover:bg-white hover:text-black hover:border hover:border-black transition-all"
-                onClick={() => handleDelete()}
-              >
-                {finishCourse.isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <p>Confirmar</p>
-                )}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog open={openEdit} onOpenChange={setOpenEdit}>
-          <DialogContent className="flex flex-col max-w-2xl m-2">
-            <DialogHeader>
-              <DialogTitle></DialogTitle>
-              <DialogDescription></DialogDescription>
-            </DialogHeader>
-
-            <CreateCourseForm
-              onClose={() => setOpenEdit(false)}
-              isEditing={true}
-              initialData={course}
-            />
-          </DialogContent>
-        </Dialog>
-
-        <Dialog open={openAdd} onOpenChange={setOpenAdd}>
-          <DialogContent className="flex flex-col max-w-2xl m-2">
-            <DialogHeader>
-              <DialogTitle className="text-center font-bold">
-                Agregar o eliminar personas
-              </DialogTitle>
-              <DialogDescription className="text-center"></DialogDescription>
-              <AddToCourseForm
-                initialData={course}
-                onClose={() => setOpenAdd(false)}
-              />
-            </DialogHeader>
-          </DialogContent>
-        </Dialog>
+      {/* Editar curso */}
+      <Dialog open={openEdit} onOpenChange={setOpenEdit}>
+        <FormDialogContent
+          icon={GraduationCap}
+          title="Editar curso"
+          description="Actualice los datos, fechas, duración o documento del curso."
+          className="sm:max-w-2xl"
+        >
+          <CreateCourseForm
+            onClose={() => setOpenEdit(false)}
+            isEditing
+            initialData={course}
+          />
+        </FormDialogContent>
       </Dialog>
 
+      {/* Participantes */}
+      <Dialog open={openAdd} onOpenChange={setOpenAdd}>
+        <FormDialogContent
+          icon={Users}
+          title="Participantes del curso"
+          description="Agregue o retire personas inscritas en este curso."
+          className="sm:max-w-2xl"
+        >
+          <AddToCourseForm
+            initialData={course}
+            onClose={() => setOpenAdd(false)}
+          />
+        </FormDialogContent>
+      </Dialog>
+
+      {/* Asistencia */}
       <Dialog open={openAttendance} onOpenChange={setOpenAttendance}>
-        <DialogContent className="flex flex-col max-w-2xl m-2">
-          <DialogHeader>
-            <DialogTitle className="text-center font-light">
-              Asistencia de personas
-            </DialogTitle>
-            <DialogDescription className="text-center"></DialogDescription>
-            <AddCourseAttendanceForm
-              initialData={course}
-              onClose={() => setOpenAttendance(false)}
-            />
-          </DialogHeader>
-        </DialogContent>
+        <FormDialogContent
+          icon={UserCheck}
+          title="Control de asistencia"
+          description="Marque la asistencia de los participantes inscritos."
+          className="sm:max-w-2xl"
+        >
+          <AddCourseAttendanceForm
+            initialData={course}
+            onClose={() => setOpenAttendance(false)}
+          />
+        </FormDialogContent>
       </Dialog>
 
-      <Dialog open={openStatus} onOpenChange={setOpenStatus}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="text-center">
-              ¿Seguro que desea finalizar el curso??
-            </DialogTitle>
-            <DialogDescription className="text-center p-2 mb-0 pb-0">
-              Esta acción es irreversible y estaría finalizando el curso
-              seleccionado.
-            </DialogDescription>
-          </DialogHeader>
+      {/* Confirmar eliminación */}
+      <ConfirmDeleteDialog
+        open={openDelete}
+        onOpenChange={setOpenDelete}
+        title="Eliminar curso"
+        entityName={course.name}
+        warning="Se eliminará por completo el curso seleccionado y sus registros asociados."
+        isPending={deleteCourse.isPending}
+        onConfirm={handleDelete}
+      />
 
-          <DialogFooter className="flex flex-col-reverse gap-2 md:gap-0">
-            <Button
-              className="bg-rose-400 hover:bg-white hover:text-black hover:border hover:border-black"
-              onClick={() => setOpenStatus(false)}
-              type="submit"
-            >
-              Cancelar
-            </Button>
+      {/* Confirmar finalización */}
+      <ConfirmActionDialog
+        open={openStatus}
+        onOpenChange={setOpenStatus}
+        tone="amber"
+        icon={Lock}
+        title="Finalizar curso"
+        entityName={course.name}
+        confirmLabel="Finalizar curso"
+        isPending={finishCourse.isPending}
+        onConfirm={handleCloseCourse}
+      >
+        El curso pasará a estado Cerrado y ya no admitirá cambios en
+        inscripciones ni asistencia.
+      </ConfirmActionDialog>
 
-            <Button
-              disabled={deleteCourse.isPending}
-              className="hover:bg-white hover:text-black hover:border hover:border-black transition-all"
-              onClick={() => handleCloseCourse()}
-            >
-              {deleteCourse.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <p>Confirmar</p>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Confirmar reapertura */}
+      <ConfirmActionDialog
+        open={openReopen}
+        onOpenChange={setOpenReopen}
+        tone="primary"
+        icon={LockOpen}
+        title="Reabrir curso"
+        entityName={course.name}
+        confirmLabel="Reabrir curso"
+        isPending={reopenCourse.isPending}
+        onConfirm={handleReopenCourse}
+      >
+        El curso volverá a estado Abierto y podrá editarse nuevamente.
+      </ConfirmActionDialog>
 
-      <Dialog open={openReopen} onOpenChange={setOpenReopen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="text-center">
-              ¿Seguro que desea reabrir el curso?
-            </DialogTitle>
-            <DialogDescription className="text-center p-2 mb-0 pb-0">
-              Esta acción cambiará el estatus del curso a{" "}
-              <span className="font-semibold text-green-400">ABIERTO</span>.
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter className="flex flex-col-reverse gap-2 md:gap-0">
-            <Button
-              className="bg-rose-400 hover:bg-white hover:text-black hover:border hover:border-black"
-              onClick={() => setOpenReopen(false)}
-              type="button"
-            >
-              Cancelar
-            </Button>
-
-            <Button
-              disabled={reopenCourse.isPending}
-              className="hover:bg-white hover:text-black hover:border hover:border-black transition-all"
-              onClick={() => handleReopenCourse()}
-            >
-              {reopenCourse.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <p>Confirmar</p>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
+      {/* Documento asociado */}
       {hasLibraryDocument && libraryDocumentEndpoint && (
         <PdfEndpointPreviewDialog
           open={openDocument}
@@ -435,7 +250,7 @@ const CourseDropdownActions = ({ course }: { course: Course }) => {
           endpoint={libraryDocumentEndpoint}
           fileName={`curso_${course.id}`}
           title="Documento asociado al curso"
-          description="Revisa el documento de la biblioteca digital asociado a este curso antes de descargarlo."
+          description="Revise el documento de la biblioteca digital asociado a este curso antes de descargarlo."
         />
       )}
     </>

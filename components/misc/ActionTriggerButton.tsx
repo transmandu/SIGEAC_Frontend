@@ -70,7 +70,9 @@ export const ActionTriggerButton = React.forwardRef<
   const inner = (nodes: React.ReactNode) => (
     <>
       {glow}
-      <span className="relative flex items-center justify-center">{nodes}</span>
+      <span className="relative flex items-center justify-center gap-2 [&>svg]:mr-0 [&>svg]:shrink-0">
+        {nodes}
+      </span>
     </>
   );
 

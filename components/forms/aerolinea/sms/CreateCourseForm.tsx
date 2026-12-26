@@ -1,31 +1,38 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
+import {
+  CalendarClock,
+  Check,
+  ChevronDown,
+  FileText,
+  GraduationCap,
+  Save,
+  Users,
+  X,
+} from "lucide-react";
+
+import { zodResolver } from "@/lib/zod-resolver";
+import { toCalendarPayload } from "@/lib/date";
+import { cn } from "@/lib/utils";
+import { Course } from "@/types";
+import { useCompanyStore } from "@/stores/CompanyStore";
+import {
+  useCreateCourse,
+  useUpdateCourse,
+} from "@/actions/general/cursos/actions";
+import { useGetSmsTrainingGroups } from "@/hooks/curso/useGetSmsTrainingGroups";
 import {
   Form,
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-
 import { Input } from "@/components/ui/input";
-import { zodResolver } from "@/lib/zod-resolver";
-import { useForm, useWatch } from "react-hook-form";
-import { z } from "zod";
-
-import {
-  useCreateCourse,
-  useUpdateCourse,
-} from "@/actions/general/cursos/actions";
-import { DatePickerField } from "@/components/ui/DatePickerField";
-import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { useCompanyStore } from "@/stores/CompanyStore";
-import { Course } from "@/types";
-import { parseCalendarDate, toCalendarPayload } from "@/lib/date";
-import { Check, ChevronsUpDown, Loader2, Users } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -46,8 +53,20 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useGetSmsTrainingGroups } from "@/hooks/curso/useGetSmsTrainingGroups";
-import { cn } from "@/lib/utils";
+import { DateField } from "@/components/misc/DateField";
+import { TimeField } from "@/components/misc/TimeField";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { FormDialogFooter } from "@/components/dialogs/shared/FormDialogContent";
+import {
+  PanelFieldLabel,
+  PanelSection,
+} from "@/components/forms/PanelSection";
+import {
+  fieldClass,
+  selectTriggerClass,
+  textareaClass,
+  triggerButtonClass,
+} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
 import FolderSelect from "@/components/library/FolderSelect";
 
 const COURSE_HOURS_BY_TYPE: Record<"RECURRENTE" | "INICIAL", number[]> = {
@@ -55,12 +74,57 @@ const COURSE_HOURS_BY_TYPE: Record<"RECURRENTE" | "INICIAL", number[]> = {
   RECURRENTE: [20, 8, 4],
 };
 
+const FormSchema = z
+  .object({
+    description: z.string().trim().min(1, "La descripción es obligatoria."),
+    course_type: z.string().min(1, "Seleccione el tipo de curso."),
+    instructor: z.string().optional(),
+    hours: z.coerce
+      .number({ error: "Seleccione las horas del curso." })
+      .int()
+      .min(1, { message: "Seleccione las horas del curso." }),
+    end_date: z.string().min(1, "Seleccione la fecha de finalización."),
+    start_date: z.string().min(1, "Seleccione la fecha de inicio."),
+    end_time: z.string().min(1, "Seleccione la hora de finalización."),
+    start_time: z.string().min(1, "Seleccione la hora de inicio."),
+    training_group_ids: z.array(z.number()).optional().default([]),
+    document: z
+      .instanceof(File)
+      .refine((file) => file.size <= 10 * 1024 * 1024, "Máximo 10 MB.")
+      .refine(
+        (file) => file.type === "application/pdf",
+        "Solo se permiten archivos PDF.",
+      )
+      .optional(),
+    library_folder_paths: z.array(z.string()).optional().default([]),
+  })
+  .refine(
+    (data) =>
+      (
+        COURSE_HOURS_BY_TYPE[
+          data.course_type as keyof typeof COURSE_HOURS_BY_TYPE
+        ] ?? []
+      ).includes(data.hours),
+    {
+      message: "Seleccione una duración válida para el tipo de curso.",
+      path: ["hours"],
+    },
+  )
+  .refine((data) => data.end_date >= data.start_date, {
+    message:
+      "La fecha de finalización debe ser igual o posterior a la fecha de inicio.",
+    path: ["end_date"],
+  });
+
+type FormSchemaType = z.infer<typeof FormSchema>;
+
 interface FormProps {
   onClose: (open: boolean) => void;
   initialData?: Course;
   isEditing?: boolean;
   selectedDate?: string;
 }
+
 export function CreateCourseForm({
   onClose,
   isEditing,
@@ -70,88 +134,33 @@ export function CreateCourseForm({
   const { selectedCompany, selectedStation } = useCompanyStore();
   const { createCourse } = useCreateCourse();
   const { updateCourse } = useUpdateCourse();
-
-  const FormSchema = z
-    .object({
-      description: z.string(),
-      course_type: z.string(),
-      instructor: z.string().optional(),
-      hours: z.coerce
-        .number({ error: "Seleccione las horas del curso" })
-        .int()
-        .min(1, { message: "Seleccione las horas del curso" }),
-      end_date: z
-        .date()
-        .refine((val) => !isNaN(val.getTime()), { message: "Fecha no válida" }),
-      start_date: z
-        .date()
-        .refine((val) => !isNaN(val.getTime()), { message: "Fecha no válida" }),
-      end_time: z.string(),
-      start_time: z.string(),
-      training_group_ids: z.array(z.number()).optional().default([]),
-      document: z
-        .instanceof(File)
-        .refine((file) => file.size <= 10 * 1024 * 1024, "Máximo 10MB")
-        .refine(
-          (file) => file.type === "application/pdf",
-          "Solo se permiten archivos PDF",
-        )
-        .optional(),
-      library_folder_paths: z.array(z.string()).optional().default([]),
-    })
-    .refine(
-      (data) =>
-        (
-          COURSE_HOURS_BY_TYPE[
-            data.course_type as keyof typeof COURSE_HOURS_BY_TYPE
-          ] ?? []
-        ).includes(data.hours),
-      {
-        message: "Seleccione una duración válida para el tipo de curso",
-        path: ["hours"],
-      },
-    )
-    .refine((data) => data.end_date >= data.start_date, {
-      message:
-        "La fecha de fin debe ser igual o posterior a la fecha de inicio",
-      path: ["end_date"], // Esto hace que el error se muestre en el campo end_date
-    });
-
-  type FormSchemaType = z.infer<typeof FormSchema>;
+  const [groupsOpen, setGroupsOpen] = useState(false);
 
   const form = useForm<FormSchemaType>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
       course_type: initialData?.course_type || "",
-      description: initialData?.description,
-      instructor: initialData?.instructor,
+      description: initialData?.description ?? "",
+      instructor: initialData?.instructor ?? "",
       hours: initialData?.hours,
-
-      // Son fechas de calendario: se leen sin convertir de zona. El antiguo
-      // addDays(+1) compensaba la medianoche UTC al mostrarlas, pero dejaba la
-      // fecha corrida un día al enviarla sin tocarla.
       start_date: initialData?.start_date
-        ? parseCalendarDate(initialData.start_date)
+        ? (toCalendarPayload(initialData.start_date) ?? "")
         : selectedDate
-          ? parseCalendarDate(selectedDate)
-          : undefined,
-
+          ? selectedDate.slice(0, 10)
+          : "",
       end_date: initialData?.end_date
-        ? parseCalendarDate(initialData.end_date)
-        : undefined,
-
+        ? (toCalendarPayload(initialData.end_date) ?? "")
+        : "",
       start_time: initialData
         ? initialData.start_time
         : selectedDate
-          ? selectedDate.split(" ")[1]
-          : undefined,
-
+          ? selectedDate.split(" ")[1] ?? ""
+          : "",
       end_time: initialData
         ? initialData.end_time
         : selectedDate
-          ? selectedDate.split(" ")[1]
-          : undefined,
-
+          ? selectedDate.split(" ")[1] ?? ""
+          : "",
       training_group_ids: [],
       library_folder_paths: initialData?.library_folder_paths ?? [],
     },
@@ -165,6 +174,11 @@ export function CreateCourseForm({
   const selectedHours = useWatch({
     control: form.control,
     name: "hours",
+  });
+
+  const selectedStartDate = useWatch({
+    control: form.control,
+    name: "start_date",
   });
 
   const hourOptions = selectedCourseType
@@ -192,6 +206,29 @@ export function CreateCourseForm({
     name: "document",
   });
 
+  const pruneIncompatibleGroups = (
+    nextType: string,
+    nextHours: number | undefined,
+  ) => {
+    if (!trainingGroups || !nextHours) return;
+    const currentIds = form.getValues("training_group_ids") ?? [];
+    if (currentIds.length === 0) return;
+
+    const validIds = currentIds.filter((id) => {
+      const group = trainingGroups.find((g) => g.id === id);
+      if (!group) return false;
+      const required =
+        nextType === "RECURRENTE"
+          ? (group.recurrent_total_hours ?? 0)
+          : (group.initial_total_hours ?? 0);
+      return required <= nextHours;
+    });
+
+    if (validIds.length !== currentIds.length) {
+      form.setValue("training_group_ids", validIds, { shouldDirty: true });
+    }
+  };
+
   const toggleTrainingGroup = (groupId: number) => {
     const current = form.getValues("training_group_ids") ?? [];
     form.setValue(
@@ -203,40 +240,39 @@ export function CreateCourseForm({
     );
   };
 
+  const isSubmitting = createCourse.isPending || updateCourse.isPending;
+
   const onSubmit = async (data: FormSchemaType) => {
-    // Se envían como "yyyy-MM-dd" (fecha de calendario), no como instante: el
-    // toISOString() de un Date local puede caer en el día siguiente.
-    const start_date = toCalendarPayload(data.start_date);
-    const end_date = toCalendarPayload(data.end_date);
+    const start_date = data.start_date;
+    const end_date = data.end_date;
 
-    if (!start_date || !end_date) return;
+    if (!start_date || !end_date || !selectedCompany?.slug) return;
 
-    if (initialData && isEditing) {
-      const value = {
-        id: initialData.id,
-        company: selectedCompany!.slug,
-        data: {
-          description: data.description,
-          instructor: data.instructor,
-          hours: data.hours,
-          start_date,
-          end_date,
-          start_time: data.start_time,
-          end_time: data.end_time,
-          course_type: data.course_type,
-          document: data.document,
-          library_folder_paths: data.library_folder_paths,
-        },
-      };
-      updateCourse.mutateAsync(value);
-    } else {
-      try {
+    try {
+      if (initialData && isEditing) {
+        await updateCourse.mutateAsync({
+          id: initialData.id,
+          company: selectedCompany.slug,
+          data: {
+            description: data.description,
+            instructor: data.instructor?.trim() || undefined,
+            hours: data.hours,
+            start_date,
+            end_date,
+            start_time: data.start_time,
+            end_time: data.end_time,
+            course_type: data.course_type,
+            document: data.document,
+            library_folder_paths: data.library_folder_paths,
+          },
+        });
+      } else {
         await createCourse.mutateAsync({
-          company: selectedCompany!.slug,
+          company: selectedCompany.slug,
           location_id: selectedStation!,
           course: {
             description: data.description,
-            instructor: data.instructor,
+            instructor: data.instructor?.trim() || undefined,
             hours: data.hours,
             start_date,
             end_date,
@@ -248,36 +284,35 @@ export function CreateCourseForm({
             library_folder_paths: data.library_folder_paths,
           },
         });
-      } catch (error) {
-        console.error("Error al crear el curso:", error);
       }
+      onClose(false);
+    } catch {
+      // El toast de error ya lo muestra la mutación; mantenemos el diálogo abierto.
     }
-    onClose(false);
   };
 
   return (
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="flex flex-col space-y-3"
+        className="flex flex-col gap-4"
       >
-        <FormLabel className="text-lg text-center">Formulario Curso</FormLabel>
-
-        <div className="flex flex-col gap-2 items-center justify-center  ">
-          <div className="flex  justify-center items-center w-full gap-10">
+        <PanelSection
+          icon={GraduationCap}
+          title="Datos del curso"
+          compact
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField
               control={form.control}
               name="course_type"
               render={({ field }) => (
-                <FormItem className="w-full" data-tour="cursos-create-tipo">
-                  <FormLabel>Tipo de Curso</FormLabel>
+                <FormItem data-tour="cursos-create-tipo">
+                  <PanelFieldLabel>Tipo de curso *</PanelFieldLabel>
                   <Select
                     value={field.value || undefined}
                     onValueChange={(value) => {
                       field.onChange(value);
-
-                      // Al cambiar de tipo, una duración que ya no aplica se
-                      // limpia para que el usuario elija una de las nuevas.
                       const currentHours = form.getValues("hours");
                       const allowed =
                         COURSE_HOURS_BY_TYPE[
@@ -288,155 +323,49 @@ export function CreateCourseForm({
                         form.setValue("hours", undefined as unknown as number, {
                           shouldValidate: true,
                         });
+                        pruneIncompatibleGroups(value, undefined);
+                      } else {
+                        pruneIncompatibleGroups(value, currentHours);
                       }
                     }}
                   >
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Seleccionar Curso" />
+                      <SelectTrigger className={selectTriggerClass}>
+                        <SelectValue placeholder="Seleccione el tipo" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="RECURRENTE">RECURRENTE</SelectItem>
-                      <SelectItem value="INICIAL">INICIAL</SelectItem>
+                      <SelectItem value="INICIAL">Inicial</SelectItem>
+                      <SelectItem value="RECURRENTE">Recurrente</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
-          </div>
 
-          <div
-            className="flex w-full justify-center items-center gap-10"
-            data-tour="cursos-create-fechas"
-          >
-            <FormField
-              control={form.control}
-              name="start_date"
-              render={({ field }) => (
-                <FormItem className="flex flex-col mt-2.5 w-full">
-                  <DatePickerField
-                    label="Fecha de Inicio"
-                    value={field.value}
-                    setValue={(d) => field.onChange(d)}
-                    required
-                  />
-                  <FormMessage className="text-xs" />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="start_time"
-              render={({ field }) => (
-                <FormItem className="w-full">
-                  <FormLabel>Hora de Inicio</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="time"
-                      {...field}
-                      onChange={(e) => {
-                        if (
-                          e.target.value.match(
-                            /^([01]?[0-9]|2[0-3]):[0-5][0-9]$/,
-                          )
-                        ) {
-                          field.onChange(e.target.value);
-                        }
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <div
-            className="flex  justify-center items-center w-full gap-10"
-            data-tour="cursos-create-fin"
-          >
-            <FormField
-              control={form.control}
-              name="end_date"
-              render={({ field }) => (
-                <FormItem className="flex flex-col mt-2.5 w-full">
-                  <DatePickerField
-                    label="Fecha de Finalización"
-                    value={field.value}
-                    setValue={(d) => field.onChange(d)}
-                    required
-                  />
-                  <FormMessage className="text-xs" />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="end_time"
-              render={({ field }) => (
-                <FormItem className="w-full">
-                  <FormLabel>Hora Final</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="time"
-                      {...field}
-                      onChange={(e) => {
-                        if (
-                          e.target.value.match(
-                            /^([01]?[0-9]|2[0-3]):[0-5][0-9]$/,
-                          )
-                        ) {
-                          field.onChange(e.target.value);
-                        }
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <FormField
-            control={form.control}
-            name="description"
-            render={({ field }) => (
-              <FormItem
-                className="w-full"
-                data-tour="cursos-create-descripcion"
-              >
-                <FormLabel>Descripcion</FormLabel>
-                <FormControl>
-                  <Textarea placeholder="" {...field} />
-                </FormControl>
-                <FormMessage className="text-xs" />
-              </FormItem>
-            )}
-          />
-
-          <div className="flex justify-center items-center w-full gap-10">
             <FormField
               control={form.control}
               name="hours"
               render={({ field }) => (
-                <FormItem className="w-full" data-tour="cursos-create-horas">
-                  <FormLabel>Horas del Curso</FormLabel>
+                <FormItem data-tour="cursos-create-horas">
+                  <PanelFieldLabel>Duración *</PanelFieldLabel>
                   <Select
                     value={field.value ? String(field.value) : undefined}
-                    onValueChange={(value) => field.onChange(Number(value))}
+                    onValueChange={(value) => {
+                      const numeric = Number(value);
+                      field.onChange(numeric);
+                      pruneIncompatibleGroups(selectedCourseType, numeric);
+                    }}
                     disabled={hourOptions.length === 0}
                   >
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className={selectTriggerClass}>
                         <SelectValue
                           placeholder={
                             selectedCourseType
-                              ? "Seleccionar horas"
-                              : "Seleccione el tipo de curso"
+                              ? "Seleccione las horas"
+                              : "Elija primero el tipo"
                           }
                         />
                       </SelectTrigger>
@@ -444,12 +373,12 @@ export function CreateCourseForm({
                     <SelectContent>
                       {hourOptions.map((hours) => (
                         <SelectItem key={hours} value={String(hours)}>
-                          {hours} H
+                          {hours} horas
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <FormMessage className="text-xs" />
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -459,54 +388,190 @@ export function CreateCourseForm({
               name="instructor"
               render={({ field }) => (
                 <FormItem
-                  className="w-full"
+                  className="sm:col-span-2"
                   data-tour="cursos-create-instructor"
                 >
-                  <FormLabel>Instructor</FormLabel>
+                  <PanelFieldLabel>Instructor</PanelFieldLabel>
                   <FormControl>
-                    <Input placeholder="" {...field} />
+                    <Input
+                      placeholder="Nombre del instructor (opcional)"
+                      className={fieldClass}
+                      {...field}
+                    />
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem
+                  className="sm:col-span-2"
+                  data-tour="cursos-create-descripcion"
+                >
+                  <PanelFieldLabel>Descripción *</PanelFieldLabel>
+                  <FormControl>
+                    <Textarea
+                      rows={3}
+                      placeholder="Describa el objetivo o contenido del curso"
+                      className={textareaClass}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
                 </FormItem>
               )}
             />
           </div>
+        </PanelSection>
 
-          {!isEditing && (
+        <PanelSection
+          icon={CalendarClock}
+          title="Programación"
+          compact
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="start_date"
+              render={({ field }) => (
+                <FormItem data-tour="cursos-create-fechas">
+                  <PanelFieldLabel>Fecha de inicio *</PanelFieldLabel>
+                  <FormControl>
+                    <DateField
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="start_time"
+              render={({ field }) => (
+                <FormItem>
+                  <PanelFieldLabel>Hora de inicio *</PanelFieldLabel>
+                  <FormControl>
+                    <TimeField
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="end_date"
+              render={({ field }) => (
+                <FormItem data-tour="cursos-create-fin">
+                  <PanelFieldLabel>Fecha de finalización *</PanelFieldLabel>
+                  <FormControl>
+                    <DateField
+                      value={field.value}
+                      onChange={field.onChange}
+                      min={selectedStartDate || undefined}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="end_time"
+              render={({ field }) => (
+                <FormItem>
+                  <PanelFieldLabel>Hora de finalización *</PanelFieldLabel>
+                  <FormControl>
+                    <TimeField
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </PanelSection>
+
+        {!isEditing && (
+          <PanelSection
+            icon={Users}
+            title="Inscripción por grupos"
+            hint="Opcional"
+            compact
+          >
             <FormField
               control={form.control}
               name="training_group_ids"
               render={({ field }) => (
-                <FormItem className="w-full" data-tour="cursos-create-grupos">
-                  <FormLabel>Participantes por grupo</FormLabel>
-                  <Popover>
+                <FormItem data-tour="cursos-create-grupos">
+                  <PanelFieldLabel preventClick>
+                    Grupos de capacitación
+                  </PanelFieldLabel>
+                  <Popover
+                    modal
+                    open={groupsOpen}
+                    onOpenChange={setGroupsOpen}
+                  >
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button
+                        <button
                           type="button"
-                          variant="outline"
                           role="combobox"
+                          aria-controls="course-training-groups-list"
+                          aria-expanded={groupsOpen}
                           disabled={isLoadingTrainingGroups}
-                          className="w-full justify-between font-normal"
+                          className={cn(
+                            triggerButtonClass,
+                            "inline-flex w-full items-center justify-between gap-2 text-left",
+                            selectedTrainingGroups.length === 0 &&
+                              "text-muted-foreground",
+                          )}
                         >
-                          {selectedTrainingGroups.length > 0
-                            ? `${selectedTrainingGroups.length} grupo(s) seleccionado(s)`
-                            : isLoadingTrainingGroups
-                              ? "Cargando grupos..."
-                              : "Seleccionar grupos"}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
+                          <span className="min-w-0 flex-1 truncate">
+                            {selectedTrainingGroups.length > 0
+                              ? `${selectedTrainingGroups.length} ${
+                                  selectedTrainingGroups.length === 1
+                                    ? "grupo seleccionado"
+                                    : "grupos seleccionados"
+                                }`
+                              : isLoadingTrainingGroups
+                                ? "Cargando grupos…"
+                                : "Seleccione grupos"}
+                          </span>
+                          <ChevronDown
+                            className={cn(
+                              "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                              groupsOpen && "rotate-180 text-primary",
+                            )}
+                          />
+                        </button>
                       </FormControl>
                     </PopoverTrigger>
                     <PopoverContent
-                      className="w-(--radix-popover-trigger-width) p-0"
-                      align="start"
+                      align="center"
+                      collisionPadding={12}
+                      className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 p-0 shadow-lg dark:border-slate-700/60"
                     >
                       <Command>
-                        <CommandInput placeholder="Buscar grupo..." />
-                        <CommandList>
+                        <CommandInput placeholder="Buscar grupo…" />
+                        <CommandList id="course-training-groups-list">
                           <CommandEmpty>
-                            No hay grupos de capacitación.
+                            No hay grupos de capacitación disponibles.
                           </CommandEmpty>
                           <CommandGroup>
                             {trainingGroups?.map((group) => {
@@ -534,19 +599,18 @@ export function CreateCourseForm({
                                 >
                                   <Check
                                     className={cn(
-                                      "mr-2 h-4 w-4",
+                                      "mr-2 h-4 w-4 shrink-0",
                                       isSelected ? "opacity-100" : "opacity-0",
                                     )}
                                   />
-                                  <div className="flex flex-col">
-                                    <span>{group.name}</span>
-                                    <span className="text-xs text-muted-foreground">
-                                      {group.pattern?.name ?? "Sin patrón"} ·{" "}
-                                      {requiredHours}h requeridas
+                                  <div className="flex min-w-0 flex-col">
+                                    <span className="truncate font-medium">
+                                      {group.name}
                                     </span>
                                     <span className="text-xs text-muted-foreground">
+                                      {group.pattern?.name ?? "Sin patrón"} ·{" "}
+                                      {requiredHours} h requeridas ·{" "}
                                       {group.active_employees_count} empleado(s)
-                                      activo(s)
                                       {exceedsCourse
                                         ? " · supera las horas del curso"
                                         : ""}
@@ -566,10 +630,23 @@ export function CreateCourseForm({
                       {selectedTrainingGroups.map((group) => (
                         <span
                           key={group.id}
-                          className="inline-flex items-center gap-1 rounded-full border bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-muted/50 py-1 pr-1.5 pl-2 text-xs font-medium text-foreground"
                         >
-                          <Users className="h-3 w-3" />
-                          {group.name} ({group.active_employees_count})
+                          <Users className="size-3 shrink-0 text-muted-foreground" />
+                          <span>
+                            {group.name}{" "}
+                            <span className="text-muted-foreground tabular-nums">
+                              ({group.active_employees_count})
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleTrainingGroup(group.id)}
+                            aria-label={`Quitar ${group.name}`}
+                            className="inline-flex size-4 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          >
+                            <X className="size-3" />
+                          </button>
                         </span>
                       ))}
                     </div>
@@ -580,46 +657,47 @@ export function CreateCourseForm({
                     cargos incluidos en los grupos seleccionados. Los duplicados
                     se descartan.
                   </p>
-                  <FormMessage className="text-xs" />
+                  <FormMessage />
                 </FormItem>
               )}
             />
-          )}
+          </PanelSection>
+        )}
 
+        <PanelSection
+          icon={FileText}
+          title="Documento asociado"
+          hint="Opcional · PDF hasta 10 MB"
+          compact
+        >
           <div
-            className="flex w-full flex-col gap-4"
+            className="flex flex-col gap-4"
             data-tour="cursos-create-document"
           >
             <FormField
               control={form.control}
               name="document"
               render={({ field }) => (
-                <FormItem className="w-full">
-                  <FormLabel>Documento PDF</FormLabel>
-                  <div className="flex flex-col gap-2">
-                    {field.value && (
-                      <div>
-                        <p className="text-sm text-gray-500">
-                          Archivo seleccionado:
-                        </p>
-                        <p className="font-semibold text-sm">
-                          {(field.value as File).name}
-                        </p>
-                      </div>
-                    )}
-                    <FormControl>
-                      <Input
-                        type="file"
-                        accept="application/pdf"
-                        onChange={(e) => field.onChange(e.target.files?.[0])}
-                      />
-                    </FormControl>
-                    <p className="text-xs text-muted-foreground">
-                      Se guardará en la biblioteca con el nombre del tipo de
-                      curso, su duración y la fecha de inicio.
+                <FormItem>
+                  <PanelFieldLabel>Documento PDF</PanelFieldLabel>
+                  <FormControl>
+                    <Input
+                      type="file"
+                      accept="application/pdf"
+                      className={cn(fieldClass, "pt-2")}
+                      onChange={(e) => field.onChange(e.target.files?.[0])}
+                    />
+                  </FormControl>
+                  {field.value && (
+                    <p className="text-xs font-medium text-foreground">
+                      Archivo seleccionado: {(field.value as File).name}
                     </p>
-                  </div>
-                  <FormMessage className="text-xs" />
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    Se guardará en la biblioteca digital con el tipo de curso,
+                    su duración y la fecha de inicio.
+                  </p>
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -629,8 +707,10 @@ export function CreateCourseForm({
                 control={form.control}
                 name="library_folder_paths"
                 render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel>Carpetas en Librería</FormLabel>
+                  <FormItem>
+                    <PanelFieldLabel preventClick>
+                      Carpetas en Biblioteca Digital
+                    </PanelFieldLabel>
                     <FolderSelect
                       company={selectedCompany?.slug}
                       value={field.value ?? []}
@@ -646,23 +726,33 @@ export function CreateCourseForm({
               />
             )}
           </div>
-        </div>
+        </PanelSection>
 
-        <div className="flex justify-between items-center gap-x-4">
-          <Separator className="flex-1" />
-          <p className="text-muted-foreground">SIGEAC</p>
-          <Separator className="flex-1" />
-        </div>
-        <Button
-          disabled={createCourse.isPending}
-          data-tour="cursos-create-submit"
-        >
-          {createCourse.isPending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            "Enviar"
-          )}
-        </Button>
+        <FormDialogFooter className="-mx-4 sm:-mx-6">
+          <DialogButton
+            tone="cancel"
+            disabled={isSubmitting}
+            onClick={() => onClose(false)}
+          >
+            Cancelar
+          </DialogButton>
+          <DialogButton
+            type="submit"
+            tone="primary"
+            icon={
+              isEditing ? (
+                <Save className="h-4 w-4" />
+              ) : (
+                <GraduationCap className="h-4 w-4" />
+              )
+            }
+            busy={isSubmitting}
+            className="min-w-35"
+            data-tour="cursos-create-submit"
+          >
+            {isEditing ? "Guardar cambios" : "Crear curso"}
+          </DialogButton>
+        </FormDialogFooter>
       </form>
     </Form>
   );

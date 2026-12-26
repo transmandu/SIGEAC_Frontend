@@ -6,12 +6,7 @@ import { useTheme } from "next-themes";
 import {
   ArrowLeft,
   Download,
-  FileSpreadsheet,
-  FileText,
-  FileVideo,
-  Folder,
   Frown,
-  Image as ImageIcon,
   Loader2,
   Lock,
   ShieldCheck,
@@ -26,20 +21,10 @@ import {
   isVideoExtension,
   normalizeExtension,
 } from "@/lib/Library/preview";
-import libraryService, {
-  FolderNode,
-  SharedFolderContent,
-} from "@/lib/libraryService";
+import libraryService, { SharedFolderContent } from "@/lib/libraryService";
 import { notifyError } from "@/lib/notify-error";
-
-function findNode(nodes: FolderNode[], path: string): FolderNode | null {
-  for (const node of nodes) {
-    if (node.path === path) return node;
-    const found = findNode(node.children, path);
-    if (found) return found;
-  }
-  return null;
-}
+import { SharedFolderTree, findNode } from "./_components/SharedFolderTree";
+import { SharedFolderFileList } from "./_components/SharedFolderFileList";
 
 /** Carpeta compartida por enlace: se recorre y se leen sus documentos, sin cuenta. */
 export default function PublicSharedFolderPage() {
@@ -220,15 +205,6 @@ export default function PublicSharedFolderPage() {
           .replace(/^ › /, "")
       : "";
 
-  const docIconFor = (ext?: string | null) => {
-    const clean = normalizeExtension(ext);
-    if (isVideoExtension(clean)) return FileVideo;
-    if (isImageExtension(clean)) return ImageIcon;
-    if (clean === "xls" || clean === "xlsx" || clean === "ods")
-      return FileSpreadsheet;
-    return FileText;
-  };
-
   return (
     <div
       className="flex h-[calc(100dvh-3.5rem)] w-full flex-col overflow-hidden bg-background text-foreground select-text"
@@ -337,97 +313,21 @@ export default function PublicSharedFolderPage() {
         ) : (
           <div className="h-full overflow-y-auto overscroll-contain p-3 sm:p-6">
             <div className="mx-auto max-w-4xl space-y-5">
-              <div className="flex items-center gap-2.5">
-                {content && currentPath !== content.root_path && (
-                  <button
-                    type="button"
-                    onClick={goUp}
-                    aria-label="Subir un nivel"
-                    className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-accent"
-                  >
-                    <ArrowLeft className="size-4" />
-                  </button>
-                )}
-                <p className="min-w-0 text-xs text-muted-foreground wrap-anywhere sm:text-sm">
-                  {breadcrumb}
-                </p>
-              </div>
+              <SharedFolderTree
+                breadcrumb={breadcrumb}
+                canGoUp={!!content && currentPath !== content.root_path}
+                onGoUp={goUp}
+                subfolders={subfolders}
+                onSelectFolder={setCurrentPath}
+              />
 
-              {subfolders.length > 0 && (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
-                  {subfolders.map((folder) => (
-                    <button
-                      key={folder.id}
-                      type="button"
-                      onClick={() => setCurrentPath(folder.path)}
-                      className="flex min-h-12 items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3 text-left shadow-xs transition-colors hover:border-emerald-500/50 hover:bg-accent/50 active:bg-accent"
-                    >
-                      <Folder className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                      <span className="truncate text-sm font-semibold text-foreground">
-                        {folder.name}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {documents.length > 0 ? (
-                <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-                  {documents.map((doc) => {
-                    const ext = normalizeExtension(doc.file_type);
-                    const previewable = canPreviewInBrowser(ext);
-                    const Icon = docIconFor(ext);
-
-                    return (
-                      <button
-                        key={doc.id}
-                        type="button"
-                        onClick={() =>
-                          openDocument(doc.id, doc.title, doc.file_type)
-                        }
-                        disabled={opening === doc.id}
-                        className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-accent/50 active:bg-accent disabled:opacity-60 sm:px-4"
-                      >
-                        <Icon className="size-5 shrink-0 text-muted-foreground" />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-foreground">
-                            {doc.title}
-                          </p>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                            {ext && (
-                              <span className="rounded bg-muted px-1.5 py-0.5 font-medium uppercase tracking-wide text-foreground/80">
-                                {ext}
-                              </span>
-                            )}
-                            {doc.version && (
-                              <span className="tabular-nums text-muted-foreground">
-                                {doc.version}
-                              </span>
-                            )}
-                            {!previewable && !content?.read_only && (
-                              <span className="text-emerald-600 dark:text-emerald-400">
-                                Toca para descargar
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {opening === doc.id ? (
-                          <Loader2 className="size-4 shrink-0 animate-spin text-emerald-600 dark:text-emerald-400" />
-                        ) : !previewable && !content?.read_only ? (
-                          <Download className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                subfolders.length === 0 && (
-                  <p className="py-16 text-center text-sm text-muted-foreground">
-                    No hay documentos en esta carpeta
-                  </p>
-                )
-              )}
+              <SharedFolderFileList
+                documents={documents}
+                hasSubfolders={subfolders.length > 0}
+                readOnly={!!content?.read_only}
+                openingId={opening}
+                onOpenDocument={openDocument}
+              />
             </div>
           </div>
         )}

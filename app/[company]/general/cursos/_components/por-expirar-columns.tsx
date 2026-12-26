@@ -1,54 +1,56 @@
 "use client";
 
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
-import { dateFormat } from "@/lib/utils";
-import { SMSTrainingExpiring } from "@/hooks/sms/useGetSMSTrainingExpiring";
-import { type AppColumnDef } from "@/lib/table";
-import { TrainingStatusBadge } from "@/components/sms/TrainingStatusBadge";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AlertTriangle } from "lucide-react";
+
+import { ParticipantAvatar } from "@/app/[company]/general/cursos/_components/ParticipantAvatar";
+import { TagBadge } from "@/components/misc/TagBadge";
+import {
+  DataTableColumnHeader,
+  dateRangeFilterFn,
+  exactOptionFilterFn,
+} from "@/components/tables/DataTableHeader";
+import { SMSTrainingExpiring } from "@/hooks/sms/useGetSMSTrainingExpiring";
+import { trainingStatusLabelEs, trainingStatusTone } from "@/lib/cursos/statuses";
+import { formatCalendarDate } from "@/lib/date";
 import { fullName } from "@/lib/person-name";
+import { type AppColumnDef } from "@/lib/table";
 
-function fullNameOf(row: SMSTrainingExpiring): string {
-  return `${fullName(row.employee)}`.trim();
-}
-
-function daysLeftOf(row: SMSTrainingExpiring): number | null {
-  return row.days_left;
-}
+const TRAINING_STATUS_OPTIONS = [
+  { label: "Próximo a vencer", value: "PROXIMO_A_VENCER" },
+  { label: "Vencido", value: "VENCIDO" },
+  { label: "Válido", value: "VALIDO" },
+  { label: "Pendiente", value: "PENDIENTE" },
+];
 
 export const columns: AppColumnDef<SMSTrainingExpiring>[] = [
   {
-    accessorFn: (row) => fullNameOf(row),
+    accessorFn: (row) => fullName(row.employee),
     id: "employee_name",
     header: ({ column }) => (
-      <DataTableColumnHeader filter column={column} title="Empleado" />
+      <DataTableColumnHeader
+        filter
+        column={column}
+        title="Empleado"
+        align="left"
+      />
     ),
-    meta: { title: "Empleado" },
-    cell: ({ row }) => (
-      <div className="flex items-center gap-3">
-        <Avatar className="h-10 w-10 border border-blue-200 shadow-xs shrink-0">
-          <AvatarImage
-            src={row.original.employee?.photo_url ?? ""}
-            alt="Avatar"
-            className="object-cover"
-          />
-          <AvatarFallback className="bg-blue-500 text-white font-bold text-xs">
-            {row.original.employee?.first_name?.[0]}
-            {row.original.employee?.last_name?.[0]}
-          </AvatarFallback>
-        </Avatar>
-        <div className="flex flex-col items-start">
-          <span className="font-semibold text-sm uppercase text-foreground leading-tight">
-            {fullNameOf(row.original) || "N/A"}
-          </span>
-          <span className="select-none text-[10px] font-mono text-blue-600 dark:text-blue-400 font-bold bg-blue-50 dark:bg-blue-950/40 px-1.5 py-0.5 rounded-sm w-fit mt-1 border border-blue-200 dark:border-blue-900/30">
-            {row.original.employee_dni}
-          </span>
+    meta: { title: "Empleado", mobileTitle: true },
+    cell: ({ row }) => {
+      const name = fullName(row.original.employee);
+      return (
+        <div className="flex w-full items-center gap-3">
+          <ParticipantAvatar employee={row.original.employee ?? {}} />
+          <div className="flex min-w-0 flex-col items-start">
+            <span className="truncate text-sm font-semibold leading-tight text-slate-700 dark:text-slate-200">
+              {name || "—"}
+            </span>
+            <span className="mt-0.5 font-mono text-xs tabular-nums text-muted-foreground">
+              {row.original.employee_dni || "—"}
+            </span>
+          </div>
         </div>
-      </div>
-    ),
+      );
+    },
   },
   {
     accessorFn: (row) => row.course?.name ?? "",
@@ -62,64 +64,70 @@ export const columns: AppColumnDef<SMSTrainingExpiring>[] = [
     ),
     meta: { title: "Curso / Capacitación" },
     cell: ({ row }) => (
-      <div className="text-center">
+      <span className="text-center text-sm text-slate-600 dark:text-slate-300">
         {row.original.course?.name ?? "Sin curso asignado"}
-      </div>
+      </span>
     ),
   },
   {
     accessorKey: "expiration",
+    filterFn: dateRangeFilterFn,
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Fecha de expiración" />
+      <DataTableColumnHeader
+        dateRangeFilter
+        column={column}
+        title="Fecha de expiración"
+      />
     ),
     meta: { title: "Fecha de expiración" },
     cell: ({ row }) => (
-      <div className="text-center">
+      <span className="text-center text-sm tabular-nums text-slate-600 dark:text-slate-300">
         {row.original.expiration
-          ? dateFormat(row.original.expiration, "dd/MM/yyyy")
-          : "N/A"}
-      </div>
+          ? formatCalendarDate(row.original.expiration, "short")
+          : "—"}
+      </span>
     ),
   },
   {
-    accessorFn: (row) => daysLeftOf(row) ?? Infinity,
+    accessorFn: (row) => row.days_left ?? Infinity,
     id: "days_left",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Días restantes" />
     ),
     meta: { title: "Días restantes" },
     cell: ({ row }) => {
-      const days = daysLeftOf(row.original);
-      const isUrgent = days !== null && days <= 10;
+      const days = row.original.days_left;
+      if (days === null || days === undefined) {
+        return <span className="text-sm text-muted-foreground">—</span>;
+      }
 
+      const tone = days <= 0 ? "rose" : days <= 10 ? "amber" : "slate";
       return (
-        <div className="flex justify-center">
-          {days === null ? (
-            <span className="text-muted-foreground">N/A</span>
-          ) : (
-            <Badge
-              variant={isUrgent ? "destructive" : "outline"}
-              className={isUrgent ? "gap-1" : undefined}
-            >
-              {isUrgent && <AlertTriangle className="h-3 w-3" />}
-              {days} {days === 1 ? "día" : "días"}
-            </Badge>
-          )}
-        </div>
+        <TagBadge
+          tone={tone}
+          icon={days <= 10 ? AlertTriangle : undefined}
+          className="tabular-nums"
+        >
+          {days} {Math.abs(days) === 1 ? "día" : "días"}
+        </TagBadge>
       );
     },
-    sortDescFirst: true,
   },
   {
     accessorKey: "status",
+    filterFn: exactOptionFilterFn,
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Estado" />
+      <DataTableColumnHeader
+        column={column}
+        title="Estado"
+        filterOptions={TRAINING_STATUS_OPTIONS}
+      />
     ),
     meta: { title: "Estado" },
     cell: ({ row }) => (
-      <div className="flex justify-center">
-        <TrainingStatusBadge status={row.original.status} />
-      </div>
+      <TagBadge tone={trainingStatusTone(row.original.status)}>
+        {trainingStatusLabelEs(row.original.status)}
+      </TagBadge>
     ),
   },
 ];

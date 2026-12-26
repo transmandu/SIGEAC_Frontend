@@ -13,7 +13,7 @@ const fetchCoursesByDepartment = async (
 
 export const useGetCoursesByDeparment = (company?: string) => {
   return useQuery<Course[]>({
-    queryKey: ["department-courses"],
+    queryKey: ["department-courses", company],
     queryFn: () => fetchCoursesByDepartment(company),
     staleTime: 1000 * 60 * 5,
     enabled: !!company,

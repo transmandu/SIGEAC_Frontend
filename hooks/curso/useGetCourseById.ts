@@ -27,9 +27,9 @@ export const useGetCourseById = ({
     company: company,
   };
   return useQuery<Course>({
-    queryKey: ["course-by-id", id],
+    queryKey: ["course-by-id", company, id],
     queryFn: () => fetchCoursesById(value),
     staleTime: 1000 * 60 * 5,
-    enabled: !!company,
+    enabled: !!company && !!id,
   });
 };

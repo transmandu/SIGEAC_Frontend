@@ -1,5 +1,4 @@
 import axiosInstance from "@/lib/axios";
-import { useCompanyStore } from "@/stores/CompanyStore";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { notifyError } from "@/lib/notify-error";
@@ -59,13 +58,19 @@ export const useCreateCourse = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["department-courses"] });
-      toast.success("¡Creado!", {
-        description: ` El Curso ha sido creado correctamente.`,
+      queryClient.invalidateQueries({ queryKey: ["course-stats"] });
+      queryClient.invalidateQueries({
+        queryKey: ["courses-by-status-date-range"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["sms-training-expiring"] });
+      queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
+      queryClient.invalidateQueries({ queryKey: ["sms-courses-list"] });
+      toast.success("Curso creado", {
+        description: "El curso ha sido creado correctamente.",
       });
     },
     onError: (error) => {
       notifyError(error, { action: "crear el curso" });
-      console.log(error);
     },
   });
   return {
@@ -87,12 +92,25 @@ export const useDeleteCourse = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["department-courses"] });
-      toast.success("¡Eliminado!", {
-        description: `¡El curso ha sido eliminado correctamente!`,
+      queryClient.invalidateQueries({ queryKey: ["course-by-id"] });
+      queryClient.invalidateQueries({ queryKey: ["course-stats"] });
+      queryClient.invalidateQueries({
+        queryKey: ["courses-by-status-date-range"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["sms-training-expiring"] });
+      queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
+      queryClient.invalidateQueries({ queryKey: ["sms-courses-list"] });
+      queryClient.invalidateQueries({ queryKey: ["sms-training"] });
+      queryClient.invalidateQueries({
+        queryKey: ["employee-training-profile"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["sms-certificates"] });
+      toast.success("Curso eliminado", {
+        description: "El curso ha sido eliminado correctamente.",
       });
     },
     onError: (e) => {
-      notifyError(e, { action: "eliminar un curso" });
+      notifyError(e, { action: "eliminar el curso" });
     },
   });
 
@@ -108,14 +126,20 @@ export const useFinishCourse = () => {
       await axiosInstance.patch(`/general/${company}/finish-course/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["finish-course"] });
       queryClient.invalidateQueries({ queryKey: ["department-courses"] });
-      toast.success("Finalizado!", {
-        description: `¡El curso ha sido finalizado correctamente!`,
+      queryClient.invalidateQueries({ queryKey: ["course-by-id"] });
+      queryClient.invalidateQueries({ queryKey: ["course-stats"] });
+      queryClient.invalidateQueries({
+        queryKey: ["courses-by-status-date-range"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["sms-training-expiring"] });
+      queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
+      toast.success("Curso finalizado", {
+        description: "El curso ha sido finalizado correctamente.",
       });
     },
     onError: (e) => {
-      notifyError(e, { action: "finalizar un curso" });
+      notifyError(e, { action: "finalizar el curso" });
     },
   });
 
@@ -132,8 +156,15 @@ export const useReopenCourse = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["department-courses"] });
-      toast.success("¡Reabierto!", {
-        description: `¡El curso ha sido reabierto correctamente!`,
+      queryClient.invalidateQueries({ queryKey: ["course-by-id"] });
+      queryClient.invalidateQueries({ queryKey: ["course-stats"] });
+      queryClient.invalidateQueries({
+        queryKey: ["courses-by-status-date-range"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["sms-training-expiring"] });
+      queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
+      toast.success("Curso reabierto", {
+        description: "El curso ha sido reabierto correctamente.",
       });
     },
     onError: (error) => {
@@ -188,13 +219,19 @@ export const useUpdateCourse = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["department-courses"] });
-      toast.success("¡Creado!", {
-        description: ` El curso ha sido actulizado correctamente`,
+      queryClient.invalidateQueries({ queryKey: ["course-by-id"] });
+      queryClient.invalidateQueries({ queryKey: ["course-stats"] });
+      queryClient.invalidateQueries({
+        queryKey: ["courses-by-status-date-range"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
+      queryClient.invalidateQueries({ queryKey: ["sms-courses-list"] });
+      toast.success("Curso actualizado", {
+        description: "El curso ha sido actualizado correctamente.",
       });
     },
     onError: (error) => {
       notifyError(error, { action: "actualizar el curso" });
-      console.log(error);
     },
   });
   return {
@@ -202,39 +239,46 @@ export const useUpdateCourse = () => {
   };
 };
 
-export const useUpdateCourseCalendar = () => {
-  const { selectedCompany } = useCompanyStore();
-  const queryClient = useQueryClient();
+interface UpdateCourseCalendarData {
+  company: string;
+  id: string;
+  data: {
+    start_date: string;
+    end_date: string;
+    start_time: string;
+    end_time: string;
+  };
+}
 
-  const updateCourseMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      if (data.status === "CERRADO") {
-        throw new Error(
-          "No se puede actualizar el calendario de un curso cerrado.",
-        );
-      }
+export const useUpdateCourseCalendar = () => {
+  const queryClient = useQueryClient();
+  const updateMutation = useMutation({
+    mutationFn: async ({ company, id, data }: UpdateCourseCalendarData) => {
       const response = await axiosInstance.patch(
-        `/general/${selectedCompany?.slug}/update-course-calendar/${id}`,
+        `/general/${company}/update-course-calendar/${id}`,
         data,
       );
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["course-calendar"] });
-      toast.success("¡Actualizado!", {
-        description: `El curso se ha sido actualizada correctamente.`,
+      queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
+      queryClient.invalidateQueries({ queryKey: ["department-courses"] });
+      queryClient.invalidateQueries({ queryKey: ["course-by-id"] });
+      queryClient.invalidateQueries({ queryKey: ["course-stats"] });
+      queryClient.invalidateQueries({
+        queryKey: ["courses-by-status-date-range"],
+      });
+      toast.success("Curso reprogramado", {
+        description: "Las fechas del curso se actualizaron correctamente.",
       });
     },
     onError: (error) => {
-      // El bloqueo por curso cerrado se lanza aquí mismo como un Error plano:
-      // notifyError muestra su texto, que ya viene redactado para el usuario.
-      notifyError(error, { action: "actualizar el curso" });
-      console.log(error);
+      notifyError(error, { action: "reprogramar el curso" });
     },
   });
 
   return {
-    updateCourseCalendar: updateCourseMutation,
+    updateCourseCalendar: updateMutation,
   };
 };
 
@@ -248,7 +292,7 @@ export const useCreateCourseExam = () => {
     }: {
       company: string;
       course_id: string;
-      data: { name: string; description: string; exam_date: Date };
+      data: { name: string; description: string; exam_date: string | Date };
     }) => {
       await axiosInstance.post(
         `/general/${company}/course/${course_id}/create-exam`,
@@ -257,13 +301,13 @@ export const useCreateCourseExam = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course-exams"] });
-      toast.success("¡Examen Creado!", {
-        description: `El examen ha sido creado correctamente.`,
+      queryClient.invalidateQueries({ queryKey: ["course-exam-documents"] });
+      toast.success("Examen creado", {
+        description: "El examen ha sido creado correctamente.",
       });
     },
     onError: (error) => {
       notifyError(error, { action: "crear el examen" });
-      console.log(error);
     },
   });
   return {
@@ -280,16 +324,16 @@ export const useDeleteCourseExam = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course-exams"] });
       queryClient.invalidateQueries({ queryKey: ["course-exam-attendance"] });
+      queryClient.invalidateQueries({ queryKey: ["course-exam-documents"] });
       queryClient.invalidateQueries({
         queryKey: ["employee-training-profile"],
       });
-      toast.success("¡Eliminado!", {
-        description: `El examen ha sido eliminado correctamente.`,
+      toast.success("Examen eliminado", {
+        description: "El examen ha sido eliminado correctamente.",
       });
     },
     onError: (error) => {
       notifyError(error, { action: "eliminar el examen" });
-      console.log(error);
     },
   });
   return {
@@ -357,16 +401,19 @@ export const useUpdateCourseExamResult = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course-exam-attendance"] });
+      queryClient.invalidateQueries({ queryKey: ["course-exam-documents"] });
       queryClient.invalidateQueries({
         queryKey: ["sms-course-attendance-list"],
       });
-      toast.success("¡Guardado!", {
-        description: `El resultado se ha guardado correctamente.`,
+      queryClient.invalidateQueries({
+        queryKey: ["employee-training-profile"],
+      });
+      toast.success("Resultado guardado", {
+        description: "El resultado se ha guardado correctamente.",
       });
     },
     onError: (error) => {
       notifyError(error, { action: "guardar el resultado" });
-      console.log(error);
     },
   });
   return {

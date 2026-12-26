@@ -2,21 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CalendarClock,
-  CheckCircle2,
-  ChevronRight,
-  CopyCheck,
-  FileText,
-  FileUp,
-  Folder,
-  FolderUp,
-  Loader2,
-  Plus,
-  Tags,
-  UploadCloud,
-  X,
-} from "lucide-react";
+import { FileText, FileUp, FolderUp, Plus, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -28,8 +14,6 @@ import axiosInstance from "@/lib/axios";
 import { describeApiError } from "@/lib/api-error";
 import libraryService, { FolderNode } from "@/lib/libraryService";
 import { notifyError } from "@/lib/notify-error";
-import { fileKindOf } from "@/lib/Library/document-info";
-import { extensionOf } from "@/lib/Library/preview";
 import {
   ACCEPTED_MIME_TYPES,
   ALLOWED_EXTENSIONS,
@@ -41,7 +25,6 @@ import {
 } from "@/lib/Library/upload-rules";
 import {
   extractDirectoryInputFiles,
-  extractDroppedEntries,
   MAX_BATCH_FILES,
   type DroppedFileEntry,
 } from "@/lib/Library/folder-drop";
@@ -53,113 +36,27 @@ import { useTourContext } from "@/components/tour/TourProvider";
 import { bibliotecaUploadSteps } from "@/components/tour/steps/general/biblioteca/biblioteca-upload";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
 import { ArticleFormShell } from "@/components/forms/mantenimiento/almacen/articulos/ArticleFormShell";
-import { fieldClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
-import { OptionCombobox } from "@/components/forms/general/OptionCombobox";
-import {
-  PanelSection,
-  PanelStaticLabel,
-  SwitchRow,
-} from "@/components/forms/PanelSection";
-import { DateField } from "@/components/misc/DateField";
+import { PanelSection } from "@/components/forms/PanelSection";
 import { FilePickerField } from "@/components/misc/FilePickerField";
-import { TagBadge } from "@/components/misc/TagBadge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-
-interface UploadModalProps {
-  company: string;
-  isOpen: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
-  /** Se llama cuando la subida creó carpetas nuevas en un departamento. */
-  onFoldersChanged?: (departmentId: number) => Promise<void> | void;
-  departmentId: number | null;
-  folders: FolderNode[];
-  /** Carpeta que se está viendo: es el destino por defecto ("" = raíz). */
-  currentFolderPath?: string;
-  /** Archivo suelto soltado sobre el panel (compatibilidad). */
-  initialFile?: File | null;
-  /** Uno o varios archivos soltados sobre el panel (compatibilidad). */
-  initialFiles?: File[];
-  /** Archivos con su ruta relativa de subcarpeta (soporta subida de carpetas). */
-  initialEntries?: DroppedFileEntry[];
-  /** Subcarpetas vacías dentro de una carpeta soltada. */
-  initialEmptyFolders?: string[];
-}
-
-interface UploadItem {
-  id: string;
-  file: File;
-  /** Subcarpeta relativa a crear/reutilizar bajo `folderPath` (ej. "Capacitacion/Videos"). */
-  relativeFolder: string;
-  title: string;
-  titleTouched: boolean;
-  versionLabel: string;
-  chosenDepartmentId: string | null;
-  categoryId: string;
-  creatingCategory: boolean;
-  newCategoryName: string;
-  folderPath: string;
-  hasExpiry: boolean;
-  expirationDate: string;
-  status: "pending" | "uploading" | "done" | "error";
-  progress: number;
-  error?: string;
-}
-
-const ROOT = "/";
-
-/** Nombre base del archivo sin extensión, acotado al máximo del título. */
-const titleFromFile = (candidate?: File | null): string => {
-  if (!candidate) return "";
-  const base = candidate.name.replace(/\.[^/.]+$/, "").trim();
-  return (base || candidate.name.trim()).slice(0, 255);
-};
-
-const formatFileSize = (bytes: number): string =>
-  bytes >= 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-
-const makeItem = (
-  file: File,
-  index: number,
-  defaultFolder: string,
-  relativeFolder = "",
-): UploadItem => ({
-  id: `${file.name}-${file.size}-${file.lastModified}-${index}-${Math.random().toString(36).slice(2, 7)}`,
-  file,
-  relativeFolder,
-  title: titleFromFile(file),
-  titleTouched: false,
-  versionLabel: "",
-  chosenDepartmentId: null,
-  categoryId: "",
-  creatingCategory: false,
-  newCategoryName: "",
-  folderPath: defaultFolder || ROOT,
-  hasExpiry: false,
-  expirationDate: "",
-  status: "pending",
-  progress: 0,
-});
-
-const flattenFolders = (
-  nodes: FolderNode[],
-  prefix = "",
-): { id: string; label: string }[] =>
-  nodes.flatMap((node) => [
-    { id: node.path, label: `${prefix}${node.name}` },
-    ...flattenFolders(node.children, `${prefix}${node.name} / `),
-  ]);
+import {
+  DIRECTORY_INPUT_PROPS,
+  ROOT,
+  flattenFolders,
+  makeItem,
+  titleFromFile,
+  type UploadItem,
+  type UploadModalProps,
+} from "./_components/upload/upload-types";
+import { UploadItemFields } from "./_components/upload/UploadItemFields";
+import { UploadBatchList } from "./_components/upload/UploadBatchList";
 
 export default function UploadModal({
   company,
@@ -231,11 +128,6 @@ export default function UploadModal({
     </Dialog>
   );
 }
-
-const DIRECTORY_INPUT_PROPS = {
-  webkitdirectory: "",
-  directory: "",
-} as React.InputHTMLAttributes<HTMLInputElement>;
 
 function UploadForm({
   company,
@@ -717,234 +609,18 @@ function UploadForm({
       ? `Guardar ${pendingItems.length} ${pendingItems.length === 1 ? "documento" : "documentos"}`
       : "Guardar documento";
 
-  const renderItemFields = (item: UploadItem, inAccordion: boolean) => {
-    const locked = saving || item.status === "done";
-    const selectedDept = item.chosenDepartmentId ?? defaultDepartmentId;
-    const hasCategory = item.creatingCategory
-      ? item.newCategoryName.trim() !== ""
-      : item.categoryId !== "";
-
-    return (
-      <div className="space-y-4">
-        <PanelSection icon={FileText} title="Datos del documento" compact>
-          <div className="space-y-4">
-            <div
-              data-tour={!inAccordion ? "biblioteca-upload-name" : undefined}
-            >
-              <PanelStaticLabel>Nombre del documento *</PanelStaticLabel>
-              <Input
-                value={item.title}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  patchItem(item.id, {
-                    title: value,
-                    titleTouched: value.trim() !== "",
-                  });
-                }}
-                placeholder="Ej. Manual de mantenimiento 2026"
-                maxLength={255}
-                disabled={locked}
-                className={fieldClass}
-              />
-            </div>
-
-            <div
-              data-tour={!inAccordion ? "biblioteca-upload-version" : undefined}
-            >
-              <PanelStaticLabel>Etiqueta de versión</PanelStaticLabel>
-              <Input
-                value={item.versionLabel}
-                onChange={(event) =>
-                  patchItem(item.id, { versionLabel: event.target.value })
-                }
-                placeholder="Ej. Rev A, Borrador, Final"
-                maxLength={100}
-                disabled={locked}
-                className={fieldClass}
-              />
-            </div>
-          </div>
-        </PanelSection>
-
-        <PanelSection
-          icon={Tags}
-          title="Clasificación"
-          compact
-          action={
-            inAccordion && !locked && hasCategory ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => applyClassificationToOthers(item)}
-                className="h-7 gap-1 px-2 text-xs text-primary hover:text-primary"
-              >
-                <CopyCheck className="size-3.5" />
-                Aplicar a todos
-              </Button>
-            ) : undefined
-          }
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div
-              data-tour={!inAccordion ? "biblioteca-upload-depto" : undefined}
-            >
-              <PanelStaticLabel>Departamento *</PanelStaticLabel>
-              <OptionCombobox
-                value={selectedDept}
-                onChange={(val) =>
-                  patchItem(item.id, { chosenDepartmentId: val })
-                }
-                options={departmentOptions}
-                placeholder="Seleccione..."
-                loading={departmentsQuery.isPending}
-                disabled={departmentLocked || locked}
-              />
-            </div>
-
-            <div
-              data-tour={
-                !inAccordion ? "biblioteca-upload-categoria" : undefined
-              }
-            >
-              <PanelStaticLabel>Categoría *</PanelStaticLabel>
-              {item.creatingCategory ? (
-                <div className="space-y-1.5">
-                  <Input
-                    value={item.newCategoryName}
-                    onChange={(event) =>
-                      patchItem(item.id, {
-                        newCategoryName: event.target.value,
-                      })
-                    }
-                    placeholder="Nombre de la categoría"
-                    maxLength={100}
-                    autoFocus
-                    disabled={locked}
-                    className={fieldClass}
-                  />
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    disabled={locked}
-                    className="h-auto p-0 text-[13px]"
-                    onClick={() =>
-                      patchItem(item.id, { creatingCategory: false })
-                    }
-                  >
-                    Elegir una existente
-                  </Button>
-                </div>
-              ) : (
-                <OptionCombobox
-                  value={item.categoryId}
-                  onChange={(val) => patchItem(item.id, { categoryId: val })}
-                  options={categoryOptions}
-                  placeholder="Seleccione..."
-                  searchPlaceholder="Buscar categoría..."
-                  loading={categoriesQuery.isPending}
-                  createLabel="Nueva categoría"
-                  onCreate={() =>
-                    patchItem(item.id, { creatingCategory: true })
-                  }
-                  disabled={locked}
-                />
-              )}
-            </div>
-          </div>
-
-          {(folders.length > 0 || item.relativeFolder !== "") && (
-            <div
-              className="mt-4 space-y-2"
-              data-tour={!inAccordion ? "biblioteca-upload-carpeta" : undefined}
-            >
-              {folders.length > 0 && (
-                <div>
-                  <PanelStaticLabel>
-                    {item.relativeFolder ? "Carpeta base" : "Carpeta destino"}
-                  </PanelStaticLabel>
-                  <OptionCombobox
-                    value={item.folderPath}
-                    onChange={(val) => patchItem(item.id, { folderPath: val })}
-                    options={folderOptions}
-                    searchPlaceholder="Buscar carpeta..."
-                    disabled={locked}
-                  />
-                </div>
-              )}
-
-              {item.relativeFolder !== "" && (
-                <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs">
-                  <div className="flex min-w-0 items-center gap-2 text-slate-700 dark:text-slate-300">
-                    <Folder className="size-3.5 shrink-0 text-primary" />
-                    <span className="truncate">
-                      Subcarpeta:{" "}
-                      <span className="font-medium">
-                        {item.relativeFolder.replace(/\//g, " / ")}
-                      </span>
-                    </span>
-                  </div>
-                  {!locked && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            patchItem(item.id, { relativeFolder: "" })
-                          }
-                          aria-label="Quitar subcarpeta automática"
-                          className="grid size-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
-                        >
-                          <X className="size-3.5" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        Guardar directo en la carpeta base sin subcarpeta
-                      </TooltipContent>
-                    </Tooltip>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </PanelSection>
-
-        <PanelSection icon={CalendarClock} title="Vigencia" compact>
-          <div
-            className="space-y-4"
-            data-tour={!inAccordion ? "biblioteca-upload-vigencia" : undefined}
-          >
-            <SwitchRow
-              id={`library-upload-expiry-${item.id}`}
-              checked={item.hasExpiry}
-              onCheckedChange={(checked) =>
-                patchItem(item.id, {
-                  hasExpiry: checked,
-                  expirationDate: checked ? item.expirationDate : "",
-                })
-              }
-              label="El documento vence"
-              description="Si no vence, queda registrado como permanente."
-              disabled={locked}
-            />
-
-            {item.hasExpiry && (
-              <div>
-                <PanelStaticLabel>Fecha de vencimiento *</PanelStaticLabel>
-                <DateField
-                  value={item.expirationDate}
-                  onChange={(val) =>
-                    patchItem(item.id, { expirationDate: val })
-                  }
-                  disabled={locked}
-                />
-              </div>
-            )}
-          </div>
-        </PanelSection>
-      </div>
-    );
+  const sharedFieldProps = {
+    saving,
+    defaultDepartmentId,
+    departmentLocked,
+    departmentOptions,
+    departmentsPending: departmentsQuery.isPending,
+    categoryOptions,
+    categoriesPending: categoriesQuery.isPending,
+    foldersCount: folders.length,
+    folderOptions,
+    onPatch: patchItem,
+    onApplyClassificationToOthers: applyClassificationToOthers,
   };
 
   return (
@@ -991,182 +667,17 @@ function UploadForm({
         />
 
         {isMulti ? (
-          <PanelSection
-            icon={FileUp}
-            title={`Archivos a subir (${items.length})`}
-            flush
-            action={
-              <div className="flex items-center gap-1">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={saving}
-                      aria-label="Subir carpeta"
-                      onClick={() => addFolderInputRef.current?.click()}
-                      className="h-7 gap-1 px-2 text-xs text-primary hover:text-primary"
-                    >
-                      <FolderUp className="size-3.5" />
-                      <span className="max-sm:hidden">Subir carpeta</span>
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent className="sm:hidden">
-                    Subir carpeta
-                  </TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={saving}
-                      aria-label="Agregar más archivos"
-                      onClick={() => addMoreInputRef.current?.click()}
-                      className="h-7 gap-1 px-2 text-xs text-primary hover:text-primary"
-                    >
-                      <Plus className="size-3.5" />
-                      <span className="max-sm:hidden">Agregar más</span>
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent className="sm:hidden">
-                    Agregar más archivos
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-            }
-          >
-            <div
-              data-tour="biblioteca-upload-dropzone"
-              className="divide-y divide-border/60"
-              onDragOver={(e) => {
-                if (!saving && e.dataTransfer.types.includes("Files")) {
-                  e.preventDefault();
-                }
-              }}
-              onDrop={async (e) => {
-                if (saving || !e.dataTransfer.types.includes("Files")) return;
-                e.preventDefault();
-                const extracted = await extractDroppedEntries(e.dataTransfer);
-                appendEntries(
-                  extracted.files,
-                  extracted.emptyFolders,
-                  extracted.truncated,
-                );
-              }}
-            >
-              {items.map((item) => {
-                const ext = extensionOf(item.file.name);
-                const kind = fileKindOf(ext);
-                const KindIcon = kind.icon;
-                const open = effectiveExpandedId === item.id;
-                const valid = isItemValid(item);
-                const locked = saving || item.status === "done";
-
-                return (
-                  <div key={item.id}>
-                    <div className="flex items-center gap-2 px-3 py-2.5 transition-colors hover:bg-muted/30">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedId(open ? "" : item.id)}
-                        aria-expanded={open}
-                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none"
-                      >
-                        <ChevronRight
-                          className={cn(
-                            "size-4 shrink-0 text-muted-foreground transition-transform duration-150",
-                            open && "rotate-90 text-primary",
-                          )}
-                        />
-                        <div
-                          className={cn(
-                            "grid size-8 shrink-0 place-items-center rounded-lg",
-                            kind.iconClass,
-                          )}
-                        >
-                          <KindIcon className="size-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            {item.title.trim() || item.file.name}
-                          </p>
-                          <p className="truncate text-xs text-muted-foreground">
-                            {item.file.name} · {formatFileSize(item.file.size)}
-                            {item.relativeFolder
-                              ? ` · ${item.relativeFolder.replace(/\//g, " / ")}`
-                              : ""}
-                          </p>
-                        </div>
-                      </button>
-
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {item.status === "done" ? (
-                          <TagBadge tone="emerald">
-                            <CheckCircle2 className="mr-1 size-3" />
-                            Subido
-                          </TagBadge>
-                        ) : item.status === "uploading" ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-primary tabular-nums">
-                            <Loader2 className="size-3.5 animate-spin" />
-                            {item.progress >= 100
-                              ? "Procesando..."
-                              : `${item.progress} %`}
-                          </span>
-                        ) : item.status === "error" ? (
-                          <TagBadge tone="rose">Error</TagBadge>
-                        ) : valid ? (
-                          <TagBadge tone="emerald">Listo</TagBadge>
-                        ) : (
-                          <TagBadge tone="amber">Faltan datos</TagBadge>
-                        )}
-
-                        {!locked && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <button
-                                type="button"
-                                onClick={() => removeItem(item.id)}
-                                aria-label={`Quitar ${item.file.name}`}
-                                className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                              >
-                                <X className="size-4" />
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent>Quitar archivo</TooltipContent>
-                          </Tooltip>
-                        )}
-                      </div>
-                    </div>
-
-                    {item.status === "uploading" && (
-                      <div className="px-4 pb-2">
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                          <div
-                            className="h-full bg-primary transition-all duration-150"
-                            style={{ width: `${item.progress}%` }}
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {item.status === "error" && item.error && (
-                      <p className="px-4 pb-2 text-xs text-destructive">
-                        {item.error}
-                      </p>
-                    )}
-
-                    {open && (
-                      <div className="border-t border-border/60 bg-muted/20 p-3 sm:p-4">
-                        {renderItemFields(item, true)}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </PanelSection>
+          <UploadBatchList
+            items={items}
+            effectiveExpandedId={effectiveExpandedId}
+            onToggleExpand={setExpandedId}
+            onOpenFolderPicker={() => addFolderInputRef.current?.click()}
+            onOpenFilesPicker={() => addMoreInputRef.current?.click()}
+            onDropEntries={appendEntries}
+            isItemValid={isItemValid}
+            onRemoveItem={removeItem}
+            {...sharedFieldProps}
+          />
         ) : (
           <>
             <PanelSection
@@ -1266,7 +777,11 @@ function UploadForm({
             </PanelSection>
 
             {singleItem ? (
-              renderItemFields(singleItem, false)
+              <UploadItemFields
+                item={singleItem}
+                inAccordion={false}
+                {...sharedFieldProps}
+              />
             ) : (
               <PanelSection icon={FileText} title="Datos del documento" compact>
                 <p className="text-sm text-muted-foreground">

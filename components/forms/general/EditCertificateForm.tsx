@@ -1,50 +1,26 @@
 "use client";
 
-import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import {
-  useGetSMSCoursesList,
-  useGetEmployeesList,
-} from "@/hooks/sms/useGetCertificates";
-import { useUpdateSMSCertificate } from "@/actions/sms/certificates/actions";
-import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Loader2, FileCheck, User, Check, ChevronsUpDown } from "lucide-react";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { cn } from "@/lib/utils";
-import { CertificateColumn } from "@/app/[company]/sms/(employees)/certificados/columns";
-import { formatCalendarDate } from "@/lib/date";
-import { notifyError } from "@/lib/notify-error";
-import { lastFirstName } from "@/lib/person-name";
+import { FileCheck, GraduationCap, Save, X } from "lucide-react";
 
-interface EditFormValues {
-  course_id: string;
-  completion_date: string;
-  document: FileList | null;
-  employee_dni: string;
-}
+import { useUpdateSMSCertificate } from "@/actions/sms/certificates/actions";
+import { type CertificateColumn } from "@/app/[company]/general/cursos/certificados/columns";
+import { FormDialogFooter } from "@/components/dialogs/shared/FormDialogContent";
+import {
+  PanelSection,
+  PanelStaticLabel,
+} from "@/components/forms/PanelSection";
+import { CourseCombobox } from "@/components/forms/general/cursos/_components/CourseCombobox";
+import { CourseEmployeeCombobox } from "@/components/forms/general/cursos/_components/CourseEmployeeCombobox";
+import { DateField } from "@/components/misc/DateField";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { useCanManageCourses } from "@/hooks/helpers/useCanManageCourses";
+import {
+  useGetEmployeesList,
+  useGetSMSCoursesList,
+} from "@/hooks/sms/useGetCertificates";
+import { cn } from "@/lib/utils";
 
 interface EditCertificateFormProps {
   onClose: () => void;
@@ -57,7 +33,7 @@ const EditCertificateForm = ({
 }: EditCertificateFormProps) => {
   const params = useParams();
   const companySlug = params.company as string;
-  const { user } = useAuth();
+  const canManage = useCanManageCourses();
 
   const { data: courses, isLoading: isLoadingCourses } =
     useGetSMSCoursesList(companySlug);
@@ -68,36 +44,29 @@ const EditCertificateForm = ({
 
   const isDataLoading = isLoadingCourses || isLoadingEmployees;
 
-  const [fileName, setFileName] = useState<string | null>("Archivo actual");
-  const [openPopover, setOpenPopover] = useState(false);
-
-  const isManagement = user?.roles?.some((role) =>
-    ["JEFE_SMS", "ANALISTA_SMS", "SUPERUSER"].includes(role.name.toUpperCase()),
+  const [selectedDni, setSelectedDni] = useState(
+    certificate.employee?.dni || "",
   );
-
-  const { register, handleSubmit, setValue, control } = useForm<EditFormValues>(
-    {
-      defaultValues: {
-        course_id: (certificate.course as any)?.id?.toString() || "",
-        completion_date: certificate.completion_date || "",
-        document: null,
-        employee_dni: certificate.employee?.dni || "",
-      },
-    },
+  const [selectedCourseId, setSelectedCourseId] = useState(
+    certificate.course?.id?.toString() || "",
   );
+  const [completionDate, setCompletionDate] = useState(
+    certificate.completion_date?.slice(0, 10) || "",
+  );
+  const [replacementFile, setReplacementFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const selectedDni = useWatch({ control, name: "employee_dni" });
-  const selectedCourseId = useWatch({ control, name: "course_id" });
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedCourseId || !completionDate || !selectedDni) return;
 
-  const onSubmit = async (data: EditFormValues) => {
     const formData = new FormData();
-    formData.append("_method", "PUT");
-    formData.append("course_id", data.course_id);
-    formData.append("completion_date", data.completion_date);
-    formData.append("employee_dni", data.employee_dni);
+    formData.append("course_id", selectedCourseId);
+    formData.append("completion_date", completionDate);
+    formData.append("employee_dni", selectedDni);
 
-    if (data.document && data.document.length > 0) {
-      formData.append("document", data.document[0]);
+    if (replacementFile) {
+      formData.append("document", replacementFile);
     }
 
     try {
@@ -106,181 +75,125 @@ const EditCertificateForm = ({
         id: certificate.id,
         data: formData,
       });
-
       onClose();
-    } catch (error) {
-      console.error(error);
-      notifyError(error, { action: "actualizar" });
+    } catch {
+      // El error ya se notifica en useUpdateSMSCertificate.
     }
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-2">
-      {/* Selector de Empleado */}
-      {isManagement && (
-        <div className="grid gap-2 p-3 border rounded-lg bg-accent/20">
-          <Label className="flex items-center gap-2 font-semibold text-xs uppercase text-muted-foreground">
-            <User className="w-3 h-3" /> Empleado
-          </Label>
-          <Popover open={openPopover} onOpenChange={setOpenPopover}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                role="combobox"
-                className="w-full justify-between bg-background text-left font-normal"
-                disabled={isDataLoading}
-              >
-                {isDataLoading
-                  ? "Cargando empleados..."
-                  : selectedDni
-                    ? employees?.find((e: any) => e.dni === selectedDni)
-                      ? lastFirstName(
-                          employees.find((e: any) => e.dni === selectedDni),
-                        )
-                      : "Seleccionar empleado..."
-                    : "Seleccionar empleado..."}
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-(--radix-popover-trigger-width) p-0">
-              <Command>
-                <CommandInput placeholder="Buscar por DNI o nombre..." />
-                <CommandList>
-                  <CommandEmpty>No hay resultados.</CommandEmpty>
-                  <CommandGroup>
-                    {employees?.map((emp: any) => (
-                      <CommandItem
-                        key={emp.dni}
-                        value={`${lastFirstName(emp)} ${emp.dni}`}
-                        onSelect={() => {
-                          setValue("employee_dni", emp.dni);
-                          setOpenPopover(false);
-                        }}
-                      >
-                        <Check
-                          className={cn(
-                            "mr-2 h-4 w-4",
-                            selectedDni === emp.dni
-                              ? "opacity-100"
-                              : "opacity-0",
-                          )}
-                        />
-                        <div className="flex flex-col">
-                          <span>{lastFirstName(emp)}</span>
-                          <span className="text-[10px] text-muted-foreground">
-                            {emp.dni}
-                          </span>
-                        </div>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
-        </div>
-      )}
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <PanelSection icon={GraduationCap} title="Datos del certificado" compact>
+        <div className="space-y-4">
+          {canManage && (
+            <div className="space-y-1.5">
+              <PanelStaticLabel>Empleado *</PanelStaticLabel>
+              <CourseEmployeeCombobox
+                value={selectedDni}
+                onChange={setSelectedDni}
+                employees={employees}
+                loading={isDataLoading}
+              />
+            </div>
+          )}
 
-      {/* Selector de Curso con Fecha Detallada */}
-      <div className="grid gap-2">
-        <Label>Curso / Capacitación</Label>
-        <Select
-          onValueChange={(v) => setValue("course_id", v)}
-          defaultValue={selectedCourseId}
-          disabled={isDataLoading}
-        >
-          <SelectTrigger>
-            <SelectValue
-              placeholder={
-                isDataLoading ? "Cargando cursos..." : "Seleccione el curso"
-              }
+          <div className="space-y-1.5">
+            <PanelStaticLabel>Curso / Capacitación *</PanelStaticLabel>
+            <CourseCombobox
+              value={selectedCourseId}
+              onChange={setSelectedCourseId}
+              courses={courses}
+              loading={isDataLoading}
+              placeholder="Seleccione el curso"
             />
-          </SelectTrigger>
-          <SelectContent>
-            {courses?.map((c: any) => (
-              <SelectItem key={c.id} value={c.id.toString()}>
-                <div className="flex items-center justify-between w-full gap-4">
-                  <span>{c.name}</span>
-                  <span className="text-[11px] italic text-muted-foreground ml-auto">
-                    {formatCalendarDate(c.start_date, "date", "")}
-                  </span>
-                </div>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="grid gap-2">
-        <Label htmlFor="completion_date">Fecha de Finalización</Label>
-        <Input
-          type="date"
-          id="completion_date"
-          {...register("completion_date", {
-            required: "La fecha es obligatoria",
-          })}
-        />
-      </div>
-
-      <div className="grid gap-2">
-        <Label className="text-blue-600 font-bold text-[10px] uppercase tracking-wider">
-          ¿Desea reemplazar el archivo?
-        </Label>
-        <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed rounded-lg cursor-pointer bg-background hover:bg-accent/30 transition-colors border-slate-300">
-          <div className="flex flex-col items-center justify-center text-center px-2">
-            <FileCheck
-              className={cn(
-                "w-6 h-6 mb-1",
-                fileName !== "Archivo actual"
-                  ? "text-green-500"
-                  : "text-muted-foreground",
-              )}
-            />
-            <p className="text-[11px] font-medium truncate max-w-62.5">
-              {fileName}
-            </p>
           </div>
-          <input
-            type="file"
-            className="hidden"
-            accept=".pdf,.jpg,.jpeg,.png,.webp"
-            {...register("document", {
-              onChange: (e) =>
-                setFileName(e.target.files[0]?.name || "Archivo actual"),
-            })}
-          />
-        </label>
-      </div>
 
-      <div className="flex justify-end gap-3 pt-4 border-t">
-        <Button
-          variant="outline"
-          type="button"
+          <div className="space-y-1.5">
+            <PanelStaticLabel>Fecha de carga *</PanelStaticLabel>
+            <DateField
+              value={completionDate}
+              onChange={setCompletionDate}
+              clearable={false}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <PanelStaticLabel>
+              Reemplazar archivo (opcional)
+            </PanelStaticLabel>
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className={cn(
+                "flex h-24 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 text-center transition-colors",
+                replacementFile
+                  ? "border-emerald-500/50 bg-emerald-500/5"
+                  : "border-slate-300 bg-background hover:border-primary/40 hover:bg-muted/30 dark:border-slate-700",
+              )}
+            >
+              {replacementFile ? (
+                <div className="flex w-full flex-col items-center gap-1.5">
+                  <FileCheck className="size-6 text-emerald-600 dark:text-emerald-400" />
+                  <div className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-background px-2.5 py-0.5 text-xs font-medium text-foreground">
+                    <span className="truncate">{replacementFile.name}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setReplacementFile(null);
+                        if (fileInputRef.current) {
+                          fileInputRef.current.value = "";
+                        }
+                      }}
+                      aria-label="Conservar archivo actual"
+                      className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <FileCheck className="mb-1 size-6 text-muted-foreground" />
+                  <p className="max-w-full truncate text-xs font-medium text-muted-foreground">
+                    Se conserva el archivo actual (haga clic para reemplazar)
+                  </p>
+                </>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                className="hidden"
+                accept=".pdf,.jpg,.jpeg,.png,.webp"
+                onChange={(e) =>
+                  setReplacementFile(e.target.files?.[0] ?? null)
+                }
+              />
+            </div>
+          </div>
+        </div>
+      </PanelSection>
+
+      <FormDialogFooter className="-mx-4 sm:-mx-6">
+        <DialogButton
+          tone="cancel"
           onClick={onClose}
           disabled={isPending || isDataLoading}
         >
           Cancelar
-        </Button>
-        <Button
+        </DialogButton>
+        <DialogButton
           type="submit"
-          disabled={isPending || isDataLoading}
-          className="min-w-35"
+          tone="primary"
+          icon={<Save className="size-4" />}
+          busy={isPending}
+          disabled={
+            isDataLoading || !selectedCourseId || !completionDate || !selectedDni
+          }
+          className="min-w-36"
         >
-          {isDataLoading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Cargando datos...
-            </>
-          ) : isPending ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Actualizando...
-            </>
-          ) : (
-            "Guardar Cambios"
-          )}
-        </Button>
-      </div>
+          Guardar cambios
+        </DialogButton>
+      </FormDialogFooter>
     </form>
   );
 };

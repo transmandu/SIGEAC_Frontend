@@ -1126,6 +1126,7 @@ export type CalendarEventDto = {
   color?: string | null;
   display: CalendarEventDisplay;
   editable: boolean;
+  draggable?: boolean;
 };
 
 export type CalendarEventType = {

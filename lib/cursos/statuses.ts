@@ -1,12 +1,17 @@
+import type { TagTone } from "@/components/misc/TagBadge";
+
 /**
  * Estado del curso (`courses.status`). Debe coincidir con Course::STATUSES
- * del backend. ABIERTO admite inscripciones y cambios de calendario.
+ * del backend. OPEN admite inscripciones y edición; CLOSED los bloquea.
  */
-export const COURSE_STATUSES = ["ABIERTO", "CERRADO"] as const;
+export const COURSE_STATUSES = ["OPEN", "CLOSED"] as const;
 
 export type CourseStatus = (typeof COURSE_STATUSES)[number];
 
 const COURSE_STATUS_ES: Record<string, string> = {
+  OPEN: "Abierto",
+  CLOSED: "Cerrado",
+  // Fallback transitorio mientras se ejecuta el backfill en tenants heredados.
   ABIERTO: "Abierto",
   CERRADO: "Cerrado",
 };
@@ -15,6 +20,20 @@ export const courseStatusLabelEs = (status?: string | null) => {
   if (!status) return "N/A";
   const key = status.trim().toUpperCase();
   return COURSE_STATUS_ES[key] ?? key;
+};
+
+/** Tono unificado del estado del curso (OPEN = emerald, CLOSED = slate). */
+export const courseStatusTone = (status?: string | null): TagTone => {
+  const key = status?.trim().toUpperCase();
+  if (key === "OPEN" || key === "ABIERTO") return "emerald";
+  if (key === "CLOSED" || key === "CERRADO") return "slate";
+  return "slate";
+};
+
+/** Indica si un curso está cerrado (acepta el código canónico CLOSED y el legado CERRADO). */
+export const isCourseClosedStatus = (status?: string | null): boolean => {
+  const key = status?.trim().toUpperCase();
+  return key === "CLOSED" || key === "CERRADO";
 };
 
 /** Igual que courseStatusLabelEs, en mayúsculas: "ABIERTO". */
@@ -45,6 +64,14 @@ export const trainingStatusLabelEs = (status?: string | null) => {
   if (!status) return "N/A";
   const key = status.trim().toUpperCase();
   return TRAINING_STATUS_ES[key] ?? key;
+};
+
+export const trainingStatusTone = (status?: string | null): TagTone => {
+  const key = status?.trim().toUpperCase();
+  if (key === "VALIDO") return "emerald";
+  if (key === "PROXIMO_A_VENCER") return "amber";
+  if (key === "VENCIDO") return "rose";
+  return "slate";
 };
 
 /** Igual que trainingStatusLabelEs, en mayúsculas: "VÁLIDO". */
