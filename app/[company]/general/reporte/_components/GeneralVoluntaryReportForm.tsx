@@ -828,8 +828,7 @@ export function GeneralVoluntaryReportForm({
         <div
           className={cn(
             "flex flex-col gap-4 border-t border-border/60 pt-4",
-            captcha.enabled &&
-              "sm:flex-row sm:items-center sm:justify-between",
+            captcha.enabled && "sm:flex-row sm:items-center sm:justify-between",
           )}
         >
           {captcha.enabled && (

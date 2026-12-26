@@ -146,7 +146,9 @@ const parseInitialIncidents = (raw?: string | null): string[] => {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((v) => typeof v === "string") : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((v) => typeof v === "string")
+      : [];
   } catch {
     return [];
   }
@@ -195,7 +197,10 @@ export function CreateGenObliReport({
             .string()
             .trim()
             .email("Ingrese un correo electrónico válido.")
-            .max(255, "El correo electrónico no debe exceder los 255 caracteres.")
+            .max(
+              255,
+              "El correo electrónico no debe exceder los 255 caracteres.",
+            )
             .optional()
             .or(z.literal("")),
           report_date: z
@@ -266,7 +271,8 @@ export function CreateGenObliReport({
       incident_time: initialData?.incident_time
         ? initialData.incident_time.substring(0, 5)
         : "00:00",
-      incident_location_id: initialData?.incident_location?.id?.toString() ?? "",
+      incident_location_id:
+        initialData?.incident_location?.id?.toString() ?? "",
       report_location_id: initialData?.report_location?.id?.toString() ?? "",
       name: initialData?.name ?? "",
       last_name: initialData?.last_name ?? "",
@@ -971,8 +977,7 @@ export function CreateGenObliReport({
         <div
           className={cn(
             "flex flex-col gap-4 border-t border-border/60 pt-4",
-            captcha.enabled &&
-              "sm:flex-row sm:items-center sm:justify-between",
+            captcha.enabled && "sm:flex-row sm:items-center sm:justify-between",
           )}
         >
           {captcha.enabled && (

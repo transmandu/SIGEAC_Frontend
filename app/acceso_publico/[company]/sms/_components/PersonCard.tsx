@@ -1,7 +1,7 @@
 "use client";
 
-import React from 'react';
-import Image from 'next/image';
+import React from "react";
+import Image from "next/image";
 import { fullScreenOnMobile } from "@/components/dialogs/shared/FormDialogContent";
 import { Card } from "@/components/ui/card";
 import {
@@ -49,12 +49,7 @@ export const PersonCard = ({ role, image, description }: PersonProps) => {
                 <DialogTitle>{role}</DialogTitle>
               </VisuallyHidden>
               <div className="relative h-[80dvh] w-full sm:h-[90dvh]">
-                <Image
-                  src={image}
-                  alt={role}
-                  fill
-                  className="object-contain"
-                />
+                <Image src={image} alt={role} fill className="object-contain" />
               </div>
             </DialogContent>
           </Dialog>

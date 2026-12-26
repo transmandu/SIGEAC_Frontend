@@ -161,10 +161,7 @@ const AeronauticalStrategiesTab = ({
 
               if (item.isDialog) {
                 return (
-                  <FeaturesDialog
-                    key={item.title}
-                    features={responsibilities}
-                  >
+                  <FeaturesDialog key={item.title} features={responsibilities}>
                     <div
                       className={cn(
                         "group relative flex h-full cursor-pointer flex-col rounded-xl border border-border/60 border-l-4 border-l-yellow-500 bg-background p-1 text-left transition-all hover:shadow-sm",

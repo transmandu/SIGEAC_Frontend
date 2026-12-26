@@ -17,12 +17,7 @@ interface CustomCardProps {
     href: string;
     label: string;
     variant?:
-      | "default"
-      | "destructive"
-      | "outline"
-      | "secondary"
-      | "ghost"
-      | "link";
+      "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
     size?: "default" | "sm" | "lg" | "icon";
     target?: "_blank" | "_self" | "_parent" | "_top";
   };
@@ -45,8 +40,7 @@ export function CustomCard({
   descriptionClassName,
   buttonClassName,
 }: CustomCardProps) {
-  const isDialogTriggerAction =
-    !actionLink?.href || actionLink.href === "#";
+  const isDialogTriggerAction = !actionLink?.href || actionLink.href === "#";
 
   return (
     <Card
@@ -97,7 +91,10 @@ export function CustomCard({
               <ActionTriggerButton
                 type="button"
                 size="sm"
-                className={cn("w-full max-sm:h-10 sm:w-auto sm:min-w-36", buttonClassName)}
+                className={cn(
+                  "w-full max-sm:h-10 sm:w-auto sm:min-w-36",
+                  buttonClassName,
+                )}
               >
                 <span>{actionLink.label}</span>
                 <ArrowRight className="size-4" />
@@ -106,7 +103,10 @@ export function CustomCard({
               <ActionTriggerButton
                 asChild
                 size="sm"
-                className={cn("w-full max-sm:h-10 sm:w-auto sm:min-w-36", buttonClassName)}
+                className={cn(
+                  "w-full max-sm:h-10 sm:w-auto sm:min-w-36",
+                  buttonClassName,
+                )}
               >
                 <Link
                   href={actionLink.href}

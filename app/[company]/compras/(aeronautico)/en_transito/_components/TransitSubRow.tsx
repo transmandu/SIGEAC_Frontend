@@ -121,7 +121,11 @@ export default function TransitSubRow({ row }: Props) {
                   </span>
                   <span className="ml-1 text-muted-foreground">
                     —{" "}
-                    {reasonAction(reason, "purchasing", article.batch?.category)}
+                    {reasonAction(
+                      reason,
+                      "purchasing",
+                      article.batch?.category,
+                    )}
                   </span>
                 </div>
               </li>

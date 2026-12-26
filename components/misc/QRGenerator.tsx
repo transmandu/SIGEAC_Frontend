@@ -1,12 +1,7 @@
 "use client";
 
 import { ReactQRCode } from "@lglab/react-qr-code";
-import {
-  forwardRef,
-  useCallback,
-  useImperativeHandle,
-  useRef,
-} from "react";
+import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -262,7 +257,10 @@ const QRGenerator = forwardRef<QRGeneratorHandle, QRGeneratorProps>(
     return (
       <div className="flex w-full min-w-0 flex-col items-center gap-4">
         {/* Mantenemos el div contenedor para que la lógica de descarga encuentre el SVG */}
-        <div ref={qrRef} className="mx-auto flex w-full max-w-full justify-center">
+        <div
+          ref={qrRef}
+          className="mx-auto flex w-full max-w-full justify-center"
+        >
           <ReactQRCode
             finderPatternInnerSettings={{
               style: "outpoint-lg",

@@ -7,7 +7,7 @@ export const createSurveyValidator = (
   emailValidation: {
     hasCompleted: boolean;
     isLoading: boolean;
-  }
+  },
 ) => {
   const baseSchema = z.object({
     survey_number: z.string(),
@@ -19,11 +19,11 @@ export const createSurveyValidator = (
           .min(1, "El correo electrónico es obligatorio")
           .refine(
             () => !emailValidation.isLoading,
-            "Verificando correo electrónico..."
+            "Verificando correo electrónico...",
           )
           .refine(
             () => !emailValidation.hasCompleted,
-            "Este correo electrónico ya ha respondido esta encuesta"
+            "Este correo electrónico ya ha respondido esta encuesta",
           ),
     responses: z
       .array(
@@ -33,7 +33,7 @@ export const createSurveyValidator = (
             text: z.string().optional(),
             option_ids: z.array(z.number()).optional(),
           }),
-        })
+        }),
       )
       .min(1, "Debe responder al menos una pregunta"),
   });
@@ -44,12 +44,12 @@ export const createSurveyValidator = (
       if (!survey) return true;
 
       const requiredQuestions = survey.questions.filter(
-        (q: any) => q.is_required
+        (q: any) => q.is_required,
       );
 
       return requiredQuestions.every((requiredQuestion: any) => {
         const response = data.responses.find(
-          (r: any) => r.question_id === requiredQuestion.id
+          (r: any) => r.question_id === requiredQuestion.id,
         );
 
         if (!response) return false;
@@ -60,7 +60,7 @@ export const createSurveyValidator = (
     {
       message: "Debe responder todas las preguntas obligatorias",
       path: ["responses"],
-    }
+    },
   );
 };
 

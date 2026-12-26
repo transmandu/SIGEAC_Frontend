@@ -34,8 +34,7 @@ export function HangarActionPlanCard({
   actionLink,
   className,
 }: HangarActionPlanCardProps) {
-  const isDialogTriggerAction =
-    !actionLink?.href || actionLink.href === "#";
+  const isDialogTriggerAction = !actionLink?.href || actionLink.href === "#";
 
   return (
     <Card

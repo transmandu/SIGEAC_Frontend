@@ -87,9 +87,7 @@ export function createVoluntaryReportSchema({
               message: "El código debe ser numérico.",
             })
             .optional(),
-      danger_location: z
-        .string()
-        .min(1, "Seleccione la base de localización."),
+      danger_location: z.string().min(1, "Seleccione la base de localización."),
       danger_area: z.string().min(1, "Seleccione el área de identificación."),
       airport_location: z
         .string()
@@ -164,10 +162,7 @@ export function createVoluntaryReportSchema({
             message: "El nombre debe tener al menos 3 caracteres.",
           });
         }
-        if (
-          values.reporter_last_name &&
-          values.reporter_last_name.length < 3
-        ) {
+        if (values.reporter_last_name && values.reporter_last_name.length < 3) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["reporter_last_name"],

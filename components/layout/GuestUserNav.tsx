@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  Loader2,
-  LogIn,
-} from "lucide-react";
+import { Loader2, LogIn } from "lucide-react";
 
-import {
-  AnimatePresence,
-  motion,
-} from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 
 import { cn } from "@/lib/utils";
 
@@ -59,7 +53,7 @@ export function GuestUserNav() {
                   "relative flex items-center justify-center",
                   "h-9 w-9 p-0 rounded-full",
                   "border",
-                  "overflow-hidden"
+                  "overflow-hidden",
                 )}
               >
                 <Avatar
@@ -84,9 +78,7 @@ export function GuestUserNav() {
             </DropdownMenuTrigger>
           </TooltipTrigger>
 
-          <TooltipContent side="bottom">
-            Perfil
-          </TooltipContent>
+          <TooltipContent side="bottom">Perfil</TooltipContent>
         </Tooltip>
       </TooltipProvider>
 
@@ -100,7 +92,7 @@ export function GuestUserNav() {
             "bg-background/95",
             "backdrop-blur-xl",
             "shadow-2xl",
-            "p-1.5"
+            "p-1.5",
           )}
         >
           {/* HEADER */}
@@ -120,15 +112,11 @@ export function GuestUserNav() {
           >
             <div className="flex items-center gap-3">
               <Avatar className="h-10 w-10 border border-border/60">
-                <AvatarFallback className="text-xs">
-                  {initials}
-                </AvatarFallback>
+                <AvatarFallback className="text-xs">{initials}</AvatarFallback>
               </Avatar>
 
               <div className="flex flex-col min-w-0">
-                <p className="text-sm font-medium truncate">
-                  Invitado
-                </p>
+                <p className="text-sm font-medium truncate">Invitado</p>
 
                 <p className="text-xs text-muted-foreground truncate">
                   Sin sesión iniciada
@@ -145,10 +133,7 @@ export function GuestUserNav() {
               asChild
               className="rounded-xl px-2 py-2 cursor-pointer"
             >
-              <Link
-                href="/login"
-                className="flex items-center gap-2"
-              >
+              <Link href="/login" className="flex items-center gap-2">
                 <LogIn className="w-4 h-4 text-muted-foreground" />
                 Iniciar sesión
               </Link>

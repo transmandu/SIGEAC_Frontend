@@ -242,8 +242,8 @@ export const AeronauticalSMSTabs = ({
                       Identidad corporativa y lineamientos del sistema
                     </h2>
                     <p className="text-sm leading-6 text-muted-foreground sm:text-base">
-                      Consulte la misión, la visión y los principios que orientan
-                      la seguridad operacional en nuestra organización.
+                      Consulte la misión, la visión y los principios que
+                      orientan la seguridad operacional en nuestra organización.
                     </p>
                   </div>
                 </div>

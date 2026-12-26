@@ -29,11 +29,7 @@ const SMSPage = () => {
 
   return (
     <GuestContentLayout title="Seguridad Operacional SMS">
-      <SmsPortalView
-        company={company}
-        isOMAC={Boolean(isOMAC)}
-        mode="public"
-      />
+      <SmsPortalView company={company} isOMAC={Boolean(isOMAC)} mode="public" />
     </GuestContentLayout>
   );
 };

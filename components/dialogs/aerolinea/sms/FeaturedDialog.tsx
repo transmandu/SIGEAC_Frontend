@@ -84,7 +84,7 @@ export default function FeaturesDialog({
                 key={index}
                 className={cn(
                   "hover:shadow-lg transition-all duration-300 hover:scale-[1.02] h-full",
-                  cardColors[index % cardColors.length]
+                  cardColors[index % cardColors.length],
                 )}
               >
                 <CardHeader className="pb-3">

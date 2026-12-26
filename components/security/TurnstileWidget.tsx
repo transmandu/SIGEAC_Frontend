@@ -173,10 +173,7 @@ export function TurnstileWidget({
 
   return (
     <div className="flex w-full max-w-full justify-center overflow-x-auto">
-      <div
-        ref={containerRef}
-        className={cn("w-full max-w-sm", className)}
-      />
+      <div ref={containerRef} className={cn("w-full max-w-sm", className)} />
     </div>
   );
 }

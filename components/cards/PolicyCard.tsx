@@ -15,12 +15,7 @@ interface CustomCardProps {
     href: string;
     label: string;
     variant?:
-      | "default"
-      | "destructive"
-      | "outline"
-      | "secondary"
-      | "ghost"
-      | "link";
+      "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
     size?: "default" | "sm" | "lg" | "icon";
     target?: "_blank" | "_self" | "_parent" | "_top";
   };
@@ -51,11 +46,9 @@ export function PolicyCard({
     // En mobile: índice par -> flex-row, índice impar -> flex-row-reverse
     // En desktop: siempre flex-col
     if (index === undefined) return "flex-col sm:flex-col";
-    
+
     const isEven = index % 2 === 0;
-    return isEven 
-      ? "flex-row sm:flex-col" 
-      : "flex-row-reverse sm:flex-col";
+    return isEven ? "flex-row sm:flex-col" : "flex-row-reverse sm:flex-col";
   };
   return (
     <Card className={cn("w-full flex flex-col", className)}>
@@ -104,7 +97,7 @@ export function PolicyCard({
             <p
               className={cn(
                 "text-sm sm:text-base text-left sm:text-justify grow",
-                descriptionClassName
+                descriptionClassName,
               )}
             >
               {description}

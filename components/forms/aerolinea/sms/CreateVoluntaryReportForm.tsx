@@ -127,9 +127,13 @@ export function CreateVoluntaryReportForm({
           })
           .optional(),
 
-    danger_location: z.string().min(1, "La base de localización es obligatoria"),
+    danger_location: z
+      .string()
+      .min(1, "La base de localización es obligatoria"),
     danger_area: z.string().min(1, "El área de identificación es obligatoria"),
-    airport_location: z.string().min(1, "El lugar de identificación es obligatorio"),
+    airport_location: z
+      .string()
+      .min(1, "El lugar de identificación es obligatorio"),
     description: z
       .string()
       .min(3, {
@@ -600,7 +604,11 @@ export function CreateVoluntaryReportForm({
                         onChange={(e) => setNewConsequence(e.target.value)}
                         onKeyPress={handleKeyPress}
                       />
-                      <Button type="button" onClick={addConsequence} size="icon">
+                      <Button
+                        type="button"
+                        onClick={addConsequence}
+                        size="icon"
+                      >
                         <Plus className="h-4 w-4" />
                       </Button>
                     </div>

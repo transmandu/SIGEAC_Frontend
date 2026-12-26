@@ -23,9 +23,7 @@ export function MissionVision({
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <p
-            className="text-left text-sm leading-relaxed sm:text-justify"
-          >
+          <p className="text-left text-sm leading-relaxed sm:text-justify">
             Proveer servicios de transporte aéreo de alta calidad, garantizando
             la seguridad, puntualidad y excelencia operativa; ofreciendo
             experiencias de transporte responsable en el Estado Bolívar, con
@@ -43,9 +41,7 @@ export function MissionVision({
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <p
-            className="text-left text-sm leading-relaxed sm:text-justify"
-          >
+          <p className="text-left text-sm leading-relaxed sm:text-justify">
             Constituirse como la empresa líder en la prestación de servicios de
             transporte aéreo del estado Bolívar, con presencia nacional e
             internacional, siendo reconocidos como un referente de calidad y
