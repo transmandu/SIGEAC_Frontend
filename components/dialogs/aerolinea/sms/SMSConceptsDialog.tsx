@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { fullScreenOnMobile } from "@/components/dialogs/shared/FormDialogContent";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -52,30 +53,37 @@ export function SMSConceptsDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+      <DialogContent
+        className={cn(
+          "overflow-y-auto max-sm:p-4 sm:max-h-[85dvh] sm:w-[calc(100%-2rem)] sm:max-w-4xl",
+          fullScreenOnMobile,
+        )}
+      >
         <DialogHeader>
-          <DialogTitle className="text-center text-2x">{title}</DialogTitle>
-          <DialogDescription className="text-center text-base">
+          <DialogTitle className="pr-8 text-center text-xl font-semibold sm:text-2xl">
+            {title}
+          </DialogTitle>
+          <DialogDescription className="text-center text-sm sm:text-base">
             {description}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-6 md:grid-cols-2">
           {concepts.map((concept, index) => (
             <Card
               key={index}
               className={cn(
-                "hover:shadow-lg transition-all duration-300 hover:scale-[1.02]",
-                cardColors[index % cardColors.length] // Alterna colores
+                "rounded-xl transition-all duration-300 hover:shadow-md",
+                cardColors[index % cardColors.length],
               )}
             >
-              <CardHeader className="pb-3">
-                <CardTitle className="text-center text-lg font-semibold text-gray-800 dark:text-gray-200">
+              <CardHeader className="pb-2.5 sm:pb-3">
+                <CardTitle className="text-center text-base font-semibold text-foreground sm:text-lg">
                   {concept.title}
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-gray-700 dark:text-gray-300 text-justify leading-relaxed">
+                <p className="text-left text-sm leading-relaxed text-muted-foreground sm:text-justify">
                   {concept.concept}
                 </p>
               </CardContent>

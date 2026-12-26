@@ -1,11 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
+
+import { fullScreenOnMobile } from "@/components/dialogs/shared/FormDialogContent";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 interface ImageGalleryDialogProps {
   images: {
@@ -60,59 +68,61 @@ export function ImageGalleryDialog({
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
-        className="w-[95vw] h-[70vh] sm:w-[50vw] sm:h-[50vh] md:w-[40vw] md:h-screen max-w-none p-0 bg-black/90 border-0 overflow-auto"
+        aria-describedby={undefined}
+        className={cn(
+          "max-w-none overflow-hidden border-0 bg-black/95 p-0 text-white sm:h-[88dvh] sm:w-[92vw] sm:max-w-5xl sm:rounded-xl [&>button]:z-50 [&>button]:text-white [&>button]:opacity-90 [&>button]:hover:bg-white/15 [&>button]:hover:opacity-100",
+          fullScreenOnMobile,
+        )}
         onKeyDown={handleKeyDown}
       >
-        {/* Close button */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="absolute top-2 right-2 sm:top-4 sm:right-4 z-50 text-white hover:bg-white/20 w-8 h-8 sm:w-5 sm:h-5"
-          onClick={() => setIsOpen(false)}
-        >
-          <X className="w-4 h-4 sm:w-6 sm:h-6" />
-        </Button>
+        <VisuallyHidden>
+          <DialogTitle>{currentImage.alt || "Galería de imágenes"}</DialogTitle>
+        </VisuallyHidden>
 
         {/* Left arrow */}
         {images.length > 1 && (
           <Button
+            type="button"
             variant="ghost"
             size="icon"
-            className="absolute left-1 sm:left-2 md:left-4 top-1/2 transform -translate-y-1/2 z-50 text-white hover:bg-white/20 w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12"
+            aria-label="Imagen anterior"
+            className="absolute top-1/2 left-2 z-50 size-10 -translate-y-1/2 rounded-lg bg-black/40 text-white hover:bg-white/20 sm:left-4 sm:size-11"
             onClick={goToPreviousImage}
           >
-            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" />
+            <ChevronLeft className="size-5 sm:size-6" />
           </Button>
         )}
 
         {/* Right arrow */}
         {images.length > 1 && (
           <Button
+            type="button"
             variant="ghost"
             size="icon"
-            className="absolute right-1 sm:right-2 md:right-4 top-1/2 transform -translate-y-1/2 z-50 text-white hover:bg-white/20 w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12"
+            aria-label="Imagen siguiente"
+            className="absolute top-1/2 right-2 z-50 size-10 -translate-y-1/2 rounded-lg bg-black/40 text-white hover:bg-white/20 sm:right-4 sm:size-11"
             onClick={goToNextImage}
           >
-            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" />
+            <ChevronRight className="size-5 sm:size-6" />
           </Button>
         )}
 
         {/* Image counter */}
         {images.length > 1 && (
-          <div className="absolute top-2 left-2 sm:top-4 sm:left-4 z-50 bg-black/50 text-white px-2 py-1 sm:px-3 sm:py-1 rounded-full text-xs sm:text-sm">
+          <div className="absolute top-3 left-3 z-50 rounded-md bg-black/60 px-2.5 py-1 text-xs font-medium tabular-nums text-white sm:top-4 sm:left-4 sm:text-sm">
             {currentIndex + 1} / {images.length}
           </div>
         )}
 
         {/* Current image - Contenedor principal */}
-        <div className="w-full h-full flex items-center justify-center p-2 sm:p-3 md:p-4">
-          <div className="relative w-full h-full max-w-full max-h-full flex items-center justify-center">
+        <div className="flex h-full w-full items-center justify-center p-4 pt-12 pb-12 sm:p-8">
+          <div className="relative flex h-full w-full items-center justify-center">
             <Image
               src={currentImage.src}
               alt={currentImage.alt}
-              width={800} // Agregar width
-              height={600} // Agregar height
-              className="max-w-[calc(100%-2rem)] max-h-[calc(100%-2rem)] object-contain"
+              width={1200}
+              height={900}
+              className="max-h-full max-w-full object-contain"
               unoptimized={isInlineSource}
             />
           </div>

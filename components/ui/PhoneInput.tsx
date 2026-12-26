@@ -190,12 +190,17 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
               <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-72 p-0" align="start">
+          <PopoverContent
+            className="w-72 max-w-[calc(100vw-2rem)] overflow-hidden p-0"
+            align="center"
+            collisionPadding={12}
+          >
             <Command>
               <CommandInput
                 placeholder="Buscar país o código..."
                 value={query}
                 onValueChange={setQuery}
+                className="max-sm:text-base"
               />
               <CommandList>
                 <CommandEmpty>No se encontró el país.</CommandEmpty>

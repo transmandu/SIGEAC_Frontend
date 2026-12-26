@@ -131,7 +131,7 @@ const QuoteArticleCard = ({
                 Alternative Part Number
               </span>
               <div className="flex items-center gap-2 min-w-0">
-                <span className="shrink-0 text-xs px-1.5 py-0.5 rounded bg-slate-500/10 text-slate-600 border border-slate-500/20 font-medium select-none">
+                <span className="shrink-0 rounded border border-slate-500/20 bg-slate-500/10 px-1.5 py-0.5 text-xs font-medium text-slate-600 select-none dark:text-slate-300">
                   ALT
                 </span>
                 <div className="w-full max-w-75 text-xs font-mono border border-dashed border-border/40 rounded px-2 py-1 truncate text-muted-foreground">

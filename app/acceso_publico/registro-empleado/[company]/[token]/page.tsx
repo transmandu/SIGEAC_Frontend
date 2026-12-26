@@ -6,8 +6,10 @@ import { isAxiosError } from "axios";
 import { CheckCircle2, Loader2, ShieldAlert } from "lucide-react";
 
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchUserLocations } from "@/hooks/sistema/usuario/useGetUserLocations";
 import axiosInstance from "@/lib/axios";
 import { notifyError } from "@/lib/notify-error";
+import { useCompanyStore } from "@/stores/CompanyStore";
 
 import {
   readDeviceSubmissionLock,
@@ -103,19 +105,79 @@ export default function PublicEmployeeOnboardingPage() {
   useEffect(() => {
     if (!info) return;
 
-    if (info.session_action === "open_create_form" && info.redirect_path) {
-      router.replace(info.redirect_path);
-      return;
-    }
+    const targetPath =
+      info.session_action === "open_create_form" && info.redirect_path
+        ? info.redirect_path
+        : info.session_action === "redirect_dashboard"
+          ? info.redirect_path || `/${company}/dashboard`
+          : user && info.session_action === "none"
+            ? `/${company}/dashboard`
+            : null;
 
-    if (info.session_action === "redirect_dashboard") {
-      router.replace(info.redirect_path || `/${company}/dashboard`);
-      return;
-    }
+    if (!targetPath) return;
 
-    if (user && info.session_action === "none") {
-      router.replace(`/${company}/dashboard`);
-    }
+    let cancelled = false;
+
+    const syncCompanyAndRedirect = async () => {
+      await useCompanyStore.persist.rehydrate();
+      if (cancelled) return;
+
+      const matchedCompany =
+        user?.companies?.find(
+          (item) => item.slug?.toLowerCase() === company.toLowerCase(),
+        ) ?? null;
+
+      if (matchedCompany) {
+        const { selectedCompany, selectedStation, setCompanyAndStation } =
+          useCompanyStore.getState();
+
+        const sameCompany =
+          selectedCompany?.slug?.toLowerCase() ===
+          matchedCompany.slug.toLowerCase();
+
+        if (!sameCompany || !selectedStation) {
+          try {
+            const locations = await fetchUserLocations(matchedCompany.slug);
+            if (cancelled) return;
+
+            if (locations?.length) {
+              let rememberedStation: string | null = null;
+              try {
+                const raw = localStorage.getItem("company-station-history");
+                if (raw) {
+                  const parsed = JSON.parse(raw) as Record<string, string>;
+                  rememberedStation = parsed[String(matchedCompany.id)] ?? null;
+                }
+              } catch {
+                rememberedStation = null;
+              }
+
+              const preferred =
+                (rememberedStation &&
+                  locations.find(
+                    (loc) => String(loc.id) === rememberedStation,
+                  )) ||
+                locations.find((loc) => loc.isMainBase) ||
+                locations[0];
+
+              setCompanyAndStation(matchedCompany, String(preferred.id));
+            }
+          } catch {
+            // Si falla la consulta, continúa la navegación normal.
+          }
+        }
+      }
+
+      if (!cancelled) {
+        router.replace(targetPath);
+      }
+    };
+
+    void syncCompanyAndRedirect();
+
+    return () => {
+      cancelled = true;
+    };
   }, [company, info, router, user]);
 
   if (authLoading || infoLoading || !info) {

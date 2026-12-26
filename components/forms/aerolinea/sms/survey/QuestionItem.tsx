@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/form";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import { textareaClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { cn } from "@/lib/utils";
 import { UseFormReturn, useWatch } from "react-hook-form";
 
 interface QuestionItemProps {
@@ -30,7 +32,7 @@ function isAnswerProvided(answer: any, questionType: string): boolean {
 }
 
 export function QuestionItem({ question, index, form }: QuestionItemProps) {
-  const { type, text, is_required, options, id } = question;
+  const { type, text, is_required, options } = question;
 
   const answer = useWatch({
     control: form.control,
@@ -42,25 +44,29 @@ export function QuestionItem({ question, index, form }: QuestionItemProps) {
 
   return (
     <Card
-      className={`p-4 border rounded-lg ${hasError ? "border-red-300 bg-red-50" : ""}`}
+      className={cn(
+        "rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60",
+        hasError &&
+          "border-destructive/60 bg-destructive/5 dark:border-destructive/60 dark:bg-destructive/10",
+      )}
     >
-      <CardContent className="p-4 space-y-4">
+      <CardContent className="space-y-4 p-4 sm:p-6">
         <div className="space-y-2">
           <h3 className="font-medium text-lg">
             {index + 1}. {text}
-            {is_required && <span className="text-red-500 ml-1">*</span>}
+            {is_required && <span className="text-destructive ml-1">*</span>}
           </h3>
 
           {type !== "OPEN" && (
-            <p className="text-sm">
+            <p className="text-sm text-muted-foreground">
               {type === "SINGLE"
-                ? "Selecciona una opción"
-                : "Selecciona una o más opciones"}
+                ? "Seleccione una opción"
+                : "Seleccione una o más opciones"}
             </p>
           )}
 
           {hasError && (
-            <p className="text-red-600 text-sm font-medium">
+            <p className="text-destructive text-sm font-medium">
               Esta pregunta es obligatoria
             </p>
           )}
@@ -74,8 +80,9 @@ export function QuestionItem({ question, index, form }: QuestionItemProps) {
               <FormControl>
                 {type === "OPEN" ? (
                   <Textarea
-                    placeholder="Escribe tu respuesta aquí..."
-                    className={`min-h-25 resize-y ${hasError ? "border-red-300 bg-red-25" : ""}`}
+                    placeholder="Escriba su respuesta aquí…"
+                    aria-invalid={hasError || undefined}
+                    className={cn(textareaClass, "min-h-25 resize-y")}
                     value={field.value?.text || ""}
                     onChange={(e) =>
                       field.onChange({
@@ -93,20 +100,21 @@ export function QuestionItem({ question, index, form }: QuestionItemProps) {
                         option_ids: [parseInt(value)],
                       })
                     }
-                    className="space-y-1"
+                    className="space-y-1.5"
                   >
                     {options.map((option: any) => (
                       <div
                         key={option.id}
-                        className="flex items-center space-x-2 p-1 rounded-lg transition-colors"
+                        className="flex items-start gap-2.5 rounded-lg p-2 transition-colors hover:bg-muted/40"
                       >
                         <RadioGroupItem
                           value={option.id.toString()}
                           id={`option-${option.id}`}
+                          className="mt-0.5 shrink-0"
                         />
                         <FormLabel
                           htmlFor={`option-${option.id}`}
-                          className="font-normal cursor-pointer flex-1 text-sm"
+                          className="flex-1 cursor-pointer text-sm font-normal leading-snug"
                         >
                           {option.text}
                         </FormLabel>
@@ -114,14 +122,15 @@ export function QuestionItem({ question, index, form }: QuestionItemProps) {
                     ))}
                   </RadioGroup>
                 ) : (
-                  <div className="">
+                  <div className="space-y-1.5">
                     {options.map((option: any) => (
                       <div
                         key={option.id}
-                        className="flex items-center space-x-2 p-1 rounded-lg transition-colors"
+                        className="flex items-start gap-2.5 rounded-lg p-2 transition-colors hover:bg-muted/40"
                       >
                         <Checkbox
                           id={`option-${option.id}`}
+                          className="mt-0.5 shrink-0"
                           checked={
                             field.value?.option_ids?.includes(option.id) ||
                             false

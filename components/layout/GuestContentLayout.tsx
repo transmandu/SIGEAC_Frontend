@@ -22,5 +22,9 @@ export function GuestContentLayout({ title, children }: ContentLayoutProps) {
   // Sin cleanup: ver la nota en ContentLayout.
   useEffect(() => setPageTitle(title), [title]);
 
-  return <div className="container pt-8 pb-8 px-4 sm:px-8">{children}</div>;
+  return (
+    <div className="mx-auto w-full max-w-[1600px] px-3 py-6 min-[22rem]:px-5 sm:px-8 lg:px-12">
+      {children}
+    </div>
+  );
 }

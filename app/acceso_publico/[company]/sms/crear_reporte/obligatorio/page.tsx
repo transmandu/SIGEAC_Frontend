@@ -1,36 +1,49 @@
 "use client";
 
-import { CreateGeneralObligatoryReportForm } from "@/components/forms/aerolinea/sms/CreateGeneralObligatoryReportForm";
+import { useParams } from "next/navigation";
+import { Loader2 } from "lucide-react";
+
+import { GeneralObligatoryReportForm } from "@/app/[company]/general/reporte/_components/GeneralObligatoryReportForm";
+import { useRedirectAuthenticatedSms } from "@/app/acceso_publico/[company]/sms/_components/useRedirectAuthenticatedSms";
 import { CreateGenObliReport } from "@/components/forms/mantenimiento/sms/CreateGenObliReport";
 import { GuestContentLayout } from "@/components/layout/GuestContentLayout";
 import { useIsOmac } from "@/hooks/sistema/useIsOmac";
-import { Loader2 } from "lucide-react";
-import { useParams } from "next/navigation";
 
 const CreateObligatoryReport = () => {
-  const { company } = useParams();
-  const { data: isOMAC, isLoading: isOMACLoading } = useIsOmac(
-    company as string,
+  const params = useParams();
+  const company = params.company as string;
+  const { isCheckingSession, isRedirecting } = useRedirectAuthenticatedSms(
+    company,
+    company ? `/${company}/general/reporte/obligatorio` : null,
   );
+  const { data: isOMAC, isLoading: isOMACLoading } = useIsOmac(company);
 
-  // Extracted content logic to avoid "pyramid of doom" ternaries in the main return
   const renderContent = () => {
-    if (isOMACLoading) {
+    if (isCheckingSession || isRedirecting || isOMACLoading) {
       return (
         <div className="flex h-[70vh] w-full items-center justify-center">
-          <Loader2 className="text-primary h-12 w-12 animate-spin origin-center sm:h-20 sm:w-20" />
+          <Loader2 className="size-12 origin-center animate-spin text-primary sm:size-20" />
         </div>
       );
     }
 
-    // Dynamically assign the component based on the condition
     const FormComponent = isOMAC
       ? CreateGenObliReport
-      : CreateGeneralObligatoryReportForm;
+      : GeneralObligatoryReportForm;
 
     return (
-      <div className="flex flex-col items-center justify-center">
-        <FormComponent onClose={() => false} requireCaptcha />
+      <div className="flex w-full flex-col gap-6">
+        <div className="border-b pb-4">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            Reporte obligatorio de suceso
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Registre los datos del suceso operacional ocurrido para su
+            seguimiento y análisis obligatorio por el departamento de seguridad.
+          </p>
+        </div>
+
+        <FormComponent onClose={() => undefined} requireCaptcha />
       </div>
     );
   };

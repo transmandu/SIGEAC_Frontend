@@ -26,7 +26,7 @@ export function useTurnstileCaptcha(requireCaptcha = false) {
   const onExpire = useCallback(() => {
     setToken("");
     setError(
-      "La verificación de seguridad expiró. Vuelve a completarla para continuar.",
+      "La verificación de seguridad expiró. Vuelva a completarla para continuar.",
     );
     setResetKey((current) => current + 1);
   }, []);
@@ -34,7 +34,7 @@ export function useTurnstileCaptcha(requireCaptcha = false) {
   const onError = useCallback(() => {
     setToken("");
     setError(
-      "No se pudo cargar la verificación de seguridad. Revisa tu conexión e intenta nuevamente.",
+      "No se pudo cargar la verificación de seguridad. Revise su conexión e intente nuevamente.",
     );
   }, []);
 
@@ -47,7 +47,7 @@ export function useTurnstileCaptcha(requireCaptcha = false) {
   const requireToken = useCallback((): string | null => {
     if (!enabled) return null;
     if (!token) {
-      setError("Completa la verificación de seguridad.");
+      setError("Complete la verificación de seguridad.");
       return null;
     }
     return token;

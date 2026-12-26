@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { useGuestSidebarToggle } from "@/hooks/helpers/use-guest-sidebar-toggle";
+import { useStoreHydrated } from "@/hooks/helpers/use-store";
 import { GuestSidebar } from "./GuestSidebar";
 import { GuestNavbar } from "./GuestNavbar";
 import Footer from "./Footer";
@@ -13,6 +14,7 @@ export default function GuestDashboardLayout({
   children: React.ReactNode;
 }) {
   const isOpen = useGuestSidebarToggle((state) => state.isOpen);
+  const hydrated = useStoreHydrated(useGuestSidebarToggle);
 
   return (
     <PageTitleProvider>
@@ -20,7 +22,8 @@ export default function GuestDashboardLayout({
 
       <main
         className={cn(
-          "min-h-[calc(100vh-56px)] transition-[margin-left] ease-in-out duration-300",
+          "min-h-[calc(100dvh-56px)]",
+          hydrated && "transition-[margin-left] ease-in-out duration-300",
           isOpen === false ? "lg:ml-22.5" : "lg:ml-72",
         )}
       >
@@ -30,7 +33,7 @@ export default function GuestDashboardLayout({
 
       <footer
         className={cn(
-          "transition-[margin-left] ease-in-out duration-300",
+          hydrated && "transition-[margin-left] ease-in-out duration-300",
           isOpen === false ? "lg:ml-22.5" : "lg:ml-72",
         )}
       >

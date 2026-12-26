@@ -16,9 +16,8 @@ export function GuestNavbar() {
       className="glass-surface sticky top-0 z-10 w-full"
     >
       <div className="relative mx-4 sm:mx-8 flex h-14 items-center">
-
         {/* IZQUIERDA */}
-        <div className="flex items-center gap-4 shrink-0 max-w-[40%] overflow-hidden z-0">
+        <div className="flex min-w-0 flex-1 items-center gap-4 z-0">
           <GuestSheetMenu />
 
           <PageTitle />
@@ -29,7 +28,6 @@ export function GuestNavbar() {
           <ThemeToggler />
           <GuestUserNav />
         </div>
-
       </div>
     </header>
   );

@@ -66,7 +66,8 @@ import FolderSelect from "@/components/library/FolderSelect";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { phoneSchema } from "@/lib/phone";
 import { fullName } from "@/lib/person-name";
-import { parseCalendarDate, companyNow } from "@/lib/date";
+import { useObjectUrl } from "@/hooks/useObjectUrl";
+import { parseCalendarDate, companyNow, toCalendarPayload } from "@/lib/date";
 
 export function CreateObligatoryReportForm({
   onClose,
@@ -104,7 +105,9 @@ export function CreateObligatoryReportForm({
         .max(50, {
           message: "El lugar de incidente no debe exceder los 50 caracteres",
         }),
-      description: z.string(),
+      description: z.string().min(1, {
+        message: "La descripción del suceso es obligatoria",
+      }),
       report_date: z
         .date()
         .refine((val) => !isNaN(val.getTime()), { message: "Fecha inválida" }),
@@ -126,7 +129,9 @@ export function CreateObligatoryReportForm({
       aircraft_id: z.string({
         error: "La aeronave es requerida.",
       }),
-      flight_number: z.string(),
+      flight_number: z.string().min(1, {
+        message: "El número de vuelo es obligatorio",
+      }),
       flight_origin: z
         .string()
         .min(3, {
@@ -241,21 +246,24 @@ export function CreateObligatoryReportForm({
     "Parametros de vuelo anormales",
   ];
 
-  const { data: nextNumberData, isPending: isLoadingNextNumber } =
-    useGetNextReportNumber(selectedCompany?.slug || null);
+  const { data: nextNumberData, isLoading: isLoadingNextNumber } =
+    useGetNextReportNumber(
+      selectedCompany?.slug || null,
+      !isEditing && shouldEnableField,
+    );
 
   const form = useForm<FormSchemaType>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
       report_number: initialData?.report_number,
-      description: initialData?.description,
+      description: initialData?.description ?? "",
       incident_location: initialData?.incident_location,
       aircraft_id: initialData?.aircraft?.id.toString(),
       pilot_id: initialData?.pilot?.id.toString(),
       copilot_id: initialData?.copilot?.id.toString(),
       flight_alt_destiny: initialData?.flight_alt_destiny,
       flight_destiny: initialData?.flight_destiny,
-      flight_number: initialData?.flight_number,
+      flight_number: initialData?.flight_number ?? "",
       flight_origin: initialData?.flight_origin,
       incidents: initialData?.incidents
         ? JSON.parse(initialData.incidents)
@@ -265,10 +273,10 @@ export function CreateObligatoryReportForm({
       phone_number: initialData?.phone_number ?? null,
       report_date: initialData?.report_date
         ? parseCalendarDate(initialData?.report_date)
-        : new Date(),
+        : companyNow(),
       incident_date: initialData?.incident_date
         ? parseCalendarDate(initialData?.incident_date)
-        : new Date(),
+        : companyNow(),
       flight_time: initialData?.flight_time
         ? initialData.flight_time.substring(0, 5) // Extraemos solo HH:mm
         : "00:00",
@@ -283,8 +291,22 @@ export function CreateObligatoryReportForm({
     name: "document",
   });
 
+  const selectedImage = useWatch({
+    control: form.control,
+    name: "image",
+  });
+  const imagePreviewUrl = useObjectUrl(
+    selectedImage instanceof File ? selectedImage : null,
+  );
+
+  const isSubmitting =
+    createObligatoryReport.isPending || updateObligatoryReport.isPending;
+
   const onSubmit = async (data: FormSchemaType) => {
-    if (isEditing && initialData && data.report_number) {
+    const incidentDate = toCalendarPayload(data.incident_date)!;
+    const reportDate = toCalendarPayload(data.report_date)!;
+
+    if (isEditing && initialData) {
       const value = {
         company: selectedCompany!.slug,
         id: initialData.id.toString(),
@@ -297,8 +319,8 @@ export function CreateObligatoryReportForm({
           report_number: data.report_number,
           incident_location: data.incident_location,
           description: data.description,
-          incident_date: data.incident_date,
-          report_date: data.report_date,
+          incident_date: incidentDate,
+          report_date: reportDate,
           incident_time: `${data.incident_time}:00`, // Añadimos segundos para el backend
           flight_time: `${data.flight_time}:00`, // Añadimos segundos para el backend
           pilot_id: data.pilot_id,
@@ -314,14 +336,19 @@ export function CreateObligatoryReportForm({
           phone_number: data.phone_number,
         },
       };
-      await updateObligatoryReport.mutateAsync(value);
+      try {
+        await updateObligatoryReport.mutateAsync(value);
+      } catch (error) {
+        console.error("Error al actualizar reporte:", error);
+        return;
+      }
     } else {
       const value = {
         report_number: data.report_number,
         incident_location: data.incident_location,
         description: data.description,
-        incident_date: data.incident_date,
-        report_date: data.report_date,
+        incident_date: incidentDate,
+        report_date: reportDate,
         incident_time: `${data.incident_time}:00`, // Añadimos segundos para el backend
         flight_time: `${data.flight_time}:00`, // Añadimos segundos para el backend
         pilot_id: data.pilot_id,
@@ -355,6 +382,7 @@ export function CreateObligatoryReportForm({
         }
       } catch (error) {
         console.error("Error al crear reporte:", error);
+        return;
       }
     }
     onClose();
@@ -362,7 +390,10 @@ export function CreateObligatoryReportForm({
 
   const handleOtherCheckboxChange = (checked: boolean) => {
     setShowOtherInput(checked);
-    if (!checked) {
+    if (checked) {
+      setSelectedValues([]);
+      form.setValue("incidents", []);
+    } else {
       form.setValue("other_incidents", "");
     }
   };
@@ -378,10 +409,10 @@ export function CreateObligatoryReportForm({
       if (initialData.report_number) {
         form.setValue("report_number", initialData.report_number);
       }
-    } else if (!isEditing && nextNumberData?.next_number) {
+    } else if (!isEditing && shouldEnableField && nextNumberData?.next_number) {
       form.setValue("report_number", String(nextNumberData.next_number));
     }
-  }, [initialData, isEditing, nextNumberData, form]);
+  }, [initialData, isEditing, shouldEnableField, nextNumberData, form]);
 
   return (
     <Form {...form}>
@@ -502,7 +533,7 @@ export function CreateObligatoryReportForm({
                       disabled={(date) => date > companyNow()} // Solo deshabilitar fechas futuras
                       autoFocus
                       startMonth={new Date(1980, 0)} // Año mínimo que se mostrará
-                      endMonth={new Date(new Date().getFullYear(), 11)} // Año máximo (actual)
+                      endMonth={new Date(companyNow().getFullYear(), 11)} // Año máximo (actual)
                       captionLayout="dropdown" // Selectores de año/mes
                     />
                   </PopoverContent>
@@ -546,7 +577,7 @@ export function CreateObligatoryReportForm({
                       disabled={(date) => date > companyNow()} // Solo deshabilitar fechas futuras
                       autoFocus
                       startMonth={new Date(1980, 0)} // Año mínimo que se mostrará
-                      endMonth={new Date(new Date().getFullYear(), 11)} // Año máximo (actual)
+                      endMonth={new Date(companyNow().getFullYear(), 11)} // Año máximo (actual)
                       captionLayout="dropdown" // Selectores de año/mes
                     />
                   </PopoverContent>
@@ -952,14 +983,10 @@ export function CreateObligatoryReportForm({
                 <FormLabel>Imagen General</FormLabel>
                 <div className="flex flex-col gap-4">
                   {/* Vista previa de imagen — solo si hay una fuente válida */}
-                  {(field.value instanceof File || initialData?.imageUrl) && (
+                  {(imagePreviewUrl || initialData?.imageUrl) && (
                     <div className="relative w-24 h-24 border rounded-md overflow-hidden">
                       <Image
-                        src={
-                          field.value instanceof File
-                            ? URL.createObjectURL(field.value)
-                            : initialData?.imageUrl || ""
-                        }
+                        src={imagePreviewUrl || initialData?.imageUrl || ""}
                         alt="Preview"
                         fill
                         className="object-contain"
@@ -1039,8 +1066,16 @@ export function CreateObligatoryReportForm({
           <p className="text-muted-foreground">SIGEAC</p>
           <Separator className="flex-1" />
         </div>
-        <Button type="submit" data-tour="obligatorio-submit">
-          Enviar reporte
+        <Button
+          type="submit"
+          disabled={isSubmitting}
+          data-tour="obligatorio-submit"
+        >
+          {isSubmitting ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            "Enviar reporte"
+          )}
         </Button>
       </form>
     </Form>

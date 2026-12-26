@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTheme } from "next-themes";
+
+import { cn } from "@/lib/utils";
 
 type TurnstileRenderOptions = {
   sitekey: string;
   action?: string;
   theme?: "light" | "dark" | "auto";
+  size?: "normal" | "compact" | "flexible";
   language?: string;
   callback?: (token: string) => void;
   "expired-callback"?: () => void;
@@ -90,16 +94,31 @@ export function TurnstileWidget({
   theme = "auto",
   className,
 }: TurnstileWidgetProps) {
+  const { resolvedTheme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const callbacksRef = useRef({ onVerify, onExpire, onError });
+  const hasRenderedRef = useRef(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  const effectiveTheme: "light" | "dark" | null =
+    theme === "auto"
+      ? resolvedTheme === "dark"
+        ? "dark"
+        : resolvedTheme === "light"
+          ? "light"
+          : null
+      : theme;
 
   useEffect(() => {
     callbacksRef.current = { onVerify, onExpire, onError };
   }, [onVerify, onExpire, onError]);
 
   useEffect(() => {
-    if (!TURNSTILE_SITE_KEY) return;
+    if (!TURNSTILE_SITE_KEY || !effectiveTheme) return;
+
+    if (hasRenderedRef.current) {
+      callbacksRef.current.onVerify("");
+    }
 
     let cancelled = false;
     let widgetId: string | null = null;
@@ -108,10 +127,12 @@ export function TurnstileWidget({
       .then(() => {
         if (cancelled || !containerRef.current || !window.turnstile) return;
 
+        hasRenderedRef.current = true;
         widgetId = window.turnstile.render(containerRef.current, {
           sitekey: TURNSTILE_SITE_KEY,
           action,
-          theme,
+          theme: effectiveTheme,
+          size: "flexible",
           language: "es",
           callback: (token) => callbacksRef.current.onVerify(token),
           "expired-callback": () => callbacksRef.current.onExpire?.(),
@@ -122,7 +143,7 @@ export function TurnstileWidget({
       .catch(() => {
         if (cancelled) return;
         setLoadError(
-          "No se pudo cargar la verificación de seguridad. Revisa tu conexión e intenta nuevamente.",
+          "No se pudo cargar la verificación de seguridad. Revise su conexión e intente nuevamente.",
         );
       });
 
@@ -132,7 +153,7 @@ export function TurnstileWidget({
         window.turnstile.remove(widgetId);
       }
     };
-  }, [action, theme]);
+  }, [action, effectiveTheme]);
 
   if (!TURNSTILE_SITE_KEY) {
     return (
@@ -151,8 +172,8 @@ export function TurnstileWidget({
   }
 
   return (
-    <div className="flex justify-center">
-      <div ref={containerRef} className={className} />
+    <div className="flex w-full max-w-full justify-center overflow-x-auto">
+      <div ref={containerRef} className={cn("w-full max-w-sm", className)} />
     </div>
   );
 }

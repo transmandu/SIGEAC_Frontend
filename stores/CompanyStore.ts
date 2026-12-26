@@ -85,3 +85,13 @@ export const useCompanyStore = create<CompanyState>()(
     },
   ),
 );
+
+// Sincroniza cambios de empresa/estación hechos desde otra pestaña del navegador
+// (p. ej. iniciar sesión en una pestaña mientras otra tenía abierto un enlace público).
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === "company-storage") {
+      void useCompanyStore.persist.rehydrate();
+    }
+  });
+}

@@ -20,7 +20,7 @@ import { useGetSurveyByNumber } from "@/hooks/sms/survey/useGetSurveyByNumber";
 import { zodResolver } from "@/lib/zod-resolver";
 import { z } from "zod";
 import { Loader2, CheckCircle2, AlertCircle, Check } from "lucide-react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { QuestionItem } from "./QuestionItem";
@@ -28,7 +28,10 @@ import { createSurveyValidator } from "@/components/forms/validators/sms/createS
 import { useEmailValidation } from "@/hooks/sms/survey/useEmailValidation";
 import { useGetEmailCompletedSurvey } from "@/hooks/sms/survey/useGetEmailCompletedSurvey";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { TagBadge } from "@/components/misc/TagBadge";
+import { EmptyState } from "@/components/misc/EmptyState";
+import { fieldClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 import { useTurnstileCaptcha } from "@/hooks/security/useTurnstileCaptcha";
@@ -45,14 +48,17 @@ type SurveyResponseType = {
   }[];
 };
 
-export default function SurveyResponseForm() {
+export default function SurveyResponseForm({
+  requireCaptcha = true,
+}: {
+  requireCaptcha?: boolean;
+}) {
   const params = useParams();
   const company = params.company as string;
   const surveyNumber = params.survey_number as string;
   const { createSurveyAnswers } = useCreateSurveyAnswers();
   const { user, loading: authLoading } = useAuth();
-  const captcha = useTurnstileCaptcha(true);
-  const router = useRouter();
+  const captcha = useTurnstileCaptcha(requireCaptcha);
 
   const {
     data: survey,
@@ -96,8 +102,8 @@ export default function SurveyResponseForm() {
           ? z.string().optional()
           : z
               .string()
-              .email("Email inválido")
-              .min(1, "El email es obligatorio"),
+              .email("Correo electrónico inválido")
+              .min(1, "El correo electrónico es obligatorio"),
         responses: z.array(
           z.object({
             question_id: z.number(),
@@ -179,15 +185,11 @@ export default function SurveyResponseForm() {
         error.response?.data?.errors?.captcha_token?.[0] ||
           error.response?.data?.message ||
           error.message ||
-          "Error al enviar las respuestas. Intenta nuevamente.",
+          "Error al enviar las respuestas. Intente nuevamente.",
       );
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleNewAttempt = () => {
-    router.refresh();
   };
 
   if (isLoading) {
@@ -205,23 +207,30 @@ export default function SurveyResponseForm() {
         quizResults={quizResults}
         showResults={showResults}
         onShowResultsChange={setShowResults}
-        onNewAttempt={handleNewAttempt}
+        isAuthenticated={!!user}
       />
     );
   }
 
-  const requiredQuestions = survey.questions.filter((q: any) => q.is_required);
-  const requiredCount = requiredQuestions.length;
   // El campo email solo se muestra cuando: auth ya cargó Y el usuario NO está autenticado
   const showEmailField = !authLoading && !user;
 
   return (
     <div className="w-full max-w-4xl lg:max-w-5xl mx-auto p-4 sm:p-6 space-y-8">
-      <SurveyHeader
-        survey={survey}
-        requiredCount={requiredCount}
-        showEmailField={showEmailField}
-      />
+      <SurveyHeader survey={survey} />
+
+      {user && hasCompleted && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:border-amber-400/35 dark:bg-amber-400/10 dark:text-amber-200"
+        >
+          <AlertCircle className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <p>
+            Ya respondió esta encuesta con su cuenta. No es posible enviar una
+            nueva respuesta.
+          </p>
+        </div>
+      )}
 
       {submitError && <ValidationError message={submitError} />}
 
@@ -243,21 +252,23 @@ export default function SurveyResponseForm() {
           ))}
 
           {captcha.enabled && (
-            <div className="space-y-2">
-              <TurnstileWidget
-                key={captcha.resetKey}
-                onVerify={captcha.onVerify}
-                onExpire={captcha.onExpire}
-                onError={captcha.onError}
-              />
-              {captcha.error && (
-                <p
-                  role="alert"
-                  className="text-sm text-destructive text-center"
-                >
-                  {captcha.error}
-                </p>
-              )}
+            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700/60 dark:bg-slate-900/60">
+              <div className="space-y-2">
+                <TurnstileWidget
+                  key={captcha.resetKey}
+                  onVerify={captcha.onVerify}
+                  onExpire={captcha.onExpire}
+                  onError={captcha.onError}
+                />
+                {captcha.error && (
+                  <p
+                    role="alert"
+                    className="text-center text-sm text-destructive"
+                  >
+                    {captcha.error}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 
@@ -289,13 +300,13 @@ function LoadingState() {
 
 function ErrorState() {
   return (
-    <div className="flex justify-center items-center min-h-75">
-      <div className="text-center">
-        <p className="text-red-600">No se pudo cargar la encuesta</p>
-        <p className="text-gray-600 text-sm mt-1">
-          Verifica el enlace e intenta nuevamente
-        </p>
-      </div>
+    <div className="flex min-h-75 items-center justify-center p-4">
+      <EmptyState
+        tone="error"
+        icon={AlertCircle}
+        title="No se pudo cargar la encuesta"
+        description="Verifique el enlace e intente nuevamente."
+      />
     </div>
   );
 }
@@ -305,17 +316,23 @@ function SuccessState({
   quizResults,
   showResults,
   onShowResultsChange,
-  onNewAttempt,
-}: any) {
+  isAuthenticated,
+}: {
+  surveyType: string;
+  quizResults: QuizResults | null;
+  showResults: boolean;
+  onShowResultsChange: (open: boolean) => void;
+  isAuthenticated: boolean;
+}) {
   if (surveyType !== "QUIZ") {
     return (
       <div className="max-w-2xl mx-auto p-6 text-center">
-        <div className="bg-green-50 border border-green-200 rounded-lg p-6">
-          <CheckCircle2 className="h-12 w-12 text-green-600 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-green-800 mb-2">
-            ¡Encuesta Completada!
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/80 p-6 dark:border-emerald-400/30 dark:bg-emerald-950/30">
+          <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-emerald-600 dark:text-emerald-400" />
+          <h2 className="mb-2 text-xl font-bold text-emerald-800 dark:text-emerald-200">
+            ¡Encuesta completada!
           </h2>
-          <p className="text-green-700">
+          <p className="text-emerald-700 dark:text-emerald-300">
             Gracias por participar en nuestra encuesta.
           </p>
         </div>
@@ -333,55 +350,46 @@ function SuccessState({
         />
       )}
 
-      <div className="text-center p-6 bg-green-50 border border-green-200 rounded-lg">
-        <CheckCircle2 className="h-12 w-12 text-green-600 mx-auto mb-4" />
-        <h2 className="text-xl font-bold text-green-800 mb-2">
-          ¡Quiz Completado!
+      <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/80 p-6 text-center dark:border-emerald-400/30 dark:bg-emerald-950/30">
+        <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-emerald-600 dark:text-emerald-400" />
+        <h2 className="mb-2 text-xl font-bold text-emerald-800 dark:text-emerald-200">
+          ¡Trivia completada!
         </h2>
-        <p className="text-green-700 mb-4">Revisa tus resultados.</p>
-        <div className="flex gap-4 sm:flex-col items-center justify-center">
+        <p className="mb-4 text-emerald-700 dark:text-emerald-300">
+          Revise sus resultados.
+        </p>
+        <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Button
             onClick={() => onShowResultsChange(true)}
             variant="default"
-            className="bg-green-600 text-white hover:bg-green-700"
+            className="w-full sm:w-auto bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
           >
-            Ver Resultados
+            Ver resultados
           </Button>
 
-          <Link
-            href={`${process.env.NEXT_PUBLIC_URL}login}`}
-            className="w-full sm:w-auto"
-          >
-            <Button
-              variant="outline"
-              className="w-full border-gray-400 text-gray-700 hover:bg-gray-100 hover:text-gray-900"
-            >
-              Iniciar Sesión
+          {!isAuthenticated && (
+            <Button variant="outline" className="w-full sm:w-auto" asChild>
+              <Link href="/login">Iniciar sesión</Link>
             </Button>
-          </Link>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-function SurveyHeader({ survey, requiredCount, showEmailField }: any) {
+function SurveyHeader({ survey }: { survey: any }) {
   return (
     <div className="text-center space-y-3">
       <h1 className="text-2xl font-bold">{survey.title}</h1>
-      <div className="text-sm sm:text-base">
-        <span>{survey.survey_number}</span>
-        <span className="mx-2">•</span>
-        <Badge
-          variant={survey.type === "QUIZ" ? "default" : "secondary"}
-          className={
-            survey.type === "QUIZ"
-              ? "bg-red-500 text-white"
-              : "bg-green-500 text-white"
-          }
-        >
-          {survey.type === "QUIZ" ? "TRIVIA" : "ENCUESTA"}
-        </Badge>
+      <div className="flex items-center justify-center gap-2 text-sm sm:text-base">
+        <span className="tabular-nums text-muted-foreground">
+          {survey.survey_number}
+        </span>
+        <span className="text-muted-foreground">•</span>
+        <TagBadge tone={survey.type === "QUIZ" ? "rose" : "emerald"}>
+          {survey.type === "QUIZ" ? "Trivia" : "Encuesta"}
+        </TagBadge>
       </div>
     </div>
   );
@@ -389,8 +397,11 @@ function SurveyHeader({ survey, requiredCount, showEmailField }: any) {
 
 function ValidationError({ message }: { message: string }) {
   return (
-    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-      <p className="text-red-800 text-sm">{message}</p>
+    <div
+      role="alert"
+      className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 dark:border-red-400/35 dark:bg-red-500/15"
+    >
+      <p className="text-sm text-red-700 dark:text-red-300">{message}</p>
     </div>
   );
 }
@@ -405,7 +416,7 @@ function EmailField({
   const { hasCompleted, isLoading } = emailValidation;
 
   return (
-    <Card>
+    <Card className="rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60">
       <CardContent className="pt-4">
         <FormField
           control={form.control}
@@ -413,44 +424,44 @@ function EmailField({
           render={({ field }) => (
             <FormItem>
               <FormLabel className="font-medium">
-                Correo Electrónico <span className="text-red-500">*</span>
+                Correo electrónico <span className="text-destructive">*</span>
               </FormLabel>
               <FormControl>
                 <div className="relative">
                   <Input
                     type="email"
-                    placeholder="example@email.com"
+                    placeholder="correo@ejemplo.com"
                     {...field}
-                    className="mt-1 pr-10"
+                    className={cn(fieldClass, "mt-1 pr-10")}
                   />
-                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                  <div className="pointer-events-none absolute right-3 top-1/2 z-10 -translate-y-1/2">
                     {isLoading && (
-                      <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
+                      <Loader2 className="h-4 w-4 animate-spin text-blue-500 dark:text-blue-400" />
                     )}
                     {!isLoading && hasCompleted && (
-                      <AlertCircle className="h-4 w-4 text-red-500" />
+                      <AlertCircle className="h-4 w-4 text-destructive" />
                     )}
                     {!isLoading &&
                       !hasCompleted &&
                       field.value &&
                       field.value.includes("@") && (
-                        <Check className="h-4 w-4 text-green-500" />
+                        <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                       )}
                   </div>
                 </div>
               </FormControl>
               <FormMessage />
               {!isLoading && hasCompleted && (
-                <p className="text-red-600 text-sm mt-1">
-                  Este email ya ha respondido esta encuesta
+                <p className="mt-1 text-sm text-destructive">
+                  Este correo electrónico ya ha respondido esta encuesta
                 </p>
               )}
               {!isLoading &&
                 !hasCompleted &&
                 field.value &&
                 field.value.includes("@") && (
-                  <p className="text-green-600 text-sm mt-1">
-                    Email válido y disponible
+                  <p className="mt-1 text-sm text-emerald-600 dark:text-emerald-400">
+                    Correo electrónico válido y disponible
                   </p>
                 )}
             </FormItem>
@@ -487,15 +498,15 @@ function SubmitButton({
         type="submit"
         size="lg"
         disabled={isDisabled}
-        className="min-w-40"
+        className="w-full sm:w-auto sm:min-w-40"
       >
         {isSubmitting ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            <Loader2 className="mr-2 size-4 animate-spin" />
             Enviando...
           </>
         ) : (
-          "Enviar Respuestas"
+          "Enviar respuestas"
         )}
       </Button>
     </div>

@@ -1,18 +1,12 @@
 "use client";
 
-import {
-  Loader2,
-  LogIn,
-} from "lucide-react";
+import { Loader2, LogIn } from "lucide-react";
 
-import {
-  AnimatePresence,
-  motion,
-} from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 
 import { cn } from "@/lib/utils";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,7 +27,7 @@ import Link from "next/link";
 export function GuestUserNav() {
   const { loading } = useAuth();
 
-  const initials = "G";
+  const initials = "I";
 
   return (
     <DropdownMenu>
@@ -42,6 +36,8 @@ export function GuestUserNav() {
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
               <motion.button
+                type="button"
+                aria-label="Menú de invitado"
                 whileHover={{
                   scale: 1.03,
                 }}
@@ -57,25 +53,18 @@ export function GuestUserNav() {
                   "relative flex items-center justify-center",
                   "h-9 w-9 p-0 rounded-full",
                   "border",
-                  "overflow-hidden"
+                  "overflow-hidden",
                 )}
               >
                 <Avatar
                   className="h-8 w-8"
                   onContextMenu={(e) => e.preventDefault()}
                 >
-                  <AvatarImage
-                    src={" "}
-                    alt="Avatar"
-                    className="object-cover"
-                    sizes="32px"
-                  />
-
                   <AvatarFallback
                     className={cn(
                       "bg-transparent",
-                      "text-[10px] font-medium",
-                      "text-foreground/80"
+                      "text-xs font-medium",
+                      "text-foreground/80",
                     )}
                   >
                     {loading ? (
@@ -89,9 +78,7 @@ export function GuestUserNav() {
             </DropdownMenuTrigger>
           </TooltipTrigger>
 
-          <TooltipContent side="bottom">
-            Perfil
-          </TooltipContent>
+          <TooltipContent side="bottom">Perfil</TooltipContent>
         </Tooltip>
       </TooltipProvider>
 
@@ -105,7 +92,7 @@ export function GuestUserNav() {
             "bg-background/95",
             "backdrop-blur-xl",
             "shadow-2xl",
-            "p-1.5"
+            "p-1.5",
           )}
         >
           {/* HEADER */}
@@ -125,16 +112,11 @@ export function GuestUserNav() {
           >
             <div className="flex items-center gap-3">
               <Avatar className="h-10 w-10 border border-border/60">
-                <AvatarImage src={" "} alt="Avatar" className="object-cover" sizes="40px" />
-                <AvatarFallback className="text-xs">
-                  {initials}
-                </AvatarFallback>
+                <AvatarFallback className="text-xs">{initials}</AvatarFallback>
               </Avatar>
 
               <div className="flex flex-col min-w-0">
-                <p className="text-sm font-medium truncate">
-                  Invitado
-                </p>
+                <p className="text-sm font-medium truncate">Invitado</p>
 
                 <p className="text-xs text-muted-foreground truncate">
                   Sin sesión iniciada
@@ -151,12 +133,9 @@ export function GuestUserNav() {
               asChild
               className="rounded-xl px-2 py-2 cursor-pointer"
             >
-              <Link
-                href="/login"
-                className="flex items-center gap-2"
-              >
+              <Link href="/login" className="flex items-center gap-2">
                 <LogIn className="w-4 h-4 text-muted-foreground" />
-                Iniciar Sesión
+                Iniciar sesión
               </Link>
             </DropdownMenuItem>
           </DropdownMenuGroup>

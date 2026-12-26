@@ -94,7 +94,7 @@ export default function RequisitionDateFilter({
               type="button"
               variant="outline"
               className={cn(
-                "h-8 w-full justify-between gap-2 rounded-lg border-slate-200/60 bg-white/80 px-3 text-xs font-medium text-foreground shadow-xs hover:bg-white max-sm:h-10 max-sm:text-sm dark:border-slate-700/60 dark:bg-slate-900/60",
+                "h-8 w-full justify-between gap-2 rounded-lg border-slate-200/60 bg-white/80 px-3 text-xs font-medium text-foreground shadow-xs hover:bg-white max-sm:h-10 max-sm:text-sm dark:border-slate-700/60 dark:bg-slate-900/60 dark:hover:bg-slate-800",
                 hasFilter && "border-primary/40 text-primary",
               )}
             >

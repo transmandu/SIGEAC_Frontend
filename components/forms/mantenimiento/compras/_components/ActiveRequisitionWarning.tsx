@@ -63,7 +63,7 @@ export function ActiveRequisitionWarning({
             {entries.length > 1 && ` en ${entries.length} solicitudes`}
           </p>
 
-          <ul className="flex flex-col gap-0.5">
+          <ul className="flex flex-col gap-1">
             {entries.map((entry) => {
               const age = describeAge(entry.created_at);
               const requester =
@@ -74,17 +74,23 @@ export function ActiveRequisitionWarning({
               return (
                 <li
                   key={`${entry.order_number}-${entry.description}-${entry.variant_type ?? ""}`}
-                  className="text-[13px] text-muted-foreground wrap-anywhere"
+                  className="flex items-start gap-2 text-[13px] text-muted-foreground"
                 >
-                  <span className="tabular-nums font-medium text-foreground/80">
-                    {entry.quantity} {entry.unit_label ?? ""}
+                  <span
+                    aria-hidden
+                    className="mt-2 size-1.5 shrink-0 rounded-full bg-amber-500/75 dark:bg-amber-400/75"
+                  />
+                  <span className="min-w-0 wrap-anywhere">
+                    <span className="tabular-nums font-medium text-foreground/80">
+                      {entry.quantity} {entry.unit_label ?? ""}
+                    </span>
+                    {" · "}
+                    <span className="font-medium">{entry.order_number}</span>
+                    {STATUS_LABELS[entry.order_status] &&
+                      ` · ${STATUS_LABELS[entry.order_status]}`}
+                    {!compact && requester && ` · ${requester}`}
+                    {age && ` · ${age}`}
                   </span>
-                  {" · "}
-                  <span className="font-medium">{entry.order_number}</span>
-                  {STATUS_LABELS[entry.order_status] &&
-                    ` · ${STATUS_LABELS[entry.order_status]}`}
-                  {!compact && requester && ` · ${requester}`}
-                  {age && ` · ${age}`}
                 </li>
               );
             })}

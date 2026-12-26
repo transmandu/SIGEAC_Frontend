@@ -60,7 +60,7 @@ export default function PurchaseOrderActions({ po }: { po: PurchaseOrder }) {
                 variant="ghost"
                 size="icon"
                 onClick={() => setOpenApprove(true)}
-                className={`${itemBase} text-emerald-600`}
+                className={`${itemBase} text-emerald-600 dark:text-emerald-400`}
               >
                 <Wallet className={iconBase} />
               </Button>
@@ -77,7 +77,7 @@ export default function PurchaseOrderActions({ po }: { po: PurchaseOrder }) {
                 variant="ghost"
                 size="icon"
                 onClick={() => setOpenApprove(true)}
-                className={`${itemBase} text-emerald-600`}
+                className={`${itemBase} text-emerald-600 dark:text-emerald-400`}
               >
                 <ClipboardCheck className={iconBase} />
               </Button>
@@ -94,7 +94,7 @@ export default function PurchaseOrderActions({ po }: { po: PurchaseOrder }) {
                 variant="ghost"
                 size="icon"
                 onClick={() => setOpenInvoice(true)}
-                className={`${itemBase} text-amber-600`}
+                className={`${itemBase} text-amber-600 dark:text-amber-400`}
               >
                 <Receipt className={iconBase} />
               </Button>
@@ -113,7 +113,7 @@ export default function PurchaseOrderActions({ po }: { po: PurchaseOrder }) {
                 variant="ghost"
                 size="icon"
                 onClick={() => setOpenCascadeDelete(true)}
-                className={`${itemBase} text-red-700`}
+                className={`${itemBase} text-red-700 dark:text-red-400`}
               >
                 <AlertOctagon className={iconBase} />
               </Button>

@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { fullScreenOnMobile } from "@/components/dialogs/shared/FormDialogContent";
+import { TagBadge } from "@/components/misc/TagBadge";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 interface ActionStep {
   title: string;
@@ -40,47 +43,54 @@ export default function ActionPlanDialog({
 
       {/* Dialog con pasos de acción */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        {/* Ajuste de Contenido del Diálogo: Ancho completo en móvil y scroll vertical */}
-        <DialogContent className="w-[98vw] max-h-[85vh] overflow-y-auto p-2 md:max-w-2xl lg:max-w-4xl md:p-6 rounded-lg">
+        <DialogContent
+          aria-describedby={undefined}
+          className={cn(
+            "overflow-y-auto p-4 sm:max-h-[85dvh] sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:p-6 lg:max-w-4xl",
+            fullScreenOnMobile,
+          )}
+        >
           <DialogHeader>
-            <DialogTitle className="text-md md:text-2xl text-center  p-5">
+            <DialogTitle className="pr-8 text-center text-lg font-semibold sm:text-xl md:text-2xl">
               {title}
             </DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-4 mt-4">
+          <div className="mt-4 space-y-4">
             {actionSteps.map((step, index) => (
               <Card
                 key={index}
-                className="border-l-4 border-l-blue-500 shadow-md"
+                className="rounded-xl border border-slate-200 border-l-4 border-l-blue-500 bg-white shadow-xs dark:border-slate-700/60 dark:border-l-blue-500 dark:bg-slate-900/60"
               >
-                <CardContent className="p-3 md:p-6">
-                  <div className="flex items-start gap-2 md:gap-4">
+                <CardContent className="p-4 sm:p-5">
+                  <div className="flex items-start gap-3 sm:gap-4">
                     {/* Círculo del número de paso (fijo) */}
-                    <div className="shrink-0 w-6 h-6 md:w-8 md:h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-semibold text-sm md:text-base">
+                    <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-500 text-xs font-semibold text-white sm:size-8 sm:text-sm">
                       {index + 1}
                     </div>
 
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-sx sm:text-base md:text-xl font-bold mb-1 md:mb-3 leading-tight">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="mb-1.5 text-sm font-bold leading-tight sm:mb-2.5 sm:text-base md:text-lg">
                         {step.title}
                       </h3>
 
-                      {step?.role && (<span className="select-none inline-block bg-blue-100 text-blue-800 text-xs font-medium px-2 py-0.5 rounded-full mb-2">
-                        {step.role}
-                      </span>)}
+                      {step?.role && (
+                        <TagBadge tone="blue" className="mb-2">
+                          {step.role}
+                        </TagBadge>
+                      )}
 
                       <ol className="space-y-2">
                         {step.items.map((item, itemIndex) => (
                           <li
                             key={itemIndex}
-                            className="flex items-start text-xs md:text-base"
+                            className="flex items-start text-xs sm:text-sm md:text-base"
                           >
                             {/* Número de ítem (fijo) */}
-                            <span className="text-blue-500 mr-2 mt-0.5 font-bold shrink-0">
+                            <span className="mt-0.5 mr-2 shrink-0 font-bold text-blue-500 tabular-nums">
                               {itemIndex + 1}.
                             </span>
-                            <span className="leading-relaxed w-full wrap-break-word whitespace-normal">
+                            <span className="w-full whitespace-normal wrap-break-word leading-relaxed">
                               {item}
                             </span>
                           </li>

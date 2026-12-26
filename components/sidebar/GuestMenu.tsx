@@ -25,7 +25,7 @@ const guestMenuItems = [
     href: "/",
   },
   {
-    label: "Iniciar Sesión",
+    label: "Iniciar sesión",
     icon: LogIn,
     href: "/login",
   },
@@ -45,7 +45,7 @@ export function GuestMenu({ isOpen }: GuestMenuProps) {
   return (
     // Scroll nativo, igual que en Menu: ver la nota allí.
     <div className="flex-1 overflow-y-auto overscroll-contain scrollbar-modern">
-      <nav className="mt-6 w-full" aria-label="Guest navigation">
+      <nav className="mt-6 w-full" aria-label="Navegación de invitado">
         <ul className="flex flex-col items-start gap-2 px-1 pb-4">
           <li className="w-full">
             {guestMenuItems.map((item, index) => {

@@ -96,7 +96,7 @@ export default function RequisitionActions({ req, onSuccessUpdate }: Props) {
                 variant="ghost"
                 size="icon"
                 onClick={() => setOpenConfirm(true)}
-                className={`${itemBase} text-emerald-600`}
+                className={`${itemBase} text-emerald-600 dark:text-emerald-400`}
               >
                 <Receipt className={iconBase} />
               </Button>
@@ -124,7 +124,7 @@ export default function RequisitionActions({ req, onSuccessUpdate }: Props) {
                 variant="ghost"
                 size="icon"
                 onClick={() => setOpenReject(true)}
-                className={`${itemBase} text-orange-600`}
+                className={`${itemBase} text-orange-600 dark:text-orange-400`}
               >
                 <ClipboardX className={iconBase} />
               </Button>
@@ -140,7 +140,7 @@ export default function RequisitionActions({ req, onSuccessUpdate }: Props) {
               variant="ghost"
               size="icon"
               onClick={() => setOpenPdf(true)}
-              className={`${itemBase} text-blue-600`}
+              className={`${itemBase} text-blue-600 dark:text-blue-400`}
             >
               <FileDown className={iconBase} />
             </Button>
@@ -156,7 +156,7 @@ export default function RequisitionActions({ req, onSuccessUpdate }: Props) {
                 variant="ghost"
                 size="icon"
                 onClick={() => setOpenDelete(true)}
-                className={`${itemBase} text-red-600`}
+                className={`${itemBase} text-red-600 dark:text-red-400`}
               >
                 <Trash2 className={iconBase} />
               </Button>
@@ -173,7 +173,7 @@ export default function RequisitionActions({ req, onSuccessUpdate }: Props) {
                 variant="ghost"
                 size="icon"
                 onClick={() => setOpenCascadeDelete(true)}
-                className={`${itemBase} text-red-700`}
+                className={`${itemBase} text-red-700 dark:text-red-400`}
               >
                 <AlertOctagon className={iconBase} />
               </Button>

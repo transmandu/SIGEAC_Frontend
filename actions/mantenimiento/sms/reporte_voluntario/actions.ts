@@ -7,8 +7,8 @@ interface VoluntaryReportData {
   company: string | null;
   reportData: {
     report_number?: string;
-    identification_date: Date;
-    report_date: Date;
+    identification_date: Date | string;
+    report_date: Date | string;
     location_id: string;
     identification_area: string;
     description: string;
@@ -29,9 +29,10 @@ interface UpdateVoluntaryReportData {
   id: string;
   data: {
     report_number?: string;
-    report_date: Date;
-    identification_date: Date;
+    report_date: Date | string;
+    identification_date: Date | string;
     location_id: string;
+    identification_area?: string;
     description: string;
     possible_consequences: string;
     status: string;

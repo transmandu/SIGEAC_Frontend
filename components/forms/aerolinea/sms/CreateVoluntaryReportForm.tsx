@@ -38,7 +38,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { VoluntaryReport } from "@/types";
-import { addDays, format } from "date-fns";
+import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { CalendarIcon, Loader2, Plus, X } from "lucide-react";
 import Image from "next/image";
@@ -50,7 +50,8 @@ import FolderSelect from "@/components/library/FolderSelect";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { phoneSchema } from "@/lib/phone";
 import { useResettingState } from "@/hooks/useResettingState";
-import { parseCalendarDate } from "@/lib/date";
+import { useObjectUrl } from "@/hooks/useObjectUrl";
+import { companyNow, parseCalendarDate, toCalendarPayload } from "@/lib/date";
 
 interface FormProps {
   onClose: () => void;
@@ -90,8 +91,6 @@ export function CreateVoluntaryReportForm({
   );
   const [newConsequence, setNewConsequence] = useState("");
 
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
-
   const { user } = useAuth();
 
   const userRoles = user?.roles?.map((role) => role.name) || [];
@@ -100,8 +99,11 @@ export function CreateVoluntaryReportForm({
     ["SUPERUSER", "ANALISTA_SMS", "JEFE_SMS"].includes(role),
   );
 
-  const { data: nextNumberData, isPending: isLoadingNextNumber } =
-    useGetNextReportNumber(selectedCompany?.slug || null);
+  const { data: nextNumberData, isLoading: isLoadingNextNumber } =
+    useGetNextReportNumber(
+      selectedCompany?.slug || null,
+      !isEditing && shouldEnableField,
+    );
 
   const FormSchema = z.object({
     identification_date: z
@@ -125,9 +127,13 @@ export function CreateVoluntaryReportForm({
           })
           .optional(),
 
-    danger_location: z.string(),
-    danger_area: z.string(),
-    airport_location: z.string(),
+    danger_location: z
+      .string()
+      .min(1, "La base de localización es obligatoria"),
+    danger_area: z.string().min(1, "El área de identificación es obligatoria"),
+    airport_location: z
+      .string()
+      .min(1, "El lugar de identificación es obligatorio"),
     description: z
       .string()
       .min(3, {
@@ -141,7 +147,7 @@ export function CreateVoluntaryReportForm({
       .min(3, {
         message: "Las consecuencias deben tener al menos 3 caracteres",
       })
-      .max(999, {
+      .max(255, {
         message: "Las consecuencias no debe exceder los 255 caracteres",
       }),
 
@@ -203,11 +209,11 @@ export function CreateVoluntaryReportForm({
 
       identification_date: initialData?.identification_date
         ? parseCalendarDate(initialData.identification_date)
-        : new Date(),
+        : companyNow(),
 
       report_date: initialData?.report_date
         ? parseCalendarDate(initialData.report_date)
-        : new Date(),
+        : companyNow(),
 
       ...(initialData?.reporter_name && {
         reporter_name: initialData.reporter_name,
@@ -229,23 +235,32 @@ export function CreateVoluntaryReportForm({
     name: "document",
   });
 
+  const selectedImage = useWatch({
+    control: form.control,
+    name: "image",
+  });
+  const imagePreviewUrl = useObjectUrl(
+    selectedImage instanceof File ? selectedImage : null,
+  );
+
   useEffect(() => {
     if (initialData && isEditing) {
       if (initialData.report_number) {
         form.setValue("report_number", initialData.report_number);
       }
-    } else if (!isEditing && nextNumberData?.next_number) {
+    } else if (!isEditing && shouldEnableField && nextNumberData?.next_number) {
       form.setValue("report_number", String(nextNumberData.next_number));
     }
-  }, [initialData, isEditing, nextNumberData, form]); // Only run when these values change
+  }, [initialData, isEditing, shouldEnableField, nextNumberData, form]); // Only run when these values change
 
   const addConsequence = () => {
     if (newConsequence.trim() !== "") {
-      setConsequences([...consequences, newConsequence.trim()]);
-      setNewConsequence("");
-
       const updatedConsequences = [...consequences, newConsequence.trim()];
-      form.setValue("possible_consequences", updatedConsequences.join(","));
+      setConsequences(updatedConsequences);
+      setNewConsequence("");
+      form.setValue("possible_consequences", updatedConsequences.join(","), {
+        shouldValidate: true,
+      });
     }
   };
 
@@ -253,7 +268,9 @@ export function CreateVoluntaryReportForm({
     const updatedConsequences = consequences.filter((_, i) => i !== index);
     setConsequences(updatedConsequences);
 
-    form.setValue("possible_consequences", updatedConsequences.join(","));
+    form.setValue("possible_consequences", updatedConsequences.join(","), {
+      shouldValidate: true,
+    });
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -263,6 +280,9 @@ export function CreateVoluntaryReportForm({
     }
   };
 
+  const isSubmitting =
+    createVoluntaryReport.isPending || updateVoluntaryReport.isPending;
+
   const onSubmit = async (data: FormSchemaType) => {
     if (isAnonymous) {
       data.reporter_name = "";
@@ -271,22 +291,34 @@ export function CreateVoluntaryReportForm({
       data.reporter_phone = "";
     }
 
+    const identificationDate = toCalendarPayload(data.identification_date)!;
+    const reportDate = toCalendarPayload(data.report_date)!;
+
     if (initialData && isEditing) {
       const value = {
         company: selectedCompany!.slug,
         id: initialData.id.toString(),
         data: {
           ...data,
+          identification_date: identificationDate,
+          report_date: reportDate,
           status: initialData.status,
           danger_identification_id: initialData?.danger_identification_id,
         },
       };
-      await updateVoluntaryReport.mutateAsync(value);
+      try {
+        await updateVoluntaryReport.mutateAsync(value);
+      } catch (error) {
+        console.error("Error al actualizar el reporte:", error);
+        return;
+      }
     } else {
       const value = {
         company: selectedCompany!.slug,
         reportData: {
           ...data,
+          identification_date: identificationDate,
+          report_date: reportDate,
           status: shouldEnableField ? "ABIERTO" : "PROCESO",
         },
       };
@@ -301,6 +333,7 @@ export function CreateVoluntaryReportForm({
         }
       } catch (error) {
         console.error("Error al crear el reporte:", error);
+        return;
       }
     }
     onClose();
@@ -384,7 +417,7 @@ export function CreateVoluntaryReportForm({
                         onSelect={field.onChange}
                         autoFocus
                         startMonth={new Date(2000, 0)}
-                        endMonth={new Date(new Date().getFullYear(), 11)}
+                        endMonth={new Date(companyNow().getFullYear(), 11)}
                         captionLayout="dropdown"
                       />
                     </PopoverContent>
@@ -425,7 +458,7 @@ export function CreateVoluntaryReportForm({
                         onSelect={field.onChange}
                         autoFocus
                         startMonth={new Date(2000, 0)}
-                        endMonth={new Date(new Date().getFullYear(), 11)}
+                        endMonth={new Date(companyNow().getFullYear(), 11)}
                         captionLayout="dropdown"
                       />
                     </PopoverContent>
@@ -557,60 +590,56 @@ export function CreateVoluntaryReportForm({
               )}
             />
 
-            <FormItem>
-              <FormLabel>Consecuencias según su criterio</FormLabel>
-              <div className="space-y-2">
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Escriba una consecuencia"
-                    value={newConsequence}
-                    onChange={(e) => setNewConsequence(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                  />
-                  <Button type="button" onClick={addConsequence} size="icon">
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {consequences.map((consequence, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center gap-1 p-2 border rounded-md bg-muted/20 text-sm"
-                    >
-                      <span>{consequence}</span>
+            <FormField
+              control={form.control}
+              name="possible_consequences"
+              render={() => (
+                <FormItem>
+                  <FormLabel>Consecuencias según su criterio</FormLabel>
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Escriba una consecuencia"
+                        value={newConsequence}
+                        onChange={(e) => setNewConsequence(e.target.value)}
+                        onKeyPress={handleKeyPress}
+                      />
                       <Button
                         type="button"
-                        variant="ghost"
+                        onClick={addConsequence}
                         size="icon"
-                        onClick={() => removeConsequence(index)}
-                        className="h-6 w-6"
                       >
-                        <X className="h-4 w-4" />
+                        <Plus className="h-4 w-4" />
                       </Button>
                     </div>
-                  ))}
-                </div>
-              </div>
-              <FormMessage className="text-xs" />
-            </FormItem>
+                    <div className="flex flex-wrap gap-2">
+                      {consequences.map((consequence, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center gap-1 p-2 border rounded-md bg-muted/20 text-sm"
+                        >
+                          <span>{consequence}</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => removeConsequence(index)}
+                            className="h-6 w-6"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <FormMessage className="text-xs" />
+                </FormItem>
+              )}
+            />
           </div>
         </div>
 
         <div data-tour="voluntario-reportante">
-          {/* Campo oculto para el valor del formulario */}
-          <FormField
-            control={form.control}
-            name="possible_consequences"
-            render={({ field }) => (
-              <FormItem className="hidden">
-                <FormControl>
-                  <Input type="hidden" {...field} />
-                </FormControl>
-                <FormMessage className="text-xs" />
-              </FormItem>
-            )}
-          />
-
           {/* Sección de Información del Reportero */}
           <div className="space-y-4">
             <div className="flex items-center space-x-2">
@@ -712,14 +741,10 @@ export function CreateVoluntaryReportForm({
                 <FormLabel>Imagen del Reporte</FormLabel>
                 <div className="flex flex-col gap-4">
                   {/* Vista previa de imagen — solo si hay una fuente válida */}
-                  {(field.value instanceof File || initialData?.imageUrl) && (
+                  {(imagePreviewUrl || initialData?.imageUrl) && (
                     <div className="relative w-24 h-24 border rounded-md overflow-hidden">
                       <Image
-                        src={
-                          field.value instanceof File
-                            ? URL.createObjectURL(field.value)
-                            : initialData?.imageUrl || ""
-                        }
+                        src={imagePreviewUrl || initialData?.imageUrl || ""}
                         alt="Preview"
                         fill
                         className="object-contain"
@@ -801,11 +826,11 @@ export function CreateVoluntaryReportForm({
         </div>
         <Button
           type="submit"
-          disabled={createVoluntaryReport.isPending}
+          disabled={isSubmitting}
           className="w-full"
           data-tour="voluntario-submit"
         >
-          {createVoluntaryReport.isPending ? (
+          {isSubmitting ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
             "Enviar Reporte"

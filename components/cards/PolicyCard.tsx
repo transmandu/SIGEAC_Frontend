@@ -15,17 +15,13 @@ interface CustomCardProps {
     href: string;
     label: string;
     variant?:
-      | "default"
-      | "destructive"
-      | "outline"
-      | "secondary"
-      | "ghost"
-      | "link";
+      "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
     size?: "default" | "sm" | "lg" | "icon";
     target?: "_blank" | "_self" | "_parent" | "_top";
   };
   className?: string;
   iconClassName?: string;
+  iconSvgClassName?: string;
   titleClassName?: string;
   descriptionClassName?: string;
   buttonClassName?: string;
@@ -41,6 +37,7 @@ export function PolicyCard({
   actionLink,
   className,
   iconClassName,
+  iconSvgClassName,
   titleClassName,
   descriptionClassName,
   buttonClassName,
@@ -49,47 +46,48 @@ export function PolicyCard({
     // En mobile: índice par -> flex-row, índice impar -> flex-row-reverse
     // En desktop: siempre flex-col
     if (index === undefined) return "flex-col sm:flex-col";
-    
+
     const isEven = index % 2 === 0;
-    return isEven 
-      ? "flex-row sm:flex-col" 
-      : "flex-row-reverse sm:flex-col";
+    return isEven ? "flex-row sm:flex-col" : "flex-row-reverse sm:flex-col";
   };
   return (
     <Card className={cn("w-full flex flex-col", className)}>
-      <CardContent className="p-6 flex flex-col grow">
+      <CardContent className="flex grow flex-col p-4 sm:p-6">
         {/* Icono */}
 
         <div
-          className={cn("flex items-center gap-4 sm:gap-2", getFlexDirection())}
+          className={cn("flex items-center gap-3 sm:gap-2", getFlexDirection())}
         >
-          <div>
+          <div className="shrink-0">
             {Icon && (
-              <div className="mb-4 flex justify-center">
+              <div className="mb-0 flex justify-center sm:mb-4">
                 <div
                   className={cn(
-                    "p-3 rounded-full bg-primary/10 flex items-center justify-center",
-                    iconClassName
+                    "flex items-center justify-center rounded-full bg-primary/10 p-2.5 sm:p-3",
+                    iconClassName,
                   )}
                 >
                   <Icon
                     size={iconSize}
                     color={iconColor}
-                    className="text-primary"
+                    className={cn(
+                      "size-8 text-primary sm:size-12",
+                      iconSvgClassName,
+                    )}
                   />
                 </div>
               </div>
             )}
           </div>
 
-          <div>
+          <div className="min-w-0 flex-1">
             {" "}
             {/* Título (opcional) */}
             {title && (
               <h3
                 className={cn(
-                  "text-lg font-semibold mb-2 text-center",
-                  titleClassName
+                  "mb-1.5 text-center text-base font-semibold sm:mb-2 sm:text-lg",
+                  titleClassName,
                 )}
               >
                 {title}
@@ -99,7 +97,7 @@ export function PolicyCard({
             <p
               className={cn(
                 "text-sm sm:text-base text-left sm:text-justify grow",
-                descriptionClassName
+                descriptionClassName,
               )}
             >
               {description}

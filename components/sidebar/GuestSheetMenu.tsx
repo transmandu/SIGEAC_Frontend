@@ -15,7 +15,9 @@ import { GuestMenu } from "@/components/sidebar/GuestMenu";
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
+  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 
@@ -42,6 +44,8 @@ export function GuestSheetMenu() {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger className="lg:hidden" asChild>
         <motion.button
+          type="button"
+          aria-label="Abrir menú de navegación"
           whileTap={{
             scale: 0.92,
           }}
@@ -118,10 +122,14 @@ export function GuestSheetMenu() {
 
       <SheetContent
         side="left"
-        className="sm:max-w-72 px-3 h-full flex flex-col"
+        className="max-sm:w-4/5 sm:max-w-72 px-3 h-full flex flex-col"
       >
         {/* HEADER */}
         <SheetHeader>
+          <SheetTitle className="sr-only">Menú de navegación</SheetTitle>
+          <SheetDescription className="sr-only">
+            Accesos disponibles para invitados
+          </SheetDescription>
           <div className="flex justify-center items-center mt-4 mb-2 px-4 py-4 rounded-md">
             <Link href="/" className="flex items-center justify-center">
               <Logo width={120} height={120} />

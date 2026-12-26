@@ -77,7 +77,7 @@ export function buildGeneralGroup({
         ],
       },
       {
-        href: `/${currentCompany?.slug}/general/reporte`,
+        href: "",
         label: "SMS",
         active: isPathWithin(
           pathname,
@@ -104,7 +104,7 @@ export function buildGeneralGroup({
             roles: [],
           },
           {
-            href: `/acceso_publico/${currentCompany?.slug}/sms`,
+            href: `/${currentCompany?.slug}/general/reporte/pagina_de_sms`,
             label: "Página Principal SMS",
             roles: [],
           },

@@ -5,7 +5,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { CheckCircle2, XCircle, PartyPopper, Lightbulb } from "lucide-react";
+import { fullScreenOnMobile } from "@/components/dialogs/shared/FormDialogContent";
+import { CheckCircle2, XCircle, Lightbulb } from "lucide-react";
+import { cn } from "@/lib/utils";
 import Confetti from "react-confetti";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -71,7 +73,7 @@ export function QuizResultsDialog({
             recycle={false}
             numberOfPieces={200}
             gravity={0.3}
-            style={{ position: "fixed", top: 0, left: 0, zIndex: 9999 }}
+            style={{ position: "fixed", top: 0, left: 0, zIndex: 60 }}
           />,
           document.body,
         )
@@ -83,7 +85,12 @@ export function QuizResultsDialog({
       {confettiElement}
 
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent
+          className={cn(
+            "overflow-y-auto max-sm:p-4 sm:max-h-[85dvh] sm:w-[calc(100%-2rem)] sm:max-w-2xl",
+            fullScreenOnMobile,
+          )}
+        >
           <DialogHeader>
             <DialogTitle className="text-center text-2xl">
               {isPerfectScore ? (
@@ -91,38 +98,35 @@ export function QuizResultsDialog({
                   ¡Perfecto! 100%
                 </div>
               ) : (
-                "¡Quiz Completado!"
+                "¡Trivia completada!"
               )}
             </DialogTitle>
             <DialogDescription className="text-center">
               {isPerfectScore
-                ? "¡Felicidades! Has respondido todas las preguntas correctamente"
-                : "Aquí están tus resultados"}
+                ? "¡Felicidades! Ha respondido todas las preguntas correctamente."
+                : "Aquí están sus resultados"}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-6">
             {/* Resumen general con estilo especial para 100% */}
             <div
-              className={`
-              border rounded-lg p-4 text-center transition-all duration-300
-              ${
-                isPerfectScore
-                  ? "p-8 border-4 border-amber-400 shadow-inner shadow-amber-200 shadow-xl rounded-lg"
-                  : ""
-              }
-            `}
+              className={cn(
+                "rounded-xl border p-4 text-center transition-all duration-300",
+                isPerfectScore &&
+                  "border-4 border-amber-400 p-4 shadow-xl shadow-amber-200/40 sm:p-8",
+              )}
             >
               {!isPerfectScore && (
-                <div className="text-3xl font-bold mb-2 text-blue-700">
+                <div className="mb-2 text-2xl font-bold text-primary sm:text-3xl">
                   Puntuación: {results.score}%
                 </div>
               )}
-              <div className="flex justify-center gap-6 mt-3 text-sm">
-                <span className="text-green-600 font-bold">
+              <div className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+                <span className="font-bold text-emerald-600 dark:text-emerald-400">
                   ✓ {results.correct_answers} correctas
                 </span>
-                <span className="text-red-600 font-bold">
+                <span className="font-bold text-rose-600 dark:text-rose-400">
                   ✗ {results.incorrect_answers} incorrectas
                 </span>
               </div>
@@ -130,34 +134,37 @@ export function QuizResultsDialog({
 
             {/* Detalles por pregunta */}
             <div className="space-y-4">
-              <h3 className="font-semibold text-lg">Detalle por pregunta:</h3>
+              <h3 className="text-base font-semibold sm:text-lg">
+                Detalle por pregunta:
+              </h3>
               {results.details.map((detail, index) => (
                 <div
                   key={detail.question_id}
-                  className={`p-4 border rounded-lg`}
+                  className="rounded-xl border border-slate-200 p-4 dark:border-slate-700/60"
                 >
                   <div className="flex items-start gap-3">
                     {detail.is_correct ? (
-                      <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5 shrink-0" />
+                      <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <XCircle className="h-5 w-5 text-red-600 mt-0.5 shrink-0" />
+                      <XCircle className="mt-0.5 size-5 shrink-0 text-rose-600 dark:text-rose-400" />
                     )}
-                    <div className="flex-1 space-y-2">
-                      <p className="font-medium ">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <p className="font-medium wrap-anywhere">
                         {index + 1}. {detail.question_text}
                       </p>
 
                       {/* Respuesta del usuario */}
-                      <div className="flex items-start gap-2">
-                        <span className="text-sm font-medium min-w-24">
-                          Tu respuesta:
+                      <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:gap-2">
+                        <span className="shrink-0 text-sm font-medium text-muted-foreground sm:min-w-24">
+                          Su respuesta:
                         </span>
                         <span
-                          className={`text-sm ${
+                          className={cn(
+                            "text-sm font-bold wrap-anywhere",
                             detail.is_correct
-                              ? "text-green-700 dark:text-green-300"
-                              : "text-red-600 dark:text-red-500"
-                          } font-bold`}
+                              ? "text-emerald-700 dark:text-emerald-300"
+                              : "text-rose-600 dark:text-rose-400",
+                          )}
                         >
                           {detail.user_answer}
                         </span>
@@ -165,13 +172,13 @@ export function QuizResultsDialog({
 
                       {/* Respuesta correcta (solo se muestra cuando es incorrecta) */}
                       {!detail.is_correct && detail.correct_answer && (
-                        <div className="flex items-start gap-2 bg-green-50/25 dark:bg-green-500/25 p-2 rounded border border-green-200">
-                          <Lightbulb className="h-4 w-4 text-green-600 mt-0.5 shrink-0" />
-                          <div>
-                            <span className="text-sm font-medium text-green-800 dark:text-white">
+                        <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/30">
+                          <Lightbulb className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          <div className="min-w-0 text-sm wrap-anywhere">
+                            <span className="font-medium text-emerald-800 dark:text-emerald-200">
                               Respuesta correcta:{" "}
                             </span>
-                            <span className="text-sm text-green-700 dark:text-green-300 font-bold">
+                            <span className="font-bold text-emerald-700 dark:text-emerald-300">
                               {detail.correct_answer}
                             </span>
                           </div>
@@ -184,20 +191,18 @@ export function QuizResultsDialog({
             </div>
 
             {/* Botón de cierre */}
-            <div className="flex justify-center pt-4">
+            <div className="flex justify-center pt-2">
               <Button
                 variant="default"
                 onClick={() => onOpenChange(false)}
-                className={`
-                  px-6 py-2 rounded-lg transition-colors border font-medium
-                  ${
-                    isPerfectScore
-                      ? "hover:border-yellow-500"
-                      : "text-white hover:bg-blue-700 border-transparent"
-                  }
-                `}
+                className={cn(
+                  "rounded-lg border px-6 py-2 font-medium transition-colors max-sm:h-10 max-sm:w-full",
+                  isPerfectScore
+                    ? "hover:border-yellow-500"
+                    : "border-transparent text-white hover:bg-blue-700",
+                )}
               >
-                {isPerfectScore ? "Cerrar" : "Cerrar"}
+                Cerrar
               </Button>
             </div>
           </div>
