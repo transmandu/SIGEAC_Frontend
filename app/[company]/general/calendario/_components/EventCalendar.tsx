@@ -18,95 +18,49 @@ import {
   format,
   getHours,
   getMinutes,
-  isSameDay,
   setHours,
   setMinutes,
   startOfDay,
   startOfMonth,
   startOfWeek,
 } from "date-fns";
-import { es } from "date-fns/locale";
-import {
-  AlertTriangle,
-  ArrowUpRight,
-  CalendarPlus,
-  CalendarX2,
-  ChevronLeft,
-  ChevronRight,
-  ListFilter,
-  X,
-} from "lucide-react";
+import { AlertTriangle, GraduationCap } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import { ConfirmDeleteDialog } from "@/components/dialogs/shared/ConfirmDeleteDialog";
-import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
-import { EmptyState } from "@/components/misc/EmptyState";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { useCompanyStore } from "@/stores/CompanyStore";
-import { useGetCalendarEvents } from "@/hooks/general/calendario/useGetCalendarEvents";
-import { useGetCalendarEventSources } from "@/hooks/general/calendario/useGetCalendarEventSources";
-import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
 import {
   useDeleteCalendarEvent,
   useUpdateCalendarEvent,
 } from "@/actions/general/calendario/actions";
-import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
-import {
-  companyNow,
-  formatInstant,
-  toZonedWallClock,
-  zonedWallClockToUtcIso,
-} from "@/lib/date";
-import { cn } from "@/lib/utils";
+import { useUpdateCourseCalendar } from "@/actions/general/cursos/actions";
 import { ManualEventDialog } from "@/app/[company]/general/calendario/administrar/_components/ManualEventDialog";
+import { ConfirmDeleteDialog } from "@/components/dialogs/shared/ConfirmDeleteDialog";
+import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
+import { CreateCourseForm } from "@/components/forms/aerolinea/sms/CreateCourseForm";
+import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
+import { EmptyState } from "@/components/misc/EmptyState";
+import { Dialog } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useGetCalendarEventSources } from "@/hooks/general/calendario/useGetCalendarEventSources";
+import { useGetCalendarEvents } from "@/hooks/general/calendario/useGetCalendarEvents";
+import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
+import { useCanManageCourses } from "@/hooks/helpers/useCanManageCourses";
+import { useIsSuperuser } from "@/hooks/helpers/useIsSuperuser";
+import { companyNow, toZonedWallClock } from "@/lib/date";
+import { useCompanyStore } from "@/stores/CompanyStore";
+import { CalendarAgendaSidebar } from "./CalendarAgendaSidebar";
+import { CalendarHeaderToolbar } from "./CalendarHeaderToolbar";
+import {
+  parseDayKey,
+  parseIsoDateLocal,
+  toBackendDate,
+} from "./calendar-date-helpers";
 import { EventDetailDialog } from "./EventDetailDialog";
 import { EventPill } from "./EventPill";
 import { dayKeyOf, MonthGrid } from "./MonthGrid";
 import { LocalCalendarEvent } from "./types";
 
 const MANUAL_SOURCE_KEY = "manual";
-
-function parseIsoDateLocal(iso: string): Date {
-  const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
-
-function parseDayKey(dayKey: string): Date {
-  const [year, month, day] = dayKey.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
-
-function toBackendDate(date: Date, allDay: boolean, timeZone: string): string {
-  if (!allDay) return zonedWallClockToUtcIso(date, timeZone);
-
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} 00:00:00`;
-}
-
-function formatSidebarTime(event: LocalCalendarEvent): string {
-  if (event.allDay) {
-    return isSameDay(event.start, event.end)
-      ? `${format(event.start, "d MMM", { locale: es })} · Todo el día`
-      : `${format(event.start, "d MMM", { locale: es })} – ${format(event.end, "d MMM", { locale: es })} · Todo el día`;
-  }
-
-  return isSameDay(event.start, event.end)
-    ? format(event.start, "d MMM, HH:mm", { locale: es })
-    : `${format(event.start, "d MMM, HH:mm", { locale: es })} – ${format(event.end, "d MMM", { locale: es })}`;
-}
+const COURSE_SOURCE_KEY = "sms_course";
 
 export function EventCalendar() {
   const router = useRouter();
@@ -114,12 +68,14 @@ export function EventCalendar() {
   const { selectedCompany } = useCompanyStore();
   const companySlug = selectedCompany?.slug;
   const isSuperuser = useIsSuperuser();
+  const hasCourseRole = useCanManageCourses();
 
   const today = companyNow();
   const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(today));
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
 
   const [manualDialogOpen, setManualDialogOpen] = useState(false);
+  const [courseDialogOpen, setCourseDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<
     LocalCalendarEvent | undefined
   >();
@@ -163,8 +119,15 @@ export function EventCalendar() {
     useGetCalendarEventSources(companySlug);
   const isLoadingSources = isPendingSources && !!companySlug;
 
+  const hasCourseSource = useMemo(
+    () => sources.some((source) => source.key === COURSE_SOURCE_KEY),
+    [sources],
+  );
+  const canManageCourses = hasCourseRole && hasCourseSource;
+
   const { updateCalendarEvent } = useUpdateCalendarEvent();
   const { deleteCalendarEvent } = useDeleteCalendarEvent();
+  const { updateCourseCalendar } = useUpdateCourseCalendar();
 
   const events = useMemo<LocalCalendarEvent[]>(
     () =>
@@ -181,15 +144,22 @@ export function EventCalendar() {
         sourceKey: dto.source_key,
         calendarEventTypeId: dto.calendar_event_type_id ?? null,
         editable: dto.editable,
+        draggable:
+          dto.source_key === COURSE_SOURCE_KEY
+            ? canManageCourses && Boolean(dto.draggable)
+            : false,
         display: dto.display,
         color: dto.color,
-        url: dto.url,
+        url:
+          dto.source_key === COURSE_SOURCE_KEY && !canManageCourses
+            ? null
+            : dto.url,
         allDay: dto.all_day,
         notifyInApp: dto.notify_in_app ?? false,
         notifySameDay: dto.notify_same_day ?? true,
         notifyDaysBefore: dto.notify_days_before ?? null,
       })),
-    [eventDtos, timeZone],
+    [eventDtos, timeZone, canManageCourses],
   );
 
   const sourceLabels = useMemo(() => {
@@ -282,6 +252,27 @@ export function EventCalendar() {
 
   const persistShift = (event: LocalCalendarEvent, start: Date, end: Date) => {
     if (!companySlug) return;
+
+    if (event.sourceKey === COURSE_SOURCE_KEY) {
+      if (!canManageCourses || !event.draggable) return;
+      const courseId = event.id.replace(/^sms_course:/, "");
+      if (!courseId) return;
+
+      updateCourseCalendar.mutate({
+        company: companySlug,
+        id: courseId,
+        data: {
+          start_date: format(start, "yyyy-MM-dd"),
+          end_date: format(end, "yyyy-MM-dd"),
+          start_time: format(start, "HH:mm"),
+          end_time: event.allDay ? "23:59" : format(end, "HH:mm"),
+        },
+      });
+      return;
+    }
+
+    if (!event.editable) return;
+
     updateCalendarEvent.mutate({
       id: event.id,
       company: companySlug,
@@ -351,7 +342,6 @@ export function EventCalendar() {
   };
 
   const isLoading = isLoadingEvents || isLoadingSources;
-  const activeFilterCount = hiddenSourceKeys.size;
 
   const editingPayload = editingEvent
     ? {
@@ -384,91 +374,16 @@ export function EventCalendar() {
         onDragEnd={handleDragEnd}
       >
         <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white lg:h-full dark:border-slate-700/60 dark:bg-slate-900/60">
-          {/* Cabecera del calendario */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/30 px-4 py-2.5">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-semibold capitalize tracking-tight sm:text-lg">
-                {format(currentMonth, "MMMM yyyy", { locale: es })}
-              </h2>
-              <span className="hidden text-xs text-muted-foreground sm:inline">
-                · Hoy: {formatInstant(today, timeZone, "date")}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {isSuperuser && (
-                <ActionTriggerButton
-                  type="button"
-                  size="sm"
-                  className="h-8 px-2.5 text-xs"
-                  onClick={openCreateDialog}
-                >
-                  <CalendarPlus className="mr-1.5 size-3.5" />
-                  Crear evento
-                </ActionTriggerButton>
-              )}
-
-              <div className="flex items-center gap-1 rounded-lg border border-border/60 bg-background/80 p-0.5">
-                <TooltipProvider delayDuration={150}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        aria-label="Mes anterior"
-                        className="size-7"
-                        onClick={() =>
-                          goToMonth(
-                            startOfMonth(
-                              addDays(startOfMonth(currentMonth), -1),
-                            ),
-                          )
-                        }
-                      >
-                        <ChevronLeft className="size-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="text-xs">
-                      Mes anterior
-                    </TooltipContent>
-                  </Tooltip>
-
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 px-2 text-xs font-medium"
-                    onClick={() => goToMonth(startOfMonth(today))}
-                  >
-                    Hoy
-                  </Button>
-
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        aria-label="Mes siguiente"
-                        className="size-7"
-                        onClick={() =>
-                          goToMonth(
-                            startOfMonth(addDays(endOfMonth(currentMonth), 1)),
-                          )
-                        }
-                      >
-                        <ChevronRight className="size-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="text-xs">
-                      Mes siguiente
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </div>
-            </div>
-          </div>
+          <CalendarHeaderToolbar
+            currentMonth={currentMonth}
+            today={today}
+            timeZone={timeZone}
+            canManageCourses={canManageCourses}
+            isSuperuser={isSuperuser}
+            onOpenCreateCourse={() => setCourseDialogOpen(true)}
+            onOpenCreateEvent={openCreateDialog}
+            onGoToMonth={goToMonth}
+          />
 
           <div className="flex min-h-0 flex-1 flex-col">
             {isErrorEvents ? (
@@ -528,202 +443,19 @@ export function EventCalendar() {
         </DragOverlay>
       </DndContext>
 
-      {/* Panel lateral de agenda (debajo de lg fluye con altura natural) */}
-      <aside className="flex w-full shrink-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60 lg:h-full lg:w-80">
-        <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/30 px-4 py-2.5">
-          <div className="flex min-w-0 items-center gap-2">
-            <h2 className="truncate text-sm font-semibold capitalize">
-              {selectedDayDate
-                ? format(selectedDayDate, "EEEE d 'de' MMMM", { locale: es })
-                : format(currentMonth, "MMMM yyyy", { locale: es })}
-            </h2>
-            {selectedDayDate && (
-              <button
-                type="button"
-                onClick={() => setSelectedDayKey(null)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-background px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
-                <X className="size-3" />
-                Mes
-              </button>
-            )}
-          </div>
-
-          {availableFilterKeys.length > 1 && (
-            <DropdownMenu>
-              <TooltipProvider disableHoverableContent>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        aria-label="Filtrar por tipo"
-                        className="relative size-7"
-                      >
-                        <ListFilter className="size-4" />
-                        {activeFilterCount > 0 && (
-                          <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary" />
-                        )}
-                      </Button>
-                    </DropdownMenuTrigger>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" className="text-xs">
-                    Filtrar por tipo
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <DropdownMenuContent align="end">
-                {availableFilterKeys.map((key) => (
-                  <DropdownMenuCheckboxItem
-                    key={key}
-                    checked={!hiddenSourceKeys.has(key)}
-                    onCheckedChange={() => toggleFilter(key)}
-                    onSelect={(e) => e.preventDefault()}
-                  >
-                    {sourceLabels[key] ?? key}
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-
-        <div className="min-h-0 flex-1 space-y-2 p-3 lg:overflow-y-auto">
-          {isLoading ? (
-            <div className="space-y-2">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-14 w-full rounded-lg" />
-              ))}
-            </div>
-          ) : eventsInView.length === 0 ? (
-            <div className="flex h-full min-h-40 items-center justify-center py-6">
-              <EmptyState
-                icon={CalendarX2}
-                title={
-                  selectedDayDate
-                    ? "Sin eventos para este día"
-                    : "Sin eventos este mes"
-                }
-                description={
-                  selectedDayDate
-                    ? "Seleccione otro día o vuelva a la vista del mes completo."
-                    : "No hay actividades programadas en el periodo visible."
-                }
-              />
-            </div>
-          ) : (
-            <TooltipProvider disableHoverableContent delayDuration={200}>
-              {eventsInView.map((event) => {
-                if (event.editable) {
-                  return (
-                    <Tooltip key={event.id}>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          onClick={() => setDetailEvent(event)}
-                          className="w-full rounded-lg border border-slate-200 bg-background/60 p-2.5 text-left text-sm transition-colors hover:border-primary/40 hover:bg-muted/40 dark:border-slate-700/60"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span
-                              className="size-2 shrink-0 rounded-full"
-                              style={{
-                                backgroundColor: event.color ?? "#8b5cf6",
-                              }}
-                            />
-                            <p className="truncate font-medium leading-tight">
-                              {event.title}
-                            </p>
-                          </div>
-                          <p className="mt-1 pl-4 text-xs text-muted-foreground">
-                            {formatSidebarTime(event)}
-                          </p>
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent>{event.title}</TooltipContent>
-                    </Tooltip>
-                  );
-                }
-
-                if (event.url) {
-                  return (
-                    <Tooltip key={event.id}>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          onClick={() => openEventUrl(event.url as string)}
-                          className={cn(
-                            "group w-full rounded-lg border border-transparent p-2.5 text-left text-sm transition-colors",
-                            "hover:border-primary/30 hover:bg-muted/40",
-                            event.display === "marker"
-                              ? "opacity-80"
-                              : "bg-muted/25",
-                          )}
-                        >
-                          <div className="flex items-center gap-2">
-                            <span
-                              className="size-2 shrink-0 rounded-full"
-                              style={{
-                                backgroundColor:
-                                  event.color ?? "hsl(var(--muted-foreground))",
-                              }}
-                            />
-                            <p className="truncate leading-tight">
-                              {event.title}
-                            </p>
-                            <ArrowUpRight className="ml-auto size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                          </div>
-                          <p className="mt-1 pl-4 text-xs text-muted-foreground">
-                            {formatSidebarTime(event)}
-                          </p>
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        Ver detalle: {event.title}
-                      </TooltipContent>
-                    </Tooltip>
-                  );
-                }
-
-                return (
-                  <Tooltip key={event.id}>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => setDetailEvent(event)}
-                        className={cn(
-                          "w-full rounded-lg border border-transparent p-2.5 text-left text-sm transition-colors hover:bg-muted/40",
-                          event.display === "marker"
-                            ? "opacity-80"
-                            : "bg-muted/25",
-                        )}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="size-2 shrink-0 rounded-full"
-                            style={{
-                              backgroundColor:
-                                event.color ?? "hsl(var(--muted-foreground))",
-                            }}
-                          />
-                          <p className="truncate leading-tight">
-                            {event.title}
-                          </p>
-                        </div>
-                        <p className="mt-1 pl-4 text-xs text-muted-foreground">
-                          {formatSidebarTime(event)}
-                        </p>
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>{event.title}</TooltipContent>
-                  </Tooltip>
-                );
-              })}
-            </TooltipProvider>
-          )}
-        </div>
-      </aside>
+      <CalendarAgendaSidebar
+        currentMonth={currentMonth}
+        selectedDayDate={selectedDayDate}
+        onClearSelectedDay={() => setSelectedDayKey(null)}
+        availableFilterKeys={availableFilterKeys}
+        hiddenSourceKeys={hiddenSourceKeys}
+        sourceLabels={sourceLabels}
+        onToggleFilter={toggleFilter}
+        isLoading={isLoading}
+        eventsInView={eventsInView}
+        onSelectEvent={setDetailEvent}
+        onOpenEventUrl={openEventUrl}
+      />
 
       <EventDetailDialog
         open={Boolean(detailEvent)}
@@ -740,7 +472,7 @@ export function EventCalendar() {
         onNavigate={openEventUrl}
       />
 
-      {companySlug && (
+      {companySlug && isSuperuser && (
         <ManualEventDialog
           open={manualDialogOpen}
           onOpenChange={(open) => {
@@ -751,6 +483,24 @@ export function EventCalendar() {
           event={editingPayload}
           defaultDate={selectedDayDate ?? today}
         />
+      )}
+
+      {canManageCourses && (
+        <Dialog open={courseDialogOpen} onOpenChange={setCourseDialogOpen}>
+          <FormDialogContent
+            className="sm:max-w-2xl"
+            icon={GraduationCap}
+            title="Crear curso"
+            description="Complete la información para programar un nuevo curso en el calendario."
+          >
+            {courseDialogOpen && (
+              <CreateCourseForm
+                onClose={setCourseDialogOpen}
+                selectedDate={selectedDayKey ?? undefined}
+              />
+            )}
+          </FormDialogContent>
+        </Dialog>
       )}
 
       <ConfirmDeleteDialog

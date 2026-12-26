@@ -3,19 +3,40 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Check, Loader2, Search, UserRound, Users } from "lucide-react";
+import {
+  Check,
+  CheckCheck,
+  Plus,
+  Save,
+  Search,
+  SearchX,
+  UserRound,
+  Users,
+  X,
+} from "lucide-react";
+
 import { useCreateCourseAttendance } from "@/actions/general/asistencia_curso/actions";
-import { Button } from "@/components/ui/button";
+import { FormDialogFooter } from "@/components/dialogs/shared/FormDialogContent";
+import { fieldClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { EmptyState } from "@/components/misc/EmptyState";
+import {
+  SegmentedTabs,
+  SegmentedTabsContent,
+  SegmentedTabsList,
+  SegmentedTabsTrigger,
+} from "@/components/misc/SegmentedTabs";
+import { TagBadge } from "@/components/misc/TagBadge";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useGetCourseEnrollementStatus } from "@/hooks/curso/useGetCourseEnrollementStatus";
 import { useGetSmsTrainingGroups } from "@/hooks/curso/useGetSmsTrainingGroups";
 import { useResettingState } from "@/hooks/useResettingState";
+import { fullName } from "@/lib/person-name";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@/lib/zod-resolver";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { Course, SmsTrainingGroup } from "@/types";
-import { fullName } from "@/lib/person-name";
 
 interface FormProps {
   onClose: () => void;
@@ -133,30 +154,22 @@ export function AddToCourseForm({ onClose, initialData }: FormProps) {
       };
     };
 
-    const selections: EmployeeSelection[] = [...enrolled, ...notEnrolled].map(
-      toSelection,
-    );
-
-    return selections;
+    return [...enrolled, ...notEnrolled].map(toSelection);
   }, [employeesData]);
 
   const toggleEmployeeSelection = (dni: string) => {
-    const newSelections = employeeSelections.map((emp) =>
-      emp.dni === dni ? { ...emp, isSelected: !emp.isSelected } : emp,
+    setEmployeeSelections((prev) =>
+      prev.map((emp) =>
+        emp.dni === dni ? { ...emp, isSelected: !emp.isSelected } : emp,
+      ),
     );
-
-    setEmployeeSelections(newSelections);
   };
 
   const toggleAllEmployees = () => {
-    const allSelected = employeeSelections.every((emp) => emp.isSelected);
-
-    const newSelections = employeeSelections.map((emp) => ({
-      ...emp,
-      isSelected: !allSelected,
-    }));
-
-    setEmployeeSelections(newSelections);
+    const allSelectedNow = employeeSelections.every((emp) => emp.isSelected);
+    setEmployeeSelections((prev) =>
+      prev.map((emp) => ({ ...emp, isSelected: !allSelectedNow })),
+    );
   };
 
   const employeesInGroup = (group: SmsTrainingGroup) => {
@@ -190,11 +203,12 @@ export function AddToCourseForm({ onClose, initialData }: FormProps) {
   };
 
   const filteredEmployees = employeeSelections.filter((employee) => {
-    const searchLower = searchQuery.toLowerCase();
+    const searchLower = searchQuery.trim().toLowerCase();
+    if (!searchLower) return true;
     return (
       employee.first_name.toLowerCase().includes(searchLower) ||
       employee.last_name.toLowerCase().includes(searchLower) ||
-      employee.dni.includes(searchQuery) ||
+      employee.dni.toLowerCase().includes(searchLower) ||
       employee.job_title.toLowerCase().includes(searchLower) ||
       employee.department.toLowerCase().includes(searchLower)
     );
@@ -208,66 +222,74 @@ export function AddToCourseForm({ onClose, initialData }: FormProps) {
   const onSubmit = async () => {
     const { addedEmployees, removedEmployees } =
       toAttendanceLists(employeeSelections);
-    const value = {
-      company: selectedCompany!.slug,
-      course_id: initialData?.id.toString(),
-      employees_list: {
-        addedEmployees,
-        removedEmployees,
-        training_group_ids: activeGroupIds,
-      },
-    };
     try {
-      await createCourseAttendance.mutateAsync(value);
-    } catch (error) {
-      console.error("Error al inscribir", error);
+      await createCourseAttendance.mutateAsync({
+        company: selectedCompany!.slug,
+        course_id: initialData?.id.toString(),
+        employees_list: {
+          addedEmployees,
+          removedEmployees,
+          training_group_ids: activeGroupIds,
+        },
+      });
+      onClose();
+    } catch {
+      // El error se notifica en la mutación.
     }
-    onClose();
   };
 
   if (isLoadingEnrolledEmployee) {
-    return <div className="p-4 text-center">Cargando empleados...</div>;
+    return (
+      <div className="space-y-3 py-2">
+        <Skeleton className="h-9 w-56 rounded-lg" />
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-28 rounded-xl" />
+          ))}
+        </div>
+      </div>
+    );
   }
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-      <div>
-        <p className="text-lg font-light">Gestionar participantes del curso</p>
-        <p className="text-sm text-muted-foreground">
-          Agrega personas por grupo o selecciónalas individualmente.
-        </p>
-      </div>
-
-      <Tabs
+      <SegmentedTabs
         value={tab}
-        onValueChange={(value) => setTab(value as TabValue)}
+        onValueChange={(val) => setTab(val as TabValue)}
         className="w-full"
       >
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="groups" className="gap-2">
-            <Users className="h-4 w-4" />
+        <SegmentedTabsList>
+          <SegmentedTabsTrigger value="groups" className="gap-1.5">
+            <Users className="size-4" />
             Grupos
-          </TabsTrigger>
-          <TabsTrigger value="people" className="gap-2">
-            <UserRound className="h-4 w-4" />
+          </SegmentedTabsTrigger>
+          <SegmentedTabsTrigger value="people" className="gap-1.5">
+            <UserRound className="size-4" />
             Personas
             {selectedCount > 0 && (
-              <span className="rounded-full bg-primary/15 px-1.5 text-xs text-primary">
+              <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/15 px-1 text-[10px] font-semibold tabular-nums text-primary">
                 {selectedCount}
               </span>
             )}
-          </TabsTrigger>
-        </TabsList>
+          </SegmentedTabsTrigger>
+        </SegmentedTabsList>
 
-        <TabsContent value="groups" className="space-y-3">
+        <SegmentedTabsContent value="groups" className="mt-4 space-y-3">
           {isLoadingTrainingGroups ? (
-            <p className="text-sm text-muted-foreground">Cargando grupos...</p>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-28 rounded-xl" />
+              ))}
+            </div>
           ) : (trainingGroups?.length ?? 0) === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No hay grupos de capacitación disponibles.
-            </p>
+            <EmptyState
+              icon={Users}
+              title="Sin grupos de capacitación"
+              description="No hay grupos configurados en esta empresa. Puede seleccionar empleados desde la pestaña Personas."
+              className="rounded-xl border border-slate-200 px-6 py-10 dark:border-slate-700/60"
+            />
           ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid max-h-80 gap-2.5 overflow-y-auto pr-0.5 sm:grid-cols-2">
               {trainingGroups?.map((group) => {
                 const groupEmployees = employeesInGroup(group);
                 const selectedInGroup = groupEmployees.filter(
@@ -281,43 +303,55 @@ export function AddToCourseForm({ onClose, initialData }: FormProps) {
                   <div
                     key={group.id}
                     className={cn(
-                      "rounded-lg border p-3 transition-colors",
-                      isComplete && "border-primary/40 bg-primary/5",
+                      "flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 transition-colors dark:border-slate-700/60 dark:bg-slate-900/60",
+                      isComplete &&
+                        "border-primary/40 bg-primary/5 dark:border-primary/40 dark:bg-primary/10",
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-medium">{group.name}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          {group.name}
+                        </p>
+                        <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
                           {group.job_titles
                             .map((jobTitle) => jobTitle.name)
-                            .join(", ")}
+                            .join(", ") || "Sin cargos asociados"}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                        {groupEmployees.length} empleado(s)
-                      </span>
+                      <TagBadge tone="slate" className="shrink-0 tabular-nums">
+                        {groupEmployees.length}
+                      </TagBadge>
                     </div>
 
-                    <Button
+                    <button
                       type="button"
-                      variant={isComplete ? "secondary" : "outline"}
-                      size="sm"
                       disabled={groupEmployees.length === 0}
                       onClick={() => applyTrainingGroup(group)}
-                      className="mt-3 w-full"
+                      className={cn(
+                        "mt-3 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50",
+                        isComplete
+                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          : "border-slate-300/80 bg-background text-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary dark:border-slate-700",
+                      )}
                     >
                       {groupEmployees.length === 0 ? (
                         "Sin empleados activos"
                       ) : isComplete ? (
                         <>
-                          <Check className="mr-2 h-4 w-4" />
+                          <Check className="size-3.5" />
                           Grupo agregado
                         </>
                       ) : (
-                        `Agregar ${groupEmployees.length} empleado(s)`
+                        <>
+                          <Plus className="size-3.5" />
+                          Agregar {groupEmployees.length}{" "}
+                          {groupEmployees.length === 1
+                            ? "empleado"
+                            : "empleados"}
+                        </>
                       )}
-                    </Button>
+                    </button>
                   </div>
                 );
               })}
@@ -326,92 +360,137 @@ export function AddToCourseForm({ onClose, initialData }: FormProps) {
 
           <p className="text-xs text-muted-foreground">
             Los grupos agregan a todos los empleados activos de sus cargos.
-            Luego puedes ajustar personas en la pestaña Personas.
+            Luego puede ajustar personas individualmente en la pestaña Personas.
           </p>
-        </TabsContent>
+        </SegmentedTabsContent>
 
-        <TabsContent value="people" className="space-y-3">
-          <div className="flex flex-col gap-2 sm:flex-row">
+        <SegmentedTabsContent value="people" className="mt-4 space-y-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar por nombre, cédula, cargo o departamento..."
-                className="pl-8"
+                placeholder="Buscar por nombre, cédula, cargo o departamento…"
+                className={cn(fieldClass, "pr-8 pl-9")}
               />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={toggleAllEmployees}
-              className="sm:w-auto"
-            >
-              {allSelected ? "Deseleccionar todos" : "Seleccionar todos"}
-            </Button>
-          </div>
-
-          <div className="max-h-72 overflow-y-auto rounded-md border">
-            {filteredEmployees.length === 0 ? (
-              <p className="p-4 text-center text-sm text-muted-foreground">
-                No se encontraron empleados.
-              </p>
-            ) : (
-              filteredEmployees.map((employee) => (
+              {searchQuery && (
                 <button
                   type="button"
-                  key={employee.dni}
-                  onClick={() => toggleEmployeeSelection(employee.dni)}
-                  className="flex w-full items-start gap-3 border-b px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-muted/50"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Limpiar búsqueda"
+                  className="absolute top-1/2 right-2 flex size-5 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
-                  <span
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleAllEmployees}
+              disabled={employeeSelections.length === 0}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-400/60 bg-background/70 px-3 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-blue-400/40 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 dark:border-slate-600/60"
+            >
+              {allSelected ? (
+                <>
+                  <X className="size-3.5 text-muted-foreground" />
+                  Deseleccionar todos
+                </>
+              ) : (
+                <>
+                  <CheckCheck className="size-3.5 text-primary" />
+                  Seleccionar todos
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60">
+            {filteredEmployees.length === 0 ? (
+              <EmptyState
+                icon={searchQuery ? SearchX : Users}
+                title={
+                  searchQuery ? "Sin coincidencias" : "No hay empleados activos"
+                }
+                description={
+                  searchQuery
+                    ? "No se encontraron empleados con ese criterio."
+                    : "No hay empleados disponibles para inscribir."
+                }
+                className="px-6 py-10"
+              />
+            ) : (
+              <div className="divide-y divide-border/60">
+                {filteredEmployees.map((employee) => (
+                  <button
+                    type="button"
+                    key={employee.dni}
+                    onClick={() => toggleEmployeeSelection(employee.dni)}
                     className={cn(
-                      "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border",
-                      employee.isSelected
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-muted-foreground/30",
+                      "flex w-full items-start gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/40",
+                      employee.isSelected && "bg-primary/3",
                     )}
                   >
-                    {employee.isSelected && <Check className="h-3 w-3" />}
-                  </span>
-
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="font-medium">{fullName(employee)}</span>
-                      {employee.wasEnrolled && (
-                        <span className="text-xs text-muted-foreground">
-                          (inscrito)
-                        </span>
+                    <span
+                      className={cn(
+                        "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border transition-colors",
+                        employee.isSelected
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-slate-300 dark:border-slate-600",
                       )}
+                    >
+                      {employee.isSelected && <Check className="size-3" />}
                     </span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      {employee.dni} · {employee.job_title || "Sin cargo"}
-                      {employee.department ? ` · ${employee.department}` : ""}
+
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium text-foreground">
+                          {fullName(employee)}
+                        </span>
+                        {employee.wasEnrolled && (
+                          <TagBadge tone="slate">Inscrito</TagBadge>
+                        )}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground tabular-nums">
+                        {employee.dni} · {employee.job_title || "Sin cargo"}
+                        {employee.department ? ` · ${employee.department}` : ""}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              ))
+                  </button>
+                ))}
+              </div>
             )}
           </div>
-        </TabsContent>
-      </Tabs>
+        </SegmentedTabsContent>
+      </SegmentedTabs>
 
-      <div className="flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          {selectedCount} persona(s) seleccionada(s)
+      <FormDialogFooter className="-mx-4 max-sm:flex-col max-sm:items-stretch sm:-mx-6">
+        <p className="self-center text-xs tabular-nums text-muted-foreground sm:mr-auto">
+          {selectedCount}{" "}
+          {selectedCount === 1
+            ? "persona seleccionada"
+            : "personas seleccionadas"}
         </p>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose}>
+        <div className="flex items-center gap-2 max-sm:flex-col-reverse max-sm:[&>button]:w-full">
+          <DialogButton
+            tone="cancel"
+            disabled={createCourseAttendance.isPending}
+            onClick={onClose}
+          >
             Cancelar
-          </Button>
-          <Button type="submit" disabled={createCourseAttendance.isPending}>
-            {createCourseAttendance.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : null}
+          </DialogButton>
+          <DialogButton
+            type="submit"
+            tone="primary"
+            icon={<Save className="size-4" />}
+            busy={createCourseAttendance.isPending}
+            className="min-w-35"
+          >
             Guardar cambios
-          </Button>
+          </DialogButton>
         </div>
-      </div>
+      </FormDialogFooter>
     </form>
   );
 }

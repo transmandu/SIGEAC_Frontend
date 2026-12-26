@@ -30,7 +30,7 @@ const fetchGetCourseEnrollementStatus = async ({
   company: string | null;
 }): Promise<EmplooyesEnrolled> => {
   const { data } = await axiosInstance.get(
-    `/general/${company}/enrollement-status/${course_id}`
+    `/general/${company}/enrollement-status/${course_id}`,
   );
   return data;
 };
@@ -47,8 +47,9 @@ export const useGetCourseEnrollementStatus = ({
     company: company,
   };
   return useQuery<EmplooyesEnrolled>({
-    queryKey: ["enrollment-status-by-course",course_id],
+    queryKey: ["enrollment-status-by-course", company, course_id],
     queryFn: () => fetchGetCourseEnrollementStatus(value),
     staleTime: 1000 * 60 * 5,
+    enabled: !!company && !!course_id,
   });
 };

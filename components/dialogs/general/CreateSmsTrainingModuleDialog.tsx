@@ -22,7 +22,7 @@ export function CreateSmsTrainingModuleDialog() {
       <FormDialogContent
         icon={BookOpen}
         title="Crear módulo"
-        description="Registra un módulo del catálogo global de capacitación."
+        description="Registre un módulo del catálogo global de capacitación."
         className="sm:max-w-120"
       >
         <CreateSmsTrainingModuleForm onSuccess={() => setOpen(false)} />

@@ -7,6 +7,8 @@ interface EmployeeData {
   first_name: string;
   last_name: string;
   dni: string;
+  dni_type?: string | null;
+  photo_url?: string | null;
 }
 interface AttendanceData {
   id: string;
@@ -24,7 +26,7 @@ const fetchAttendanceList = async ({
   course_id: string;
 }): Promise<AttendanceData[]> => {
   const { data } = await axiosInstance.get(
-    `/general/${company}/course/${course_id}/attendance-list`
+    `/general/${company}/course/${course_id}/attendance-list`,
   );
   return data;
 };
@@ -37,9 +39,9 @@ export const useGetCourseAttendanceList = ({
   course_id: string;
 }) => {
   return useQuery<AttendanceData[], Error>({
-    queryKey: ["sms-course-attendance-list",course_id],
+    queryKey: ["sms-course-attendance-list", company, course_id],
     queryFn: () => fetchAttendanceList({ company, course_id }),
     staleTime: 1000 * 60 * 5,
-    enabled: !!company,
+    enabled: !!company && !!course_id,
   });
 };

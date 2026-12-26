@@ -1,21 +1,16 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Course } from "@/types";
 import { useEffect } from "react";
-import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
+import { GraduationCap, Plus } from "lucide-react";
+
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
+import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
 import { CreateCourseForm } from "@/components/forms/aerolinea/sms/CreateCourseForm";
+import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
 import { useTourContext } from "@/components/tour/TourProvider";
 import { cursosCrearSteps } from "@/components/tour/steps/general/cursos/cursos/crear";
+import { Course } from "@/types";
 
 interface FormProps {
   title: string;
@@ -39,41 +34,38 @@ export default function CreateCourseDialog({
   }, [registerTour, unregisterTour, open]);
 
   return (
-    <>
-      <Card className="flex">
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button
-              onClick={() => setOpen(true)}
-              variant="outline"
-              size="sm"
-              className="flex items-center justify-center gap-2 h-8 border-dashed"
-            >
-              {title}
-            </Button>
-          </DialogTrigger>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <ActionTriggerButton
+          onClick={() => setOpen(true)}
+          data-tour="cursos-create-trigger"
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          {title}
+        </ActionTriggerButton>
+      </DialogTrigger>
 
-          <DialogContent
-            className="flex flex-col max-w-2xl m-2"
-            data-tour="cursos-create-dialog"
-          >
-            <DialogHeader>
-              <DialogTitle></DialogTitle>
-              <DialogDescription></DialogDescription>
-            </DialogHeader>
-
-            {isEditing && initialData ? (
-              <CreateCourseForm
-                isEditing={true}
-                initialData={initialData}
-                onClose={() => setOpen(false)}
-              />
-            ) : (
-              <CreateCourseForm onClose={() => setOpen(false)} />
-            )}
-          </DialogContent>
-        </Dialog>
-      </Card>
-    </>
+      <FormDialogContent
+        icon={GraduationCap}
+        title={isEditing ? "Editar curso" : "Crear curso"}
+        description={
+          isEditing
+            ? "Actualice los datos, fechas, duración o documento asociado al curso."
+            : "Configure el tipo, horario, duración y grupos iniciales del curso."
+        }
+        className="sm:max-w-2xl"
+        data-tour="cursos-create-dialog"
+      >
+        {isEditing && initialData ? (
+          <CreateCourseForm
+            isEditing
+            initialData={initialData}
+            onClose={() => setOpen(false)}
+          />
+        ) : (
+          <CreateCourseForm onClose={() => setOpen(false)} />
+        )}
+      </FormDialogContent>
+    </Dialog>
   );
 }

@@ -1,531 +1,49 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import axiosInstance from "@/lib/axios";
-import { ContentLayout } from "@/components/layout/ContentLayout";
-import { useCompanyStore } from "@/stores/CompanyStore";
-import { useGetEmployeesByCompany } from "@/hooks/ajustes/empleados/useGetEmployees";
-import { useGetEmployeeTrainingProfile } from "@/hooks/curso/useGetEmployeeTrainingProfile";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import {
-  Loader2,
-  Users,
-  FileText,
-  CheckCircle,
-  XCircle,
+  AlertTriangle,
+  ChevronRight,
+  Inbox,
   Search,
-  FileBadge,
-  ChevronDown,
-  ChevronUp,
-  BookOpen,
-  Calendar,
-  Eye,
+  SearchX,
+  UserRound,
+  X,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+
+import { CoursesPageHeader } from "@/app/[company]/general/cursos/_components/CoursesPageHeader";
+import { ParticipantAvatar } from "@/app/[company]/general/cursos/_components/ParticipantAvatar";
+import { PdfEndpointPreviewDialog } from "@/components/dialogs/shared/PdfEndpointPreviewDialog";
+import { fieldClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { ContentLayout } from "@/components/layout/ContentLayout";
+import { EmptyState } from "@/components/misc/EmptyState";
 import { useTourContext } from "@/components/tour/TourProvider";
 import { resumenSteps } from "@/components/tour/steps/general/cursos/resumen";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { fullName as personName, initialsOf } from "@/lib/person-name";
-import { formatCalendarDate, parseCalendarDate } from "@/lib/date";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useGetEmployeesByCompany } from "@/hooks/ajustes/empleados/useGetEmployees";
+import { fullName as personName } from "@/lib/person-name";
+import { cn } from "@/lib/utils";
+import { useCompanyStore } from "@/stores/CompanyStore";
+import { EmployeeTrainingDetail } from "./_components/EmployeeTrainingDetail";
+import { formatDni, type PreviewDoc } from "./_components/training-summary";
 
-type CourseSummary = {
-  key: string;
-  name: string;
-  date: Date | null;
-  certificates: any[];
-  exams: any[];
-};
+const surfaceCardClass =
+  "rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60";
 
-const getFirstValue = (source: any, paths: string[]) => {
-  for (const path of paths) {
-    const value = path
-      .split(".")
-      .reduce((current, key) => current?.[key], source);
-
-    if (value !== undefined && value !== null && value !== "") {
-      return value;
-    }
-  }
-
-  return undefined;
-};
-
-// Fechas de calendario (y, de respaldo, el día de un instante): se leen por sus
-// componentes, sin pasar por la zona del navegador.
-const toValidDate = (value: any) => parseCalendarDate(value) ?? null;
-
-const getCourseKey = (item: any, fallback: string) => {
-  return String(
-    getFirstValue(item, [
-      "course_id",
-      "course.id",
-      "courseExam.course_id",
-      "courseExam.course.id",
-      "exam.course_id",
-      "exam.course.id",
-      "course_name",
-      "course.name",
-      "courseExam.course.name",
-      "exam.course.name",
-    ]) || fallback,
-  );
-};
-
-const getCourseName = (item: any, fallback = "Curso no especificado") => {
-  return (
-    getFirstValue(item, [
-      "course_name",
-      "course.name",
-      "courseExam.course.name",
-      "exam.course.name",
-    ]) || fallback
-  );
-};
-
-const getItemDate = (item: any) => {
-  return toValidDate(
-    getFirstValue(item, [
-      "completion_date",
-      "issue_date",
-      "exam_date",
-      "course.end_date",
-      "courseExam.exam_date",
-      "courseExam.course.end_date",
-      "exam.exam_date",
-      "created_at",
-    ]),
-  );
-};
-
-const encodeFilePath = (path: string) =>
-  btoa(path).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-
-const openProtectedDocument = async (endpoint: string) => {
-  const documentWindow = window.open("", "_blank");
-
-  try {
-    const response = await axiosInstance.get(endpoint, {
-      responseType: "blob",
-    });
-    const blobUrl = URL.createObjectURL(response.data);
-
-    if (documentWindow) {
-      documentWindow.location.href = blobUrl;
-    } else {
-      window.open(blobUrl, "_blank");
-    }
-
-    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
-  } catch (error) {
-    documentWindow?.close();
-    console.error("Error al abrir el documento:", error);
-  }
-};
-
-const getCertificateUrl = (
-  companySlug: string | undefined,
-  document?: string | null,
-) => {
-  if (!companySlug || !document) return null;
-
-  return `/${companySlug}/sms/certificates/serve/${encodeFilePath(document)}`;
-};
-
-const getExamDocumentUrl = (
-  companySlug: string | undefined,
-  documentPath?: string | null,
-) => {
-  if (!companySlug || !documentPath) return null;
-
-  const normalizedPath = documentPath.replace(/^\/+/, "");
-  return `/general/${companySlug}/course-exam-attendance/document/${encodeFilePath(normalizedPath)}`;
-};
-
-const buildCourseSummaries = (profile: any): CourseSummary[] => {
-  const courses = new Map<string, CourseSummary>();
-
-  const ensureCourse = (item: any, fallback: string) => {
-    const key = getCourseKey(item, fallback);
-    const date = getItemDate(item);
-    const existing = courses.get(key);
-
-    if (existing) {
-      if (date && (!existing.date || date > existing.date)) {
-        existing.date = date;
-      }
-
-      return existing;
-    }
-
-    const course: CourseSummary = {
-      key,
-      name: getCourseName(item),
-      date,
-      certificates: [],
-      exams: [],
-    };
-
-    courses.set(key, course);
-    return course;
-  };
-
-  const attendedCourses: any[] = Array.isArray(profile)
-    ? []
-    : profile?.courses || [];
-  const certificates: any[] = Array.isArray(profile)
-    ? []
-    : profile?.certificates || [];
-  const exams: any[] = Array.isArray(profile) ? profile : profile?.exams || [];
-
-  attendedCourses.forEach((courseAttendance: any, index: number) => {
-    ensureCourse(courseAttendance, `course-${index}`);
-  });
-
-  certificates?.forEach((certificate: any, index: number) => {
-    ensureCourse(certificate, `certificate-${index}`).certificates.push(
-      certificate,
-    );
-  });
-
-  exams?.forEach((exam: any, index: number) => {
-    const course = ensureCourse(exam, `exam-${index}`);
-    course.exams.push(exam);
-
-    if (course.name === "Curso no especificado") {
-      course.name = getCourseName(
-        exam,
-        exam.exam_name || "Curso no especificado",
-      );
-    }
-  });
-
-  return Array.from(courses.values()).sort((a, b) => {
-    const dateA = a.date?.getTime() ?? 0;
-    const dateB = b.date?.getTime() ?? 0;
-    return dateB - dateA;
-  });
-};
-
-const CourseSummaryCard = ({
-  course,
-  companySlug,
-  showHeader = true,
-}: {
-  course: CourseSummary;
-  companySlug?: string;
-  showHeader?: boolean;
-}) => (
-  <div className="border border-gray-200 dark:border-gray-800 rounded-lg bg-white dark:bg-[#0b1120] overflow-hidden">
-    {showHeader && (
-      <div className="bg-gray-50/50 dark:bg-gray-800/30 px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-        <h3 className="font-semibold flex items-center gap-2 text-gray-800 dark:text-gray-200">
-          <BookOpen className="w-4 h-4 text-blue-500" />
-          {course.name}
-        </h3>
-        {course.date && (
-          <span className="text-xs text-muted-foreground flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5" />
-            {format(course.date, "dd/MM/yyyy")}
-          </span>
-        )}
-      </div>
-    )}
-
-    <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div>
-        <h4 className="text-sm font-semibold flex items-center gap-2 mb-3">
-          <FileBadge className="w-4 h-4 text-amber-500" />
-          Certificados ({course.certificates.length})
-        </h4>
-        {course.certificates.length > 0 ? (
-          <div className="space-y-3">
-            {course.certificates.map((cert: any, index: number) => {
-              const issueDate = getItemDate(cert);
-              const certificateUrl = getCertificateUrl(
-                companySlug,
-                cert.document,
-              );
-
-              return (
-                <div
-                  key={cert.id || index}
-                  className="flex justify-between items-start gap-3 border-b border-gray-100 dark:border-gray-800/50 last:border-0 pb-3 last:pb-0"
-                >
-                  <div>
-                    <p className="font-medium text-sm text-gray-900 dark:text-gray-100">
-                      {cert.name || cert.course_name || "Certificado"}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Emision:{" "}
-                      {issueDate ? format(issueDate, "dd/MM/yyyy") : "N/A"}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    {cert.expiration_date && (
-                      <Badge
-                        variant="outline"
-                        className="h-6 whitespace-nowrap"
-                      >
-                        Expira{" "}
-                        {formatCalendarDate(cert.expiration_date, "date")}
-                      </Badge>
-                    )}
-                    {certificateUrl && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-8 mt-7"
-                        onClick={() => openProtectedDocument(certificateUrl)}
-                      >
-                        <Eye className="w-4 h-4 mr-2" />
-                        Ver
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground italic py-2">
-            No hay certificados registrados.
-          </p>
-        )}
-      </div>
-
-      <div>
-        <h4 className="text-sm font-semibold flex items-center gap-2 mb-3">
-          <FileText className="w-4 h-4 text-blue-500" />
-          Examenes ({course.exams.length})
-        </h4>
-        {course.exams.length > 0 ? (
-          <div className="space-y-3">
-            {course.exams.map((exam: any, index: number) => {
-              const examDocumentUrl = getExamDocumentUrl(
-                companySlug,
-                exam.document_path,
-              );
-
-              return (
-                <div
-                  key={exam.id || index}
-                  className="flex justify-between items-start gap-3 border-b border-gray-100 dark:border-gray-800/50 last:border-0 pb-3 last:pb-0"
-                >
-                  <div>
-                    <p className="font-medium text-sm text-gray-900 dark:text-gray-100">
-                      {exam.exam_name ||
-                        exam.name ||
-                        exam.courseExam?.name ||
-                        exam.exam?.name ||
-                        "Examen"}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Puntuacion:{" "}
-                      <span className="font-medium">{exam.score || "N/A"}</span>
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    {exam.approved ? (
-                      <Badge className="bg-green-500/10 text-green-600 dark:text-green-400 border-0 flex items-center gap-1">
-                        <CheckCircle className="w-3 h-3" /> Aprobado
-                      </Badge>
-                    ) : (
-                      <Badge
-                        variant="destructive"
-                        className="bg-red-500/10 text-red-600 dark:text-red-400 border-0 flex items-center gap-1"
-                      >
-                        <XCircle className="w-3 h-3" /> Reprobado
-                      </Badge>
-                    )}
-                    {examDocumentUrl && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-8"
-                        onClick={() => openProtectedDocument(examDocumentUrl)}
-                      >
-                        <Eye className="w-4 h-4 mr-2" />
-                        Ver
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground italic py-2">
-            No hay examenes registrados.
-          </p>
-        )}
-      </div>
-    </div>
-  </div>
-);
-
-// --- COMPONENTE DETALLE EXPANDIDO ---
-// Este componente se encarga de fetchear y mostrar los datos del empleado abierto
-const EmployeeProfileExpanded = ({
-  employee,
-  companySlug,
-}: {
-  employee: any;
-  companySlug: string | undefined;
-}) => {
-  const [viewMode, setViewMode] = useState<"latest" | "all">("latest");
-  const {
-    data: profile,
-    isLoading,
-    isError,
-  } = useGetEmployeeTrainingProfile(companySlug, employee.dni);
-  const courseSummaries = buildCourseSummaries(profile);
-  const visibleCourses =
-    viewMode === "latest" ? courseSummaries.slice(0, 1) : courseSummaries;
-
-  return (
-    <div className="p-6 bg-slate-50 dark:bg-slate-900/50 border-t border-gray-200 dark:border-gray-800 rounded-b-lg">
-      {/* Encabezado del empleado (Estilo Dashboard como en tu foto) */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 pb-6 border-b border-gray-200 dark:border-gray-800 gap-4">
-        <div className="flex items-center gap-4">
-          <Avatar className="h-16 w-16 border-2 border-blue-200 shadow-md">
-            <AvatarImage
-              src={employee?.photo_url ?? ""}
-              alt="Avatar"
-              className="object-cover"
-            />
-            <AvatarFallback className="bg-blue-600 text-white font-bold text-2xl">
-              {initialsOf(employee)}
-            </AvatarFallback>
-          </Avatar>
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              {personName(employee)}
-            </h2>
-            <div className="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400 mt-1">
-              <span className="font-mono">C.I: {employee.dni}</span>
-              <span>•</span>
-              <span>{employee.email || "Sin correo registrado"}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Contenido por curso */}
-      {isLoading ? (
-        <div className="flex w-full h-32 justify-center items-center">
-          <Loader2 className="size-8 animate-spin text-blue-500" />
-        </div>
-      ) : isError ? (
-        <div className="bg-red-100 text-red-700 p-4 rounded-lg flex items-center gap-2">
-          <XCircle className="w-5 h-5" /> Ha ocurrido un error al cargar el
-          perfil del empleado.
-        </div>
-      ) : profile ? (
-        <div className="space-y-4">
-          <div className="inline-flex rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0b1120] p-1">
-            <Button
-              type="button"
-              size="sm"
-              variant={viewMode === "latest" ? "default" : "ghost"}
-              className="h-8"
-              onClick={() => setViewMode("latest")}
-            >
-              Ultimo curso
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={viewMode === "all" ? "default" : "ghost"}
-              className="h-8"
-              onClick={() => setViewMode("all")}
-            >
-              Todos los cursos
-            </Button>
-          </div>
-
-          {visibleCourses.length > 0 ? (
-            viewMode === "latest" ? (
-              <CourseSummaryCard
-                course={visibleCourses[0]}
-                companySlug={companySlug}
-              />
-            ) : (
-              <Accordion type="single" collapsible className="space-y-3">
-                {visibleCourses.map((course) => (
-                  <AccordionItem
-                    key={course.key}
-                    value={course.key}
-                    className="border border-gray-200 dark:border-gray-800 rounded-lg bg-white dark:bg-[#0b1120] px-4"
-                  >
-                    <AccordionTrigger className="hover:no-underline">
-                      <div className="flex flex-col md:flex-row md:items-center gap-2 text-left">
-                        <span className="font-semibold flex items-center gap-2">
-                          <BookOpen className="w-4 h-4 text-blue-500" />
-                          {course.name}
-                        </span>
-                        {course.date && (
-                          <span className="text-xs text-muted-foreground flex items-center gap-1">
-                            <Calendar className="w-3.5 h-3.5" />
-                            {format(course.date, "dd/MM/yyyy")}
-                          </span>
-                        )}
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <CourseSummaryCard
-                        course={course}
-                        companySlug={companySlug}
-                        showHeader={false}
-                      />
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            )
-          ) : (
-            <div className="border border-dashed border-gray-200 dark:border-gray-800 rounded-lg py-10 text-center text-sm text-muted-foreground">
-              No hay cursos registrados para este empleado.
-            </div>
-          )}
-        </div>
-      ) : null}
-    </div>
-  );
-};
-
-// --- PÁGINA PRINCIPAL ---
 const ResumenCapacitacionPage = () => {
   const { selectedCompany } = useCompanyStore();
   const {
     data: employees,
     isLoading,
     isError,
+    refetch,
   } = useGetEmployeesByCompany(selectedCompany?.slug);
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [expandedDni, setExpandedDni] = useState<string | null>(null);
-
-  const filteredEmployees = employees?.filter((emp: any) => {
-    const fullName = `${personName(emp)}`.toLowerCase();
-    const dni = emp.dni?.toLowerCase() || "";
-    const search = searchTerm.toLowerCase();
-    return fullName.includes(search) || dni.includes(search);
-  });
-
-  const toggleExpand = (dni: string) => {
-    setExpandedDni(expandedDni === dni ? null : dni);
-  };
+  const deferredSearch = useDeferredValue(searchTerm);
+  const [selectedDni, setSelectedDni] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<PreviewDoc | null>(null);
 
   const { registerTour, unregisterTour } = useTourContext();
   useEffect(() => {
@@ -537,123 +55,237 @@ const ResumenCapacitacionPage = () => {
     return () => unregisterTour("resumen-capacitacion");
   }, [registerTour, unregisterTour]);
 
+  const filteredEmployees = useMemo(() => {
+    const list = employees ?? [];
+    const q = deferredSearch.trim().toLowerCase();
+    if (!q) return list;
+
+    return list.filter((emp: any) => {
+      const name = personName(emp).toLowerCase();
+      const dni = String(emp.dni ?? "").toLowerCase();
+      const job = String(emp.job_title?.name ?? "").toLowerCase();
+      const dept = String(emp.department?.name ?? "").toLowerCase();
+      return (
+        name.includes(q) ||
+        dni.includes(q) ||
+        job.includes(q) ||
+        dept.includes(q)
+      );
+    });
+  }, [employees, deferredSearch]);
+
+  const selectedEmployee = useMemo(
+    () =>
+      selectedDni
+        ? ((employees ?? []).find((emp: any) => emp.dni === selectedDni) ??
+          null)
+        : null,
+    [employees, selectedDni],
+  );
+
+  const initialLoading = !selectedCompany?.slug || (isLoading && !employees);
+
   return (
-    <ContentLayout title="Directorio de Personal">
-      <PageHeader className="mb-6" />
-
-      <div className="flex flex-col gap-6 w-full border border-gray-200 dark:border-gray-800 rounded-xl p-6 shadow-xs bg-white dark:bg-[#0b1120]">
-        <div
-          className="flex flex-col md:flex-row items-center justify-between gap-4 border-b pb-6 dark:border-gray-800"
-          data-tour="resumen-header"
-        >
-          <div className="flex items-center gap-3 w-full">
-            <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-              <Users className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-gray-800 dark:text-white">
-                Directorio de Personal
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Haz clic en un empleado para desplegar su historial de
-                capacitación.
-              </p>
-            </div>
-          </div>
-
-          <div className="relative w-full md:w-80">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="Buscar por nombre o DNI..."
-              className="pl-9 bg-gray-50 dark:bg-gray-900/50 border-gray-200 dark:border-gray-800 focus-visible:ring-blue-500"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              data-tour="resumen-search"
-            />
-          </div>
+    <ContentLayout title="Resumen de Capacitaciones" loading={initialLoading}>
+      <div className="flex flex-col gap-6">
+        <div data-tour="resumen-header">
+          <CoursesPageHeader
+            title="Resumen de Capacitaciones"
+            description="Seleccione un empleado del directorio para consultar sus cursos, certificados y exámenes."
+          />
         </div>
 
-        {isLoading ? (
-          <div className="flex w-full h-48 justify-center items-center">
-            <Loader2 className="size-10 animate-spin text-blue-500" />
-          </div>
-        ) : isError ? (
-          <div className="bg-red-100 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 flex items-center gap-3">
-            <XCircle className="w-5 h-5 text-red-500" />
-            <p className="text-red-700 dark:text-red-400 font-medium">
-              Error al cargar la lista de empleados.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filteredEmployees && filteredEmployees.length > 0 ? (
-              filteredEmployees.map((emp: any) => {
-                const isExpanded = expandedDni === emp.dni;
+        {/* Layout Master–Detail */}
+        <div className="flex flex-col gap-4 lg:h-[calc(100dvh-14.5rem)] lg:min-h-128 lg:flex-row">
+          {/* Panel izquierdo: Directorio buscable */}
+          <aside
+            className={cn(
+              surfaceCardClass,
+              "flex min-h-0 flex-col overflow-hidden lg:w-84 lg:shrink-0 xl:w-96",
+              selectedEmployee && "max-lg:hidden",
+            )}
+          >
+            <div className="space-y-2.5 border-b border-border/60 bg-muted/30 p-3">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-xs font-semibold text-foreground">
+                  Directorio de personal
+                </span>
+                {employees && (
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {filteredEmployees.length}{" "}
+                    {filteredEmployees.length === 1 ? "empleado" : "empleados"}
+                  </span>
+                )}
+              </div>
 
-                return (
-                  <div
-                    key={emp.id || emp.dni}
-                    className={`border transition-all duration-200 rounded-lg ${
-                      isExpanded
-                        ? "border-blue-300 dark:border-blue-800/50 shadow-md ring-1 ring-blue-100 dark:ring-blue-900/30"
-                        : "border-gray-200 dark:border-gray-800 hover:border-blue-200 dark:hover:border-gray-700"
-                    }`}
-                    data-tour="resumen-lista"
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Buscar por nombre, cédula o cargo…"
+                  aria-label="Buscar empleados"
+                  className={cn(
+                    fieldClass,
+                    "h-9 pr-8 pl-9 text-sm max-sm:h-10 max-sm:text-base",
+                  )}
+                />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm("")}
+                    aria-label="Limpiar búsqueda"
+                    className="absolute top-1/2 right-2 flex size-5 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
-                    {/* Fila colapsada / Encabezado clicable */}
-                    <div
-                      className={`flex items-center justify-between p-4 cursor-pointer select-none bg-white dark:bg-[#0b1120] ${isExpanded ? "rounded-t-lg" : "rounded-lg"}`}
-                      onClick={() => toggleExpand(emp.dni)}
+                    <X className="size-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div
+              className="min-h-0 flex-1 overflow-y-auto"
+              data-tour="resumen-lista"
+            >
+              {isError ? (
+                <EmptyState
+                  icon={AlertTriangle}
+                  tone="error"
+                  title="Error al cargar personal"
+                  description="No se pudo obtener el directorio de empleados."
+                  className="px-6 py-12"
+                  action={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void refetch()}
                     >
-                      <div className="flex items-center gap-4">
-                        <Avatar className="h-10 w-10 border border-gray-200 dark:border-gray-700 shadow-xs">
-                          <AvatarImage
-                            src={emp?.photo_url ?? ""}
-                            alt="Avatar"
-                            className="object-cover"
+                      Reintentar
+                    </Button>
+                  }
+                />
+              ) : filteredEmployees.length === 0 ? (
+                <EmptyState
+                  icon={deferredSearch.trim() ? SearchX : Inbox}
+                  title={
+                    deferredSearch.trim()
+                      ? "Sin coincidencias"
+                      : "Sin empleados registrados"
+                  }
+                  description={
+                    deferredSearch.trim()
+                      ? "Pruebe con otro nombre, cédula o cargo."
+                      : "No hay personal disponible para consultar."
+                  }
+                  className="px-6 py-12"
+                  action={
+                    deferredSearch.trim() ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSearchTerm("")}
+                      >
+                        Limpiar búsqueda
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              ) : (
+                <ul className="divide-y divide-border/50 p-1.5">
+                  {filteredEmployees.map((emp: any) => {
+                    const active = selectedDni === emp.dni;
+
+                    return (
+                      <li key={emp.id || emp.dni}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDni(emp.dni)}
+                          className={cn(
+                            "flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition-colors",
+                            active
+                              ? "bg-primary/10 ring-1 ring-inset ring-primary/25"
+                              : "hover:bg-muted/50",
+                          )}
+                        >
+                          <ParticipantAvatar employee={emp} />
+                          <div className="min-w-0 flex-1">
+                            <p
+                              className={cn(
+                                "truncate text-sm font-semibold",
+                                active
+                                  ? "text-primary"
+                                  : "text-slate-700 dark:text-slate-200",
+                              )}
+                            >
+                              {personName(emp)}
+                            </p>
+                            <p className="truncate text-xs tabular-nums text-muted-foreground">
+                              {formatDni(emp.dni, emp.dni_type)}
+                              {emp.job_title?.name
+                                ? ` · ${emp.job_title.name}`
+                                : ""}
+                            </p>
+                          </div>
+                          <ChevronRight
+                            className={cn(
+                              "size-4 shrink-0 transition-transform",
+                              active
+                                ? "translate-x-0.5 text-primary"
+                                : "text-muted-foreground/50",
+                            )}
                           />
-                          <AvatarFallback className="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-semibold text-sm">
-                            {initialsOf(emp)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <div className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                            {personName(emp)}
-                          </div>
-                          <div className="text-sm text-gray-500 dark:text-gray-400">
-                            DNI: {emp.dni}
-                          </div>
-                        </div>
-                      </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </aside>
 
-                      <div className="flex items-center text-gray-400 hover:text-blue-500 transition-colors">
-                        {isExpanded ? (
-                          <ChevronUp className="w-5 h-5" />
-                        ) : (
-                          <ChevronDown className="w-5 h-5" />
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Contenido expandido */}
-                    {isExpanded && (
-                      <EmployeeProfileExpanded
-                        employee={emp}
-                        companySlug={selectedCompany?.slug}
-                      />
-                    )}
-                  </div>
-                );
-              })
+          {/* Panel derecho: Ficha de capacitación del empleado */}
+          <section
+            className={cn(
+              surfaceCardClass,
+              "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
+              !selectedEmployee && "max-lg:hidden",
+            )}
+          >
+            {selectedEmployee ? (
+              <EmployeeTrainingDetail
+                key={selectedEmployee.dni}
+                employee={selectedEmployee}
+                companySlug={selectedCompany?.slug}
+                onBack={() => setSelectedDni(null)}
+                onPreview={setPreviewDoc}
+              />
             ) : (
-              <div className="py-12 text-center text-gray-500 dark:text-gray-400 border border-dashed border-gray-200 dark:border-gray-800 rounded-lg">
-                No se encontraron empleados que coincidan con tu búsqueda.
+              <div className="flex flex-1 items-center justify-center p-6">
+                <EmptyState
+                  icon={UserRound}
+                  title="Seleccione un empleado"
+                  description="Elija una persona del directorio izquierdo para consultar sus cursos, certificados y exámenes."
+                />
               </div>
             )}
-          </div>
-        )}
+          </section>
+        </div>
       </div>
+
+      {previewDoc && (
+        <PdfEndpointPreviewDialog
+          open={Boolean(previewDoc)}
+          onOpenChange={(next) => {
+            if (!next) setPreviewDoc(null);
+          }}
+          endpoint={previewDoc.endpoint}
+          fileName={previewDoc.fileName}
+          title={previewDoc.title}
+          description="Revise el documento antes de descargarlo."
+        />
+      )}
     </ContentLayout>
   );
 };

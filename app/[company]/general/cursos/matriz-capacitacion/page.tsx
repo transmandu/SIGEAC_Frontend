@@ -2,17 +2,25 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import { BookOpen, Layers3, Users } from "lucide-react";
-import { SettingsListPage } from "@/components/layout/SettingsListPage";
-import { SettingsDataTable } from "@/components/tables/SettingsDataTable";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+import { ContentLayout } from "@/components/layout/ContentLayout";
 import { CreateSmsTrainingGroupDialog } from "@/components/dialogs/general/CreateSmsTrainingGroupDialog";
 import { CreateSmsTrainingModuleDialog } from "@/components/dialogs/general/CreateSmsTrainingModuleDialog";
 import { CreateSmsTrainingModulePatternDialog } from "@/components/dialogs/general/CreateSmsTrainingModulePatternDialog";
+import {
+  SegmentedTabs,
+  SegmentedTabsContent,
+  SegmentedTabsList,
+  SegmentedTabsTrigger,
+} from "@/components/misc/SegmentedTabs";
 import { useGetSmsTrainingGroups } from "@/hooks/curso/useGetSmsTrainingGroups";
 import { useGetSmsTrainingModules } from "@/hooks/curso/useGetSmsTrainingModules";
 import { useGetSmsTrainingModulePatterns } from "@/hooks/curso/useGetSmsTrainingModulePatterns";
 import { useTabParam } from "@/hooks/helpers/use-tab-param";
 import { useCompanyStore } from "@/stores/CompanyStore";
+import { CoursesDataTable } from "@/app/[company]/general/cursos/_components/CoursesDataTable";
+import { CoursesPageHeader } from "@/app/[company]/general/cursos/_components/CoursesPageHeader";
+import { CoursesToolbar } from "@/app/[company]/general/cursos/_components/CoursesToolbar";
 import { SmsTrainingGroupEmployees } from "./_components/SmsTrainingGroupEmployees";
 import { columns as groupColumns } from "./columns";
 import { moduleColumns } from "./module-columns";
@@ -73,113 +81,135 @@ const SmsTrainingMatrixPage = () => {
     );
   }, [patternsQuery.data, deferredSearch]);
 
-  const activeData =
+  const activeMeta =
     tab === "groups"
       ? {
-          count: filteredGroups.length,
+          count: groupsQuery.data ? filteredGroups.length : undefined,
           singular: "grupo",
           plural: "grupos",
-          placeholder: "Buscar grupos, patrones o cargos...",
+          placeholder: "Buscar grupos, patrones o cargos…",
         }
       : tab === "modules"
         ? {
-            count: filteredModules.length,
+            count: modulesQuery.data ? filteredModules.length : undefined,
             singular: "módulo",
             plural: "módulos",
-            placeholder: "Buscar módulos por número o nombre...",
+            placeholder: "Buscar módulos por número o nombre…",
           }
         : {
-            count: filteredPatterns.length,
+            count: patternsQuery.data ? filteredPatterns.length : undefined,
             singular: "patrón",
             plural: "patrones",
-            placeholder: "Buscar patrones o módulos...",
+            placeholder: "Buscar patrones o módulos…",
           };
 
+  const initialLoading =
+    !selectedCompany?.slug ||
+    (groupsQuery.isLoading && !groupsQuery.data && tab === "groups") ||
+    (modulesQuery.isLoading && !modulesQuery.data && tab === "modules") ||
+    (patternsQuery.isLoading && !patternsQuery.data && tab === "patterns");
+
   return (
-    <SettingsListPage
+    <ContentLayout
       title="Programación de Personal Aeronáutico"
-      heading="Programación de Personal Aeronáutico"
-      description="Administra grupos, módulos y patrones de capacitación del personal aeronáutico."
-      search={{
-        value: search,
-        onChange: setSearch,
-        placeholder: activeData.placeholder,
-      }}
-      count={{
-        value: activeData.count,
-        singular: activeData.singular,
-        plural: activeData.plural,
-      }}
+      loading={initialLoading}
     >
-      <Tabs
-        value={tab}
-        onValueChange={(value) => {
-          setTab(value as TabValue);
-          setSearch("");
-        }}
-        className="w-full"
-      >
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="groups" className="gap-2">
-            <Users className="h-4 w-4" />
-            Grupos
-          </TabsTrigger>
-          <TabsTrigger value="modules" className="gap-2">
-            <BookOpen className="h-4 w-4" />
-            Módulos
-          </TabsTrigger>
-          <TabsTrigger value="patterns" className="gap-2">
-            <Layers3 className="h-4 w-4" />
-            Patrones
-          </TabsTrigger>
-        </TabsList>
+      <div className="flex flex-col gap-6">
+        <CoursesPageHeader
+          title="Programación de Personal Aeronáutico"
+          description="Administre grupos, módulos y patrones de capacitación del personal aeronáutico."
+        />
 
-        <TabsContent value="groups">
-          <SettingsDataTable
-            columns={groupColumns}
-            data={filteredGroups}
-            error={groupsQuery.isError}
-            errorMessage="No se pudieron cargar los grupos de capacitación"
-            onRetry={() => groupsQuery.refetch()}
-            filtered={!!deferredSearch.trim()}
-            loading={groupsQuery.isPending}
-            emptyMessage="No se han encontrado grupos de capacitación."
-            actions={<CreateSmsTrainingGroupDialog />}
-            renderSubRow={(group) => (
-              <SmsTrainingGroupEmployees group={group} />
-            )}
-          />
-        </TabsContent>
+        <SegmentedTabs
+          value={tab}
+          onValueChange={(value) => {
+            setTab(value as TabValue);
+            setSearch("");
+          }}
+        >
+          <SegmentedTabsList>
+            <SegmentedTabsTrigger value="groups" className="gap-1.5">
+              <Users className="h-4 w-4" />
+              Grupos
+            </SegmentedTabsTrigger>
+            <SegmentedTabsTrigger value="modules" className="gap-1.5">
+              <BookOpen className="h-4 w-4" />
+              Módulos
+            </SegmentedTabsTrigger>
+            <SegmentedTabsTrigger value="patterns" className="gap-1.5">
+              <Layers3 className="h-4 w-4" />
+              Patrones
+            </SegmentedTabsTrigger>
+          </SegmentedTabsList>
 
-        <TabsContent value="modules">
-          <SettingsDataTable
-            columns={moduleColumns}
-            data={filteredModules}
-            error={modulesQuery.isError}
-            errorMessage="No se pudieron cargar los módulos"
-            onRetry={() => modulesQuery.refetch()}
-            filtered={!!deferredSearch.trim()}
-            loading={modulesQuery.isPending}
-            emptyMessage="No se han encontrado módulos."
-            actions={<CreateSmsTrainingModuleDialog />}
-          />
-        </TabsContent>
+          <div className="mt-4">
+            <CoursesToolbar
+              search={{
+                value: search,
+                onChange: setSearch,
+                placeholder: activeMeta.placeholder,
+              }}
+              count={{
+                value: activeMeta.count,
+                singular: activeMeta.singular,
+                plural: activeMeta.plural,
+              }}
+            />
+          </div>
 
-        <TabsContent value="patterns">
-          <SettingsDataTable
-            columns={patternColumns}
-            data={filteredPatterns}
-            error={patternsQuery.isError}
-            errorMessage="No se pudieron cargar los patrones"
-            onRetry={() => patternsQuery.refetch()}
-            filtered={!!deferredSearch.trim()}
-            loading={patternsQuery.isPending}
-            emptyMessage="No se han encontrado patrones."
-            actions={<CreateSmsTrainingModulePatternDialog />}
-          />
-        </TabsContent>
-      </Tabs>
-    </SettingsListPage>
+          <SegmentedTabsContent value="groups" className="mt-3">
+            <CoursesDataTable
+              columns={groupColumns}
+              data={filteredGroups}
+              isError={groupsQuery.isError}
+              errorMessage="No se pudieron cargar los grupos de capacitación."
+              onRetry={() => void groupsQuery.refetch()}
+              filtered={Boolean(deferredSearch.trim())}
+              onClearExternalFilters={() => setSearch("")}
+              loading={groupsQuery.isPending}
+              emptyMessage="No se han encontrado grupos de capacitación."
+              getRowId={(row) => String(row.id)}
+              actions={<CreateSmsTrainingGroupDialog />}
+              renderSubRow={(row) => (
+                <SmsTrainingGroupEmployees group={row.original} />
+              )}
+            />
+          </SegmentedTabsContent>
+
+          <SegmentedTabsContent value="modules" className="mt-3">
+            <CoursesDataTable
+              columns={moduleColumns}
+              data={filteredModules}
+              isError={modulesQuery.isError}
+              errorMessage="No se pudieron cargar los módulos."
+              onRetry={() => void modulesQuery.refetch()}
+              filtered={Boolean(deferredSearch.trim())}
+              onClearExternalFilters={() => setSearch("")}
+              loading={modulesQuery.isPending}
+              emptyMessage="No se han encontrado módulos."
+              getRowId={(row) => String(row.id)}
+              actions={<CreateSmsTrainingModuleDialog />}
+            />
+          </SegmentedTabsContent>
+
+          <SegmentedTabsContent value="patterns" className="mt-3">
+            <CoursesDataTable
+              columns={patternColumns}
+              data={filteredPatterns}
+              isError={patternsQuery.isError}
+              errorMessage="No se pudieron cargar los patrones."
+              onRetry={() => void patternsQuery.refetch()}
+              filtered={Boolean(deferredSearch.trim())}
+              onClearExternalFilters={() => setSearch("")}
+              loading={patternsQuery.isPending}
+              emptyMessage="No se han encontrado patrones."
+              getRowId={(row) => String(row.id)}
+              actions={<CreateSmsTrainingModulePatternDialog />}
+            />
+          </SegmentedTabsContent>
+        </SegmentedTabs>
+      </div>
+    </ContentLayout>
   );
 };
 

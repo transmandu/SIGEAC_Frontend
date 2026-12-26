@@ -1,19 +1,75 @@
 "use client";
-import OverlappingBarChartComponent from "@/components/charts/OverlappingBarChartComponent";
-import { PieChartComponent } from "@/components/charts/PieChartComponent";
-import { ContentLayout } from "@/components/layout/ContentLayout";
-import DataFilter from "@/components/misc/DataFilter";
-import { Label } from "@/components/ui/label";
-import { useGetCourseStats } from "@/hooks/curso/useGetCourseStats";
-import { useCompanyStore } from "@/stores/CompanyStore";
-import { format, startOfYear } from "date-fns";
-import { Loader2 } from "lucide-react";
+
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { format, startOfYear } from "date-fns";
+import {
+  BookOpen,
+  CalendarRange,
+  CheckCircle2,
+  GraduationCap,
+  Percent,
+} from "lucide-react";
+
+import { CoursesPageHeader } from "@/app/[company]/general/cursos/_components/CoursesPageHeader";
+import { ContentLayout } from "@/components/layout/ContentLayout";
+import {
+  DateRangeField,
+  type DateRangeValue,
+} from "@/components/misc/DateRangeField";
 import { useTourContext } from "@/components/tour/TourProvider";
 import { estadisticasSteps } from "@/components/tour/steps/general/cursos/estadisticas";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useGetCoursesByStatusDateRange } from "@/hooks/curso/useGetCoursesByStatusDateRange";
+import { useGetCourseStats } from "@/hooks/curso/useGetCourseStats";
 import { companyNow } from "@/lib/date";
+import { cn } from "@/lib/utils";
+import { useCompanyStore } from "@/stores/CompanyStore";
+import { CourseStatsCharts } from "./_components/CourseStatsCharts";
+import { PeriodCoursesList } from "./_components/PeriodCoursesList";
+
+const KpiCard = ({
+  icon: Icon,
+  label,
+  value,
+  hint,
+  iconClassName,
+  children,
+}: {
+  icon: ComponentType<{ className?: string }>;
+  label: string;
+  value: ReactNode;
+  hint: string;
+  iconClassName: string;
+  children?: ReactNode;
+}) => (
+  <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700/60 dark:bg-slate-900/60">
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="mt-1.5 text-2xl font-bold leading-none tracking-tight tabular-nums text-foreground">
+          {value}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+      </div>
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-xl",
+          iconClassName,
+        )}
+      >
+        <Icon className="size-4.5" />
+      </span>
+    </div>
+    {children}
+  </div>
+);
 
 const CourseStatsPage = () => {
   const { selectedCompany, selectedStation } = useCompanyStore();
@@ -22,19 +78,14 @@ const CourseStatsPage = () => {
   const searchParams = useSearchParams();
   const { registerTour, unregisterTour } = useTourContext();
 
+  const [listStatus, setListStatus] = useState<"OPEN" | "CLOSED">("OPEN");
+
   useEffect(() => {
     registerTour("estadisticas", "Estadísticas", estadisticasSteps);
     return () => unregisterTour("estadisticas");
   }, [registerTour, unregisterTour]);
 
-  interface Params {
-    from?: string;
-    to?: string;
-    [key: string]: string | undefined;
-  }
-
-  // Las fechas viven en la URL: se leen de ahí en vez de copiarlas a un estado.
-  const params = useMemo<Params>(
+  const params = useMemo<DateRangeValue>(
     () => ({
       from:
         searchParams.get("from") ||
@@ -44,133 +95,165 @@ const CourseStatsPage = () => {
     [searchParams],
   );
 
-  // Manejar cambio de fechas desde DataFilter
-  const handleDateChange = (
-    dateRange: { from: Date; to: Date } | undefined,
-  ) => {
-    if (!dateRange?.from || !dateRange?.to) return;
-
+  const handleDateChange = (next: DateRangeValue) => {
     const newParams = new URLSearchParams(searchParams.toString());
-    newParams.set("from", format(dateRange.from, "yyyy-MM-dd"));
-    newParams.set("to", format(dateRange.to, "yyyy-MM-dd"));
-
+    newParams.set("from", next.from);
+    newParams.set("to", next.to);
     router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
   };
 
-  // Manejar reset de fechas
   const handleReset = () => {
-    const defaultFrom = format(startOfYear(companyNow()), "yyyy-MM-dd");
-    const defaultTo = format(companyNow(), "yyyy-MM-dd");
-
     const newParams = new URLSearchParams();
-    newParams.set("from", defaultFrom);
-    newParams.set("to", defaultTo);
-
+    newParams.set("from", format(startOfYear(companyNow()), "yyyy-MM-dd"));
+    newParams.set("to", format(companyNow(), "yyyy-MM-dd"));
     router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
   };
 
-  // Hook calls for data fetching
   const {
-    data: barChartData,
-    isLoading: isLoadingBarChart,
-    isError: isErrorBarChart,
+    data: statsData,
+    isLoading,
+    isError,
+    refetch,
   } = useGetCourseStats(
-    params.from || format(startOfYear(companyNow()), "yyyy-MM-dd"),
-    params.to || format(companyNow(), "yyyy-MM-dd"),
+    params.from,
+    params.to,
     selectedStation ?? null,
     selectedCompany?.slug,
   );
 
-  const pieChartData =
-    !barChartData?.open && !barChartData?.closed
-      ? []
-      : [
-          {
-            name: "Planificados",
-            value: barChartData?.open ?? 0,
-          },
-          {
-            name: "Ejecutados",
-            value: barChartData?.closed ?? 0,
-          },
-        ];
+  const {
+    data: periodCourses,
+    isLoading: isLoadingCourses,
+    isError: isErrorCourses,
+    refetch: refetchCourses,
+  } = useGetCoursesByStatusDateRange({
+    from: params.from,
+    to: params.to,
+    status: listStatus,
+    company: selectedCompany?.slug,
+    location_id: selectedStation ?? "",
+  });
+
+  const openCount = statsData?.open ?? 0;
+  const closedCount = statsData?.closed ?? 0;
+  const totalCount = statsData?.total ?? openCount + closedCount;
+  const closeRate =
+    totalCount > 0 ? Math.round((closedCount / totalCount) * 100) : 0;
+  const openRate =
+    totalCount > 0 ? Math.round((openCount / totalCount) * 100) : 0;
+
+  const initialLoading = !selectedCompany?.slug || (isLoading && !statsData);
 
   return (
-    <ContentLayout title="Gráficos Estadísticos de Cursos">
-      <PageHeader className="mb-6" />
+    <ContentLayout title="Estadísticas de Cursos" loading={initialLoading}>
+      <div className="flex flex-col gap-6">
+        <CoursesPageHeader
+          title="Estadísticas de Cursos"
+          description="Consulte los indicadores de cursos abiertos y cerrados en el periodo seleccionado."
+        />
 
-      <div className="flex flex-col space-y-4 mb-6">
+        {/* Barra de rango de fechas */}
         <div
-          className="flex justify-center items-center"
           data-tour="estadisticas-header"
+          className="flex flex-col gap-2.5 rounded-xl border border-slate-200/40 bg-slate-200/40 p-3 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between dark:border-slate-700/60 dark:bg-slate-800/70"
         >
-          <div className="flex flex-col w-full max-w-md">
-            <Label className="text-lg font-semibold mb-2">
-              Seleccionar Rango de Fechas:
-            </Label>
-            {/* ✅ DataFilter conectado con las funciones de manejo */}
-            <DataFilter
-              onDateChange={handleDateChange}
-              onReset={handleReset}
-              buttonDataTour="estadisticas-filtro"
-              initialDate={{
-                from:
-                  params.from ||
-                  format(startOfYear(companyNow()), "yyyy-MM-dd"),
-                to: params.to || format(companyNow(), "yyyy-MM-dd"),
-              }}
-            />
+          <div className="flex items-center gap-2 text-sm">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <CalendarRange className="size-4" />
+            </span>
+            <div>
+              <p className="text-xs font-semibold leading-tight text-foreground">
+                Periodo de consulta
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Filtra estadísticas y listado según fecha de inicio del curso
+              </p>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-2 gap-4">
-        <div
-          className="flex flex-col justify-center items-center p-4 rounded-lg shadow-sm border"
-          data-tour="estadisticas-barras"
-        >
-          {isLoadingBarChart ? (
-            <div className="flex justify-center items-center h-48">
-              <Loader2 className="size-24 animate-spin" />
-            </div>
-          ) : barChartData ? (
-            <>
-              <h2 className="text-sm font-semibold mb-2">
-                Planificados vs Ejecutados
-              </h2>
-              <OverlappingBarChartComponent
-                data={barChartData}
-                title="Planificados vs Ejecutados"
-                bar_first_name="Planificados"
-                bar_second_name="Ejecutados"
-              />
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Ha ocurrido un error al cargar los datos de los cursos...
-            </p>
-          )}
+          <DateRangeField
+            value={params}
+            onChange={handleDateChange}
+            onReset={handleReset}
+            buttonDataTour="estadisticas-filtro"
+          />
         </div>
 
-        <div
-          className="flex flex-col justify-center items-center p-4 rounded-lg shadow-sm border"
-          data-tour="estadisticas-pastel"
-        >
-          {isLoadingBarChart ? (
-            <div className="flex justify-center items-center h-48">
-              <Loader2 className="size-24 animate-spin" />
-            </div>
-          ) : pieChartData && pieChartData.length > 0 ? (
-            <PieChartComponent
-              data={pieChartData}
-              title="Porcentaje cursos planificados y ejecutados"
+        {/* Fila de 4 KPIs */}
+        {isLoading ? (
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-28 rounded-xl" />
+            ))}
+          </div>
+        ) : !isError ? (
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            <KpiCard
+              icon={GraduationCap}
+              label="Total de cursos"
+              value={totalCount}
+              hint="Registrados en el periodo"
+              iconClassName="bg-primary/10 text-primary"
             />
-          ) : (
-            <p className="text-lg text-muted-foreground">
-              No hay datos para mostrar.
-            </p>
-          )}
-        </div>
+            <KpiCard
+              icon={BookOpen}
+              label="Cursos abiertos"
+              value={openCount}
+              hint={
+                totalCount > 0 ? `${openRate}% del total` : "Sin cursos activos"
+              }
+              iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            />
+            <KpiCard
+              icon={CheckCircle2}
+              label="Cursos cerrados"
+              value={closedCount}
+              hint={
+                totalCount > 0
+                  ? `${closeRate}% del total`
+                  : "Sin cursos finalizados"
+              }
+              iconClassName="bg-slate-500/10 text-slate-600 dark:text-slate-300"
+            />
+            <KpiCard
+              icon={Percent}
+              label="Tasa de cierre"
+              value={`${closeRate}%`}
+              hint="Cursos finalizados sobre el total"
+              iconClassName="bg-sky-500/10 text-sky-600 dark:text-sky-400"
+            >
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-500"
+                  style={{ width: `${closeRate}%` }}
+                />
+              </div>
+            </KpiCard>
+          </div>
+        ) : null}
+
+        <CourseStatsCharts
+          openCount={openCount}
+          closedCount={closedCount}
+          totalCount={totalCount}
+          openRate={openRate}
+          closeRate={closeRate}
+          isLoading={isLoading}
+          isError={isError}
+          onRetry={() => void refetch()}
+        />
+
+        <PeriodCoursesList
+          companySlug={selectedCompany?.slug}
+          status={listStatus}
+          onStatusChange={setListStatus}
+          openCount={openCount}
+          closedCount={closedCount}
+          courses={periodCourses}
+          isLoading={isLoadingCourses}
+          isError={isErrorCourses}
+          onRetry={() => void refetchCourses()}
+        />
       </div>
     </ContentLayout>
   );

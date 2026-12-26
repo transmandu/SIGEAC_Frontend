@@ -22,7 +22,7 @@ export function CreateSmsTrainingGroupDialog() {
       <FormDialogContent
         icon={UsersRound}
         title="Crear grupo de capacitación"
-        description="Agrupa cargos para inscribir participantes en bloque en los cursos."
+        description="Agrupe cargos para inscribir participantes en bloque en los cursos."
         className="sm:max-w-120"
       >
         <CreateSmsTrainingGroupForm onSuccess={() => setOpen(false)} />

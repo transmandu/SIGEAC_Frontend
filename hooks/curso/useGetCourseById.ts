@@ -10,7 +10,7 @@ const fetchCoursesById = async ({
   company?: string;
 }): Promise<Course> => {
   const { data } = await axiosInstance.get(
-    `/general/${company}/course-by/${id}`
+    `/general/${company}/course-by/${id}`,
   );
   return data;
 };
@@ -27,9 +27,9 @@ export const useGetCourseById = ({
     company: company,
   };
   return useQuery<Course>({
-    queryKey: ["course-by-id", id],
+    queryKey: ["course-by-id", company, id],
     queryFn: () => fetchCoursesById(value),
     staleTime: 1000 * 60 * 5,
-    enabled: !!company,
+    enabled: !!company && !!id,
   });
 };

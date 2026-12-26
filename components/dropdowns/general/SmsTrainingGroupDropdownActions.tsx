@@ -2,13 +2,11 @@
 
 import { useState } from "react";
 import { Pencil, Trash2, UsersRound } from "lucide-react";
+
 import { useDeleteSmsTrainingGroup } from "@/actions/general/cursos/training-groups";
+import { CoursesRowActions } from "@/app/[company]/general/cursos/_components/CoursesRowActions";
 import { ConfirmDeleteDialog } from "@/components/dialogs/shared/ConfirmDeleteDialog";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
-import {
-  SettingsRowActions,
-  type RowAction,
-} from "@/components/dropdowns/SettingsRowActions";
 import { CreateSmsTrainingGroupForm } from "@/components/forms/general/CreateSmsTrainingGroupForm";
 import { Dialog } from "@/components/ui/dialog";
 import { useCompanyStore } from "@/stores/CompanyStore";
@@ -24,26 +22,25 @@ const SmsTrainingGroupDropdownActions = ({
   const { selectedCompany } = useCompanyStore();
   const { deleteSmsTrainingGroup } = useDeleteSmsTrainingGroup();
 
-  const actions: RowAction[] = [
-    {
-      key: "edit",
-      label: "Editar grupo",
-      icon: Pencil,
-      tone: "blue",
-      onSelect: () => setOpenEdit(true),
-    },
-    {
-      key: "delete",
-      label: "Eliminar grupo",
-      icon: Trash2,
-      tone: "red",
-      onSelect: () => setOpenDelete(true),
-    },
-  ];
-
   return (
     <>
-      <SettingsRowActions actions={actions} />
+      <CoursesRowActions
+        label={`Acciones del grupo ${group.name}`}
+        actions={[
+          {
+            label: "Editar grupo",
+            icon: Pencil,
+            tone: "blue",
+            onSelect: () => setOpenEdit(true),
+          },
+          {
+            label: "Eliminar grupo",
+            icon: Trash2,
+            tone: "red",
+            onSelect: () => setOpenDelete(true),
+          },
+        ]}
+      />
 
       <Dialog open={openEdit} onOpenChange={setOpenEdit}>
         <FormDialogContent
@@ -52,7 +49,7 @@ const SmsTrainingGroupDropdownActions = ({
           description={
             <>
               Modifique los cargos incluidos en{" "}
-              <span className="font-medium text-foreground">{group.name}</span>
+              <span className="font-medium text-foreground">{group.name}</span>.
             </>
           }
           className="sm:max-w-120"

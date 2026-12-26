@@ -1,53 +1,43 @@
 "use client";
 
-import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import {
-  useGetSMSCoursesList,
-  useGetEmployeesList,
-} from "@/hooks/sms/useGetCertificates";
-import { useCreateSMSCertificate } from "@/actions/sms/certificates/actions";
-import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Loader2,
-  UploadCloud,
   FileCheck,
+  GraduationCap,
+  Save,
+  UploadCloud,
   User,
-  Check,
-  ChevronsUpDown,
+  X,
 } from "lucide-react";
-import { toast } from "sonner";
+
+import { useCreateSMSCertificate } from "@/actions/sms/certificates/actions";
+import { FormDialogFooter } from "@/components/dialogs/shared/FormDialogContent";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
+  PanelSection,
+  PanelStaticLabel,
+} from "@/components/forms/PanelSection";
+import { CourseCombobox } from "@/components/forms/general/cursos/_components/CourseCombobox";
+import { CourseEmployeeCombobox } from "@/components/forms/general/cursos/_components/CourseEmployeeCombobox";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCanManageCourses } from "@/hooks/helpers/useCanManageCourses";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  useGetEmployeesList,
+  useGetSMSCoursesList,
+} from "@/hooks/sms/useGetCertificates";
+import { companyNow, toCalendarPayload } from "@/lib/date";
+import { fullName } from "@/lib/person-name";
 import { cn } from "@/lib/utils";
-import { formatCalendarDate, toCalendarPayload } from "@/lib/date";
-import { notifyError } from "@/lib/notify-error";
-import { lastFirstName } from "@/lib/person-name";
 
 interface CreateCertificateFormProps {
   onClose: () => void;
+}
+
+interface FieldErrors {
+  employee_dni?: string;
+  course_id?: string;
+  document?: string;
 }
 
 export const CreateCertificateForm = ({
@@ -56,6 +46,7 @@ export const CreateCertificateForm = ({
   const params = useParams();
   const companySlug = params.company as string;
   const { user } = useAuth();
+  const canManage = useCanManageCourses();
 
   const { data: courses, isLoading: loadingCourses } =
     useGetSMSCoursesList(companySlug);
@@ -64,326 +55,231 @@ export const CreateCertificateForm = ({
   const { mutateAsync: createCertificate, isPending } =
     useCreateSMSCertificate();
 
-  // --- CAMBIO: Lógica de carga unificada ---
-  const isDataLoading =
-    loadingCourses ||
-    (user?.roles?.some((r) =>
-      ["JEFE_SMS", "ANALISTA_SMS", "SUPERUSER"].includes(r.name.toUpperCase()),
-    ) &&
-      loadingEmployees);
+  const isDataLoading = loadingCourses || (canManage && loadingEmployees);
 
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [openPopover, setOpenPopover] = useState(false);
+  const [selectedDni, setSelectedDni] = useState("");
+  const [selectedCourseId, setSelectedCourseId] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const isManagement = user?.roles?.some((role) =>
-    ["JEFE_SMS", "ANALISTA_SMS", "SUPERUSER"].includes(role.name.toUpperCase()),
-  );
+  const assignFile = (file: File | null) => {
+    setSelectedFile(file);
+    if (file) {
+      setErrors((prev) => ({ ...prev, document: undefined }));
+    }
+    if (!file && fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
 
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    control,
-    formState: { errors },
-  } = useForm({
-    defaultValues: {
-      course_id: "",
-      completion_date: toCalendarPayload(new Date()),
-      document: null,
-      employee_dni: "",
-    },
-  });
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
 
-  const selectedDni = useWatch({ control, name: "employee_dni" });
-  const selectedCourseId = useWatch({ control, name: "course_id" });
+    const finalDni = canManage
+      ? selectedDni
+      : user?.employee?.find(
+          (emp: { company?: string; dni?: string }) =>
+            emp.company?.toLowerCase() === companySlug.toLowerCase(),
+        )?.dni ||
+        user?.employee?.[0]?.dni ||
+        "";
 
-  const onSubmit = async (data: any) => {
-    const formData = new FormData();
-    formData.append("course_id", String(data.course_id));
-    formData.append("completion_date", data.completion_date);
-    formData.append("document", data.document[0]);
-
-    let finalDni: string = "";
-
-    if (isManagement) {
-      finalDni = String(data.employee_dni || "");
-    } else {
-      const currentProfile = user?.employee?.find(
-        (emp: any) => emp.company?.toLowerCase() === companySlug.toLowerCase(),
-      );
-      finalDni = currentProfile?.dni || user?.employee?.[0]?.dni || "";
+    const nextErrors: FieldErrors = {};
+    if (canManage && !finalDni) {
+      nextErrors.employee_dni = "Debe seleccionar un empleado.";
+    }
+    if (!selectedCourseId) {
+      nextErrors.course_id = "Debe seleccionar un curso.";
+    }
+    if (!selectedFile) {
+      nextErrors.document = "Debe adjuntar el archivo del certificado.";
     }
 
-    if (!finalDni) {
-      toast.error("¡Ops! Error de identificación", {
-        description: "No se encontró un DNI válido para procesar.",
-      });
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
 
+    const formData = new FormData();
+    formData.append("course_id", selectedCourseId);
+    formData.append("completion_date", toCalendarPayload(companyNow()) ?? "");
     formData.append("employee_dni", finalDni);
+    formData.append("document", selectedFile as File);
 
     try {
       await createCertificate({
         company: companySlug,
         data: formData,
       });
-
       onClose();
-    } catch (error: any) {
-      notifyError(error, { action: "guardar el certificado" });
-    }
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      setFileName(e.target.files[0].name);
-    }
-  };
-
-  const onDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const onDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const onDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const files = e.dataTransfer.files;
-      setValue("document", files as any);
-      setFileName(files[0].name);
+    } catch {
+      // El error ya se notifica en useCreateSMSCertificate.
     }
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 py-2">
-      {isManagement ? (
-        <div
-          className="grid gap-2 p-3 border rounded-lg bg-accent/20"
-          data-tour="cert-create-empleado"
-        >
-          <Label
-            htmlFor="employee_dni"
-            className="flex items-center gap-2 font-semibold"
-          >
-            <User className="w-4 h-4 text-blue-600" /> Asignar a Empleado
-          </Label>
-
-          <Popover open={openPopover} onOpenChange={setOpenPopover}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                role="combobox"
-                aria-expanded={openPopover}
-                className="w-full justify-between bg-background font-normal"
-                disabled={isDataLoading} // Deshabilitar mientras carga
-              >
-                {isDataLoading
-                  ? "Cargando lista de empleados..."
-                  : selectedDni
-                    ? employees?.find((emp: any) => emp.dni === selectedDni)
-                      ? lastFirstName(
-                          employees.find((emp: any) => emp.dni === selectedDni),
-                        )
-                      : "Seleccionar empleado..."
-                    : "Seleccionar empleado..."}
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              className="w-(--radix-popover-trigger-width) p-0 shadow-md"
-              align="start"
-              onWheel={(e) => e.stopPropagation()}
-            >
-              <Command className="w-full" shouldFilter={true}>
-                <CommandInput placeholder="Buscar por nombre o DNI..." />
-                <CommandList className="max-h-50 overflow-y-auto overflow-x-hidden">
-                  <CommandEmpty>No se encontraron resultados.</CommandEmpty>
-                  <CommandGroup>
-                    {employees?.map((emp: any) => (
-                      <CommandItem
-                        key={emp.dni}
-                        value={`${lastFirstName(emp)} ${emp.dni}`}
-                        onSelect={() => {
-                          setValue("employee_dni", emp.dni);
-                          setOpenPopover(false);
-                        }}
-                        className="cursor-pointer"
-                      >
-                        <Check
-                          className={cn(
-                            "mr-2 h-4 w-4",
-                            selectedDni === emp.dni
-                              ? "opacity-100"
-                              : "opacity-0",
-                          )}
-                        />
-                        <div className="flex flex-col">
-                          <span>{lastFirstName(emp)}</span>
-                          <span className="text-[10px] text-muted-foreground font-mono">
-                            {emp.dni}
-                          </span>
-                        </div>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
-          <input
-            type="hidden"
-            {...register("employee_dni", { required: isManagement })}
-          />
-          {errors.employee_dni && (
-            <p className="text-xs text-red-500 font-medium">
-              Debe seleccionar un empleado
-            </p>
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <PanelSection icon={GraduationCap} title="Datos del certificado" compact>
+        <div className="space-y-4">
+          {canManage ? (
+            <div className="space-y-1.5" data-tour="cert-create-empleado">
+              <PanelStaticLabel>Empleado *</PanelStaticLabel>
+              <CourseEmployeeCombobox
+                value={selectedDni}
+                onChange={(dni) => {
+                  setSelectedDni(dni);
+                  setErrors((prev) => ({ ...prev, employee_dni: undefined }));
+                }}
+                employees={employees}
+                loading={isDataLoading}
+                invalid={Boolean(errors.employee_dni)}
+              />
+              {errors.employee_dni && (
+                <p className="text-xs font-medium text-destructive">
+                  {errors.employee_dni}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 rounded-lg border border-border/60 bg-muted/30 p-3">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <User className="size-4" />
+              </span>
+              <div className="min-w-0 text-sm">
+                <p className="text-xs text-muted-foreground">
+                  Certificado para
+                </p>
+                <p className="truncate font-semibold text-foreground">
+                  {fullName(user as any)}
+                </p>
+              </div>
+            </div>
           )}
-        </div>
-      ) : (
-        <div className="flex items-center gap-3 p-3 border rounded-lg bg-blue-50/50 border-blue-100 dark:bg-blue-950/20 dark:border-blue-900/30">
-          <div className="h-8 w-8 rounded-full bg-blue-500 flex items-center justify-center text-white">
-            <User className="h-4 w-4" />
-          </div>
-          <div className="text-sm">
-            <p className="text-blue-600 dark:text-blue-400 text-[10px] uppercase font-bold">
-              Certificado para:
-            </p>
-            <p className="font-bold text-blue-900 dark:text-blue-100 leading-none">
-              {lastFirstName(user as any)}
-            </p>
-          </div>
-        </div>
-      )}
 
-      <div className="grid gap-2" data-tour="cert-create-curso">
-        <Label>Curso / Capacitación</Label>
-        <Select
-          onValueChange={(value) => setValue("course_id", value)}
-          value={selectedCourseId}
-          disabled={isDataLoading} // Deshabilitar mientras carga
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue
-              placeholder={
-                isDataLoading
-                  ? "Cargando cursos..."
-                  : "Seleccione el curso realizado"
-              }
+          <div className="space-y-1.5" data-tour="cert-create-curso">
+            <PanelStaticLabel>Curso / Capacitación *</PanelStaticLabel>
+            <CourseCombobox
+              value={selectedCourseId}
+              onChange={(value) => {
+                setSelectedCourseId(value);
+                setErrors((prev) => ({ ...prev, course_id: undefined }));
+              }}
+              courses={courses}
+              loading={isDataLoading}
+              invalid={Boolean(errors.course_id)}
+              placeholder="Seleccione el curso realizado"
             />
-          </SelectTrigger>
-          <SelectContent>
-            {courses?.map((course: any) => (
-              <SelectItem key={course.id} value={course.id.toString()}>
-                <div className="flex items-center gap-2">
-                  <span>{course.name}</span>
-                  <span className="text-[11px] italic text-muted-foreground ml-auto">
-                    {formatCalendarDate(course.start_date, "date", "")}
-                  </span>
-                </div>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Fecha de carga oculta pero registrada con el valor por defecto */}
-      <input type="hidden" {...register("completion_date")} />
-
-      <div className="grid gap-2" data-tour="cert-create-archivo">
-        <Label>Documento</Label>
-        <label
-          htmlFor="dropzone-file"
-          onDragOver={onDragOver}
-          onDragLeave={onDragLeave}
-          onDrop={onDrop}
-          className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer transition-all ${
-            isDragging
-              ? "border-blue-500 bg-blue-50 dark:bg-blue-900/10 scale-[1.01]"
-              : fileName
-                ? "border-green-500/50 bg-green-50/10 dark:bg-green-950/10"
-                : "border-slate-300 dark:border-slate-700 hover:border-blue-500/50 hover:bg-slate-50 dark:hover:bg-accent/50 bg-background"
-          }`}
-        >
-          <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center px-2">
-            {fileName ? (
-              <>
-                <FileCheck className="w-8 h-8 mb-2 text-green-500" />
-                <p className="text-xs text-green-600 dark:text-green-400 font-medium truncate max-w-62.5">
-                  {fileName}
-                </p>
-              </>
-            ) : (
-              <>
-                <UploadCloud
-                  className={`w-8 h-8 mb-2 transition-colors ${isDragging ? "text-blue-500" : "text-muted-foreground"}`}
-                />
-                <p className="text-xs text-muted-foreground font-medium">
-                  {isDragging ? "Suelta el archivo aquí" : "Subir archivo"}
-                </p>
-                <p className="text-[10px] text-muted-foreground/60 mt-1">
-                  PDF, JPG o PNG (Max. 10MB)
-                </p>
-              </>
+            {errors.course_id && (
+              <p className="text-xs font-medium text-destructive">
+                {errors.course_id}
+              </p>
             )}
           </div>
-          <input
-            id="dropzone-file"
-            type="file"
-            className="hidden"
-            accept=".pdf,.jpg,.jpeg,.png,.webp"
-            {...register("document", {
-              required: "Archivo obligatorio",
-              onChange: handleFileChange,
-            })}
-          />
-        </label>
-        {errors.document && (
-          <p className="text-xs text-red-500">
-            {errors.document.message as string}
-          </p>
-        )}
-      </div>
 
-      <div className="flex justify-end gap-3 pt-4 border-t border-border">
-        <Button
-          variant="outline"
-          type="button"
+          <div className="space-y-1.5" data-tour="cert-create-archivo">
+            <PanelStaticLabel>Documento *</PanelStaticLabel>
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={(e) => {
+                e.preventDefault();
+                setIsDragging(false);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDragging(false);
+                const dropped = e.dataTransfer.files?.[0] ?? null;
+                if (dropped) assignFile(dropped);
+              }}
+              onClick={() => fileInputRef.current?.click()}
+              className={cn(
+                "flex h-32 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 text-center transition-colors",
+                isDragging
+                  ? "border-primary bg-primary/5"
+                  : selectedFile
+                    ? "border-emerald-500/50 bg-emerald-500/5"
+                    : errors.document
+                      ? "border-destructive/60 bg-destructive/5"
+                      : "border-slate-300 bg-background hover:border-primary/40 hover:bg-muted/30 dark:border-slate-700",
+              )}
+            >
+              {selectedFile ? (
+                <div className="flex w-full flex-col items-center gap-2">
+                  <FileCheck className="size-7 text-emerald-600 dark:text-emerald-400" />
+                  <div className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-background px-2.5 py-1 text-xs font-medium text-foreground">
+                    <span className="truncate">{selectedFile.name}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        assignFile(null);
+                      }}
+                      aria-label="Quitar archivo"
+                      className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <UploadCloud
+                    className={cn(
+                      "mb-2 size-7 transition-colors",
+                      isDragging ? "text-primary" : "text-muted-foreground",
+                    )}
+                  />
+                  <p className="text-xs font-medium text-foreground">
+                    {isDragging
+                      ? "Suelte el archivo aquí"
+                      : "Arrastre el archivo o haga clic para seleccionarlo"}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    PDF, JPG, PNG o WebP (máx. 10 MB)
+                  </p>
+                </>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                className="hidden"
+                accept=".pdf,.jpg,.jpeg,.png,.webp"
+                onChange={(e) => assignFile(e.target.files?.[0] ?? null)}
+              />
+            </div>
+            {errors.document && (
+              <p className="text-xs font-medium text-destructive">
+                {errors.document}
+              </p>
+            )}
+          </div>
+        </div>
+      </PanelSection>
+
+      <FormDialogFooter className="-mx-4 sm:-mx-6">
+        <DialogButton
+          tone="cancel"
           onClick={onClose}
           disabled={isPending || isDataLoading}
         >
           Cancelar
-        </Button>
-        <Button
+        </DialogButton>
+        <DialogButton
           type="submit"
-          disabled={isPending || isDataLoading}
-          className="min-w-35"
+          tone="primary"
+          icon={<Save className="size-4" />}
+          busy={isPending}
+          disabled={isDataLoading}
+          className="min-w-40"
           data-tour="cert-create-submit"
         >
-          {isDataLoading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Cargando datos...
-            </>
-          ) : isPending ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Guardando...
-            </>
-          ) : (
-            "Guardar Certificado"
-          )}
-        </Button>
-      </div>
+          Guardar certificado
+        </DialogButton>
+      </FormDialogFooter>
     </form>
   );
 };

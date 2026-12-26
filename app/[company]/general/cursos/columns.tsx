@@ -1,113 +1,121 @@
 "use client";
 
 import CourseDropdownActions from "@/components/dropdowns/aerolinea/sms/CourseDropdownActions";
-import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
-import { Badge } from "@/components/ui/badge";
+import { TagBadge } from "@/components/misc/TagBadge";
+import {
+  DataTableColumnHeader,
+  dateRangeFilterFn,
+  exactOptionFilterFn,
+  timeRangeFilterFn,
+} from "@/components/tables/DataTableHeader";
+import { courseStatusLabelEs, courseStatusTone } from "@/lib/cursos/statuses";
 import { formatCalendarDate } from "@/lib/date";
-import { Course } from "@/types";
 import { type AppColumnDef } from "@/lib/table";
-import { courseStatusLabelEsUpper } from "@/lib/cursos/statuses";
+import { Course } from "@/types";
+
+const COURSE_STATUS_OPTIONS = [
+  { label: "Abierto", value: "OPEN" },
+  { label: "Cerrado", value: "CLOSED" },
+];
 
 export const columns: AppColumnDef<Course>[] = [
   {
     accessorKey: "name",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Nombre" />
+      <DataTableColumnHeader filter column={column} title="Nombre" />
     ),
-    meta: { title: "Nombre" },
-    cell: ({ row }) => {
-      return <div className="flex justify-center">{row.original.name}</div>;
-    },
+    meta: { title: "Nombre", mobileTitle: true },
+    cell: ({ row }) => (
+      <span className="text-center text-sm font-semibold text-slate-700 dark:text-slate-200 max-md:text-left">
+        {row.original.name}
+      </span>
+    ),
   },
   {
     accessorKey: "start_date",
+    filterFn: dateRangeFilterFn,
     header: ({ column }) => (
-      <DataTableColumnHeader filter column={column} title="Fecha de Inicio" />
+      <DataTableColumnHeader
+        dateRangeFilter
+        column={column}
+        title="Fecha de inicio"
+      />
     ),
-    meta: { title: "Fecha de Inicio" },
-    cell: ({ row }) => {
-      return (
-        <p className="font-medium text-center">
-          {formatCalendarDate(row.original.start_date, "long")}
-        </p>
-      );
-    },
+    meta: { title: "Fecha de inicio" },
+    cell: ({ row }) => (
+      <span className="text-center text-sm tabular-nums text-slate-600 dark:text-slate-300">
+        {formatCalendarDate(row.original.start_date, "long")}
+      </span>
+    ),
   },
   {
     accessorKey: "end_date",
+    filterFn: dateRangeFilterFn,
     header: ({ column }) => (
       <DataTableColumnHeader
-        filter
+        dateRangeFilter
         column={column}
-        title="Fecha Finalizacion"
+        title="Fecha de finalización"
       />
     ),
-    meta: { title: "Fecha Finalizacion" },
-    cell: ({ row }) => {
-      return (
-        <p className="font-medium text-center">
-          {formatCalendarDate(row.original.end_date, "long")}
-        </p>
-      );
-    },
+    meta: { title: "Fecha de finalización" },
+    cell: ({ row }) => (
+      <span className="text-center text-sm tabular-nums text-slate-600 dark:text-slate-300">
+        {formatCalendarDate(row.original.end_date, "long")}
+      </span>
+    ),
   },
   {
-    accessorKey: "hora de iniciio",
+    accessorKey: "start_time",
+    filterFn: timeRangeFilterFn,
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Hora" />
+      <DataTableColumnHeader
+        timeRangeFilter
+        column={column}
+        title="Hora de inicio"
+      />
     ),
-    meta: { title: "Hora de Inicio" },
-    cell: ({ row }) => {
-      return (
-        <div className="flex justify-center">{row.original.start_time}</div>
-      );
-    },
+    meta: { title: "Hora de inicio" },
+    cell: ({ row }) => (
+      <span className="text-center text-sm tabular-nums text-slate-600 dark:text-slate-300">
+        {row.original.start_time || "—"}
+      </span>
+    ),
   },
   {
     accessorKey: "instructor",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Instructor" />
+      <DataTableColumnHeader filter column={column} title="Instructor" />
     ),
-    meta: { title: "Nombre" },
-    cell: ({ row }) => {
-      return (
-        <div className="flex justify-center">
-          {row.original.instructor ?? "N/A"}
-        </div>
-      );
-    },
+    meta: { title: "Instructor" },
+    cell: ({ row }) => (
+      <span className="text-center text-sm text-slate-600 dark:text-slate-300">
+        {row.original.instructor?.trim() || "—"}
+      </span>
+    ),
   },
   {
     accessorKey: "status",
+    filterFn: exactOptionFilterFn,
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Estado" />
+      <DataTableColumnHeader
+        column={column}
+        title="Estado"
+        filterOptions={COURSE_STATUS_OPTIONS}
+      />
     ),
     meta: { title: "Estado" },
-    cell: ({ row }) => {
-      const status = row.original.status;
-      const badgeClass =
-        status === "CERRADO"
-          ? "bg-green-100 text-green-700 border-green-200 dark:bg-green-950/40 dark:text-green-400 dark:border-green-800"
-          : status === "ABIERTO"
-            ? "bg-red-100 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-800"
-            : "bg-muted text-muted-foreground border-border/60";
-      return (
-        <div className="flex justify-center">
-          <Badge
-            variant="outline"
-            className={`justify-center items-center text-center font-medium text-[11px] px-2.5 py-0.5 border ${badgeClass}`}
-          >
-            {courseStatusLabelEsUpper(status)}
-          </Badge>
-        </div>
-      );
-    },
+    cell: ({ row }) => (
+      <TagBadge tone={courseStatusTone(row.original.status)}>
+        {courseStatusLabelEs(row.original.status)}
+      </TagBadge>
+    ),
   },
   {
     id: "actions",
-    cell: ({ row }) => {
-      const course = row.original;
-      return <CourseDropdownActions course={course} />;
-    },
+    header: () => <span>Acciones</span>,
+    meta: { title: "Acciones" },
+    enableSorting: false,
+    cell: ({ row }) => <CourseDropdownActions course={row.original} />,
   },
 ];

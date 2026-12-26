@@ -12,15 +12,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTourContext } from "@/components/tour/TourProvider";
 import { bibliotecaPageSteps } from "@/components/tour/steps/general/biblioteca/biblioteca-page";
 import useLibraryNotifications from "@/hooks/notifications/useLibraryNotifications";
-import { createPortal } from "react-dom";
 import { useParams } from "next/navigation";
 import { useActionDialog } from "@/hooks/helpers/use-action-dialog";
 import { ContentLayout } from "@/components/layout/ContentLayout";
-import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
-import { StripButton } from "@/components/library/StripButton";
-import { ConfirmDeleteDialog } from "@/components/dialogs/shared/ConfirmDeleteDialog";
-import { EmptyState } from "@/components/misc/EmptyState";
-import { Skeleton } from "@/components/ui/skeleton";
 import LibraryToolbar, {
   type SortKey,
 } from "@/components/library/LibraryToolbar";
@@ -28,22 +22,11 @@ import { useLibraryView } from "@/hooks/useLibraryView";
 import { useTabParam } from "@/hooks/helpers/use-tab-param";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  ArrowRightLeft,
-  Clock,
-  Copy,
-  FolderOpen,
   FolderPlus,
-  Inbox,
   LayoutGrid,
   List,
   Loader2,
-  Menu,
-  Plus,
-  SearchX,
-  Star,
-  Trash2,
   UploadCloud,
-  X,
 } from "lucide-react";
 import { useGetDepartments } from "@/hooks/ajustes/departamento/useGetDepartment";
 import {
@@ -51,44 +34,15 @@ import {
   useLibraryAdminUserIds,
   useLibraryMaxVideoMb,
 } from "@/hooks/general/useCompanySettings";
-import DocumentTable from "./DocumentTable";
-import UploadModal from "./UploadModal";
-import DocumentViewer from "@/components/library/SecureVisualizer";
-import TraceabilityPanel from "@/components/library/HistoryPanel";
-import FolderTree, {
-  DepartmentFolderGroup,
-} from "@/components/library/FolderTree";
-import CreateFolderDialog from "@/components/library/CreateFolderDialog";
-import RenameFolderDialog from "@/components/library/RenameFolderDialog";
-import FolderAccessDialog from "@/components/library/FolderAccessDialog";
-import SubfolderGrid from "@/components/library/SubfolderGrid";
-import TrashView from "@/components/library/TrashView";
-import QuickAccessNav, {
-  type QuickAccess,
-} from "@/components/library/QuickAccessNav";
-import {
-  ActionsContextMenu,
-  useContextMenu,
-} from "@/components/library/ActionsContextMenu";
+import type { DepartmentFolderGroup } from "@/components/library/FolderTree";
+import type { QuickAccess } from "@/components/library/QuickAccessNav";
+import { useContextMenu } from "@/components/library/ActionsContextMenu";
 import {
   folderActions,
   type MenuAction,
 } from "@/components/library/menu-actions";
-import LibraryBreadcrumb from "@/components/library/LibraryBreadcrumb";
-import { fileProblem } from "@/lib/Library/upload-rules";
-import {
-  extractDroppedEntries,
-  MAX_BATCH_FILES,
-  type DroppedFileEntry,
-} from "@/lib/Library/folder-drop";
+import type { DroppedFileEntry } from "@/lib/Library/folder-drop";
 import { hasOpenOverlay, isInteractiveTarget } from "@/lib/Library/shortcuts";
-import FolderShareDialog from "@/components/library/FolderShareDialog";
-import FolderSharesDialog from "@/components/library/FolderSharesDialog";
-import DeleteFolderDialog from "@/components/library/DeleteFolderDialog";
-import ShareRequestsPanel from "@/components/library/ShareRequestsPanel";
-import DashboardModal from "@/components/library/DashboardModal";
-import MoveDocumentsDialog from "@/components/library/MoveDocumentsDialog";
-import DownloadFoldersDialog from "@/components/library/DownloadFoldersDialog";
 import libraryService, { FolderNode, Document } from "@/lib/libraryService";
 import axiosInstance from "@/lib/axios";
 import { toast } from "sonner";
@@ -96,70 +50,17 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { notifyError } from "@/lib/notify-error";
 import { hasNoPreview, NO_PREVIEW_MESSAGE } from "@/lib/Library/preview";
 import { departmentNameOf } from "@/lib/Library/document-info";
-
-// Aplana la lista de departamentos (incluidos los que vengan dentro de
-// `descendants`) y descarta duplicados por id para mostrar cada departamento
-// una sola vez como carpeta individual en la biblioteca.
-const flattenUniqueDepartments = (list: any[]): any[] => {
-  const seen = new Set<number>();
-  const result: any[] = [];
-
-  const visit = (items: any[]) => {
-    for (const dept of items) {
-      const id = Number(dept?.id);
-      if (!Number.isNaN(id) && !seen.has(id)) {
-        seen.add(id);
-        result.push({ ...dept, descendants: [] });
-      }
-      if (Array.isArray(dept?.descendants) && dept.descendants.length > 0) {
-        visit(dept.descendants);
-      }
-    }
-  };
-
-  visit(list);
-  return result;
-};
-
-const expiryOf = (doc: any): string | null =>
-  doc.latest_version?.expiration_date ?? doc.expiration_date ?? null;
-
-function TreeSkeleton() {
-  return (
-    <div className="space-y-2 p-2">
-      {[0, 1, 2, 3, 4].map((i) => (
-        <Skeleton key={i} className="h-8" style={{ width: `${95 - i * 9}%` }} />
-      ))}
-    </div>
-  );
-}
-
-function WorkspaceSkeleton() {
-  return (
-    <div className="space-y-3">
-      {[0, 1, 2, 3, 4].map((i) => (
-        <Skeleton key={i} className="h-14 w-full rounded-xl" />
-      ))}
-    </div>
-  );
-}
-
-// Un solo colador para todas las comparaciones: `localeCompare` con opciones
-// crea uno nuevo en cada llamada y ordenar cientos de títulos se notaba.
-const TITLE_COLLATOR = new Intl.Collator("es", {
-  numeric: true,
-  sensitivity: "base",
-});
-
-const BIBLIOTECA_SECTIONS = [
-  "carpetas",
-  "favoritos",
-  "recientes",
-  "papelera",
-] as const;
-
-/** Cuántos documentos recientes se listan (el servidor recuerda hasta 50). */
-const RECENTS_SHOWN = 30;
+import {
+  BIBLIOTECA_SECTIONS,
+  RECENTS_SHOWN,
+  TITLE_COLLATOR,
+  expiryOf,
+  flattenUniqueDepartments,
+  type FolderActionTarget,
+} from "./_components/biblioteca-helpers";
+import { FolderSidebarContent } from "./_components/FolderSidebarContent";
+import { BibliotecaWorkspaceContent } from "./_components/BibliotecaWorkspaceContent";
+import { BibliotecaOverlays } from "./_components/BibliotecaOverlays";
 
 const BibliotecaPage = () => {
   const params = useParams();
@@ -215,27 +116,18 @@ const BibliotecaPage = () => {
 
   const [createFolderOpen, setCreateFolderOpen] =
     useActionDialog("crear-carpeta");
-  const [renameTarget, setRenameTarget] = useState<{
-    node: FolderNode;
-    departmentId: number;
-    departmentName: string;
-  } | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<{
-    node: FolderNode;
-    departmentId: number;
-    departmentName: string;
-  } | null>(null);
-  const [shareFolderTarget, setShareFolderTarget] = useState<{
-    node: FolderNode;
-    departmentId: number;
-    departmentName: string;
-  } | null>(null);
+  const [renameTarget, setRenameTarget] = useState<FolderActionTarget | null>(
+    null,
+  );
+  const [deleteTarget, setDeleteTarget] = useState<FolderActionTarget | null>(
+    null,
+  );
+  const [shareFolderTarget, setShareFolderTarget] =
+    useState<FolderActionTarget | null>(null);
   const [folderSharesOpen, setFolderSharesOpen] = useState(false);
-  const [accessTarget, setAccessTarget] = useState<{
-    node: FolderNode;
-    departmentId: number;
-    departmentName: string;
-  } | null>(null);
+  const [accessTarget, setAccessTarget] = useState<FolderActionTarget | null>(
+    null,
+  );
 
   const libraryAdminUserIds = useLibraryAdminUserIds();
 
@@ -1125,77 +1017,32 @@ const BibliotecaPage = () => {
   // El panel de carpetas se usa dos veces: fijo en escritorio y dentro del
   // drawer móvil.
   const folderPanelBody = (
-    <>
-      <div
-        className="flex shrink-0 items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2"
-        data-tour="biblioteca-carpetas-header"
-      >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <FolderOpen className="size-4 shrink-0 text-muted-foreground" />
-          <h2 className="text-[13px] font-semibold text-slate-700 dark:text-slate-200">
-            Carpetas
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={() => setMobileFolderOpen(false)}
-          aria-label="Cerrar carpetas"
-          className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted lg:hidden"
-        >
-          <X className="size-4" />
-        </button>
-      </div>
-
-      <div
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
-        data-tour="biblioteca-folder-tree"
-      >
-        {loading ? (
-          <TreeSkeleton />
-        ) : (
-          <>
-            <QuickAccessNav
-              value={trashOpen ? null : quickAccess}
-              onChange={handleQuickAccess}
-              counts={{
-                favorites: quickAccessDocs.favorites.length,
-                recents: quickAccessDocs.recents.length,
-              }}
-            />
-            <FolderTree
-              departmentFolders={departmentFolders}
-              isMultiDept={isMultiDept}
-              selectedDeptName={quickAccess ? null : selectedDeptName}
-              selectedFolderPath={quickAccess ? null : selectedFolderPath}
-              onSelect={handleSelectFolder}
-              onRename={openRename}
-              onDelete={openDelete}
-              onAccess={openAccess}
-              onShare={openShare}
-              onDropDocument={handleDropDocument}
-              onToggleDept={handleToggleDept}
-              loadingDeptIds={loadingDeptIds}
-              canManage={canManage}
-              companySlug={companySlug}
-            />
-          </>
-        )}
-      </div>
-
-      {canManage && (
-        <div className="shrink-0 border-t p-3">
-          <ActionTriggerButton
-            type="button"
-            data-tour="biblioteca-nueva-carpeta-btn"
-            onClick={() => setCreateFolderOpen(true)}
-            className="w-full"
-          >
-            <FolderPlus className="mr-2 size-4" />
-            Nueva carpeta
-          </ActionTriggerButton>
-        </div>
-      )}
-    </>
+    <FolderSidebarContent
+      loading={loading}
+      trashOpen={trashOpen}
+      quickAccess={quickAccess}
+      onQuickAccessChange={handleQuickAccess}
+      quickAccessCounts={{
+        favorites: quickAccessDocs.favorites.length,
+        recents: quickAccessDocs.recents.length,
+      }}
+      departmentFolders={departmentFolders}
+      isMultiDept={isMultiDept}
+      selectedDeptName={selectedDeptName}
+      selectedFolderPath={selectedFolderPath}
+      onSelectFolder={handleSelectFolder}
+      onRename={openRename}
+      onDelete={openDelete}
+      onAccess={openAccess}
+      onShare={openShare}
+      onDropDocument={handleDropDocument}
+      onToggleDept={handleToggleDept}
+      loadingDeptIds={loadingDeptIds}
+      canManage={canManage}
+      companySlug={companySlug}
+      onCloseMobile={() => setMobileFolderOpen(false)}
+      onCreateFolder={() => setCreateFolderOpen(true)}
+    />
   );
 
   // En favoritos, recientes o la papelera no hay carpeta abierta: subir desde
@@ -1283,616 +1130,128 @@ const BibliotecaPage = () => {
             {folderPanelBody}
           </aside>
 
-          <section
-            className="relative flex min-h-0 min-w-0 flex-1 flex-col"
-            data-tour="biblioteca-documentos-header"
-            // Arrastrar un archivo del escritorio sobre el panel lo sube a la
-            // carpeta abierta. Solo cuentan los archivos (Files): mover
-            // documentos de la biblioteca usa otro tipo y no se toca aquí.
-            onDragOver={(e) => {
-              if (
-                trashOpen ||
-                quickAccess ||
-                !canManage ||
-                !selectedDeptName ||
-                !e.dataTransfer.types.includes("Files")
-              )
-                return;
-              e.preventDefault();
-              setIsFileDragging(true);
-            }}
-            onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-                setIsFileDragging(false);
-              }
-            }}
-            onDrop={async (e) => {
-              if (!e.dataTransfer.types.includes("Files")) return;
-              e.preventDefault();
-              setIsFileDragging(false);
-              if (trashOpen || quickAccess || !canManage || !selectedDeptName)
-                return;
-
-              const extracted = await extractDroppedEntries(e.dataTransfer);
-              if (extracted.truncated) {
-                toast.warning(
-                  `Se cargaron los primeros ${MAX_BATCH_FILES} archivos del lote (límite por subida).`,
-                );
-              }
-
-              if (extracted.files.length === 0) {
-                toast.error(
-                  "No se encontraron archivos admitidos en la selección.",
-                );
-                return;
-              }
-
-              const valid: DroppedFileEntry[] = [];
-              let firstProblem: string | null = null;
-              for (const entry of extracted.files) {
-                const problem = fileProblem(entry.file, maxVideoMb);
-                if (problem) {
-                  firstProblem ??= problem;
-                } else {
-                  valid.push(entry);
-                }
-              }
-
-              if (valid.length === 0) {
-                if (firstProblem) toast.error(firstProblem);
-                return;
-              }
-
-              const rejectedCount = extracted.files.length - valid.length;
-              if (rejectedCount > 0) {
-                toast.warning(
-                  rejectedCount === 1
-                    ? "Se omitió 1 archivo por formato o tamaño no permitido."
-                    : `Se omitieron ${rejectedCount} archivos por formato o tamaño no permitido.`,
-                );
-              }
-
+          <BibliotecaWorkspaceContent
+            companySlug={companySlug}
+            loading={loading}
+            trashOpen={trashOpen}
+            quickAccess={quickAccess}
+            canManage={canManage}
+            isDipDirector={isDipDirector}
+            user={user}
+            selectedDeptName={selectedDeptName}
+            selectedFolderPath={selectedFolderPath}
+            breadcrumbText={breadcrumbText}
+            isSearching={isSearching}
+            deferredSearch={deferredSearch}
+            selectedCategory={selectedCategory}
+            selectedStatus={selectedStatus}
+            view={view}
+            maxVideoMb={maxVideoMb}
+            isFileDragging={isFileDragging}
+            onFileDraggingChange={setIsFileDragging}
+            onFilesDropped={(valid, emptyFolders) => {
               setDroppedEntries(valid);
-              setDroppedEmptyFolders(extracted.emptyFolders);
+              setDroppedEmptyFolders(emptyFolders);
               setIsModalOpen(true);
             }}
-          >
-            {isFileDragging && (
-              <div className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary bg-primary/5 text-primary">
-                <Plus className="size-8" />
-                <p className="text-sm font-semibold">
-                  Suelte archivos o carpetas para subirlos a{" "}
-                  {breadcrumbText === "Raíz"
-                    ? selectedDeptName
-                    : breadcrumbText}
-                </p>
-              </div>
-            )}
-
-            {trashOpen ? (
-              <TrashView
-                company={companySlug}
-                onExit={() => setSection("carpetas")}
-                onChanged={fetchDocs}
-              />
-            ) : (
-              <>
-                {/* Ruta de la carpeta abierta (o, al buscar, el alcance de la búsqueda) */}
-                <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-muted/30 px-4 py-2">
-                  <StripButton
-                    icon={Menu}
-                    onClick={() => setMobileFolderOpen(true)}
-                    data-tour="biblioteca-carpetas-movil-btn"
-                    className="lg:hidden"
-                  >
-                    Carpetas
-                  </StripButton>
-
-                  <div className="min-w-0 flex-1">
-                    {quickAccess ? (
-                      <p className="truncate text-sm text-slate-600 dark:text-slate-400">
-                        <span className="font-semibold text-slate-700 dark:text-slate-200">
-                          {quickAccess === "favorites"
-                            ? "Favoritos"
-                            : "Recientes"}
-                        </span>
-                        {isSearching && (
-                          <> · resultados de «{deferredSearch.trim()}»</>
-                        )}
-                      </p>
-                    ) : !selectedDeptName ? (
-                      <p className="text-sm text-muted-foreground">
-                        Seleccione una carpeta
-                      </p>
-                    ) : isSearching ? (
-                      <p className="truncate text-sm text-slate-600 dark:text-slate-400">
-                        Resultados de «{deferredSearch.trim()}» en todo{" "}
-                        <span className="font-semibold text-slate-700 dark:text-slate-200">
-                          {selectedDeptName}
-                        </span>
-                      </p>
-                    ) : (
-                      <LibraryBreadcrumb
-                        departmentName={selectedDeptName}
-                        path={selectedFolderPath ?? "/"}
-                        onNavigate={(path) =>
-                          handleSelectFolder(path, selectedDeptName)
-                        }
-                      />
-                    )}
-                  </div>
-                </div>
-
-                {selectedDocumentIds.length > 0 && canManage && (
-                  <div className="flex shrink-0 items-center gap-3 border-b bg-primary/5 px-4 py-2 max-sm:px-3">
-                    <span className="text-[13px] font-semibold text-primary">
-                      {selectedDocumentIds.length}{" "}
-                      {selectedDocumentIds.length === 1
-                        ? "documento seleccionado"
-                        : "documentos seleccionados"}
-                    </span>
-                    <StripButton
-                      icon={ArrowRightLeft}
-                      onClick={() => setMoveDialogOpen(true)}
-                      className="ml-auto"
-                    >
-                      Mover a...
-                    </StripButton>
-                    <StripButton
-                      icon={Copy}
-                      onClick={() => startCopy(selectedDocumentIds)}
-                    >
-                      Copiar a...
-                    </StripButton>
-                    <StripButton
-                      icon={Star}
-                      onClick={() =>
-                        handleBulkFavorite(
-                          selectedDocumentIds,
-                          !selectedDocumentsAllFavorite,
-                        )
-                      }
-                    >
-                      {selectedDocumentsAllFavorite
-                        ? "Quitar favoritos"
-                        : "Favoritos"}
-                    </StripButton>
-                    <StripButton
-                      icon={Trash2}
-                      danger
-                      onClick={() => setBulkDeleteOpen(true)}
-                    >
-                      Eliminar
-                    </StripButton>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedDocumentIds([])}
-                      aria-label="Limpiar selección"
-                      className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted max-sm:size-10"
-                    >
-                      <X className="size-4" />
-                    </button>
-                  </div>
-                )}
-
-                <div
-                  className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 max-sm:p-3"
-                  onContextMenu={
-                    backgroundActions.length > 0
-                      ? backgroundMenu.onContextMenu
-                      : undefined
-                  }
-                >
-                  <ActionsContextMenu
-                    point={backgroundMenu.point}
-                    onClose={backgroundMenu.close}
-                    actions={backgroundActions}
-                  />
-                  {loading ? (
-                    <WorkspaceSkeleton />
-                  ) : (
-                    <>
-                      {selectedDeptName && !isSearching && !quickAccess && (
-                        <SubfolderGrid
-                          getActions={getSubfolderActions}
-                          folders={subfolders}
-                          counts={folderDocCounts}
-                          parentPath={parentFolderPath}
-                          onDropDocument={
-                            canManage && currentDeptForDialog
-                              ? (documentIds, folderPath) =>
-                                  handleDropDocument(
-                                    documentIds,
-                                    folderPath,
-                                    Number(currentDeptForDialog.id),
-                                    selectedDeptName,
-                                    false,
-                                  )
-                              : undefined
-                          }
-                          onOpenParent={
-                            parentFolderPath
-                              ? () =>
-                                  handleSelectFolder(
-                                    parentFolderPath,
-                                    selectedDeptName,
-                                  )
-                              : undefined
-                          }
-                          onOpen={(path) =>
-                            handleSelectFolder(path, selectedDeptName)
-                          }
-                        />
-                      )}
-
-                      {!selectedDeptName && !quickAccess ? (
-                        <EmptyState
-                          icon={FolderOpen}
-                          title="Seleccione una carpeta"
-                          description="Elija una carpeta del árbol para ver sus documentos."
-                          className="flex-1 py-12"
-                          action={
-                            <StripButton
-                              icon={FolderOpen}
-                              onClick={() => setMobileFolderOpen(true)}
-                              data-tour="biblioteca-empty-folder"
-                              className="mt-2 lg:hidden"
-                            >
-                              Ver carpetas
-                            </StripButton>
-                          }
-                        />
-                      ) : filteredDocs.length === 0 ? (
-                        <div
-                          data-tour="biblioteca-empty-docs"
-                          className="flex flex-1 items-center justify-center py-8"
-                        >
-                          {quickAccess &&
-                          !isSearching &&
-                          !selectedCategory &&
-                          !selectedStatus ? (
-                            <EmptyState
-                              icon={quickAccess === "favorites" ? Star : Clock}
-                              title={
-                                quickAccess === "favorites"
-                                  ? "Aún no tiene favoritos"
-                                  : "Aún no ha abierto documentos"
-                              }
-                              description={
-                                quickAccess === "favorites"
-                                  ? "Marque un documento con la estrella para tenerlo siempre a mano."
-                                  : "Los documentos que abra aparecerán aquí."
-                              }
-                            />
-                          ) : isSearching ||
-                            selectedCategory ||
-                            selectedStatus ? (
-                            <EmptyState
-                              icon={SearchX}
-                              title="Ningún documento coincide"
-                              description="Pruebe con otro nombre o limpie los filtros."
-                            />
-                          ) : (
-                            <EmptyState
-                              icon={Inbox}
-                              title="No hay documentos en esta carpeta"
-                              action={
-                                canManage ? (
-                                  <ActionTriggerButton
-                                    type="button"
-                                    onClick={() => setIsModalOpen(true)}
-                                    className="mt-2"
-                                  >
-                                    <Plus className="mr-2 size-4" />
-                                    Subir aquí
-                                  </ActionTriggerButton>
-                                ) : undefined
-                              }
-                            />
-                          )}
-                        </div>
-                      ) : (
-                        <div
-                          // shrink-0: en una columna flex, un hijo con
-                          // overflow-hidden puede encogerse hasta caber, y con
-                          // muchos documentos la tabla se recortaba en vez de
-                          // desbordar y activar el scroll de este panel.
-                          className="shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60"
-                        >
-                          <DocumentTable
-                            onMove={handleMoveDocument}
-                            onCopy={handleCopyDocument}
-                            company={companySlug}
-                            documents={filteredDocs}
-                            view={view}
-                            onRefresh={handleDocRefresh}
-                            onView={handleViewDocument}
-                            canManage={canManage}
-                            isDipDirector={isDipDirector}
-                            user={user}
-                            selectedIds={selectedDocumentIds}
-                            onSelectionChange={setSelectedDocumentIds}
-                            // Sin carpeta de referencia en favoritos y recientes: cada documento
-                            // se trata en su propia carpeta (eliminar no debe confundirlo con una réplica).
-                            folderPath={quickAccess ? undefined : folderParam}
-                            showFolderPath={isSearching || !!quickAccess}
-                            showDepartment={!!quickAccess}
-                            onToggleFavorite={handleToggleFavorite}
-                            shortcutsEnabled={!overlayOpen}
-                          />
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              </>
-            )}
-          </section>
+            onExitTrash={() => setSection("carpetas")}
+            onRefreshDocs={fetchDocs}
+            onOpenMobileFolders={() => setMobileFolderOpen(true)}
+            onSelectFolder={handleSelectFolder}
+            selectedDocumentIds={selectedDocumentIds}
+            selectedDocumentsAllFavorite={selectedDocumentsAllFavorite}
+            onSelectionChange={setSelectedDocumentIds}
+            onOpenMoveDialog={() => setMoveDialogOpen(true)}
+            onStartCopy={startCopy}
+            onBulkFavorite={handleBulkFavorite}
+            onOpenBulkDelete={() => setBulkDeleteOpen(true)}
+            backgroundMenu={backgroundMenu}
+            backgroundActions={backgroundActions}
+            subfolders={subfolders}
+            folderDocCounts={folderDocCounts}
+            parentFolderPath={parentFolderPath}
+            currentDeptId={
+              currentDeptForDialog ? Number(currentDeptForDialog.id) : null
+            }
+            getSubfolderActions={getSubfolderActions}
+            onDropDocument={handleDropDocument}
+            filteredDocs={filteredDocs}
+            folderParam={folderParam}
+            overlayOpen={overlayOpen}
+            onMoveDocument={handleMoveDocument}
+            onCopyDocument={handleCopyDocument}
+            onViewDocument={handleViewDocument}
+            onToggleFavorite={handleToggleFavorite}
+            onOpenUpload={() => setIsModalOpen(true)}
+          />
         </div>
       </div>
 
-      <UploadModal
-        company={companySlug}
-        isOpen={isModalOpen && canManage}
-        onClose={() => {
+      <BibliotecaOverlays
+        companySlug={companySlug}
+        canManage={canManage}
+        isDipDirector={isDipDirector}
+        detached={detached}
+        isSearching={isSearching}
+        selectedDeptName={selectedDeptName}
+        selectedFolderPath={selectedFolderPath}
+        onSelectedFolderPathChange={setSelectedFolderPath}
+        currentDeptId={currentDeptForDialog?.id ?? null}
+        departments={departments}
+        currentFoldersForDialog={currentFoldersForDialog}
+        departmentFolders={departmentFolders}
+        groupedDocuments={groupedDocuments}
+        loadingDeptIds={loadingDeptIds}
+        moveTargetDepartments={moveTargetDepartments}
+        isModalOpen={isModalOpen}
+        onCloseUploadModal={() => {
           setIsModalOpen(false);
           setDroppedEntries([]);
           setDroppedEmptyFolders([]);
         }}
-        onSuccess={handleDocRefresh}
-        onFoldersChanged={(deptId) => handleFolderRefresh(deptId)}
-        initialEntries={droppedEntries}
-        initialEmptyFolders={droppedEmptyFolders}
-        departmentId={detached ? null : (currentDeptForDialog?.id ?? null)}
-        folders={detached ? [] : currentFoldersForDialog}
-        currentFolderPath={
-          !detached && selectedFolderPath && selectedFolderPath !== "/"
-            ? selectedFolderPath
-            : ""
-        }
-      />
-
-      <DocumentViewer
-        company={companySlug}
-        documentId={viewingDocId}
-        fileExtension={viewingFileExt}
-        isOpen={isViewerOpen}
-        onClose={() => setIsViewerOpen(false)}
-      />
-
-      <CreateFolderDialog
-        open={createFolderOpen && canManage}
-        onClose={() => setCreateFolderOpen(false)}
-        company={companySlug}
-        departmentId={detached ? null : (currentDeptForDialog?.id ?? null)}
-        departmentName={selectedDeptName}
-        departments={departments}
-        folders={detached ? [] : currentFoldersForDialog}
-        selectedFolderPath={detached ? null : selectedFolderPath}
-        isSuperUser={isDipDirector}
-        onSuccess={(deptId) => handleFolderRefresh(deptId)}
-      />
-
-      {renameTarget && (
-        <RenameFolderDialog
-          open={!!renameTarget}
-          onClose={() => setRenameTarget(null)}
-          company={companySlug}
-          folderId={renameTarget.node.id}
-          currentName={renameTarget.node.name}
-          departmentId={renameTarget.departmentId}
-          onSuccess={(newPath) => {
-            const oldPath = renameTarget.node.path;
-            // La carpeta abierta (o una de sus subcarpetas) cambió de ruta.
-            if (
-              newPath &&
-              selectedDeptName === renameTarget.departmentName &&
-              selectedFolderPath &&
-              (selectedFolderPath === oldPath ||
-                selectedFolderPath.startsWith(`${oldPath}/`))
-            ) {
-              setSelectedFolderPath(
-                newPath + selectedFolderPath.slice(oldPath.length),
-              );
-            }
-            return Promise.all([
-              fetchDocs(),
-              handleFolderRefresh(renameTarget.departmentId),
-            ]);
-          }}
-        />
-      )}
-
-      {shareFolderTarget && (
-        <FolderShareDialog
-          open={!!shareFolderTarget}
-          onClose={() => setShareFolderTarget(null)}
-          company={companySlug}
-          folderId={shareFolderTarget.node.id}
-          folderName={shareFolderTarget.node.name}
-          departmentId={shareFolderTarget.departmentId}
-        />
-      )}
-
-      <FolderSharesDialog
-        open={folderSharesOpen}
-        onClose={() => setFolderSharesOpen(false)}
-        company={companySlug}
-        canReview={isDipDirector}
-      />
-
-      {accessTarget && (
-        <FolderAccessDialog
-          open={!!accessTarget}
-          onClose={() => setAccessTarget(null)}
-          company={companySlug}
-          folderId={accessTarget.node.id}
-          folderName={accessTarget.node.name}
-          departmentId={accessTarget.departmentId}
-          onSuccess={() =>
-            Promise.all([
-              fetchDocs(),
-              handleFolderRefresh(accessTarget.departmentId),
-            ])
-          }
-        />
-      )}
-
-      {deleteTarget && (
-        <DeleteFolderDialog
-          open={!!deleteTarget}
-          onClose={() => setDeleteTarget(null)}
-          company={companySlug}
-          folderId={deleteTarget.node.id}
-          folderName={deleteTarget.node.name}
-          departmentId={deleteTarget.departmentId}
-          onSuccess={() => {
-            const deletedPath = deleteTarget.node.path;
-            // Si se estaba viendo la carpeta borrada, se vuelve a la raíz.
-            if (
-              selectedDeptName === deleteTarget.departmentName &&
-              selectedFolderPath &&
-              (selectedFolderPath === deletedPath ||
-                selectedFolderPath.startsWith(`${deletedPath}/`))
-            ) {
-              setSelectedFolderPath("/");
-            }
-            return handleFolderRefresh(deleteTarget.departmentId);
-          }}
-        />
-      )}
-
-      {auditTarget &&
-        createPortal(
-          <div className="fixed inset-0 z-100 flex justify-end overflow-hidden">
-            <div
-              className="absolute inset-0 bg-black/40"
-              onClick={() => setAuditTarget(null)}
-            />
-            <div className="relative z-10 h-full">
-              <TraceabilityPanel
-                documentId={auditTarget === "global" ? null : auditTarget}
-                company={companySlug}
-                onClose={() => setAuditTarget(null)}
-              />
-            </div>
-          </div>,
-          document.body,
-        )}
-
-      {shareRequestsOpen &&
-        createPortal(
-          <div className="fixed inset-0 z-100 flex justify-end overflow-hidden">
-            <div
-              className="absolute inset-0 bg-black/40"
-              onClick={() => setShareRequestsOpen(false)}
-            />
-            <div className="relative z-10 h-full">
-              <ShareRequestsPanel
-                company={companySlug}
-                onClose={() => {
-                  setShareRequestsOpen(false);
-                  refreshPendingCount();
-                }}
-                onRefresh={refreshPendingCount}
-              />
-            </div>
-          </div>,
-          document.body,
-        )}
-
-      {/* Drawer de carpetas en móvil: al body, porque el layout crea su propio
-          contexto de apilamiento y por dentro quedaría bajo la barra y el menú. */}
-      {mobileFolderOpen &&
-        createPortal(
-          <div className="lg:hidden">
-            <button
-              type="button"
-              aria-label="Cerrar carpetas"
-              onClick={() => setMobileFolderOpen(false)}
-              className="fixed inset-0 z-40 bg-black/40"
-            />
-            <div className="fixed inset-y-0 left-0 z-50 flex w-[85vw] max-w-xs flex-col border-r border-border/50 bg-background shadow-2xl motion-safe:animate-item-in">
-              {folderPanelBody}
-            </div>
-          </div>,
-          document.body,
-        )}
-
-      <DashboardModal
-        open={dashboardOpen}
-        onClose={() => setDashboardOpen(false)}
-        company={companySlug}
-      />
-
-      <DownloadFoldersDialog
-        open={downloadFoldersOpen}
-        onClose={() => setDownloadFoldersOpen(false)}
-        company={companySlug}
-        departmentFolders={departmentFolders}
-        documentsByDepartment={groupedDocuments}
-        onLoadFolders={handleToggleDept}
-        loadingDepartmentIds={loadingDeptIds}
-      />
-
-      <MoveDocumentsDialog
-        key="copy"
-        mode="copy"
-        open={!!copyTarget}
-        onClose={() => setCopyTarget(null)}
-        company={companySlug}
-        documentIds={copyTarget?.ids ?? []}
-        departmentFolders={departmentFolders}
-        departments={copyTarget ? [copyTarget.department] : []}
-        onLoadFolders={handleToggleDept}
-        loadingDepartmentIds={loadingDeptIds}
-        onSuccess={async () => {
-          setSelectedDocumentIds([]);
-          await fetchDocs();
-        }}
-      />
-
-      <ConfirmDeleteDialog
-        open={bulkDeleteOpen}
-        onOpenChange={setBulkDeleteOpen}
-        title="Eliminar documentos"
-        entityName={`${selectedDocumentIds.length} ${selectedDocumentIds.length === 1 ? "documento" : "documentos"}`}
-        confirmLabel="Enviar a la papelera"
-        warning="Van a la papelera: dejan de verse y sus enlaces dejan de funcionar, pero se pueden restaurar durante 30 días. Las réplicas de esta carpeta solo se quitan de ella."
-        onConfirm={async () => {
-          try {
-            await libraryService.trashDocuments(
-              companySlug,
-              selectedDocumentIds,
-              // La carpeta de origen decide si una réplica solo se quita de ella;
-              // fuera de una carpeta (búsqueda, accesos rápidos) se elimina el documento.
-              detached || isSearching ? undefined : (selectedFolderPath ?? "/"),
-            );
-            toast.success("Documentos enviados a la papelera");
-            setSelectedDocumentIds([]);
-            await fetchDocs();
-          } catch (error) {
-            notifyError(error, { action: "eliminar los documentos" });
-            throw error;
-          }
-        }}
-      />
-
-      <MoveDocumentsDialog
-        open={moveDialogOpen}
-        onClose={() => setMoveDialogOpen(false)}
-        company={companySlug}
-        documentIds={selectedDocumentIds}
-        departmentFolders={departmentFolders}
-        departments={moveTargetDepartments}
-        onLoadFolders={handleToggleDept}
-        loadingDepartmentIds={loadingDeptIds}
-        onSuccess={handleBatchMoveSuccess}
-        sourceFolderPath={
-          selectedFolderPath && selectedFolderPath !== "/"
-            ? selectedFolderPath
-            : "/"
-        }
+        droppedEntries={droppedEntries}
+        droppedEmptyFolders={droppedEmptyFolders}
+        onDocRefresh={handleDocRefresh}
+        onFolderRefresh={handleFolderRefresh}
+        viewingDocId={viewingDocId}
+        viewingFileExt={viewingFileExt}
+        isViewerOpen={isViewerOpen}
+        onCloseViewer={() => setIsViewerOpen(false)}
+        createFolderOpen={createFolderOpen}
+        onCloseCreateFolder={() => setCreateFolderOpen(false)}
+        renameTarget={renameTarget}
+        onCloseRename={() => setRenameTarget(null)}
+        shareFolderTarget={shareFolderTarget}
+        onCloseShareFolder={() => setShareFolderTarget(null)}
+        folderSharesOpen={folderSharesOpen}
+        onCloseFolderShares={() => setFolderSharesOpen(false)}
+        accessTarget={accessTarget}
+        onCloseAccess={() => setAccessTarget(null)}
+        deleteTarget={deleteTarget}
+        onCloseDelete={() => setDeleteTarget(null)}
+        auditTarget={auditTarget}
+        onCloseAudit={() => setAuditTarget(null)}
+        shareRequestsOpen={shareRequestsOpen}
+        onCloseShareRequests={() => setShareRequestsOpen(false)}
+        onRefreshPendingCount={refreshPendingCount}
+        mobileFolderOpen={mobileFolderOpen}
+        onCloseMobileFolder={() => setMobileFolderOpen(false)}
+        folderPanelBody={folderPanelBody}
+        dashboardOpen={dashboardOpen}
+        onCloseDashboard={() => setDashboardOpen(false)}
+        downloadFoldersOpen={downloadFoldersOpen}
+        onCloseDownloadFolders={() => setDownloadFoldersOpen(false)}
+        onToggleDept={handleToggleDept}
+        copyTarget={copyTarget}
+        onCloseCopyTarget={() => setCopyTarget(null)}
+        bulkDeleteOpen={bulkDeleteOpen}
+        onBulkDeleteOpenChange={setBulkDeleteOpen}
+        selectedDocumentIds={selectedDocumentIds}
+        onClearSelection={() => setSelectedDocumentIds([])}
+        moveDialogOpen={moveDialogOpen}
+        onCloseMoveDialog={() => setMoveDialogOpen(false)}
+        onBatchMoveSuccess={handleBatchMoveSuccess}
+        onFetchDocs={fetchDocs}
       />
     </ContentLayout>
   );

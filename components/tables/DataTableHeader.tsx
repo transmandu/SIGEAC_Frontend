@@ -13,11 +13,13 @@ import {
   CalendarDays,
   CalendarX,
   Check,
+  Clock,
   RotateCcw,
   Search,
   X,
 } from "lucide-react";
 
+import { TimeField } from "@/components/misc/TimeField";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -72,6 +74,41 @@ export function dateRangeFilterFn<TData>(
   return true;
 }
 
+/** Valor del filtro cuando `timeRangeFilter` está activo — ambos límites `HH:mm` opcionales, inclusive. */
+export interface TimeRangeFilterValue {
+  from?: string;
+  to?: string;
+}
+
+const normalizeHhMm = (raw: unknown): string => {
+  if (raw === null || raw === undefined) return "";
+  const match = String(raw)
+    .trim()
+    .match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return "";
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (h < 0 || h > 23 || m < 0 || m > 59) return "";
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+};
+
+/**
+ * filterFn para columnas de hora con `timeRangeFilter`: compara `HH:mm`
+ * normalizado contra el rango `[from, to]` (inclusive).
+ */
+export function timeRangeFilterFn<TData>(
+  row: { getValue: (columnId: string) => unknown },
+  columnId: string,
+  filterValue: TimeRangeFilterValue,
+): boolean {
+  if (!filterValue?.from && !filterValue?.to) return true;
+  const cellTime = normalizeHhMm(row.getValue(columnId));
+  if (!cellTime) return false;
+  if (filterValue.from && cellTime < filterValue.from) return false;
+  if (filterValue.to && cellTime > filterValue.to) return false;
+  return true;
+}
+
 /**
  * filterFn de coincidencia exacta para columnas con `filterOptions` (Select).
  * Evita que "PENDIENTE" coincida con subcadenas inesperadas o falle con booleanos.
@@ -116,6 +153,11 @@ interface DataTableColumnHeaderProps<
    * (`7D`, `30D`, `Mes`). En modo cliente la columna debe usar `filterFn: dateRangeFilterFn`.
    */
   dateRangeFilter?: boolean;
+  /**
+   * Filtro por rango horario (`HH:mm` desde/hasta) con presets de jornada
+   * (`Mañana`, `Tarde`, `Noche`). En modo cliente la columna debe usar `filterFn: timeRangeFilterFn`.
+   */
+  timeRangeFilter?: boolean;
   icon?: LucideIcon;
   align?: Align;
 }
@@ -134,6 +176,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
   searchableOptions = false,
   filterHint,
   dateRangeFilter = false,
+  timeRangeFilter = false,
   title,
   icon: Icon,
   align = "center",
@@ -144,6 +187,10 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
   const dateRangeValue: DateRangeFilterValue =
     dateRangeFilter && rawFilterValue && typeof rawFilterValue === "object"
       ? (rawFilterValue as DateRangeFilterValue)
+      : {};
+  const timeRangeValue: TimeRangeFilterValue =
+    timeRangeFilter && rawFilterValue && typeof rawFilterValue === "object"
+      ? (rawFilterValue as TimeRangeFilterValue)
       : {};
 
   const fromDate = parseCalendarDate(dateRangeValue.from);
@@ -159,7 +206,12 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
   const isHybrid = filter && hasOptions;
   const sorted = column.getIsSorted();
   const hasDateFilter = !!fromDate || !!toDate;
-  const hasFilter = dateRangeFilter ? hasDateFilter : filterValue.length > 0;
+  const hasTimeFilter = !!timeRangeValue.from || !!timeRangeValue.to;
+  const hasFilter = dateRangeFilter
+    ? hasDateFilter
+    : timeRangeFilter
+      ? hasTimeFilter
+      : filterValue.length > 0;
   const hasActiveState = !!sorted || hasFilter;
 
   const optionSearch = isHybrid ? filterValue : optionSearchState;
@@ -185,7 +237,13 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
         : "justify-center";
 
   // Sin orden ni filtro: solo título plano con la misma métrica.
-  if (!canSort && !filter && !hasOptions && !dateRangeFilter) {
+  if (
+    !canSort &&
+    !filter &&
+    !hasOptions &&
+    !dateRangeFilter &&
+    !timeRangeFilter
+  ) {
     return (
       <div className={cn("flex items-center", justify, className)}>
         <span className="flex h-8 items-center gap-1.5 px-2 text-[13px] font-medium normal-case">
@@ -231,6 +289,14 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
       to: toCalendarPayload(end),
     } satisfies DateRangeFilterValue);
     setCalendarMonth(start);
+  };
+
+  const applyTimeRange = (next: TimeRangeFilterValue) => {
+    const cleaned: TimeRangeFilterValue = {
+      ...(next.from ? { from: next.from } : {}),
+      ...(next.to ? { to: next.to } : {}),
+    };
+    column.setFilterValue(cleaned.from || cleaned.to ? cleaned : undefined);
   };
 
   const rangeLabel = () => {
@@ -289,6 +355,18 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
                   <SortIcon className="size-3 shrink-0 text-primary" />
                 ) : null}
               </span>
+            ) : timeRangeFilter ? (
+              <span className="inline-flex shrink-0 items-center gap-0.5">
+                <Clock
+                  className={cn(
+                    "size-3.5 shrink-0",
+                    hasActiveState ? "text-primary" : "opacity-70",
+                  )}
+                />
+                {sorted ? (
+                  <SortIcon className="size-3 shrink-0 text-primary" />
+                ) : null}
+              </span>
             ) : canSort ? (
               <SortIcon
                 className={cn(
@@ -297,7 +375,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
                 )}
               />
             ) : null}
-            {hasFilter && !dateRangeFilter ? (
+            {hasFilter && !dateRangeFilter && !timeRangeFilter ? (
               <span
                 aria-hidden
                 className="size-1.5 shrink-0 rounded-full bg-primary"
@@ -313,21 +391,27 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
           collisionPadding={12}
           onOpenAutoFocus={(e) => {
             // Evita enfocar el primer botón (dispararía tooltips como el de 7D).
-            if (dateRangeFilter || (!filter && !showSearchableList)) {
+            if (
+              dateRangeFilter ||
+              timeRangeFilter ||
+              (!filter && !showSearchableList)
+            ) {
               e.preventDefault();
             }
           }}
           onInteractOutside={(event) => {
             const target = event.target as HTMLElement | null;
             if (
-              target?.closest("[data-radix-select-viewport], [role='listbox']")
+              target?.closest(
+                "[data-radix-select-viewport], [role='listbox'], [data-radix-popper-content-wrapper]",
+              )
             ) {
               event.preventDefault();
             }
           }}
           className={cn(
             "max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 p-3 shadow-lg dark:border-slate-700/60",
-            dateRangeFilter ? "w-auto" : "w-68",
+            dateRangeFilter ? "w-auto" : timeRangeFilter ? "w-80" : "w-68",
           )}
         >
           {/* ── MODO FECHA (referencia RequisitionDateFilter) ── */}
@@ -458,6 +542,102 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
                 </>
               ) : null}
             </>
+          ) : timeRangeFilter ? (
+            <div className="space-y-3">
+              {/* Atajos por jornada */}
+              <div className="flex items-center gap-1">
+                {[
+                  { label: "Mañana", from: "06:00", to: "11:59" },
+                  { label: "Tarde", from: "12:00", to: "17:59" },
+                  { label: "Noche", from: "18:00", to: "23:59" },
+                ].map((preset) => {
+                  const active =
+                    timeRangeValue.from === preset.from &&
+                    timeRangeValue.to === preset.to;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        applyTimeRange(
+                          active ? {} : { from: preset.from, to: preset.to },
+                        )
+                      }
+                      className={cn(
+                        "flex-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                        active
+                          ? "bg-primary/15 text-primary ring-1 ring-primary/30"
+                          : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Rango horario manual */}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <span className="block text-xs font-medium text-muted-foreground select-none">
+                    Desde
+                  </span>
+                  <TimeField
+                    value={timeRangeValue.from ?? ""}
+                    onChange={(from) =>
+                      applyTimeRange({ ...timeRangeValue, from })
+                    }
+                    minuteStep={15}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <span className="block text-xs font-medium text-muted-foreground select-none">
+                    Hasta
+                  </span>
+                  <TimeField
+                    value={timeRangeValue.to ?? ""}
+                    onChange={(to) => applyTimeRange({ ...timeRangeValue, to })}
+                    minuteStep={15}
+                  />
+                </div>
+              </div>
+
+              {canSort ? (
+                <>
+                  <div className="h-px bg-border/60" />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={sorted === "asc" ? "secondary" : "ghost"}
+                      className={cn(
+                        "h-7 px-2 text-xs",
+                        sorted === "asc" &&
+                          "bg-primary/10 font-semibold text-primary hover:bg-primary/15",
+                      )}
+                      onClick={() => toggleSort(false)}
+                    >
+                      <ArrowUpIcon className="mr-1 size-3.5 shrink-0" />
+                      Más temprano
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={sorted === "desc" ? "secondary" : "ghost"}
+                      className={cn(
+                        "h-7 px-2 text-xs",
+                        sorted === "desc" &&
+                          "bg-primary/10 font-semibold text-primary hover:bg-primary/15",
+                      )}
+                      onClick={() => toggleSort(true)}
+                    >
+                      <ArrowDownIcon className="mr-1 size-3.5 shrink-0" />
+                      Más tarde
+                    </Button>
+                  </div>
+                </>
+              ) : null}
+            </div>
           ) : (
             <div className="space-y-2.5">
               {/* ── SELECT COMPACTO (Estados, Tipos, Categorías) ── */}

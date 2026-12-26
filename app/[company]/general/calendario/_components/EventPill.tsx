@@ -45,7 +45,7 @@ export function EventPill({
   onClick,
 }: EventPillProps) {
   const isMarker = event.display === "marker";
-  const canDrag = !!event.editable;
+  const canDrag = Boolean(event.editable || event.draggable);
   const moveId = dayKey ? `${event.id}:${dayKey}` : event.id;
   const resizeId = dayKey
     ? `resize:${event.id}:${dayKey}`

@@ -33,27 +33,25 @@ export const useCreateCourseAttendance = () => {
         },
       );
     },
-    onSuccess: (_, data) => {
-      queryClient.invalidateQueries({
-        queryKey: ["course-attendance-stats", data.course_id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["course-by-id", data.course_id],
-      });
-
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["course-attendance-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["course-by-id"] });
       queryClient.invalidateQueries({ queryKey: ["department-courses"] });
-
       queryClient.invalidateQueries({
-        queryKey: ["enrollment-status-by-course", data.course_id],
+        queryKey: ["enrollment-status-by-course"],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["sms-course-attendance-list"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["employees-course"] });
+      queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
 
-      toast.success("Modificado!", {
-        description: `La lista de personas ha sido modificada`,
+      toast.success("Participantes actualizados", {
+        description: "La lista de participantes ha sido actualizada.",
       });
     },
     onError: (error) => {
-      notifyError(error, { action: "modificar" });
-      console.log(error);
+      notifyError(error, { action: "actualizar los participantes" });
     },
   });
   return {
@@ -74,29 +72,26 @@ export const useMarkCourseAttendance = () => {
         employees_list,
       );
     },
-    onSuccess: (_, data) => {
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["course-attendance-stats"] });
       queryClient.invalidateQueries({
-        queryKey: ["course-attendance-stats", data.course_id],
+        queryKey: ["sms-course-attendance-list"],
       });
-      queryClient.invalidateQueries({
-        queryKey: ["sms-course-attendance-list", data.course_id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["course-by-id", data.course_id],
-      });
-
+      queryClient.invalidateQueries({ queryKey: ["course-by-id"] });
       queryClient.invalidateQueries({ queryKey: ["department-courses"] });
-      queryClient.invalidateQueries({
-        queryKey: ["employees-course", data.course_id],
-      });
+      queryClient.invalidateQueries({ queryKey: ["employees-course"] });
       queryClient.invalidateQueries({ queryKey: ["sms-training"] });
-      toast.success("¡Actualizado!", {
-        description: `La asistancia ha sido actualizada correctamente.`,
+      queryClient.invalidateQueries({ queryKey: ["sms-training-expiring"] });
+      queryClient.invalidateQueries({ queryKey: ["course-exam-attendance"] });
+      queryClient.invalidateQueries({
+        queryKey: ["employee-training-profile"],
+      });
+      toast.success("Asistencia actualizada", {
+        description: "La asistencia ha sido actualizada correctamente.",
       });
     },
     onError: (error) => {
       notifyError(error, { action: "actualizar la asistencia" });
-      console.log(error);
     },
   });
   return {

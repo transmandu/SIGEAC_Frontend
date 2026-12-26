@@ -2,19 +2,13 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import {
-  ArrowLeft,
   Ban,
-  Check,
   ChevronLeft,
   ChevronRight,
-  ChevronsUpDown,
-  Clock,
   Inbox,
   Link2,
-  Loader2,
   QrCode,
   Search,
-  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -26,36 +20,17 @@ import {
   fieldClass,
   selectTriggerClass,
 } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
-import {
-  PanelSection,
-  PanelStaticLabel,
-} from "@/components/forms/PanelSection";
-import { ShareLinkResult } from "@/components/library/ShareLinkResult";
+import { PanelSection } from "@/components/forms/PanelSection";
 import { DialogButton } from "@/components/misc/DialogButton";
 import { EmptyState } from "@/components/misc/EmptyState";
-import FormattedInstant from "@/components/misc/FormattedInstant";
 import {
   SegmentedTabs,
   SegmentedTabsList,
   SegmentedTabsTrigger,
 } from "@/components/misc/SegmentedTabs";
-import { TagBadge, type TagTone } from "@/components/misc/TagBadge";
 import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -76,33 +51,11 @@ import { fullName } from "@/lib/person-name";
 import { cn } from "@/lib/utils";
 import type { Employee } from "@/types";
 
-const EXPIRATION_OPTIONS = [
-  { value: "24", label: "24 horas" },
-  { value: "48", label: "48 horas (recomendado)" },
-  { value: "72", label: "72 horas" },
-  { value: "168", label: "7 días" },
-];
-
-const STATUS_META: Record<
-  EmployeeUpdateLinkStatus,
-  { label: string; tone: TagTone }
-> = {
-  ACTIVE: { label: "Vigente", tone: "emerald" },
-  USED: { label: "Utilizado", tone: "blue" },
-  EXPIRED: { label: "Expirado", tone: "amber" },
-  REVOKED: { label: "Revocado", tone: "rose" },
-};
+import { GenerateUpdateLinkSection } from "./GenerateUpdateLinkSection";
+import { formatDocument, UpdateLinkHistoryRow } from "./UpdateLinkHistoryRow";
+import { UpdateLinkQrView, type SelectedQrView } from "./UpdateLinkQrView";
 
 type StatusFilter = "ALL" | EmployeeUpdateLinkStatus;
-
-interface SelectedQrView {
-  id: number;
-  employee_id: number;
-  employee_name: string;
-  employee_document: string;
-  url_path: string;
-  expires_at: string | null;
-}
 
 interface Props {
   company: string;
@@ -110,9 +63,6 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
-
-const formatDocument = (dniType?: string | null, dni?: string | null) =>
-  `${dniType ? `${dniType}-` : ""}${dni ?? ""}`.toUpperCase();
 
 function EmployeeUpdateLinksPanelBody({
   company,
@@ -184,6 +134,10 @@ function EmployeeUpdateLinksPanelBody({
   const counts = response?.counts;
   const items = response?.data ?? [];
   const meta = response?.meta;
+
+  const revokingLinkId = revokeLink.isPending
+    ? (revokeLink.variables?.linkId ?? null)
+    : null;
 
   const handleOpenQrFromRecord = (
     item: EmployeeUpdateLinkRecord,
@@ -290,50 +244,13 @@ function EmployeeUpdateLinksPanelBody({
 
       {tab === "list" ? (
         selectedQr ? (
-          <PanelSection
-            icon={QrCode}
-            title="Enlace listo para compartir"
-            hint={`${selectedQr.employee_name}${selectedQr.employee_document ? ` · ${selectedQr.employee_document}` : ""}`}
-            action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 gap-1.5 px-2.5 text-xs"
-                onClick={() => setSelectedQr(null)}
-              >
-                <ArrowLeft className="size-3.5" />
-                Volver
-              </Button>
-            }
-          >
-            <div className="space-y-4">
-              <ShareLinkResult
-                url={shareUrl}
-                title={`Actualizar datos - ${selectedQr.employee_name}`}
-                message="Hola, le comparto su enlace personal para actualizar sus datos básicos en SIGEAC:"
-                subject={`SIGEAC · Actualización de datos básicos (${selectedQr.employee_name})`}
-                copied={copied}
-                onCopy={handleCopy}
-              />
-
-              {selectedQr.expires_at && (
-                <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-                  <Clock className="size-3.5 shrink-0" />
-                  <span>
-                    Vence el{" "}
-                    <FormattedInstant
-                      value={selectedQr.expires_at}
-                      format="dateTime"
-                    />
-                    {selectedQr.employee_document
-                      ? ` · Cédula requerida (${selectedQr.employee_document}).`
-                      : "."}
-                  </span>
-                </p>
-              )}
-            </div>
-          </PanelSection>
+          <UpdateLinkQrView
+            selectedQr={selectedQr}
+            shareUrl={shareUrl}
+            copied={copied}
+            onBack={() => setSelectedQr(null)}
+            onCopy={handleCopy}
+          />
         ) : (
           <div className="space-y-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -434,105 +351,15 @@ function EmployeeUpdateLinksPanelBody({
               ) : (
                 <>
                   <ul className="max-h-96 divide-y divide-border/60 overflow-y-auto">
-                    {items.map((item) => {
-                      const metaBadge = STATUS_META[item.status];
-                      const empDoc = item.employee
-                        ? formatDocument(
-                            item.employee.dni_type,
-                            item.employee.dni,
-                          )
-                        : null;
-
-                      return (
-                        <li
-                          key={item.id}
-                          className="flex items-center justify-between gap-3 px-4 py-3"
-                        >
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                              <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
-                                {item.employee?.full_name ?? "Empleado"}
-                              </span>
-                              {empDoc && (
-                                <span className="font-mono text-xs text-muted-foreground">
-                                  {empDoc}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-2">
-                              <TagBadge tone={metaBadge.tone}>
-                                {metaBadge.label}
-                              </TagBadge>
-                              <span className="text-xs text-muted-foreground">
-                                Por @{item.created_by}
-                              </span>
-                            </div>
-
-                            <p className="text-xs text-muted-foreground tabular-nums">
-                              Creado:{" "}
-                              <FormattedInstant
-                                value={item.created_at}
-                                format="dateTime"
-                              />{" "}
-                              · Vence:{" "}
-                              <FormattedInstant
-                                value={item.expires_at}
-                                format="dateTime"
-                              />
-                              {item.used_at && (
-                                <>
-                                  {" "}
-                                  · Usado:{" "}
-                                  <FormattedInstant
-                                    value={item.used_at}
-                                    format="dateTime"
-                                  />
-                                </>
-                              )}
-                            </p>
-                          </div>
-
-                          {item.status === "ACTIVE" && (
-                            <div className="flex shrink-0 flex-col gap-1.5">
-                              {item.url_path && (
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  className="h-7 w-full justify-center gap-1.5 px-2.5 text-xs font-medium"
-                                  onClick={() => handleOpenQrFromRecord(item)}
-                                >
-                                  <QrCode className="size-3.5" />
-                                  Ver QR
-                                </Button>
-                              )}
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={
-                                  revokeLink.isPending &&
-                                  revokeLink.variables?.linkId === item.id
-                                }
-                                className="h-7 w-full justify-center gap-1.5 border-rose-500/30 bg-rose-500/5 px-2.5 text-xs font-medium text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:border-rose-400/30 dark:text-rose-400 dark:hover:text-rose-300"
-                                onClick={() =>
-                                  handleRevoke(item.employee_id, item.id)
-                                }
-                              >
-                                {revokeLink.isPending &&
-                                revokeLink.variables?.linkId === item.id ? (
-                                  <Loader2 className="size-3.5 animate-spin" />
-                                ) : (
-                                  <Ban className="size-3.5" />
-                                )}
-                                Revocar
-                              </Button>
-                            </div>
-                          )}
-                        </li>
-                      );
-                    })}
+                    {items.map((item) => (
+                      <UpdateLinkHistoryRow
+                        key={item.id}
+                        item={item}
+                        isRevoking={revokingLinkId === item.id}
+                        onOpenQr={handleOpenQrFromRecord}
+                        onRevoke={handleRevoke}
+                      />
+                    ))}
                   </ul>
 
                   {meta && meta.last_page > 1 && (
@@ -574,172 +401,21 @@ function EmployeeUpdateLinksPanelBody({
           </div>
         )
       ) : (
-        <PanelSection
-          icon={ShieldCheck}
-          title="Nuevo enlace de actualización"
-          hint="Seleccione un empleado activo y la vigencia del enlace temporal."
-        >
-          <div className="space-y-4">
-            <div>
-              <PanelStaticLabel>Empleado</PanelStaticLabel>
-              <Popover
-                open={employeePickerOpen}
-                onOpenChange={setEmployeePickerOpen}
-                modal
-              >
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={employeePickerOpen}
-                    className={cn(
-                      selectTriggerClass,
-                      "w-full justify-between font-normal",
-                      !selectedEmployee && "text-muted-foreground",
-                    )}
-                  >
-                    <span className="min-w-0 truncate text-left">
-                      {selectedEmployee
-                        ? `${fullName(selectedEmployee)} (${formatDocument(selectedEmployee.dni_type, selectedEmployee.dni)})`
-                        : "Seleccionar empleado activo..."}
-                    </span>
-                    <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] overflow-hidden p-0"
-                  align="center"
-                  collisionPadding={12}
-                >
-                  <Command>
-                    <CommandInput placeholder="Buscar por nombre o cédula..." />
-                    <CommandList className="max-h-60">
-                      <CommandEmpty>
-                        No se encontraron empleados activos.
-                      </CommandEmpty>
-                      <CommandGroup>
-                        {activeEmployees.map((emp) => {
-                          const empId = Number(emp.id);
-                          const name = fullName(emp);
-                          const doc = formatDocument(emp.dni_type, emp.dni);
-                          const isSelected = selectedEmployeeId === empId;
-
-                          return (
-                            <CommandItem
-                              key={empId}
-                              value={`${name} ${doc}`}
-                              onSelect={() => {
-                                setSelectedEmployeeId(empId);
-                                setEmployeePickerOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 size-4 shrink-0",
-                                  isSelected ? "opacity-100" : "opacity-0",
-                                )}
-                              />
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm">{name}</p>
-                                <p className="font-mono text-xs text-muted-foreground">
-                                  {doc}
-                                </p>
-                              </div>
-                            </CommandItem>
-                          );
-                        })}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            {selectedEmployee && loadingSelectedLinks ? (
-              <Skeleton className="h-14 w-full rounded-lg" />
-            ) : selectedEmployee && selectedEmployeeActiveLink ? (
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200/80 bg-emerald-50/50 px-3 py-2.5 dark:border-emerald-900/60 dark:bg-emerald-950/30">
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <TagBadge tone="emerald">Ya tiene enlace vigente</TagBadge>
-                  </div>
-                  {selectedEmployeeActiveLink.expires_at && (
-                    <p className="text-xs text-muted-foreground tabular-nums">
-                      Vence:{" "}
-                      <FormattedInstant
-                        value={selectedEmployeeActiveLink.expires_at}
-                        format="dateTime"
-                      />
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex shrink-0 flex-col gap-1.5">
-                  {selectedEmployeeActiveLink.url_path && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-7 w-full justify-center gap-1.5 px-2.5 text-xs font-medium"
-                      onClick={() =>
-                        handleOpenQrFromRecord(
-                          selectedEmployeeActiveLink,
-                          selectedEmployee,
-                        )
-                      }
-                    >
-                      <QrCode className="size-3.5" />
-                      Ver QR
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={
-                      revokeLink.isPending &&
-                      revokeLink.variables?.linkId ===
-                        selectedEmployeeActiveLink.id
-                    }
-                    className="h-7 w-full justify-center gap-1.5 border-rose-500/30 bg-rose-500/5 px-2.5 text-xs font-medium text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:border-rose-400/30 dark:text-rose-400 dark:hover:text-rose-300"
-                    onClick={() =>
-                      handleRevoke(
-                        Number(selectedEmployee.id),
-                        selectedEmployeeActiveLink.id,
-                      )
-                    }
-                  >
-                    {revokeLink.isPending &&
-                    revokeLink.variables?.linkId ===
-                      selectedEmployeeActiveLink.id ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <Ban className="size-3.5" />
-                    )}
-                    Revocar
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div>
-                <PanelStaticLabel>Vigencia del enlace</PanelStaticLabel>
-                <Select value={hours} onValueChange={setHours}>
-                  <SelectTrigger className={cn(selectTriggerClass, "w-full")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {EXPIRATION_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
-        </PanelSection>
+        <GenerateUpdateLinkSection
+          activeEmployees={activeEmployees}
+          employeePickerOpen={employeePickerOpen}
+          onEmployeePickerOpenChange={setEmployeePickerOpen}
+          selectedEmployeeId={selectedEmployeeId}
+          selectedEmployee={selectedEmployee}
+          onSelectEmployee={setSelectedEmployeeId}
+          loadingSelectedLinks={loadingSelectedLinks}
+          selectedEmployeeActiveLink={selectedEmployeeActiveLink}
+          hours={hours}
+          onHoursChange={setHours}
+          revokingLinkId={revokingLinkId}
+          onOpenQr={handleOpenQrFromRecord}
+          onRevoke={handleRevoke}
+        />
       )}
 
       {((tab === "list" && Boolean(selectedQr)) ||
@@ -756,10 +432,7 @@ function EmployeeUpdateLinksPanelBody({
             <DialogButton
               tone="danger"
               icon={<Ban />}
-              busy={
-                revokeLink.isPending &&
-                revokeLink.variables?.linkId === selectedQr.id
-              }
+              busy={revokingLinkId === selectedQr.id}
               onClick={() =>
                 handleRevoke(selectedQr.employee_id, selectedQr.id)
               }

@@ -2,16 +2,15 @@
 
 import { useState } from "react";
 import { BookOpen, Pencil, Power, PowerOff, Trash2 } from "lucide-react";
+
 import {
   useDeleteSmsTrainingModule,
   useToggleSmsTrainingModuleActive,
 } from "@/actions/general/cursos/training-modules";
+import { CoursesRowActions } from "@/app/[company]/general/cursos/_components/CoursesRowActions";
+import { ConfirmActionDialog } from "@/components/dialogs/shared/ConfirmActionDialog";
 import { ConfirmDeleteDialog } from "@/components/dialogs/shared/ConfirmDeleteDialog";
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
-import {
-  SettingsRowActions,
-  type RowAction,
-} from "@/components/dropdowns/SettingsRowActions";
 import { CreateSmsTrainingModuleForm } from "@/components/forms/general/CreateSmsTrainingModuleForm";
 import { Dialog } from "@/components/ui/dialog";
 import { useCompanyStore } from "@/stores/CompanyStore";
@@ -23,42 +22,37 @@ const SmsTrainingModuleDropdownActions = ({
   module: SmsTrainingModule;
 }) => {
   const [openEdit, setOpenEdit] = useState(false);
+  const [openToggle, setOpenToggle] = useState(false);
   const [openDelete, setOpenDelete] = useState(false);
   const { selectedCompany } = useCompanyStore();
   const { deleteSmsTrainingModule } = useDeleteSmsTrainingModule();
   const { toggleSmsTrainingModuleActive } = useToggleSmsTrainingModuleActive();
 
-  const actions: RowAction[] = [
-    {
-      key: "edit",
-      label: "Editar módulo",
-      icon: Pencil,
-      tone: "blue",
-      onSelect: () => setOpenEdit(true),
-    },
-    {
-      key: "toggle-active",
-      label: module.is_active ? "Desactivar módulo" : "Activar módulo",
-      icon: module.is_active ? PowerOff : Power,
-      tone: "default",
-      onSelect: () =>
-        toggleSmsTrainingModuleActive.mutate({
-          id: module.id,
-          company: selectedCompany!.slug,
-        }),
-    },
-    {
-      key: "delete",
-      label: "Eliminar módulo",
-      icon: Trash2,
-      tone: "red",
-      onSelect: () => setOpenDelete(true),
-    },
-  ];
-
   return (
     <>
-      <SettingsRowActions actions={actions} />
+      <CoursesRowActions
+        label={`Acciones del módulo ${module.name}`}
+        actions={[
+          {
+            label: "Editar módulo",
+            icon: Pencil,
+            tone: "blue",
+            onSelect: () => setOpenEdit(true),
+          },
+          {
+            label: module.is_active ? "Desactivar módulo" : "Activar módulo",
+            icon: module.is_active ? PowerOff : Power,
+            tone: "default",
+            onSelect: () => setOpenToggle(true),
+          },
+          {
+            label: "Eliminar módulo",
+            icon: Trash2,
+            tone: "red",
+            onSelect: () => setOpenDelete(true),
+          },
+        ]}
+      />
 
       <Dialog open={openEdit} onOpenChange={setOpenEdit}>
         <FormDialogContent
@@ -73,6 +67,27 @@ const SmsTrainingModuleDropdownActions = ({
           />
         </FormDialogContent>
       </Dialog>
+
+      <ConfirmActionDialog
+        open={openToggle}
+        onOpenChange={setOpenToggle}
+        tone={module.is_active ? "amber" : "primary"}
+        icon={module.is_active ? PowerOff : Power}
+        title={module.is_active ? "Desactivar módulo" : "Activar módulo"}
+        entityName={module.name}
+        confirmLabel={module.is_active ? "Desactivar" : "Activar"}
+        isPending={toggleSmsTrainingModuleActive.isPending}
+        onConfirm={() =>
+          toggleSmsTrainingModuleActive.mutateAsync({
+            id: module.id,
+            company: selectedCompany!.slug,
+          })
+        }
+      >
+        {module.is_active
+          ? "El módulo dejará de aparecer disponible para nuevos patrones de capacitación."
+          : "El módulo volverá a estar disponible para nuevos patrones de capacitación."}
+      </ConfirmActionDialog>
 
       <ConfirmDeleteDialog
         open={openDelete}

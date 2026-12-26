@@ -10,9 +10,12 @@ interface CourseAttendanceStats {
   not_attended_percentage: number;
 }
 
-const fetchCourseAttendanceStats = async (course_id: string, company?: string) => {
+const fetchCourseAttendanceStats = async (
+  course_id: string,
+  company?: string,
+) => {
   const { data } = await axiosInstance.get(
-    `general/${company}/course/${course_id}/attendance-stats`
+    `general/${company}/course/${course_id}/attendance-stats`,
   );
   return data;
 };
@@ -20,9 +23,9 @@ const fetchCourseAttendanceStats = async (course_id: string, company?: string) =
 export const useGetCourseAttendanceStats = (course_id: string) => {
   const { selectedCompany } = useCompanyStore();
   return useQuery<CourseAttendanceStats>({
-    queryKey: ["course-attendance-stats",course_id],
+    queryKey: ["course-attendance-stats", selectedCompany?.slug, course_id],
     queryFn: () => fetchCourseAttendanceStats(course_id, selectedCompany?.slug),
     staleTime: 1000 * 60 * 5,
-    enabled: !!selectedCompany?.slug,
+    enabled: !!selectedCompany?.slug && !!course_id,
   });
 };

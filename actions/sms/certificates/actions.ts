@@ -23,6 +23,12 @@ export const useCreateSMSCertificate = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sms-certificates"] });
+      queryClient.invalidateQueries({
+        queryKey: ["course-uploaded-certificates"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["employee-training-profile"],
+      });
       toast.success("Certificado cargado con éxito");
     },
     onError: (error) => {
@@ -75,6 +81,12 @@ export const useDeleteSMSCertificate = () => {
     onSuccess: () => {
       // Invalidamos la misma llave para que la tabla se refresque
       queryClient.invalidateQueries({ queryKey: ["sms-certificates"] });
+      queryClient.invalidateQueries({
+        queryKey: ["course-uploaded-certificates"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["employee-training-profile"],
+      });
       toast.success("Certificado eliminado correctamente");
     },
     onError: (error: any) => {
@@ -109,6 +121,12 @@ export const useUpdateSMSCertificate = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sms-certificates"] });
+      queryClient.invalidateQueries({
+        queryKey: ["course-uploaded-certificates"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["employee-training-profile"],
+      });
       toast.success("Certificado actualizado con éxito");
     },
     onError: (error: any) => {

@@ -3,12 +3,29 @@
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
-import { Check, ChevronsUpDown, Loader2 } from "lucide-react";
+import {
+  Briefcase,
+  Check,
+  ChevronDown,
+  Plus,
+  Save,
+  UsersRound,
+  X,
+} from "lucide-react";
+
 import {
   useCreateSmsTrainingGroup,
   useUpdateSmsTrainingGroup,
 } from "@/actions/general/cursos/training-groups";
-import { Button } from "@/components/ui/button";
+import { FormDialogFooter } from "@/components/dialogs/shared/FormDialogContent";
+import { PanelFieldLabel, PanelSection } from "@/components/forms/PanelSection";
+import {
+  fieldClass,
+  textareaClass,
+  triggerButtonClass,
+} from "@/components/forms/mantenimiento/almacen/_components/form-theme";
+import { DialogButton } from "@/components/misc/DialogButton";
+import { TrainingPatternCombobox } from "@/components/forms/general/cursos/_components/TrainingPatternCombobox";
 import {
   Command,
   CommandEmpty,
@@ -22,7 +39,6 @@ import {
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -31,18 +47,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useGetJobTitles } from "@/hooks/ajustes/cargo/useGetJobTitles";
 import { useGetSmsTrainingModulePatterns } from "@/hooks/curso/useGetSmsTrainingModulePatterns";
-import { zodResolver } from "@/lib/zod-resolver";
 import { cn } from "@/lib/utils";
+import { zodResolver } from "@/lib/zod-resolver";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { SmsTrainingGroup } from "@/types";
 
@@ -137,164 +146,198 @@ export function CreateSmsTrainingGroupForm({ onSuccess, group }: Props) {
         }}
         className="space-y-4"
       >
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Nombre del grupo</FormLabel>
-              <FormControl>
-                <Input placeholder="Ej: Gerencial" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Descripción</FormLabel>
-              <FormControl>
-                <Textarea
-                  placeholder="Descripción opcional del grupo"
-                  className="min-h-20"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="sms_training_module_pattern_id"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Patrón de módulos</FormLabel>
-              <Select
-                value={field.value ? String(field.value) : undefined}
-                onValueChange={(value) => field.onChange(Number(value))}
-                disabled={isLoadingPatterns}
-              >
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue
-                      placeholder={
-                        isLoadingPatterns
-                          ? "Cargando patrones..."
-                          : "Seleccionar patrón"
-                      }
-                    />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {patterns?.map((pattern) => (
-                    <SelectItem key={pattern.id} value={String(pattern.id)}>
-                      {pattern.name} — {pattern.initial_total_hours}h inicial /{" "}
-                      {pattern.recurrent_total_hours}h recurrente
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="job_title_ids"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Cargos incluidos</FormLabel>
-              <Popover open={open} onOpenChange={setOpen}>
-                <PopoverTrigger asChild>
+        <PanelSection icon={UsersRound} title="Datos del grupo" compact>
+          <div className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <PanelFieldLabel>Nombre del grupo *</PanelFieldLabel>
                   <FormControl>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={open}
-                      disabled={isLoadingJobTitles}
-                      className="w-full justify-between font-normal"
-                    >
-                      {selectedJobTitles.length > 0
-                        ? `${selectedJobTitles.length} cargo(s) seleccionado(s)`
-                        : isLoadingJobTitles
-                          ? "Cargando cargos..."
-                          : "Seleccionar cargos"}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
+                    <Input
+                      placeholder="Ej.: Gerencial"
+                      className={fieldClass}
+                      {...field}
+                    />
                   </FormControl>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-(--radix-popover-trigger-width) p-0"
-                  align="start"
-                >
-                  <Command>
-                    <CommandInput placeholder="Buscar cargo..." />
-                    <CommandList>
-                      <CommandEmpty>No se encontraron cargos.</CommandEmpty>
-                      <CommandGroup>
-                        {jobTitles?.map((jobTitle) => {
-                          const isSelected = selectedIds.includes(jobTitle.id);
-                          return (
-                            <CommandItem
-                              key={jobTitle.id}
-                              value={jobTitle.name}
-                              onSelect={() => toggleJobTitle(jobTitle.id)}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  isSelected ? "opacity-100" : "opacity-0",
-                                )}
-                              />
-                              {jobTitle.name}
-                            </CommandItem>
-                          );
-                        })}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-
-              {selectedJobTitles.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {selectedJobTitles.map((jobTitle) => (
-                    <span
-                      key={jobTitle.id}
-                      className="rounded-full border bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-                    >
-                      {jobTitle.name}
-                    </span>
-                  ))}
-                </div>
+                  <FormMessage />
+                </FormItem>
               )}
+            />
 
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <PanelFieldLabel>Descripción</PanelFieldLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Descripción opcional del grupo"
+                      className={cn(textareaClass, "min-h-20")}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <Button
-          className="mt-2 w-full bg-primary text-white hover:bg-blue-900 disabled:bg-primary/70"
-          type="submit"
-          disabled={mutation.isPending}
-        >
-          {mutation.isPending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : group ? (
-            "Actualizar grupo"
-          ) : (
-            "Crear grupo"
-          )}
-        </Button>
+            <FormField
+              control={form.control}
+              name="sms_training_module_pattern_id"
+              render={({ field }) => (
+                <FormItem>
+                  <PanelFieldLabel preventClick>
+                    Patrón de módulos *
+                  </PanelFieldLabel>
+                  <FormControl>
+                    <TrainingPatternCombobox
+                      value={field.value}
+                      onChange={field.onChange}
+                      patterns={patterns}
+                      loading={isLoadingPatterns}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="job_title_ids"
+              render={() => (
+                <FormItem>
+                  <PanelFieldLabel preventClick>
+                    Cargos incluidos *
+                  </PanelFieldLabel>
+                  <Popover modal open={open} onOpenChange={setOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <button
+                          type="button"
+                          role="combobox"
+                          aria-controls="training-group-job-titles-list"
+                          aria-expanded={open}
+                          disabled={isLoadingJobTitles}
+                          className={cn(
+                            triggerButtonClass,
+                            "inline-flex w-full items-center justify-between gap-2 text-left",
+                            selectedJobTitles.length === 0 &&
+                              "text-muted-foreground",
+                          )}
+                        >
+                          <span className="min-w-0 flex-1 truncate">
+                            {selectedJobTitles.length > 0
+                              ? `${selectedJobTitles.length} ${
+                                  selectedJobTitles.length === 1
+                                    ? "cargo seleccionado"
+                                    : "cargos seleccionados"
+                                }`
+                              : isLoadingJobTitles
+                                ? "Cargando cargos…"
+                                : "Seleccione cargos"}
+                          </span>
+                          <ChevronDown
+                            className={cn(
+                              "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                              open && "rotate-180 text-primary",
+                            )}
+                          />
+                        </button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="center"
+                      collisionPadding={12}
+                      className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 p-0 shadow-lg dark:border-slate-700/60"
+                    >
+                      <Command>
+                        <CommandInput placeholder="Buscar cargo…" />
+                        <CommandList id="training-group-job-titles-list">
+                          <CommandEmpty>No se encontraron cargos.</CommandEmpty>
+                          <CommandGroup>
+                            {jobTitles?.map((jobTitle) => {
+                              const isSelected = selectedIds.includes(
+                                jobTitle.id,
+                              );
+                              return (
+                                <CommandItem
+                                  key={jobTitle.id}
+                                  value={jobTitle.name}
+                                  onSelect={() => toggleJobTitle(jobTitle.id)}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 size-4 shrink-0 text-primary",
+                                      isSelected ? "opacity-100" : "opacity-0",
+                                    )}
+                                  />
+                                  <span className="truncate">
+                                    {jobTitle.name}
+                                  </span>
+                                </CommandItem>
+                              );
+                            })}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+
+                  {selectedJobTitles.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {selectedJobTitles.map((jobTitle) => (
+                        <span
+                          key={jobTitle.id}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-muted/50 py-1 pr-1.5 pl-2 text-xs font-medium text-foreground"
+                        >
+                          <Briefcase className="size-3 shrink-0 text-muted-foreground" />
+                          <span>{jobTitle.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => toggleJobTitle(jobTitle.id)}
+                            aria-label={`Quitar ${jobTitle.name}`}
+                            className="inline-flex size-4 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          >
+                            <X className="size-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </PanelSection>
+
+        <FormDialogFooter className="-mx-4 sm:-mx-6">
+          {onSuccess ? (
+            <DialogButton
+              tone="cancel"
+              disabled={mutation.isPending}
+              onClick={onSuccess}
+            >
+              Cancelar
+            </DialogButton>
+          ) : null}
+          <DialogButton
+            type="submit"
+            tone="primary"
+            icon={
+              group ? <Save className="size-4" /> : <Plus className="size-4" />
+            }
+            busy={mutation.isPending}
+            className="min-w-35"
+          >
+            {group ? "Actualizar grupo" : "Crear grupo"}
+          </DialogButton>
+        </FormDialogFooter>
       </form>
     </Form>
   );

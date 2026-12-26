@@ -3,17 +3,17 @@ import { Course } from "@/types";
 import { useQuery } from "@tanstack/react-query";
 
 const fetchCoursesByDepartment = async (
-  company?: string
+  company?: string,
 ): Promise<Course[]> => {
   const { data } = await axiosInstance.get(
-    `/general/${company}/courses-by-department`
+    `/general/${company}/courses-by-department`,
   );
   return data;
 };
 
 export const useGetCoursesByDeparment = (company?: string) => {
   return useQuery<Course[]>({
-    queryKey: ["department-courses"],
+    queryKey: ["department-courses", company],
     queryFn: () => fetchCoursesByDepartment(company),
     staleTime: 1000 * 60 * 5,
     enabled: !!company,

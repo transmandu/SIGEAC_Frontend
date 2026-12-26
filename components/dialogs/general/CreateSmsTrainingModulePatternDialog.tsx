@@ -22,7 +22,7 @@ export function CreateSmsTrainingModulePatternDialog() {
       <FormDialogContent
         icon={Layers3}
         title="Crear patrón de módulos"
-        description="Define los módulos y las horas del curso inicial. El recurrente usa la mitad."
+        description="Defina los módulos y las horas del curso inicial. El recurrente usa la mitad."
         className="sm:max-w-150"
       >
         <CreateSmsTrainingModulePatternForm onSuccess={() => setOpen(false)} />
