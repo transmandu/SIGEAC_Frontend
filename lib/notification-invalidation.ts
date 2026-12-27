@@ -39,6 +39,8 @@ const NOTIFICATION_INVALIDATION_RULES: NotificationRule[] = [
       ["requisition-order"],
       ["requisition-observations"],
       ["active-general-article-requisitions"],
+      ["warehouse-articles", "purchase-trail"],
+      ["general-articles", "purchase-trail"],
     ],
   },
   {
@@ -51,6 +53,8 @@ const NOTIFICATION_INVALIDATION_RULES: NotificationRule[] = [
       ["purchase-order"],
       ["requisitions-orders"],
       ["requisition-order"],
+      ["warehouse-articles", "purchase-trail"],
+      ["general-articles", "purchase-trail"],
     ],
   },
   {
@@ -64,6 +68,7 @@ const NOTIFICATION_INVALIDATION_RULES: NotificationRule[] = [
     match: /^GENERAL_ARTICLE_INTAKE/,
     keys: () => [
       ["general-article-intakes"],
+      ["general-articles"],
       ["requisitions-orders"],
       ["requisition-order"],
       ["purchase-orders"],
@@ -71,9 +76,11 @@ const NOTIFICATION_INVALIDATION_RULES: NotificationRule[] = [
   },
   {
     match:
-      /^(ARTICLE_|QUARANTINE_|INCOMING_BLOCKED|DISPATCH_RETURN|LOCATION_TRANSFER|ENGINEERING_CHECK)/,
+      /^(ARTICLE_|TOOL_|QUARANTINE_|INCOMING_BLOCKED|DISPATCH_RETURN|LOCATION_TRANSFER|ENGINEERING_CHECK)/,
     keys: () => [
       ["warehouse-articles"],
+      ["articles-across-locations"],
+      ["article-status-history"],
       ["requisitions-orders"],
       ["requisition-order"],
       ["purchase-orders"],

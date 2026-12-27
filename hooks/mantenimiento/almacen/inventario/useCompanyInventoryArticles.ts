@@ -8,6 +8,13 @@ export interface CompanyInventoryFilters {
   search?: string;
   condition?: string;
   is_hazardous?: boolean;
+  part_number_col?: string;
+  alt_part_number_col?: string;
+  serial_col?: string;
+  description_col?: string;
+  tool_status?: string;
+  sort_by?: string;
+  sort_dir?: "asc" | "desc";
 }
 
 /**

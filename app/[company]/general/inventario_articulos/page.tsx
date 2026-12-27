@@ -1,154 +1,96 @@
 "use client";
 
-import { SearchAcrossLocationsDialog } from "@/components/dialogs/mantenimiento/almacen/SearchAcrossLocationsDialog";
+import { useMemo } from "react";
+import { useParams } from "next/navigation";
+
 import { ContentLayout } from "@/components/layout/ContentLayout";
 import { PageHeader } from "@/components/layout/PageHeader";
-import LoadingPage from "@/components/misc/LoadingPage";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TagBadge } from "@/components/misc/TagBadge";
 import { useAuth } from "@/contexts/AuthContext";
-import { useDebounce } from "@/hooks/helpers/useDebounce";
-import {
-  AERONAUTICAL_INVENTORY_ROLES,
-  hasAnyRole,
-} from "@/lib/inventory-access";
-import { MapPin, X } from "lucide-react";
-import { useState } from "react";
-import { AeronauticalInventory } from "@/app/[company]/general/inventario_articulos/_components/AeronauticalInventory";
-import { GeneralInventory } from "@/app/[company]/general/inventario_articulos/_components/GeneralInventory";
+import { useCompanyStore } from "@/stores/CompanyStore";
+import { resolveInventoryProfile } from "./_lib/resolve-inventory-profile";
+import { NonOmacInventoryView } from "./_non_omac/NonOmacInventoryView";
+import { OmacInventoryView } from "./_omac/OmacInventoryView";
+import { PurchaseTrailSplitView } from "./_shared/PurchaseTrailSplitView";
+import { SearchAcrossLocationsDialog } from "./_shared/SearchAcrossLocationsDialog";
 
-type InventoryTab = "aeronautic" | "general";
+export default function GeneralInventoryPage() {
+  const params = useParams();
+  const routeCompany = (params.company as string) ?? "";
+  const { user, loading: authLoading } = useAuth();
+  const { selectedCompany, selectedStation } = useCompanyStore();
 
-const PLACEHOLDERS: Record<InventoryTab, string> = {
-  aeronautic:
-    "Búsqueda Aeronáutica - Nro. de Parte (Ej: 65-50587-4, TORNILLO, ALT-123...)",
-  general: "Búsqueda General - Buscar por Descripcion",
-};
-
-/**
- * Consulta de inventario para quien no lo opera. Los roles aeronáuticos ven los
- * dos inventarios en tabs; el resto solo el de ferretería, sin tabs.
- */
-const InventarioArticulosPage = () => {
-  const { user, loading } = useAuth();
-  const [tab, setTab] = useState<InventoryTab>("aeronautic");
-  const [searchAcrossOpen, setSearchAcrossOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search.trim(), 400) || undefined;
-
-  if (loading) return <LoadingPage />;
-
-  const userRoles = Array.isArray(user?.roles)
-    ? user.roles.map((role) => role.name)
-    : [];
-  const canSeeAeronautical = hasAnyRole(
-    userRoles,
-    AERONAUTICAL_INVENTORY_ROLES,
+  const userRoles = useMemo(
+    () => user?.roles?.map((r) => r.name) ?? [],
+    [user?.roles],
   );
 
-  const activeTab: InventoryTab = canSeeAeronautical ? tab : "general";
+  const isCompanyReady =
+    !authLoading &&
+    Boolean(selectedCompany) &&
+    Boolean(selectedStation) &&
+    selectedCompany?.slug?.toLowerCase() === routeCompany.toLowerCase();
+
+  const profile = useMemo(
+    () => resolveInventoryProfile(Boolean(selectedCompany?.isOMAC), userRoles),
+    [selectedCompany?.isOMAC, userRoles],
+  );
 
   return (
-    <ContentLayout title="Inventario">
-      <div className="flex flex-col gap-y-4">
-        <PageHeader className="mb-2" />
+    <PurchaseTrailSplitView capabilities={profile.capabilities}>
+      <ContentLayout
+        title="Inventario"
+        loading={!isCompanyReady}
+        loadingProgress={{
+          completed:
+            Number(!authLoading) +
+            Number(
+              Boolean(
+                selectedCompany &&
+                  selectedStation &&
+                  selectedCompany.slug.toLowerCase() ===
+                    routeCompany.toLowerCase(),
+              ),
+            ),
+          total: 2,
+        }}
+        loadingLabel="Cargando inventario de la sede..."
+      >
+        <div className="flex flex-col gap-6">
+          <PageHeader />
 
-        <div className="space-y-2 text-center">
-          <h1 className="text-4xl font-bold">Inventario</h1>
-          <p className="text-sm italic text-muted-foreground">
-            {canSeeAeronautical
-              ? "Visualiza todos los artículos organizados por tipo y sección"
-              : "Consulta de artículos generales / ferretería"}
-          </p>
-        </div>
+          <div className="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                  Inventario de artículos
+                </h1>
+                <TagBadge tone="sky">{profile.badgeLabel}</TagBadge>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {profile.description}
+              </p>
+            </div>
 
-        <div className="mx-auto flex w-full max-w-xl items-center gap-2">
-          <div className="relative flex-1">
-            <Input
-              placeholder={PLACEHOLDERS[activeTab]}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-11 pr-8"
-            />
-            {search && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 p-0"
-                onClick={() => setSearch("")}
-              >
-                <X className="h-4 w-4" />
-              </Button>
+            {isCompanyReady && profile.capabilities.canSearchAcrossLocations && (
+              <div className="shrink-0">
+                <SearchAcrossLocationsDialog
+                  simpleAvailabilityOnly={
+                    profile.capabilities.showSimpleAvailabilityOnly
+                  }
+                />
+              </div>
             )}
           </div>
 
-          {/* El buscador de arriba filtra ESTA sede; este consulta las demás
-              sin cambiar la estación en la que se trabaja. Solo aeronáutico:
-              la consulta es por número de parte y un artículo general no
-              tiene. */}
-          {activeTab === "aeronautic" && (
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 shrink-0 gap-2"
-              onClick={() => setSearchAcrossOpen(true)}
-            >
-              <MapPin className="size-4" />
-              Consultar en sedes
-            </Button>
-          )}
+          {isCompanyReady &&
+            (profile.scope === "omac" ? (
+              <OmacInventoryView profile={profile} />
+            ) : (
+              <NonOmacInventoryView profile={profile} />
+            ))}
         </div>
-
-        {canSeeAeronautical ? (
-          // forceMount: cada inventario conserva su categoría y filtros al
-          // cambiar de tab; el que no está a la vista no consulta.
-          <Tabs
-            value={tab}
-            onValueChange={(value) => setTab(value as InventoryTab)}
-            className="w-full"
-          >
-            <TabsList className="w-full">
-              <TabsTrigger value="aeronautic">Aeronáutico</TabsTrigger>
-              <TabsTrigger value="general">General / Ferretería</TabsTrigger>
-            </TabsList>
-
-            <TabsContent
-              value="aeronautic"
-              forceMount
-              className="data-[state=inactive]:hidden"
-            >
-              <AeronauticalInventory
-                search={debouncedSearch}
-                active={tab === "aeronautic"}
-              />
-            </TabsContent>
-
-            <TabsContent
-              value="general"
-              forceMount
-              className="data-[state=inactive]:hidden"
-            >
-              <GeneralInventory
-                search={debouncedSearch}
-                active={tab === "general"}
-              />
-            </TabsContent>
-          </Tabs>
-        ) : (
-          <GeneralInventory search={debouncedSearch} active />
-        )}
-
-        {canSeeAeronautical && (
-          <SearchAcrossLocationsDialog
-            open={searchAcrossOpen}
-            onOpenChange={setSearchAcrossOpen}
-            variant="general"
-          />
-        )}
-      </div>
-    </ContentLayout>
+      </ContentLayout>
+    </PurchaseTrailSplitView>
   );
-};
-
-export default InventarioArticulosPage;
+}

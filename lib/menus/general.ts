@@ -113,13 +113,12 @@ export function buildGeneralGroup({
       {
         href: inventoryHref,
         label: "Inventario",
-        requiresTables: ["articles"],
+        requiresTables: ["general_articles"],
         active: isPathWithin(pathname, inventoryHref),
         icon: PackageSearch,
         roles: [],
         excludedRoles: [...WAREHOUSE_ROLES],
         submenus: [],
-        requiresOmac: true,
       },
       {
         href: `/${currentCompany?.slug}/general/requisiciones`,
