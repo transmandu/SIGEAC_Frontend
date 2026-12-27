@@ -1,3 +1,7 @@
+## v4.164.0 — 2026-12-27
+
+- feat: add GeneralTrailBody component for displaying article purchase history
+
 ## v4.163.0 — 2026-12-26
 
 - feat: update SMS survey validator messages to improve clarity and con… (#498)
