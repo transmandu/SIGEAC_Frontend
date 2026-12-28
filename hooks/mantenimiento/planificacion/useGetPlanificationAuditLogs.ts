@@ -34,6 +34,6 @@ export const useGetPlanificationAuditLogs = (
     queryFn: () => fetchPlanificationAuditLogs(selectedCompany?.slug, filters),
     placeholderData: keepPreviousData,
     staleTime: 1000 * 60,
-    enabled: enabled && !!selectedCompany?.slug,
+    enabled: enabled && !!selectedCompany?.slug && !!selectedCompany?.isOMAC,
   });
 };

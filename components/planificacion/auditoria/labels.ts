@@ -51,7 +51,7 @@ export const MODULE_META: Record<
   avionics_controls: { label: "Control de aviónica", icon: Cpu },
   directive_controls: { label: "Control de directivas", icon: ScrollText },
   fleet: { label: "Flota", icon: Plane },
-  audit: { label: "Auditoría", icon: ShieldCheck },
+  audit: { label: "Historial de cambios", icon: ShieldCheck },
 };
 
 const SUBJECT_MODULE: Record<AuditSubjectType, AuditModule> = {
@@ -109,7 +109,7 @@ const TYPE_LABELS: Record<string, string> = {
   aircraft_part: "Parte de aeronave",
   aircraft_assignment: "Instalación de parte",
   maintenance_provider: "Proveedor de mantenimiento",
-  planification_audit: "Auditoría",
+  planification_audit: "Historial de cambios",
 };
 
 export const typeLabel = (type: string) => TYPE_LABELS[type] ?? type;
