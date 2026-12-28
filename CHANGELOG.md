@@ -1,3 +1,7 @@
+## v4.167.0 — 2026-12-28
+
+- feat: enhance warehouse and fuel management by incorporating location… (#500)
+
 ## v4.166.0 — 2026-12-28
 
 - feat: update terminology to "Historial de Cambios" across audit compo… (#499)
