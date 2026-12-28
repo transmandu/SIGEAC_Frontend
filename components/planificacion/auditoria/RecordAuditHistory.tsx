@@ -73,15 +73,15 @@ export function RecordAuditHistory({
     <>
       <ActionTriggerButton onClick={() => setOpen(true)}>
         <History className="mr-2 size-4" />
-        Auditoría
+        Historial de cambios
       </ActionTriggerButton>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex max-h-[85vh] flex-col overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Historial de Auditoría</DialogTitle>
+            <DialogTitle>Historial de Cambios</DialogTitle>
             <DialogDescription>
-              Altas, correcciones, bajas y documentos emitidos, con su motivo.
+              Altas, ediciones, bajas y documentos emitidos, con su motivo.
             </DialogDescription>
           </DialogHeader>
 

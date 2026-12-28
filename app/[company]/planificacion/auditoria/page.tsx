@@ -49,20 +49,19 @@ const PlanificationAuditPage = () => {
   );
 
   return (
-    <ProtectedLayout roles={PLANIFICATION_AUDIT_ROLES}>
-      <ContentLayout title="Auditoría de Planificación">
+    <ProtectedLayout roles={PLANIFICATION_AUDIT_ROLES} requiresOmac>
+      <ContentLayout title="Historial de Cambios de Planificación">
         <div className="flex flex-col gap-6">
           <PageHeader />
 
           <div className="flex flex-col gap-4 border-b border-border/60 pb-4 xl:flex-row xl:items-end xl:justify-between">
             <div className="flex min-w-0 flex-col gap-1">
               <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-                Auditoría de Planificación
+                Historial de Cambios de Planificación
               </h1>
               <p className="max-w-2xl text-sm text-muted-foreground">
-                Altas, correcciones, bajas, eliminaciones y documentos emitidos
-                de todo Planificación, con su motivo y sellados en una cadena
-                verificable.
+                Registro de altas, ediciones, bajas, eliminaciones y documentos
+                emitidos en Planificación, con su motivo y trazabilidad.
               </p>
             </div>
 

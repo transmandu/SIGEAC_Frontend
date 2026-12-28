@@ -32,14 +32,15 @@ export function buildPlanificationGroup({
     menus: [
       {
         href: audit,
-        label: "Auditoría",
+        label: "Historial de Cambios",
+        keywords: ["auditoria", "cambios", "ediciones", "registro", "bajas"],
         requiresTables: ["planification_audit_logs"],
         active: isPathWithin(pathname, audit),
         icon: ClipboardCheck,
         requiresOmac: true,
         // Los mismos roles que el middleware de esas rutas (ver
         // PLANIFICATION_AUDIT_ROLES).
-        roles: ["JEFE_CONTROL_CALIDAD", "JEFE_PLANIFICACION", "SUPERUSER"],
+        roles: ["JEFE_PLANIFICACION", "SUPERUSER"],
         submenus: [],
       },
       {

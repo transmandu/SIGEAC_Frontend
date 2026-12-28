@@ -38,6 +38,6 @@ export const useGetPlanificationAuditStats = (filters: StatsFilters) => {
     // cada foco de ventana es trabajo pesado para el servidor.
     staleTime: 1000 * 60 * 5,
     placeholderData: keepPreviousData,
-    enabled: !!selectedCompany?.slug,
+    enabled: !!selectedCompany?.slug && !!selectedCompany?.isOMAC,
   });
 };
