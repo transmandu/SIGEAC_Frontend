@@ -1,3 +1,7 @@
+## v4.165.0 — 2026-12-28
+
+- feat: enhance search functionality with clear button and improved accessibility
+
 ## v4.164.0 — 2026-12-27
 
 - feat: add GeneralTrailBody component for displaying article purchase history
