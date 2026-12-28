@@ -280,9 +280,7 @@ const CreateGeneralArticleForm = ({
     });
   const generalWarehouses = useMemo(() => {
     const list = locationWarehouses ?? [];
-    const onlyGeneral = list.filter(
-      (w) => w.type?.toUpperCase() === "GENERAL",
-    );
+    const onlyGeneral = list.filter((w) => w.type?.toUpperCase() === "GENERAL");
     return onlyGeneral.length > 0 ? onlyGeneral : list;
   }, [locationWarehouses]);
   const defaultWarehouseId =

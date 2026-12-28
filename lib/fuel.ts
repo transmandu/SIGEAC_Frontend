@@ -37,10 +37,23 @@ export const FUEL_QUERY_KEYS = {
     [...FUEL_QUERY_KEYS.all, "summary", company, locationId] as const,
   vehicles: (company?: string, locationId?: string | null) =>
     [...FUEL_QUERY_KEYS.all, "vehicles", company, locationId] as const,
-  movements: (company?: string, locationId?: string | null, filters?: unknown) =>
-    [...FUEL_QUERY_KEYS.all, "movements", company, locationId, filters] as const,
-  movement: (company?: string, locationId?: string | null, id?: number | null) =>
-    [...FUEL_QUERY_KEYS.all, "movement", company, locationId, id] as const,
+  movements: (
+    company?: string,
+    locationId?: string | null,
+    filters?: unknown,
+  ) =>
+    [
+      ...FUEL_QUERY_KEYS.all,
+      "movements",
+      company,
+      locationId,
+      filters,
+    ] as const,
+  movement: (
+    company?: string,
+    locationId?: string | null,
+    id?: number | null,
+  ) => [...FUEL_QUERY_KEYS.all, "movement", company, locationId, id] as const,
   traceability: (
     company?: string,
     locationId?: string | null,

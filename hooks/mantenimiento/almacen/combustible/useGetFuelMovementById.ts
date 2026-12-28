@@ -12,7 +12,10 @@ const fetchFuelMovementById = async (
   return normalizeFuelMovement(data);
 };
 
-export const useGetFuelMovementById = (company?: string, id?: number | null) => {
+export const useGetFuelMovementById = (
+  company?: string,
+  id?: number | null,
+) => {
   const { selectedStation } = useCompanyStore();
 
   return useQuery<FuelMovement>({
