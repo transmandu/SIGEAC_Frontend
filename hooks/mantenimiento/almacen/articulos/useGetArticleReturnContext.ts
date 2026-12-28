@@ -17,10 +17,10 @@ export interface ArticleReturnContext {
 
 const fetchReturnContext = async (
   articleId: number,
-  company?: string
+  company?: string,
 ): Promise<ArticleReturnContext | null> => {
   const { data } = await axios.get(
-    `/${company}/articles/${articleId}/return-evidences`
+    `/${company}/articles/${articleId}/return-evidences`,
   );
   return data.data;
 };
@@ -36,12 +36,17 @@ const fetchReturnContext = async (
  */
 export const useGetArticleReturnContext = (
   articleId: number | null,
-  enabled = true
+  enabled = true,
 ) => {
-  const { selectedCompany } = useCompanyStore();
+  const { selectedCompany, selectedStation } = useCompanyStore();
 
   return useQuery<ArticleReturnContext | null, Error>({
-    queryKey: ["article-return-context", articleId],
+    queryKey: [
+      "article-return-context",
+      selectedCompany?.slug,
+      selectedStation,
+      articleId,
+    ],
     queryFn: () => fetchReturnContext(articleId!, selectedCompany?.slug),
     enabled: !!selectedCompany && !!articleId && enabled,
   });

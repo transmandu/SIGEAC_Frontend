@@ -1,6 +1,6 @@
-import axios from '@/lib/axios';
-import { WorkOrder } from '@/types';
-import { useQuery } from '@tanstack/react-query';
+import axios from "@/lib/axios";
+import { WorkOrder } from "@/types";
+import { useQuery } from "@tanstack/react-query";
 
 export interface DispachedArticles {
   id: number;
@@ -25,7 +25,9 @@ const fetchDispatchedArticles = async ({
   location_id: string;
   company?: string;
 }): Promise<DispachedArticles[]> => {
-  const { data } = await axios.get(`/${company}/${location_id}/dispatched-articles`);
+  const { data } = await axios.get(
+    `/${company}/${location_id}/dispatched-articles`,
+  );
   return data;
 };
 
@@ -37,9 +39,9 @@ export const useGetDispatchedArticles = ({
   location_id?: string;
 }) => {
   return useQuery({
-    queryKey: ['dispatched-articles', company],
+    queryKey: ["dispatched-articles", company, location_id],
     queryFn: () =>
-      fetchDispatchedArticles({company: company!, location_id: location_id!}),
+      fetchDispatchedArticles({ company: company!, location_id: location_id! }),
     staleTime: 1000 * 60 * 5,
     enabled: !!company && !!location_id,
   });

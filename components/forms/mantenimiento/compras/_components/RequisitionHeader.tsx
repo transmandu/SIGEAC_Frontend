@@ -35,6 +35,7 @@ import {
 } from "./RequisitionSection";
 import { PriorityChoice } from "./PriorityChoice";
 import { fullName } from "@/lib/person-name";
+import { useCompanyStore } from "@/stores/CompanyStore";
 
 interface RequisitionHeaderProps {
   form: UseFormReturn<any>;
@@ -97,7 +98,9 @@ export function RequisitionHeader({
   thirdParties,
   isThirdPartiesLoading,
 }: RequisitionHeaderProps) {
+  const { selectedStation } = useCompanyStore();
   const [requesterOpen, setRequesterOpen] = useState(false);
+  const [includeOtherStations, setIncludeOtherStations] = useState(false);
   const [aircraftOpen, setAircraftOpen] = useState(false);
   const [workOrderInputOpen, setWorkOrderInputOpen] = useState(false);
   const [departmentOpen, setDepartmentOpen] = useState(false);
@@ -200,6 +203,24 @@ export function RequisitionHeader({
               );
             })();
 
+            const stationKey = selectedStation ? String(selectedStation) : null;
+            const getEmployeeLocationId = (employee: Employee) => {
+              const id = employee.location_id ?? employee.location?.id;
+              return id != null ? String(id) : null;
+            };
+            const hasOtherStations =
+              stationKey !== null &&
+              (employees ?? []).some((e) => {
+                const loc = getEmployeeLocationId(e);
+                return loc !== null && loc !== stationKey;
+              });
+            const visibleEmployees =
+              stationKey && !includeOtherStations
+                ? filteredEmployees.filter(
+                    (e) => getEmployeeLocationId(e) === stationKey,
+                  )
+                : filteredEmployees;
+
             const requesterList = (
               <Command shouldFilter={false}>
                 <CommandInput
@@ -216,30 +237,45 @@ export function RequisitionHeader({
                         : "Escriba para buscar..."}
                   </CommandEmpty>
 
-                  {filteredEmployees.length > 0 && (
+                  {visibleEmployees.length > 0 && (
                     <CommandGroup
                       heading={
                         allowAuthorizedEmployees ? "Empleados" : undefined
                       }
                     >
-                      {filteredEmployees.map((employee) => (
-                        <CommandItem
-                          value={`${employee.dni} ${fullName(employee)}`}
-                          key={employee.id}
-                          onSelect={() => selectEmployee(`${employee.dni}`)}
-                        >
-                          <Check
-                            className={cn(
-                              "mr-2 h-4 w-4",
-                              `${employee.dni}` === field.value &&
-                                !authorizedEmployeeId
-                                ? "opacity-100"
-                                : "opacity-0",
+                      {visibleEmployees.map((employee) => {
+                        const locId = getEmployeeLocationId(employee);
+                        const isOtherStation =
+                          stationKey !== null &&
+                          locId !== null &&
+                          locId !== stationKey;
+                        const stationTag = employee.location?.cod_iata;
+                        return (
+                          <CommandItem
+                            value={`${employee.dni} ${fullName(employee)}`}
+                            key={employee.id}
+                            onSelect={() => selectEmployee(`${employee.dni}`)}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4 shrink-0",
+                                `${employee.dni}` === field.value &&
+                                  !authorizedEmployeeId
+                                  ? "opacity-100"
+                                  : "opacity-0",
+                              )}
+                            />
+                            <span className="min-w-0 flex-1 truncate">
+                              {fullName(employee)}
+                            </span>
+                            {isOtherStation && stationTag && (
+                              <span className="ml-2 shrink-0 rounded border px-1.5 py-0.2 text-[10px] font-medium text-muted-foreground">
+                                {stationTag}
+                              </span>
                             )}
-                          />
-                          {fullName(employee)}
-                        </CommandItem>
-                      ))}
+                          </CommandItem>
+                        );
+                      })}
                     </CommandGroup>
                   )}
 
@@ -273,6 +309,19 @@ export function RequisitionHeader({
                       </CommandGroup>
                     ))}
                 </CommandList>
+                {hasOtherStations && (
+                  <div className="border-t p-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setIncludeOtherStations((prev) => !prev)}
+                      className="flex w-full items-center justify-center rounded-sm px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                    >
+                      {includeOtherStations
+                        ? "Mostrar solo personal de esta sede"
+                        : "Incluir personal de otras sedes"}
+                    </button>
+                  </div>
+                )}
               </Command>
             );
 
@@ -285,7 +334,10 @@ export function RequisitionHeader({
                   open={requesterOpen}
                   onOpenChange={(open) => {
                     setRequesterOpen(open);
-                    if (!open) setEmployeeSearch("");
+                    if (!open) {
+                      setEmployeeSearch("");
+                      setIncludeOtherStations(false);
+                    }
                   }}
                 >
                   <PopoverTrigger asChild>

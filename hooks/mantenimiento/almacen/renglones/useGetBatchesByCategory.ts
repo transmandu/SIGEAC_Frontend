@@ -10,10 +10,10 @@ interface BatchesWithCountProp extends Batch {
 const searchBatchesByPartNumber = async (
   category: string,
   location_id: string | null,
-  company?: string
+  company?: string,
 ): Promise<BatchesWithCountProp[]> => {
   const { data } = await axiosInstance.get(
-    `/${company}/${location_id}/batches-by-category/${category}`
+    `/${company}/${location_id}/batches-by-category/${category}`,
   );
   return data;
 };
@@ -21,12 +21,17 @@ const searchBatchesByPartNumber = async (
 export const useGetBatchesByCategory = (category: string) => {
   const { selectedCompany, selectedStation } = useCompanyStore();
   return useQuery<BatchesWithCountProp[], Error>({
-    queryKey: ["search-batches", selectedCompany, selectedStation, category],
+    queryKey: [
+      "search-batches",
+      selectedCompany?.slug,
+      selectedStation,
+      category,
+    ],
     queryFn: () =>
       searchBatchesByPartNumber(
         category,
         selectedStation,
-        selectedCompany?.slug
+        selectedCompany?.slug,
       ),
     enabled: !!selectedCompany && !!category && !!selectedStation,
     staleTime: 5 * 60 * 1000,

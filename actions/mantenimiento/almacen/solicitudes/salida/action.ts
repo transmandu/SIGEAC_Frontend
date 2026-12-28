@@ -353,7 +353,7 @@ export const useCreateDispatchReturn = () => {
         queryKey: ["tool-dispatches", variables.company, selectedStation],
       });
       queryClient.invalidateQueries({
-        queryKey: ["dispatch-returns", variables.id],
+        queryKey: ["dispatch-returns", variables.company, variables.id],
       });
       // La devolución repone stock, así que el inventario en pantalla quedó viejo.
       queryClient.invalidateQueries({ queryKey: ["warehouse-articles"] });

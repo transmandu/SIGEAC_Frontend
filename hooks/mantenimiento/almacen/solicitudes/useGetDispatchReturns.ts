@@ -54,7 +54,7 @@ export const useGetDispatchReturns = (id: number | string, enabled = true) => {
   const { selectedCompany } = useCompanyStore();
 
   return useQuery<DispatchReturn[], Error>({
-    queryKey: ["dispatch-returns", id],
+    queryKey: ["dispatch-returns", selectedCompany?.slug, id],
     queryFn: () => fetchDispatchReturns({ id, company: selectedCompany?.slug }),
     enabled: !!selectedCompany && !!id && enabled,
   });

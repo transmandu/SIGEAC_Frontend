@@ -6,6 +6,7 @@ import {
   normalizeFuelMovement,
   normalizeFuelVehicle,
 } from "@/lib/fuel";
+import { useCompanyStore } from "@/stores/CompanyStore";
 import {
   AnnulFuelMovementPayload,
   CreateFuelMovementPayload,
@@ -26,12 +27,16 @@ const invalidateFuelQueries = (
 
 export const useCreateFuelVehicle = (company?: string) => {
   const queryClient = useQueryClient();
+  const { selectedStation } = useCompanyStore();
 
   return useMutation({
     mutationFn: async (data: CreateFuelVehiclePayload) => {
       const response = await axiosInstance.post<FuelVehicle>(
         `/${company}/fuel/vehicles`,
-        data,
+        {
+          ...data,
+          location_id: selectedStation ? Number(selectedStation) : undefined,
+        },
       );
       return normalizeFuelVehicle(response.data);
     },
@@ -119,12 +124,16 @@ export const useDeleteFuelVehicle = (company?: string) => {
 
 export const useCreateFuelMovement = (company?: string) => {
   const queryClient = useQueryClient();
+  const { selectedStation } = useCompanyStore();
 
   return useMutation({
     mutationFn: async (data: CreateFuelMovementPayload) => {
       const response = await axiosInstance.post<FuelMovement>(
         `/${company}/fuel/movements`,
-        data,
+        {
+          ...data,
+          location_id: selectedStation ? Number(selectedStation) : undefined,
+        },
       );
       return normalizeFuelMovement(response.data);
     },

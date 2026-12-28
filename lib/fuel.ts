@@ -33,16 +33,30 @@ export const isPendingFuelVehiclePlate = (plate?: string | null) =>
 
 export const FUEL_QUERY_KEYS = {
   all: ["fuel"] as const,
-  summary: (company?: string) =>
-    [...FUEL_QUERY_KEYS.all, "summary", company] as const,
-  vehicles: (company?: string) =>
-    [...FUEL_QUERY_KEYS.all, "vehicles", company] as const,
-  movements: (company?: string, filters?: unknown) =>
-    [...FUEL_QUERY_KEYS.all, "movements", company, filters] as const,
-  movement: (company?: string, id?: number | null) =>
-    [...FUEL_QUERY_KEYS.all, "movement", company, id] as const,
+  summary: (company?: string, locationId?: string | null) =>
+    [...FUEL_QUERY_KEYS.all, "summary", company, locationId] as const,
+  vehicles: (company?: string, locationId?: string | null) =>
+    [...FUEL_QUERY_KEYS.all, "vehicles", company, locationId] as const,
+  movements: (
+    company?: string,
+    locationId?: string | null,
+    filters?: unknown,
+  ) =>
+    [
+      ...FUEL_QUERY_KEYS.all,
+      "movements",
+      company,
+      locationId,
+      filters,
+    ] as const,
+  movement: (
+    company?: string,
+    locationId?: string | null,
+    id?: number | null,
+  ) => [...FUEL_QUERY_KEYS.all, "movement", company, locationId, id] as const,
   traceability: (
     company?: string,
+    locationId?: string | null,
     movementId?: number | null,
     page?: number,
     perPage?: number,
@@ -51,6 +65,7 @@ export const FUEL_QUERY_KEYS = {
       ...FUEL_QUERY_KEYS.all,
       "traceability",
       company,
+      locationId,
       movementId,
       page,
       perPage,

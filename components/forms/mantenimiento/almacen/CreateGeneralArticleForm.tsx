@@ -45,6 +45,7 @@ import {
   useUpdateGeneralArticle,
 } from "@/actions/mantenimiento/almacen/inventario/articulos_generales/actions";
 import { useGetUnits } from "@/hooks/general/unidades/useGetPrimaryUnits";
+import { useGetWarehousesByLocation } from "@/hooks/administracion/useGetWarehousesByUser";
 import { useGetGeneralArticles } from "@/hooks/mantenimiento/almacen/almacen_general/useGetGeneralArticles";
 import { GeneralArticle } from "@/types";
 import { parseIdentifiers } from "@/types/general-article-individual";
@@ -199,7 +200,7 @@ const formSchema = z
       brand_model: z.string().optional(),
       variant_type: z.string().optional(),
       primary_unit_id: z.string().min(1, "Seleccione unidad"),
-      warehouse_id: z.string().min(1),
+      warehouse_id: z.string().min(1, "Seleccione un almacén"),
       quantity: z.coerce.number().min(0, "Mínimo 0"),
       minimum_quantity: optionalStockLevel,
       maximum_quantity: optionalStockLevel,
@@ -271,7 +272,21 @@ const CreateGeneralArticleForm = ({
   const [isDraggingImage, setIsDraggingImage] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
-  const { selectedCompany } = useCompanyStore();
+  const { selectedCompany, selectedStation } = useCompanyStore();
+  const { data: locationWarehouses, isLoading: isWarehousesLoading } =
+    useGetWarehousesByLocation({
+      company: selectedCompany?.slug,
+      location_id: selectedStation,
+    });
+  const generalWarehouses = useMemo(() => {
+    const list = locationWarehouses ?? [];
+    const onlyGeneral = list.filter((w) => w.type?.toUpperCase() === "GENERAL");
+    return onlyGeneral.length > 0 ? onlyGeneral : list;
+  }, [locationWarehouses]);
+  const defaultWarehouseId =
+    (initialData?.warehouse_id ?? initialData?.warehouse?.id)?.toString() ??
+    (generalWarehouses.length === 1 ? String(generalWarehouses[0].id) : "");
+
   const { data: generalArticles } = useGetGeneralArticles();
   const { data: units, isLoading: isUnitsLoading } = useGetUnits(
     selectedCompany?.slug,
@@ -284,6 +299,9 @@ const CreateGeneralArticleForm = ({
   // 1. FORMULARIO CON VALORES POR DEFECTO DINÁMICOS
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
+    // keepDirtyValues: evita que un re-render (p. ej. al adjuntar imagen o
+    // cargar almacenes) borre el almacén o campos ya editados por el usuario.
+    resetOptions: { keepDirtyValues: true },
     values: {
       // Usar 'values' en lugar de 'defaultValues' para que reaccione a props
       mode: isEditing ? "edit" : useExisting ? "add" : "create",
@@ -309,9 +327,7 @@ const CreateGeneralArticleForm = ({
       maximum_quantity: isEditing
         ? (initialData?.maximum_quantity ?? undefined)
         : undefined,
-      warehouse_id:
-        (initialData?.warehouse_id ?? initialData?.warehouse?.id)?.toString() ??
-        "2",
+      warehouse_id: defaultWarehouseId,
     },
   });
 
@@ -880,6 +896,53 @@ const CreateGeneralArticleForm = ({
                 title="Existencia"
                 hint="Cuánto hay y en qué se cuenta."
               />
+              {!isEditing &&
+                currentMode === "create" &&
+                generalWarehouses.length > 1 && (
+                  <FormField
+                    control={form.control}
+                    name="warehouse_id"
+                    render={({ field, fieldState }) => (
+                      <FormItem>
+                        <FormLabel className={labelClass}>
+                          Almacén <RequiredIndicator />
+                        </FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger
+                              className={cn(
+                                fieldClass,
+                                fieldState.error && invalidFieldClass,
+                              )}
+                            >
+                              <SelectValue placeholder="Seleccione almacén..." />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {generalWarehouses.map((w) => (
+                              <SelectItem key={w.id} value={String(w.id)}>
+                                {w.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+              {!isEditing &&
+                currentMode === "create" &&
+                !isWarehousesLoading &&
+                generalWarehouses.length === 0 && (
+                  <p className="text-xs text-destructive">
+                    Esta sede no tiene almacenes registrados para guardar el
+                    artículo.
+                  </p>
+                )}
               {/* 2fr para la unidad y 1fr para la cantidad: el select muestra
                     nombres largos (CUARTOS DE GALON) y el número no. */}
               <div className="grid grid-cols-[1fr_1.6fr] gap-3 items-start">

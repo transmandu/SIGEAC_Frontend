@@ -1,5 +1,6 @@
 import axiosInstance from "@/lib/axios";
 import { FUEL_QUERY_KEYS, normalizeFuelMovement } from "@/lib/fuel";
+import { useCompanyStore } from "@/stores/CompanyStore";
 import { FuelMovement } from "@/types";
 import { useQuery } from "@tanstack/react-query";
 
@@ -11,10 +12,15 @@ const fetchFuelMovementById = async (
   return normalizeFuelMovement(data);
 };
 
-export const useGetFuelMovementById = (company?: string, id?: number | null) => {
+export const useGetFuelMovementById = (
+  company?: string,
+  id?: number | null,
+) => {
+  const { selectedStation } = useCompanyStore();
+
   return useQuery<FuelMovement>({
-    queryKey: FUEL_QUERY_KEYS.movement(company, id),
+    queryKey: FUEL_QUERY_KEYS.movement(company, selectedStation, id),
     queryFn: () => fetchFuelMovementById(company!, id!),
-    enabled: !!company && !!id,
+    enabled: !!company && !!selectedStation && !!id,
   });
 };

@@ -24,6 +24,7 @@ export const useCreateWarehouse = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["warehouses"] });
+      queryClient.invalidateQueries({ queryKey: ["warehousesByLocation"] });
       toast.success("¡Creado!", {
         description: `¡El almacén se ha creado correctamente!`,
       });
@@ -55,6 +56,7 @@ export const useUpdateWarehouse = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["warehouses"] });
+      queryClient.invalidateQueries({ queryKey: ["warehousesByLocation"] });
       toast.success("¡Actualizado!", {
         description: `¡El almacén se ha actualizado correctamente!`,
       });
@@ -84,6 +86,7 @@ export const useDeleteWarehouse = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["warehouses"] });
+      queryClient.invalidateQueries({ queryKey: ["warehousesByLocation"] });
       toast.success("¡Eliminado!", {
         description: `¡El almacén ha sido eliminado correctamente!`,
       });

@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils";
 import { isImageDocument } from "@/lib/warehouse/documents";
 import { DocumentSupportBadge } from "@/components/misc/DocumentSupportBadge";
 import { useCompanyStore } from "@/stores/CompanyStore";
+import { useGetWarehousesByLocation } from "@/hooks/administracion/useGetWarehousesByUser";
 import type {
   ArticleDocument,
   ArticleDocumentRequirementSummary,
@@ -481,6 +482,10 @@ function ChecklistContent({
 
 export function IncomingReview({ article }: { article: any }) {
   const { selectedCompany, selectedStation } = useCompanyStore();
+  const { data: locationWarehouses } = useGetWarehousesByLocation({
+    company: selectedCompany?.slug,
+    location_id: selectedStation,
+  });
   const [previewDoc, setPreviewDoc] = useState<ArticleDocument | null>(null);
   const [previewInvoice, setPreviewInvoice] =
     useState<PurchaseOrderInvoice | null>(null);
@@ -645,7 +650,14 @@ export function IncomingReview({ article }: { article: any }) {
     (decision === "QUARANTINE" ? !quarantineEnabled : false) ||
     progress !== 100;
 
-  const currentWarehouseId = Number(selectedStation);
+  const articleWarehouseId =
+    article?.batch?.warehouse_id ?? article?.batch?.warehouse?.id;
+  const fallbackWarehouse =
+    locationWarehouses?.find((w) => w.type?.toUpperCase() === "AERONAUTICAL") ??
+    locationWarehouses?.[0];
+  const currentWarehouseId = Number(
+    articleWarehouseId ?? fallbackWarehouse?.id ?? 0,
+  );
   const incomingQuantity = Number(
     article?.consumable?.quantity ?? article?.quantity ?? 1,
   );
