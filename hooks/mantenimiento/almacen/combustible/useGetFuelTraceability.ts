@@ -1,5 +1,6 @@
 import axiosInstance from "@/lib/axios";
 import { FUEL_QUERY_KEYS, normalizeFuelTraceability } from "@/lib/fuel";
+import { useCompanyStore } from "@/stores/CompanyStore";
 import { FuelTraceabilityDetail } from "@/types";
 import { useQuery } from "@tanstack/react-query";
 
@@ -24,9 +25,17 @@ export const useGetFuelTraceability = (
   page: number = 1,
   perPage: number = DEFAULT_PER_PAGE,
 ) => {
+  const { selectedStation } = useCompanyStore();
+
   return useQuery<FuelTraceabilityDetail>({
-    queryKey: FUEL_QUERY_KEYS.traceability(company, movementId, page, perPage),
+    queryKey: FUEL_QUERY_KEYS.traceability(
+      company,
+      selectedStation,
+      movementId,
+      page,
+      perPage,
+    ),
     queryFn: () => fetchFuelTraceability(company!, movementId!, page, perPage),
-    enabled: !!company && !!movementId,
+    enabled: !!company && !!selectedStation && !!movementId,
   });
 };

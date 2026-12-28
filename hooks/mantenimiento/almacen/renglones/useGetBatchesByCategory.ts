@@ -21,7 +21,7 @@ const searchBatchesByPartNumber = async (
 export const useGetBatchesByCategory = (category: string) => {
   const { selectedCompany, selectedStation } = useCompanyStore();
   return useQuery<BatchesWithCountProp[], Error>({
-    queryKey: ["search-batches", selectedCompany, selectedStation, category],
+    queryKey: ["search-batches", selectedCompany?.slug, selectedStation, category],
     queryFn: () =>
       searchBatchesByPartNumber(
         category,

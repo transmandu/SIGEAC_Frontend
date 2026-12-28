@@ -38,10 +38,15 @@ export const useGetArticleReturnContext = (
   articleId: number | null,
   enabled = true
 ) => {
-  const { selectedCompany } = useCompanyStore();
+  const { selectedCompany, selectedStation } = useCompanyStore();
 
   return useQuery<ArticleReturnContext | null, Error>({
-    queryKey: ["article-return-context", articleId],
+    queryKey: [
+      "article-return-context",
+      selectedCompany?.slug,
+      selectedStation,
+      articleId,
+    ],
     queryFn: () => fetchReturnContext(articleId!, selectedCompany?.slug),
     enabled: !!selectedCompany && !!articleId && enabled,
   });

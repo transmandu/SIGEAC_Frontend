@@ -128,11 +128,11 @@ export function useGetIssuedIncomingFormats(search?: string) {
 export function useGetIncomingFormatCorrectionDraft(
   formatId: number | undefined,
 ) {
-  const { selectedCompany } = useCompanyStore();
+  const { selectedCompany, selectedStation } = useCompanyStore();
   const company = selectedCompany?.slug;
 
   return useQuery({
-    queryKey: ["incoming-format-draft", company, formatId],
+    queryKey: ["incoming-format-draft", company, selectedStation, formatId],
     queryFn: async () => {
       const res = await axiosInstance.get<IncomingFormatCorrectionDraft>(
         `/${company}/incoming-formats/${formatId}/correction-draft`,

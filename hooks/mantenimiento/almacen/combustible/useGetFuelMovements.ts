@@ -1,5 +1,6 @@
 import axiosInstance from "@/lib/axios";
 import { FUEL_QUERY_KEYS, normalizeFuelMovement } from "@/lib/fuel";
+import { useCompanyStore } from "@/stores/CompanyStore";
 import { FuelMovement, FuelMovementType, FuelType } from "@/types";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
@@ -30,6 +31,7 @@ export type FuelMovementsPage = {
 
 const fetchFuelMovements = async (
   company: string,
+  locationId: string,
   filters: FuelMovementFilters,
 ): Promise<FuelMovementsPage> => {
   const params = {
@@ -45,9 +47,10 @@ const fetchFuelMovements = async (
     page: filters.page ?? 1,
     per_page: filters.per_page ?? 15,
   };
-  const { data } = await axiosInstance.get(`/${company}/fuel/movements`, {
-    params,
-  });
+  const { data } = await axiosInstance.get(
+    `/${company}/${locationId}/fuel/movements`,
+    { params },
+  );
 
   // El backend ahora pagina la respuesta (formato paginator de Laravel:
   // { data, current_page, last_page, per_page, total, from, to }).
@@ -83,10 +86,12 @@ export const useGetFuelMovements = (
   company?: string,
   filters: FuelMovementFilters = {},
 ) => {
+  const { selectedStation } = useCompanyStore();
+
   return useQuery<FuelMovementsPage>({
-    queryKey: FUEL_QUERY_KEYS.movements(company, filters),
-    queryFn: () => fetchFuelMovements(company!, filters),
-    enabled: !!company,
+    queryKey: FUEL_QUERY_KEYS.movements(company, selectedStation, filters),
+    queryFn: () => fetchFuelMovements(company!, selectedStation!, filters),
+    enabled: !!company && !!selectedStation,
     // Mantiene la pagina anterior visible mientras carga la siguiente,
     // evitando el parpadeo de "sin movimientos" al paginar.
     placeholderData: keepPreviousData,

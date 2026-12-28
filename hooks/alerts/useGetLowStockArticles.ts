@@ -19,7 +19,7 @@ const makeLowStockArticlesHook = <TArticle>(queryKeyPrefix: string, endpointSuff
     return (enabled: boolean = true) => {
         const { selectedCompany, selectedStation } = useCompanyStore();
         return useQuery<TArticle[], Error>({
-            queryKey: [queryKeyPrefix, selectedCompany?.slug],
+            queryKey: [queryKeyPrefix, selectedCompany?.slug, selectedStation],
             queryFn: () => fetchLowStockArticles(selectedStation!, selectedCompany?.slug!),
             enabled: enabled && !!selectedCompany && !!selectedStation,
         });
