@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Eye, Layers, Search, SearchX } from "lucide-react";
+import { Eye, Layers, Search, SearchX, X } from "lucide-react";
 
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
+import { fieldClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
 import { EmptyState } from "@/components/misc/EmptyState";
 import { TagBadge } from "@/components/misc/TagBadge";
 import { Dialog } from "@/components/ui/dialog";
@@ -20,6 +21,7 @@ import {
 import { useCompanyPartNumberArticles } from "@/hooks/mantenimiento/almacen/inventario/useCompanyPartNumberArticles";
 import type { CompanyInventoryFilters } from "@/hooks/mantenimiento/almacen/inventario/useCompanyInventoryArticles";
 import type { CompanyInventoryArticle } from "@/types/inventory";
+import { cn } from "@/lib/utils";
 import {
   isInventoryUnitAvailable,
   sortGroupedInventoryUnits,
@@ -117,8 +119,19 @@ export function PartNumberUnitsDialog({
               value={serialFilter}
               onChange={(e) => setSerialFilter(e.target.value)}
               placeholder="Filtrar por serial o lote..."
-              className="h-9 rounded-lg pl-9 text-sm max-sm:h-10 max-sm:text-base"
+              aria-label="Filtrar por serial o lote"
+              className={cn(fieldClass, "pr-9 pl-9")}
             />
+            {serialFilter && (
+              <button
+                type="button"
+                aria-label="Limpiar búsqueda"
+                onClick={() => setSerialFilter("")}
+                className="absolute top-1/2 right-2.5 z-10 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <X className="size-4" />
+              </button>
+            )}
           </div>
 
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60">

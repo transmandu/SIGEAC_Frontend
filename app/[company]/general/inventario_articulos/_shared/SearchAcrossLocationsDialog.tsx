@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Building2, MapPin, Search, SearchX, X } from "lucide-react";
 
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
+import { fieldClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
 import { ActionTriggerButton } from "@/components/misc/ActionTriggerButton";
 import { EmptyState } from "@/components/misc/EmptyState";
 import { TagBadge } from "@/components/misc/TagBadge";
@@ -20,6 +21,7 @@ import {
 } from "@/components/ui/table";
 import { useDebounce } from "@/hooks/helpers/useDebounce";
 import { useSearchAcrossLocations } from "@/hooks/mantenimiento/almacen/articulos/useSearchAcrossLocations";
+import { cn } from "@/lib/utils";
 import { AvailabilityDisplay } from "./AvailabilityDisplay";
 import { ConditionDisplay } from "./ConditionDisplay";
 
@@ -80,14 +82,15 @@ export function SearchAcrossLocationsDialog({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Escriba al menos 2 caracteres del Nro. de parte..."
-                className="h-10 rounded-lg pr-9 pl-9 text-sm max-sm:text-base"
+                aria-label="Buscar por número de parte en otras sedes"
+                className={cn(fieldClass, "pr-9 pl-9")}
               />
               {search && (
                 <button
                   type="button"
                   aria-label="Limpiar búsqueda"
                   onClick={() => setSearch("")}
-                  className="absolute top-1/2 right-2.5 z-10 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute top-1/2 right-2.5 z-10 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <X className="size-4" />
                 </button>

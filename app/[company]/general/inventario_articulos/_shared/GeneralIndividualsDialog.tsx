@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Boxes, Inbox, Search } from "lucide-react";
+import { Boxes, Inbox, Search, X } from "lucide-react";
 
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
+import { fieldClass } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
 import { EmptyState } from "@/components/misc/EmptyState";
 import { TagBadge } from "@/components/misc/TagBadge";
 import { Dialog } from "@/components/ui/dialog";
@@ -11,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetGeneralArticleIndividuals } from "@/hooks/mantenimiento/almacen/almacen_general/useGeneralArticleIndividuals";
 import type { GeneralArticleIndividual } from "@/types/general-article-individual";
-import { formatQuantity } from "@/lib/utils";
+import { cn, formatQuantity } from "@/lib/utils";
 
 interface GeneralIndividualsDialogProps {
   articleId: number | null;
@@ -78,8 +79,19 @@ export function GeneralIndividualsDialog({
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Buscar por serial o identificador..."
-                className="h-9 rounded-lg pl-9 text-sm max-sm:h-10 max-sm:text-base"
+                aria-label="Buscar por serial o identificador"
+                className={cn(fieldClass, "pr-9 pl-9")}
               />
+              {filter && (
+                <button
+                  type="button"
+                  aria-label="Limpiar búsqueda"
+                  onClick={() => setFilter("")}
+                  className="absolute top-1/2 right-2.5 z-10 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
             </div>
           )}
 
