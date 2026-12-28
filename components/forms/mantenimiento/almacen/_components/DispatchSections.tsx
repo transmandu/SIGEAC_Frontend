@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { locationLabel } from "@/lib/locations";
+import { useCompanyStore } from "@/stores/CompanyStore";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -89,6 +91,9 @@ export function DispatchResponsibleSection({
 }: {
   ctx: DispatchFormContext;
 }) {
+  const { selectedStation } = useCompanyStore();
+  const [includeOtherStations, setIncludeOtherStations] = useState(false);
+
   const {
     form,
     user,
@@ -124,14 +129,39 @@ export function DispatchResponsibleSection({
               control={form.control}
               name="requested_by"
               render={({ field }) => {
-                const items = employees ?? [];
-                const selected = items.find((e) => `${e.dni}` === field.value);
+                const allItems = employees ?? [];
+                const stationKey = selectedStation
+                  ? String(selectedStation)
+                  : null;
+                const getLocId = (e: (typeof allItems)[number]) => {
+                  const id = e.location_id ?? e.location?.id;
+                  return id != null ? String(id) : null;
+                };
+                const hasOtherStations =
+                  stationKey !== null &&
+                  allItems.some((e) => {
+                    const loc = getLocId(e);
+                    return loc !== null && loc !== stationKey;
+                  });
+                const items =
+                  stationKey && !includeOtherStations
+                    ? allItems.filter((e) => getLocId(e) === stationKey)
+                    : allItems;
+                const selected = allItems.find(
+                  (e) => `${e.dni}` === field.value,
+                );
                 return (
                   <FormItem className="space-y-2">
                     <FormLabel className="text-sm font-medium">
                       Recibe
                     </FormLabel>
-                    <Popover open={openEmployee} onOpenChange={setOpenEmployee}>
+                    <Popover
+                      open={openEmployee}
+                      onOpenChange={(open) => {
+                        setOpenEmployee(open);
+                        if (!open) setIncludeOtherStations(false);
+                      }}
+                    >
                       <PopoverTrigger asChild>
                         <FormControl>
                           <Button
@@ -143,9 +173,11 @@ export function DispatchResponsibleSection({
                               !field.value && "text-muted-foreground",
                             )}
                           >
-                            {selected
-                              ? fullName(selected)
-                              : "Seleccione el responsable..."}
+                            <span className="truncate">
+                              {selected
+                                ? fullName(selected)
+                                : "Seleccione el responsable..."}
+                            </span>
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                           </Button>
                         </FormControl>
@@ -167,37 +199,70 @@ export function DispatchResponsibleSection({
                                 No se encontraron empleados.
                               </CommandEmpty>
                               <CommandGroup>
-                                {items.map((e) => (
-                                  <CommandItem
-                                    key={e.id}
-                                    value={`${fullName(e)} ${[e.job_title?.name, e.department?.name].filter(Boolean).join(" - ")}`}
-                                    onSelect={() => {
-                                      field.onChange(`${e.dni}`);
-                                      setOpenEmployee(false);
-                                    }}
-                                  >
-                                    <Check
-                                      className={cn(
-                                        "mr-2 h-4 w-4 shrink-0",
-                                        field.value === `${e.dni}`
-                                          ? "opacity-100"
-                                          : "opacity-0",
-                                      )}
-                                    />
-                                    <div className="flex flex-col min-w-0">
-                                      <span className="font-medium truncate">
-                                        {fullName(e)}
-                                      </span>
-                                      <span className="text-xs text-muted-foreground truncate">
-                                        {[e.job_title?.name, e.department?.name]
-                                          .filter(Boolean)
-                                          .join(" - ")}
-                                      </span>
-                                    </div>
-                                  </CommandItem>
-                                ))}
+                                {items.map((e) => {
+                                  const locId = getLocId(e);
+                                  const isOtherStation =
+                                    stationKey !== null &&
+                                    locId !== null &&
+                                    locId !== stationKey;
+                                  const stationTag = e.location?.cod_iata;
+                                  return (
+                                    <CommandItem
+                                      key={e.id}
+                                      value={`${fullName(e)} ${[e.job_title?.name, e.department?.name, stationTag].filter(Boolean).join(" - ")}`}
+                                      onSelect={() => {
+                                        field.onChange(`${e.dni}`);
+                                        setOpenEmployee(false);
+                                      }}
+                                    >
+                                      <Check
+                                        className={cn(
+                                          "mr-2 h-4 w-4 shrink-0",
+                                          field.value === `${e.dni}`
+                                            ? "opacity-100"
+                                            : "opacity-0",
+                                        )}
+                                      />
+                                      <div className="flex flex-col min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5 min-w-0">
+                                          <span className="font-medium truncate">
+                                            {fullName(e)}
+                                          </span>
+                                          {isOtherStation && stationTag && (
+                                            <span className="shrink-0 rounded border px-1.5 py-0.2 text-[10px] font-medium text-muted-foreground">
+                                              {stationTag}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <span className="text-xs text-muted-foreground truncate">
+                                          {[
+                                            e.job_title?.name,
+                                            e.department?.name,
+                                          ]
+                                            .filter(Boolean)
+                                            .join(" - ")}
+                                        </span>
+                                      </div>
+                                    </CommandItem>
+                                  );
+                                })}
                               </CommandGroup>
                             </CommandList>
+                            {hasOtherStations && (
+                              <div className="border-t p-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setIncludeOtherStations((prev) => !prev)
+                                  }
+                                  className="flex w-full items-center justify-center rounded-sm px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                                >
+                                  {includeOtherStations
+                                    ? "Mostrar solo personal de esta sede"
+                                    : "Incluir personal de otras sedes"}
+                                </button>
+                              </div>
+                            )}
                           </Command>
                         )}
                       </PopoverContent>

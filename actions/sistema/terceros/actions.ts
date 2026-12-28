@@ -11,13 +11,16 @@ interface ThirdPartySchema {
 
 export const useCreateThirdParty = () => {
   const queryClient = useQueryClient();
-  const { selectedCompany } = useCompanyStore();
+  const { selectedCompany, selectedStation } = useCompanyStore();
   const slug = selectedCompany?.slug;
 
   const createMutation = useMutation({
     mutationKey: ["third-parties"],
     mutationFn: async (data: ThirdPartySchema) => {
-      await axiosInstance.post(`/${slug}/third-parties`, data);
+      await axiosInstance.post(`/${slug}/third-parties`, {
+        ...data,
+        location_id: selectedStation ? Number(selectedStation) : undefined,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["third-parties", slug] });
