@@ -1,3 +1,7 @@
+## v4.166.0 — 2026-12-28
+
+- feat: update terminology to "Historial de Cambios" across audit compo… (#499)
+
 ## v4.165.0 — 2026-12-28
 
 - feat: enhance search functionality with clear button and improved accessibility
