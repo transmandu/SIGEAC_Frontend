@@ -1,3 +1,7 @@
+## v4.168.0 — 2026-12-29
+
+- feat: add warehouse details functionality and improve article forms (#501)
+
 ## v4.167.0 — 2026-12-28
 
 - feat: enhance warehouse and fuel management by incorporating location… (#500)
