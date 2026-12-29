@@ -1,10 +1,7 @@
 export type InventoryCompanyScope = "omac" | "non_omac";
 
 export type InventoryDomain =
-  | "purchases"
-  | "maintenance"
-  | "administrative"
-  | "operational";
+  "purchases" | "maintenance" | "administrative" | "operational";
 
 export type InventorySubProfile =
   | "purchases_aeronautical"
@@ -37,6 +34,8 @@ export interface InventoryCapabilities {
   canViewPurchaseTrail: boolean;
   /** Muestra la ficha técnica completa en aeronáuticos. */
   canViewTechnicalFicha: boolean;
+  /** Muestra la pestaña de detalles de almacén (procedencia, remitente, origen, destino y justificación). */
+  canViewWarehouseDetails: boolean;
   /** Modo operativo simple: muestra si está disponible o no sin entrar en causas internas. */
   showSimpleAvailabilityOnly: boolean;
 }

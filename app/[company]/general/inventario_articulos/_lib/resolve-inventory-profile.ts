@@ -33,6 +33,7 @@ const BASE_OPERATIONAL_CAPABILITIES: InventoryCapabilities = {
   canViewPurchaseOrderInvoices: false,
   canViewPurchaseTrail: false,
   canViewTechnicalFicha: false,
+  canViewWarehouseDetails: false,
   showSimpleAvailabilityOnly: true,
 };
 
@@ -51,10 +52,7 @@ export function resolveInventoryProfile(
   // ── 1. Compañías NO-OMAC (solo inventario general / ferretería) ───────────
   if (!isOMAC) {
     if (
-      hasAny(userRoles, [
-        ...PURCHASES_AERO_ROLES,
-        ...PURCHASES_GENERAL_ROLES,
-      ])
+      hasAny(userRoles, [...PURCHASES_AERO_ROLES, ...PURCHASES_GENERAL_ROLES])
     ) {
       return {
         scope: "non_omac",
@@ -116,6 +114,7 @@ export function resolveInventoryProfile(
         canViewPurchaseOrderInvoices: true,
         canViewPurchaseTrail: true,
         canViewTechnicalFicha: true,
+        canViewWarehouseDetails: false,
         showSimpleAvailabilityOnly: false,
       },
     };
@@ -159,6 +158,7 @@ export function resolveInventoryProfile(
         canViewPurchaseOrderInvoices: true,
         canViewPurchaseTrail: false,
         canViewTechnicalFicha: true,
+        canViewWarehouseDetails: true,
         showSimpleAvailabilityOnly: false,
       },
     };
@@ -183,6 +183,7 @@ export function resolveInventoryProfile(
         canViewPurchaseOrderInvoices: false,
         canViewPurchaseTrail: false,
         canViewTechnicalFicha: true,
+        canViewWarehouseDetails: true,
         showSimpleAvailabilityOnly: false,
       },
     };
@@ -207,6 +208,7 @@ export function resolveInventoryProfile(
         canViewPurchaseOrderInvoices: false,
         canViewPurchaseTrail: false,
         canViewTechnicalFicha: true,
+        canViewWarehouseDetails: false,
         showSimpleAvailabilityOnly: false,
       },
     };
@@ -231,6 +233,7 @@ export function resolveInventoryProfile(
         canViewPurchaseOrderInvoices: false,
         canViewPurchaseTrail: false,
         canViewTechnicalFicha: true,
+        canViewWarehouseDetails: false,
         showSimpleAvailabilityOnly: true,
       },
     };
