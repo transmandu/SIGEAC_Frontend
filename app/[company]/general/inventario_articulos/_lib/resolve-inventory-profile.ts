@@ -52,10 +52,7 @@ export function resolveInventoryProfile(
   // ── 1. Compañías NO-OMAC (solo inventario general / ferretería) ───────────
   if (!isOMAC) {
     if (
-      hasAny(userRoles, [
-        ...PURCHASES_AERO_ROLES,
-        ...PURCHASES_GENERAL_ROLES,
-      ])
+      hasAny(userRoles, [...PURCHASES_AERO_ROLES, ...PURCHASES_GENERAL_ROLES])
     ) {
       return {
         scope: "non_omac",

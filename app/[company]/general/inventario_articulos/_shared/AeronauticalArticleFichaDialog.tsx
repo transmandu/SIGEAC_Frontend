@@ -73,12 +73,7 @@ const CATEGORY_ICON = {
 } as const;
 
 type FichaTab =
-  | "ficha"
-  | "warehouse"
-  | "docs"
-  | "invoices"
-  | "quarantine"
-  | "history";
+  "ficha" | "warehouse" | "docs" | "invoices" | "quarantine" | "history";
 
 export function AeronauticalArticleFichaDialog({
   articleId,

@@ -1,10 +1,7 @@
 export type InventoryCompanyScope = "omac" | "non_omac";
 
 export type InventoryDomain =
-  | "purchases"
-  | "maintenance"
-  | "administrative"
-  | "operational";
+  "purchases" | "maintenance" | "administrative" | "operational";
 
 export type InventorySubProfile =
   | "purchases_aeronautical"

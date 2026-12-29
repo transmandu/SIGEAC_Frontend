@@ -59,12 +59,12 @@ export function AeronauticalFichaWarehouseTab({
 }: AeronauticalFichaWarehouseTabProps) {
   const hasAnyDetail = Boolean(
     data.source ||
-      data.sender ||
-      data.origin ||
-      data.destination ||
-      data.justification ||
-      data.reception_date ||
-      data.purchase_order_number,
+    data.sender ||
+    data.origin ||
+    data.destination ||
+    data.justification ||
+    data.reception_date ||
+    data.purchase_order_number,
   );
 
   if (!hasAnyDetail) {
