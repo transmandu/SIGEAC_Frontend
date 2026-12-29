@@ -122,6 +122,12 @@ export interface EditingArticle extends Article {
   purchase_order_number?: string | null;
   /** Número de la requisición de origen: purchase_order -> quote_order -> requisition_order. */
   requisition_order_number?: string | null;
+  /** Datos de recepción/procedencia (ArticleDetail) expuestos planos por GET /article/{id}. */
+  source?: (typeof ARTICLE_SOURCES)[number] | null;
+  sender?: string | null;
+  origin?: string | null;
+  destination?: string | null;
+  justification?: string | null;
 }
 
 /**

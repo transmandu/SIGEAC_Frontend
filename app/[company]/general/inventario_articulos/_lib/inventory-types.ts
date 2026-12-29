@@ -37,6 +37,8 @@ export interface InventoryCapabilities {
   canViewPurchaseTrail: boolean;
   /** Muestra la ficha técnica completa en aeronáuticos. */
   canViewTechnicalFicha: boolean;
+  /** Muestra la pestaña de detalles de almacén (procedencia, remitente, origen, destino y justificación). */
+  canViewWarehouseDetails: boolean;
   /** Modo operativo simple: muestra si está disponible o no sin entrar en causas internas. */
   showSimpleAvailabilityOnly: boolean;
 }

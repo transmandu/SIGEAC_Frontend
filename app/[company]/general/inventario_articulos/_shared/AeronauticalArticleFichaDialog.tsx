@@ -14,6 +14,7 @@ import {
   RefreshCw,
   ShieldAlert,
   SlidersHorizontal,
+  Warehouse,
 } from "lucide-react";
 
 import { FormDialogContent } from "@/components/dialogs/shared/FormDialogContent";
@@ -48,6 +49,7 @@ import {
 } from "./ficha/AeronauticalFichaExtrasTabs";
 import { AeronauticalFichaHero } from "./ficha/AeronauticalFichaHero";
 import { AeronauticalFichaSpecsTab } from "./ficha/AeronauticalFichaSpecsTab";
+import { AeronauticalFichaWarehouseTab } from "./ficha/AeronauticalFichaWarehouseTab";
 
 interface AeronauticalArticleFichaDialogProps {
   articleId: number | null;
@@ -70,7 +72,13 @@ const CATEGORY_ICON = {
   TOOL: Drill,
 } as const;
 
-type FichaTab = "ficha" | "docs" | "invoices" | "quarantine" | "history";
+type FichaTab =
+  | "ficha"
+  | "warehouse"
+  | "docs"
+  | "invoices"
+  | "quarantine"
+  | "history";
 
 export function AeronauticalArticleFichaDialog({
   articleId,
@@ -115,6 +123,9 @@ export function AeronauticalArticleFichaDialog({
     const list: { value: FichaTab; label: string; count?: number }[] = [
       { value: "ficha", label: "Ficha técnica" },
     ];
+    if (capabilities.canViewWarehouseDetails) {
+      list.push({ value: "warehouse", label: "Almacén" });
+    }
     if (capabilities.canViewDocumentation) {
       const count =
         (data?.document_requirements?.length ?? 0) ||
@@ -150,6 +161,7 @@ export function AeronauticalArticleFichaDialog({
     capabilities.canViewPurchaseOrderInvoices,
     capabilities.canViewQuarantineHistory,
     capabilities.canViewStatusHistory,
+    capabilities.canViewWarehouseDetails,
     data?.certificates?.length,
     data?.document_requirements?.length,
     data?.purchase_order_invoices?.length,
@@ -254,13 +266,15 @@ export function AeronauticalArticleFichaDialog({
                         const TabIcon =
                           tab.value === "ficha"
                             ? SlidersHorizontal
-                            : tab.value === "docs"
-                              ? FileCheck2
-                              : tab.value === "invoices"
-                                ? Receipt
-                                : tab.value === "quarantine"
-                                  ? ShieldAlert
-                                  : History;
+                            : tab.value === "warehouse"
+                              ? Warehouse
+                              : tab.value === "docs"
+                                ? FileCheck2
+                                : tab.value === "invoices"
+                                  ? Receipt
+                                  : tab.value === "quarantine"
+                                    ? ShieldAlert
+                                    : History;
 
                         return (
                           <SegmentedTabsTrigger
@@ -286,6 +300,12 @@ export function AeronauticalArticleFichaDialog({
                         simpleOnly={capabilities.showSimpleAvailabilityOnly}
                       />
                     </SegmentedTabsContent>
+
+                    {capabilities.canViewWarehouseDetails && (
+                      <SegmentedTabsContent value="warehouse" className="mt-4">
+                        <AeronauticalFichaWarehouseTab data={data} />
+                      </SegmentedTabsContent>
+                    )}
 
                     {capabilities.canViewDocumentation && (
                       <SegmentedTabsContent value="docs" className="mt-4">
