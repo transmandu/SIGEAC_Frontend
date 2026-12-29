@@ -35,9 +35,9 @@ const OPTIONS: Record<
       hint: "Almacén recibe el aviso y decide si lo pasa a incoming o al inventario.",
     },
     {
-      value: "STORED",
-      title: "Pasar directo al inventario",
-      hint: "Queda almacenado sin la inspección de incoming; consta que lo aprobó ingeniería.",
+      value: "WAITING_TO_LOCATE",
+      title: "Enviar a por ubicar",
+      hint: "Pasa a Control de Ubicación para que almacén confirme su ubicación antes de entrar al inventario; consta que lo aprobó ingeniería.",
     },
   ],
   all: [
@@ -47,9 +47,9 @@ const OPTIONS: Record<
       hint: "Lo que venía de chequeo pasa a recepción y lo ya recibido sigue allí; almacén decide cómo continuar.",
     },
     {
-      value: "STORED",
-      title: "Aprobar y pasar al inventario",
-      hint: "Queda almacenado sin la inspección de incoming; consta que lo aprobó ingeniería.",
+      value: "WAITING_TO_LOCATE",
+      title: "Aprobar y enviar a por ubicar",
+      hint: "Pasa a Control de Ubicación para que almacén confirme su ubicación antes de entrar al inventario; consta que lo aprobó ingeniería.",
     },
   ],
   reception: [
@@ -59,9 +59,9 @@ const OPTIONS: Record<
       hint: "Queda constancia de la aprobación de ingeniería y almacén decide cómo continuar.",
     },
     {
-      value: "STORED",
-      title: "Aprobar y pasar al inventario",
-      hint: "Queda almacenado sin la inspección de incoming; consta que lo aprobó ingeniería.",
+      value: "WAITING_TO_LOCATE",
+      title: "Aprobar y enviar a por ubicar",
+      hint: "Pasa a Control de Ubicación para que almacén confirme su ubicación antes de entrar al inventario; consta que lo aprobó ingeniería.",
     },
   ],
 };
