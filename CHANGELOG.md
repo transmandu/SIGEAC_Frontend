@@ -1,3 +1,7 @@
+## v4.169.0 — 2026-12-29
+
+- feat: update engineering approval options to include 'WAITING_TO_LOCATE' (#502)
+
 ## v4.168.0 — 2026-12-29
 
 - feat: add warehouse details functionality and improve article forms (#501)
