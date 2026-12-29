@@ -848,7 +848,7 @@ export const useRequestEngineeringCheck = () => {
 };
 
 /** A dónde queda un artículo cuando ingeniería lo aprueba. */
-export type EngineeringApproveDestination = "RECEPTION" | "STORED";
+export type EngineeringApproveDestination = "RECEPTION" | "WAITING_TO_LOCATE";
 
 const invalidateArticleQueues = (
   queryClient: ReturnType<typeof useQueryClient>,
