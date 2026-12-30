@@ -88,7 +88,12 @@ export const useArticleForm = ({
       return fetchedBatches;
     }
     return [currentBatch, ...fetchedBatches];
-  }, [fetchedBatches, initialData?.batch, initialData?.batches, targetCategory]);
+  }, [
+    fetchedBatches,
+    initialData?.batch,
+    initialData?.batches,
+    targetCategory,
+  ]);
 
   const { data: manufacturers, isLoading: manufacturersLoading } =
     useGetManufacturers(companySlug);
@@ -281,7 +286,10 @@ export const useArticleForm = ({
     (formDirty: boolean, requiredFilled: boolean) =>
       isEditing
         ? !!selectedCompany &&
-          (formDirty || documentsDirty || !!extraDirty || Boolean(targetCategory))
+          (formDirty ||
+            documentsDirty ||
+            !!extraDirty ||
+            Boolean(targetCategory))
         : !!selectedCompany && requiredFilled,
     [documentsDirty, extraDirty, isEditing, selectedCompany, targetCategory],
   );
