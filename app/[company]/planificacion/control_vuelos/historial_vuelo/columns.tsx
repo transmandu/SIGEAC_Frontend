@@ -26,7 +26,10 @@ export const columns: AppColumnDef<FlightDay>[] = [
     id: "flights_summary",
     accessorFn: (row) =>
       (row.flights ?? [])
-        .map((f) => `${f.flight_number ?? ""} ${f.origin ?? ""} ${f.destination ?? ""}`)
+        .map(
+          (f) =>
+            `${f.flight_number ?? ""} ${f.origin ?? ""} ${f.destination ?? ""}`,
+        )
         .join(" "),
     header: ({ column }) => (
       <DataTableColumnHeader filter column={column} title="Vuelos del Día" />

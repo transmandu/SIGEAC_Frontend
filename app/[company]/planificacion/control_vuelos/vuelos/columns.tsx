@@ -136,7 +136,8 @@ export const getColumns = (
       const day = row.original;
       const total = Number(day.total_hours ?? 0);
       const legs = day.flights ?? [];
-      const sumHours = legs.length > 0 ? sumLegField(day, "flight_hours") : null;
+      const sumHours =
+        legs.length > 0 ? sumLegField(day, "flight_hours") : null;
       const isAdjusted =
         day.is_manual_total &&
         sumHours !== null &&
@@ -156,7 +157,8 @@ export const getColumns = (
               className="text-[11px] text-muted-foreground tabular-nums"
               title="Total diario ajustado manualmente respecto a la suma de vuelos individuales"
             >
-              vuelos: {formatNumber(sumHours, { minDecimals: 3, maxDecimals: 3 })} h
+              vuelos:{" "}
+              {formatNumber(sumHours, { minDecimals: 3, maxDecimals: 3 })} h
             </span>
           )}
         </div>

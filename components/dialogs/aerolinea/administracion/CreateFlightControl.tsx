@@ -35,7 +35,8 @@ export function CreateFlightControlDialog({
         <DialogHeader className="shrink-0">
           <DialogTitle>Registrar Día de Vuelo</DialogTitle>
           <DialogDescription>
-            Indique el total del día y, opcionalmente, el detalle de cada vuelo individual.
+            Indique el total del día y, opcionalmente, el detalle de cada vuelo
+            individual.
           </DialogDescription>
         </DialogHeader>
         <div className="overflow-y-auto -mx-6 px-6">

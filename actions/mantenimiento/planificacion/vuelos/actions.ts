@@ -157,12 +157,16 @@ export const useAddFlightLeg = () => {
       dayId: string | number;
       data: Omit<FlightLegInput, "id">;
     }) => {
-      await axiosInstance.post(`/${company}/flight-days/${dayId}/flights`, data);
+      await axiosInstance.post(
+        `/${company}/flight-days/${dayId}/flights`,
+        data,
+      );
     },
     onSuccess: () => {
       invalidateFlightData(queryClient);
       toast.success("¡Vuelo agregado!", {
-        description: "El vuelo individual ha sido agregado al día correctamente.",
+        description:
+          "El vuelo individual ha sido agregado al día correctamente.",
       });
     },
     onError: (error) => {

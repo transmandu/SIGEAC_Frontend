@@ -136,7 +136,9 @@ function AircraftSelect({
                     !field.value && "text-muted-foreground",
                   )}
                 >
-                  {isLoading && <Loader2 className="size-4 animate-spin mr-2" />}
+                  {isLoading && (
+                    <Loader2 className="size-4 animate-spin mr-2" />
+                  )}
                   {field.value
                     ? aircrafts?.find((a) => a.id.toString() === field.value)
                         ?.acronym
@@ -200,7 +202,9 @@ export default function CreateFlightControlForm({
     resolver: zodResolver(flightDaySchema),
     defaultValues: flightDay
       ? {
-          aircraft_id: String(flightDay.aircraft_id ?? flightDay.aircraft?.id ?? ""),
+          aircraft_id: String(
+            flightDay.aircraft_id ?? flightDay.aircraft?.id ?? "",
+          ),
           flight_date: parseCalendarDate(flightDay.flight_date),
           is_manual_total: Boolean(flightDay.is_manual_total),
           total_hours: Number(flightDay.total_hours ?? 0),
@@ -232,7 +236,8 @@ export default function CreateFlightControlForm({
     name: "flights",
   });
 
-  const watchedLegs = useWatch({ control: form.control, name: "flights" }) ?? [];
+  const watchedLegs =
+    useWatch({ control: form.control, name: "flights" }) ?? [];
   const isManualTotal = useWatch({
     control: form.control,
     name: "is_manual_total",
@@ -309,7 +314,8 @@ export default function CreateFlightControlForm({
   const onSubmit = async (values: FlightDayFormValues) => {
     if (!selectedCompany) return;
 
-    const effectiveManual = values.flights.length === 0 ? true : values.is_manual_total;
+    const effectiveManual =
+      values.flights.length === 0 ? true : values.is_manual_total;
     const legsPayload = values.flights.map((leg) => ({
       ...(leg.id ? { id: leg.id } : {}),
       flight_number: leg.flight_number?.trim() || null,
@@ -326,8 +332,12 @@ export default function CreateFlightControlForm({
     const basePayload = {
       flight_date: flightDate,
       is_manual_total: effectiveManual,
-      total_hours: effectiveManual ? Number(values.total_hours ?? 0) : legsSum.hours,
-      total_cycles: effectiveManual ? Number(values.total_cycles ?? 0) : legsSum.cycles,
+      total_hours: effectiveManual
+        ? Number(values.total_hours ?? 0)
+        : legsSum.hours,
+      total_cycles: effectiveManual
+        ? Number(values.total_cycles ?? 0)
+        : legsSum.cycles,
       notes: values.notes?.trim() || null,
       flights: legsPayload,
     };
@@ -419,9 +429,7 @@ export default function CreateFlightControlForm({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold">
-                  Total oficial del día
-                </h3>
+                <h3 className="text-sm font-semibold">Total oficial del día</h3>
                 <Badge
                   variant={hasLegs && !isManualTotal ? "secondary" : "outline"}
                   className="text-[11px] font-normal"
@@ -432,7 +440,8 @@ export default function CreateFlightControlForm({
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                Este valor es el que se suma a la aeronave y a sus partes instaladas.
+                Este valor es el que se suma a la aeronave y a sus partes
+                instaladas.
               </p>
             </div>
             {hasLegs && (
@@ -518,7 +527,11 @@ export default function CreateFlightControlForm({
               <span>
                 Suma de vuelos individuales:{" "}
                 <strong className="tabular-nums">
-                  {formatNumber(legsSum.hours, { minDecimals: 3, maxDecimals: 3 })} h
+                  {formatNumber(legsSum.hours, {
+                    minDecimals: 3,
+                    maxDecimals: 3,
+                  })}{" "}
+                  h
                 </strong>{" "}
                 ·{" "}
                 <strong className="tabular-nums">
@@ -552,7 +565,8 @@ export default function CreateFlightControlForm({
                 Vuelos individuales del día (opcional)
               </h3>
               <p className="text-xs text-muted-foreground">
-                Puede dejarlo vacío para registrar solo el total del día, o desglosar cada pierna.
+                Puede dejarlo vacío para registrar solo el total del día, o
+                desglosar cada pierna.
               </p>
             </div>
             <Button
@@ -589,7 +603,9 @@ export default function CreateFlightControlForm({
                     name={`flights.${index}.flight_number`}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="md:hidden text-xs">N° Vuelo</FormLabel>
+                        <FormLabel className="md:hidden text-xs">
+                          N° Vuelo
+                        </FormLabel>
                         <FormControl>
                           <Input
                             placeholder="N°..."
@@ -606,7 +622,9 @@ export default function CreateFlightControlForm({
                     name={`flights.${index}.origin`}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="md:hidden text-xs">Salida</FormLabel>
+                        <FormLabel className="md:hidden text-xs">
+                          Salida
+                        </FormLabel>
                         <FormControl>
                           <AirportCombobox
                             value={field.value}
@@ -623,7 +641,9 @@ export default function CreateFlightControlForm({
                     name={`flights.${index}.destination`}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="md:hidden text-xs">Destino</FormLabel>
+                        <FormLabel className="md:hidden text-xs">
+                          Destino
+                        </FormLabel>
                         <FormControl>
                           <AirportCombobox
                             value={field.value}
@@ -640,7 +660,9 @@ export default function CreateFlightControlForm({
                     name={`flights.${index}.aircraft_operator`}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="md:hidden text-xs">Piloto</FormLabel>
+                        <FormLabel className="md:hidden text-xs">
+                          Piloto
+                        </FormLabel>
                         <FormControl>
                           <Input
                             placeholder="Piloto..."
@@ -657,7 +679,9 @@ export default function CreateFlightControlForm({
                     name={`flights.${index}.flight_hours`}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="md:hidden text-xs">Horas</FormLabel>
+                        <FormLabel className="md:hidden text-xs">
+                          Horas
+                        </FormLabel>
                         <FormControl>
                           <Input
                             type="number"
@@ -678,7 +702,9 @@ export default function CreateFlightControlForm({
                     name={`flights.${index}.flight_cycles`}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="md:hidden text-xs">Ciclos</FormLabel>
+                        <FormLabel className="md:hidden text-xs">
+                          Ciclos
+                        </FormLabel>
                         <FormControl>
                           <Input
                             type="number"

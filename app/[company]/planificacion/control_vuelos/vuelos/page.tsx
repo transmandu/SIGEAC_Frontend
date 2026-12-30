@@ -192,10 +192,10 @@ const FlightControlPage = () => {
                         </div>
                       ) : isActive && activeFlights.length ? (
                         <DataTable
-                        columns={columns}
-                        data={activeFlights}
-                        expandedDays={expandedDays}
-                      />
+                          columns={columns}
+                          data={activeFlights}
+                          expandedDays={expandedDays}
+                        />
                       ) : (
                         <div className="flex min-h-60 flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-8 text-center">
                           <Plane className="h-5 w-5 text-muted-foreground" />
