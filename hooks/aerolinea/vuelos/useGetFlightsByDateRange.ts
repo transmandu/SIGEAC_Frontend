@@ -1,7 +1,7 @@
 "use client";
 
 import axiosInstance from "@/lib/axios";
-import { FlightControl } from "@/types";
+import { FlightDay } from "@/types";
 import { useQuery } from "@tanstack/react-query";
 
 interface DateRange {
@@ -13,7 +13,7 @@ const fetchFlightsByDateRange = async (
   company?: string,
   acronym?: string,
   dateRange?: DateRange | null,
-): Promise<FlightControl[]> => {
+): Promise<FlightDay[]> => {
   const { data } = await axiosInstance.get(
     `/${company}/flights-by-date-range/${acronym}`,
     {
@@ -34,7 +34,7 @@ export const useGetFlightsByDateRange = (
   dateRange?: DateRange | null,
   enabled = true,
 ) => {
-  return useQuery<FlightControl[], Error>({
+  return useQuery<FlightDay[], Error>({
     queryKey: ["flights-by-date-range", company, acronym, dateRange],
     queryFn: () => fetchFlightsByDateRange(company, acronym, dateRange ?? null),
     refetchOnWindowFocus: false,

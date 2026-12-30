@@ -1207,6 +1207,33 @@ export type WorkOrderTaskEvent = {
   calendarId: string;
 };
 
+export type FlightLeg = {
+  id: number;
+  flight_day_id?: number | null;
+  aircraft_id?: number;
+  flight_number: string | null;
+  aircraft_operator: string | null;
+  origin: string | null;
+  destination: string | null;
+  flight_date: string;
+  flight_hours: number;
+  flight_cycles: number;
+};
+
+export type FlightDay = {
+  id: number;
+  aircraft_id: number;
+  flight_date: string;
+  total_hours: number;
+  total_cycles: number;
+  is_manual_total: boolean;
+  notes?: string | null;
+  registered_by?: string | null;
+  updated_by?: string | null;
+  aircraft?: AeronauticalAircraft;
+  flights: FlightLeg[];
+};
+
 export type FlightControl = {
   id: number;
   flight_number: string;

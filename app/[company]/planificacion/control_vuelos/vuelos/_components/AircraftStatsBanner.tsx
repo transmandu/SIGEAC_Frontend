@@ -35,13 +35,13 @@ export const AircraftStatsBanner = ({
             <Loader className="h-4 w-4 animate-spin text-muted-foreground" />
           ) : (
             <div className="flex flex-wrap items-center gap-2 text-sm transition-opacity opacity-100">
-              {/* Vuelos */}
+              {/* Días de vuelo */}
               <Badge
                 variant="secondary"
                 className="gap-1.5 px-2.5 py-1 font-medium text-foreground"
               >
                 <Plane className="h-3.5 w-3.5" />
-                {flights}
+                {flights} {flights === 1 ? "día" : "días"}
               </Badge>
 
               {/* Horas */}
