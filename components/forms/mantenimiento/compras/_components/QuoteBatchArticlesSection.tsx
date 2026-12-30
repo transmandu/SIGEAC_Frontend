@@ -556,12 +556,14 @@ export function QuoteBatchArticlesSection({
                             <span
                               className={cn(
                                 "w-10 shrink-0 rounded-md border py-0.5 text-center text-xs font-medium select-none",
-                                article.quoted_is_pma || (isProposal && article.is_pma)
+                                article.quoted_is_pma ||
+                                  (isProposal && article.is_pma)
                                   ? "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:border-blue-400/35 dark:bg-blue-400/12 dark:text-blue-300"
                                   : "border-primary/20 bg-primary/10 text-primary",
                               )}
                             >
-                              {article.quoted_is_pma || (isProposal && article.is_pma)
+                              {article.quoted_is_pma ||
+                              (isProposal && article.is_pma)
                                 ? "PMA"
                                 : "P/N"}
                             </span>

@@ -45,7 +45,10 @@ export function QuotePartNumberSelector({
         type="button"
         onClick={() => {
           form.setValue(`articles.${index}.quoted_part_number`, "");
-          form.setValue(`articles.${index}.quoted_is_pma`, Boolean(articleIsPma));
+          form.setValue(
+            `articles.${index}.quoted_is_pma`,
+            Boolean(articleIsPma),
+          );
         }}
         className={cn(
           "inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium transition-colors select-none max-sm:min-h-8 focus-visible:outline-hidden focus-visible:ring-2",

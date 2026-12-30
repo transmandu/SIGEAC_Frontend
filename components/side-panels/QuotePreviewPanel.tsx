@@ -168,16 +168,12 @@ const BatchArticleRow = ({ article }: { article: ArticleQuoteOrder }) => {
               req?.article_part_number ||
               article.proposal?.proposed_part_number;
             const isPma = Boolean(
-              article.quoted_is_pma ||
-                article.proposal?.is_pma ||
-                req?.is_pma,
+              article.quoted_is_pma || article.proposal?.is_pma || req?.is_pma,
             );
             const oemPn = isPma
-              ? (article.proposal?.oem_part_number ||
-                  req?.oem_part_number ||
-                  (article.quoted_part_number
-                    ? req?.article_part_number
-                    : null))
+              ? article.proposal?.oem_part_number ||
+                req?.oem_part_number ||
+                (article.quoted_part_number ? req?.article_part_number : null)
               : null;
             const altDisplay = toAltPartNumbers(
               req?.article_alt_part_number ??
@@ -235,10 +231,7 @@ const BatchArticleRow = ({ article }: { article: ArticleQuoteOrder }) => {
                     <span className="text-xs text-blue-700 dark:text-blue-300 wrap-break-word">
                       {pmaDisplay}
                     </span>
-                    <CopyPartNumberButton
-                      value={pmaDisplay}
-                      label="P/N PMA"
-                    />
+                    <CopyPartNumberButton value={pmaDisplay} label="P/N PMA" />
                   </div>
                 )}
               </>

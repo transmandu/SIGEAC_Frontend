@@ -134,7 +134,10 @@ export function QuoteAltPmaPopover({
                         !quotedIsPma &&
                         !next.includes(quotedPartNumber)
                       ) {
-                        form.setValue(`articles.${index}.quoted_part_number`, "");
+                        form.setValue(
+                          `articles.${index}.quoted_part_number`,
+                          "",
+                        );
                         form.setValue(
                           `articles.${index}.quoted_is_pma`,
                           Boolean(articleIsPma),

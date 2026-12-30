@@ -95,41 +95,43 @@ export function SubstitutionFlowItem({
             </div>
           )}
 
-          {altPartNumber !== undefined && (() => {
-            const altDisplay = toAltPartNumbers(altPartNumber).join(" / ");
-            return (
-              <div className="flex items-center gap-1.5">
-                <span className="shrink-0 rounded border border-slate-500/20 bg-slate-500/10 px-1.5 py-0.5 font-medium text-slate-600 select-none dark:text-slate-300">
-                  ALT
-                </span>
-                <span className="text-muted-foreground">
-                  {altDisplay || "N/A"}
-                </span>
-                {altDisplay && (
-                  <CopyPartNumberButton
-                    value={altDisplay}
-                    label="P/N alterno"
-                  />
-                )}
-              </div>
-            );
-          })()}
+          {altPartNumber !== undefined &&
+            (() => {
+              const altDisplay = toAltPartNumbers(altPartNumber).join(" / ");
+              return (
+                <div className="flex items-center gap-1.5">
+                  <span className="shrink-0 rounded border border-slate-500/20 bg-slate-500/10 px-1.5 py-0.5 font-medium text-slate-600 select-none dark:text-slate-300">
+                    ALT
+                  </span>
+                  <span className="text-muted-foreground">
+                    {altDisplay || "N/A"}
+                  </span>
+                  {altDisplay && (
+                    <CopyPartNumberButton
+                      value={altDisplay}
+                      label="P/N alterno"
+                    />
+                  )}
+                </div>
+              );
+            })()}
 
-          {pmaPartNumber !== undefined && (() => {
-            const pmaDisplay = toAltPartNumbers(pmaPartNumber).join(" / ");
-            if (!pmaDisplay) return null;
-            return (
-              <div className="flex items-center gap-1.5">
-                <span className="shrink-0 rounded border border-blue-500/25 bg-blue-500/10 px-1.5 py-0.5 font-medium text-blue-700 select-none dark:text-blue-300">
-                  PMA
-                </span>
-                <span className="text-blue-700 dark:text-blue-300">
-                  {pmaDisplay}
-                </span>
-                <CopyPartNumberButton value={pmaDisplay} label="P/N PMA" />
-              </div>
-            );
-          })()}
+          {pmaPartNumber !== undefined &&
+            (() => {
+              const pmaDisplay = toAltPartNumbers(pmaPartNumber).join(" / ");
+              if (!pmaDisplay) return null;
+              return (
+                <div className="flex items-center gap-1.5">
+                  <span className="shrink-0 rounded border border-blue-500/25 bg-blue-500/10 px-1.5 py-0.5 font-medium text-blue-700 select-none dark:text-blue-300">
+                    PMA
+                  </span>
+                  <span className="text-blue-700 dark:text-blue-300">
+                    {pmaDisplay}
+                  </span>
+                  <CopyPartNumberButton value={pmaDisplay} label="P/N PMA" />
+                </div>
+              );
+            })()}
 
           {variant !== undefined && (
             <div className="flex items-center gap-1.5">

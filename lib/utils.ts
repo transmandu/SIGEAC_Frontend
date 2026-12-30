@@ -20,7 +20,9 @@ export function toAltPartNumbers(value: unknown): string[] {
     return Array.from(
       new Set(
         value
-          .map((item) => (typeof item === "string" ? item.trim() : String(item ?? "").trim()))
+          .map((item) =>
+            typeof item === "string" ? item.trim() : String(item ?? "").trim(),
+          )
           .filter(Boolean),
       ),
     );

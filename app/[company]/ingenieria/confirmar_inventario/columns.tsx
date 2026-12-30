@@ -29,7 +29,9 @@ const baseCols: AppColumnDef<IArticleSimple>[] = [
     cell: ({ row }) => (
       <div className="flex flex-col items-center justify-center gap-0.5 text-center">
         <div className="flex items-center justify-center gap-1.5">
-          <span className="font-bold text-base">{row.original.part_number}</span>
+          <span className="font-bold text-base">
+            {row.original.part_number}
+          </span>
           {row.original.is_pma && (
             <Badge
               variant="outline"

@@ -115,7 +115,11 @@ export const SearchableSelect = <
               {options?.map((option) => (
                 <CommandItem
                   key={option.id}
-                  value={searchText ? searchText(option) : `${option.name} ${option.id}`}
+                  value={
+                    searchText
+                      ? searchText(option)
+                      : `${option.name} ${option.id}`
+                  }
                   onSelect={() => {
                     onSelect(option);
                     setOpen(false);
@@ -445,7 +449,8 @@ export const IdentificationSection = ({
                   ¿Es un artículo PMA?
                 </FormLabel>
                 <FormDescription className={hintClass}>
-                  Marque si esta pieza es fabricada bajo aprobación PMA (no OEM).
+                  Marque si esta pieza es fabricada bajo aprobación PMA (no
+                  OEM).
                 </FormDescription>
               </div>
               <FormControl>

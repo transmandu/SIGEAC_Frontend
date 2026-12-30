@@ -224,10 +224,14 @@ const BatchArticleRow = ({
               {quoteArticle?.quoted_is_pma || req?.is_pma ? "PMA" : "P/N"}
             </span>
             <span className="text-[13px] font-medium text-foreground/90 wrap-break-word">
-              {quoteArticle?.quoted_part_number || req?.article_part_number || "N/A"}
+              {quoteArticle?.quoted_part_number ||
+                req?.article_part_number ||
+                "N/A"}
             </span>
             <CopyPartNumberButton
-              value={quoteArticle?.quoted_part_number || req?.article_part_number}
+              value={
+                quoteArticle?.quoted_part_number || req?.article_part_number
+              }
               className="pointer-events-auto"
             />
           </div>
@@ -295,7 +299,8 @@ const BatchArticleRow = ({
             {(quoteArticle?.quoted_is_pma || req?.is_pma) &&
               (req?.oem_part_number ||
                 (quoteArticle?.quoted_part_number &&
-                  quoteArticle.quoted_part_number !== req?.article_part_number &&
+                  quoteArticle.quoted_part_number !==
+                    req?.article_part_number &&
                   req?.article_part_number)) && (
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
                   OEM:{" "}

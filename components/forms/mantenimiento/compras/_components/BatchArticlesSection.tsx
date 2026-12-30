@@ -335,14 +335,18 @@ export function BatchArticlesSection({
                                       <span className="flex items-center gap-1.5">
                                         <span>{article.part_number}</span>
                                         {article.is_pma && (
-                                          <TagBadge tone="blue" className="h-4 px-1 text-[10px]">
+                                          <TagBadge
+                                            tone="blue"
+                                            className="h-4 px-1 text-[10px]"
+                                          >
                                             PMA
                                           </TagBadge>
                                         )}
                                       </span>
                                       <span className="text-xs text-muted-foreground">
                                         {result.batch.name}
-                                        {article.is_pma && article.oem_part_number
+                                        {article.is_pma &&
+                                        article.oem_part_number
                                           ? ` · OEM: ${article.oem_part_number}`
                                           : ""}
                                         {/* alternative_part_number puede llegar como string suelto en
@@ -356,7 +360,9 @@ export function BatchArticlesSection({
                                           ? ` · Alt: ${article.alternative_part_number.join(", ")}`
                                           : ""}
                                         {!article.is_pma &&
-                                        Array.isArray(article.pma_part_numbers) &&
+                                        Array.isArray(
+                                          article.pma_part_numbers,
+                                        ) &&
                                         article.pma_part_numbers.length > 0
                                           ? ` · PMA: ${article.pma_part_numbers.join(", ")}`
                                           : ""}
@@ -803,13 +809,18 @@ export function BatchArticlesSection({
                                     onClick={() => {
                                       setOpenPmaKeys((prev) => {
                                         const prefix = `${batch.batch}-`;
-                                        const next: Record<string, boolean> = {};
-                                        for (const [k, v] of Object.entries(prev)) {
+                                        const next: Record<string, boolean> =
+                                          {};
+                                        for (const [k, v] of Object.entries(
+                                          prev,
+                                        )) {
                                           if (!k.startsWith(prefix)) {
                                             next[k] = v;
                                             continue;
                                           }
-                                          const idx = Number(k.slice(prefix.length));
+                                          const idx = Number(
+                                            k.slice(prefix.length),
+                                          );
                                           if (idx < index) next[k] = v;
                                           else if (idx > index)
                                             next[`${prefix}${idx - 1}`] = v;

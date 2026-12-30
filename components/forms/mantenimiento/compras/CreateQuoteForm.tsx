@@ -391,7 +391,7 @@ export function CreateQuoteForm({
         quoted_is_pma: Boolean(
           saved?.quoted_part_number
             ? saved.quoted_is_pma
-            : (saved?.quoted_is_pma || article.is_pma || false),
+            : saved?.quoted_is_pma || article.is_pma || false,
         ),
         is_pma: Boolean(article.is_pma ?? false),
         oem_part_number: article.oem_part_number ?? "",
@@ -845,7 +845,10 @@ export function CreateQuoteForm({
               )
                 ? (a.pma_part_number ?? [])
                 : null,
-              quoted_part_number: !a.not_quoted && a.quoted_part_number ? a.quoted_part_number : null,
+              quoted_part_number:
+                !a.not_quoted && a.quoted_part_number
+                  ? a.quoted_part_number
+                  : null,
               quoted_is_pma: !a.not_quoted ? !!a.quoted_is_pma : false,
             };
           })

@@ -496,7 +496,9 @@ const buildBaseCols = (
     cell: ({ row }) => (
       <div className="flex flex-col items-center justify-center gap-1">
         <div className="flex items-center justify-center gap-1.5">
-          <span className="font-bold text-base">{row.original.part_number}</span>
+          <span className="font-bold text-base">
+            {row.original.part_number}
+          </span>
           {!row.original.__isGroup && row.original.is_pma && (
             <Badge
               variant="outline"

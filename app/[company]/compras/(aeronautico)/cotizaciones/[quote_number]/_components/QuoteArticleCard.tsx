@@ -40,9 +40,9 @@ const QuoteArticleCard = ({
     article.quoted_is_pma || proposal?.is_pma || req?.is_pma,
   );
   const oemPartNumber = isPma
-    ? (proposal?.oem_part_number ||
-        req?.oem_part_number ||
-        (article.quoted_part_number ? req?.article_part_number : null))
+    ? proposal?.oem_part_number ||
+      req?.oem_part_number ||
+      (article.quoted_part_number ? req?.article_part_number : null)
     : null;
   const altPartNumber =
     req?.article_alt_part_number ?? proposal?.proposed_alt_part_number;

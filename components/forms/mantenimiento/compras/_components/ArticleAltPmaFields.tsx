@@ -39,7 +39,9 @@ export function ArticleAltPmaFields({
     <div
       className={cn(
         "min-w-0 max-sm:order-4 max-sm:col-span-2 sm:col-start-1 sm:row-start-2",
-        showPma ? "grid grid-cols-1 gap-2 sm:grid-cols-2" : "flex flex-col gap-1",
+        showPma
+          ? "grid grid-cols-1 gap-2 sm:grid-cols-2"
+          : "flex flex-col gap-1",
       )}
     >
       <div className="flex min-w-0 flex-col gap-1">

@@ -85,10 +85,7 @@ export function ExpandablePartNumberBox({
           ))}
         </div>
       ) : (
-        <span
-          ref={textRef}
-          className="min-w-0 flex-1 truncate leading-5"
-        >
+        <span ref={textRef} className="min-w-0 flex-1 truncate leading-5">
           {display || emptyLabel}
         </span>
       )}

@@ -156,8 +156,8 @@ export function AeronauticalFichaSpecsTab({
   const partComp = data.partComponent;
   const hasHardTime = Boolean(
     partComp?.hard_time_hours ||
-      partComp?.hard_time_cycles ||
-      partComp?.hard_time_calendar,
+    partComp?.hard_time_cycles ||
+    partComp?.hard_time_calendar,
   );
 
   const shelfLifeText = (() => {
@@ -213,11 +213,7 @@ export function AeronauticalFichaSpecsTab({
             <FichaCell
               label="Código ATA"
               value={
-                ataCode ? (
-                  <span className="tabular-nums">{ataCode}</span>
-                ) : (
-                  "—"
-                )
+                ataCode ? <span className="tabular-nums">{ataCode}</span> : "—"
               }
               muted={!ataCode}
             />
@@ -405,11 +401,7 @@ export function AeronauticalFichaSpecsTab({
       {/* Bloque 2B: Consumible — Cantidad/unidad base + Fechas del consumible */}
       {isConsumable && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <PanelSection
-            icon={Package}
-            title="Cantidad y unidad base"
-            compact
-          >
+          <PanelSection icon={Package} title="Cantidad y unidad base" compact>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <FichaCell
                 label="Cantidad disponible"
@@ -420,10 +412,7 @@ export function AeronauticalFichaSpecsTab({
                   </span>
                 }
               />
-              <FichaCell
-                label="Unidad base"
-                value={consumableUnit}
-              />
+              <FichaCell label="Unidad base" value={consumableUnit} />
               <FichaCell
                 label="Mercancía peligrosa"
                 className="sm:col-span-2"

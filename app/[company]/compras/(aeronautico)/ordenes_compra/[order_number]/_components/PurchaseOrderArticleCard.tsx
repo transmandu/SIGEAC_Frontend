@@ -125,7 +125,9 @@ const PurchaseOrderArticleCard = ({
           <span className="truncate text-xs font-medium text-foreground">
             {displayPartNumber}
           </span>
-          <CopyPartNumberButton value={displayPartNumber !== "N/A" ? displayPartNumber : undefined} />
+          <CopyPartNumberButton
+            value={displayPartNumber !== "N/A" ? displayPartNumber : undefined}
+          />
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <PurchaseLineTransitUpdates

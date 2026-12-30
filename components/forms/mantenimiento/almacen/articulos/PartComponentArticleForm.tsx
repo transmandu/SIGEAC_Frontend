@@ -96,9 +96,7 @@ const formSchema = z
     oem_part_number: z.string().optional(),
     pma_part_numbers: z
       .array(
-        z
-          .string()
-          .min(2, "Cada número PMA debe tener al menos 2 caracteres."),
+        z.string().min(2, "Cada número PMA debe tener al menos 2 caracteres."),
       )
       .optional(),
     serial: z
@@ -498,7 +496,10 @@ export default function PartComponentArticleForm({
           ...(values.is_pma
             ? [
                 { label: "Aprobación", value: "PMA" },
-                { label: "P/N OEM al que reemplaza", value: values.oem_part_number },
+                {
+                  label: "P/N OEM al que reemplaza",
+                  value: values.oem_part_number,
+                },
               ]
             : [
                 {

@@ -27,8 +27,7 @@ export interface PartNumberTagsInputProps {
 const CHIP_TONE = {
   slate:
     "border-slate-300/80 bg-slate-100 text-slate-700 dark:border-slate-600/80 dark:bg-slate-800 dark:text-slate-200",
-  blue:
-    "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:border-blue-400/35 dark:bg-blue-400/12 dark:text-blue-300",
+  blue: "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:border-blue-400/35 dark:bg-blue-400/12 dark:text-blue-300",
 } as const;
 
 const SPLIT_RE = /[,;\n\t]+/;
@@ -142,9 +141,7 @@ export function PartNumberTagsInput({
           onBlur={() => {
             if (draft.trim()) commitRaw(draft);
           }}
-          placeholder={
-            current.length > 0 ? "Agregar otro..." : placeholder
-          }
+          placeholder={current.length > 0 ? "Agregar otro..." : placeholder}
           className={cn(
             inputClass,
             "pr-8",

@@ -1,6 +1,6 @@
 import axiosInstance from "@/lib/axios";
 import { useQuery } from "@tanstack/react-query";
-import axios from '@/lib/axios';
+import axios from "@/lib/axios";
 
 export interface BatchWithArticles {
   batch: {
@@ -37,8 +37,17 @@ export interface BatchWithArticles {
     certificates: string[] | null;
     document_requirements?: {
       id: number;
-      document_type: { id: number; name: string; regulation: string | null } | null;
-      documents: { id: number; file_path: string | null; file_url: string | null; is_physical: boolean }[];
+      document_type: {
+        id: number;
+        name: string;
+        regulation: string | null;
+      } | null;
+      documents: {
+        id: number;
+        file_path: string | null;
+        file_url: string | null;
+        is_physical: boolean;
+      }[];
     }[];
     article_type: string | null;
 
@@ -80,21 +89,31 @@ const searchBatchesWithArticles = async ({
   company?: string;
   part_number: string;
 }): Promise<BatchWithArticles[]> => {
-  const { data } = await axios.get(`/${company}/${location_id}/search-articles-with-batch`, { params: { part_number } });
+  const { data } = await axios.get(
+    `/${company}/${location_id}/search-articles-with-batch`,
+    { params: { part_number } },
+  );
   return data;
 };
-
-
-
 
 export const useSearchBatchesWithArticles = (
   company?: string,
   location_id?: string,
-  part_number?: string
+  part_number?: string,
 ) => {
   return useQuery<BatchWithArticles[], Error>({
-    queryKey: ["search-batches-with-articles", company, location_id, part_number],
-    queryFn: () => searchBatchesWithArticles({location_id: Number(location_id!), company: company!, part_number: part_number!}),
+    queryKey: [
+      "search-batches-with-articles",
+      company,
+      location_id,
+      part_number,
+    ],
+    queryFn: () =>
+      searchBatchesWithArticles({
+        location_id: Number(location_id!),
+        company: company!,
+        part_number: part_number!,
+      }),
     enabled: !!company && !!location_id && !!part_number,
     staleTime: 5 * 60 * 1000,
   });

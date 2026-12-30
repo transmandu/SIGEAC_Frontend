@@ -122,7 +122,10 @@ const PurchaseOrderArticleCard = ({
           />
           <Field
             label="P/N Alterno"
-            value={toAltPartNumbers(req?.article_alt_part_number).join(" / ") || undefined}
+            value={
+              toAltPartNumbers(req?.article_alt_part_number).join(" / ") ||
+              undefined
+            }
             completed={isCompleted}
           />
           <Field
