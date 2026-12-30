@@ -12,13 +12,14 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Airport } from "@/types";
 import { useAirports } from "@/hooks/general/aeropuertos/useAirports";
 import { cn } from "@/lib/utils";
-
-/** Un código IATA (3 letras) o ICAO (4 letras), sin acentos ni números. */
-export const AIRPORT_CODE_REGEX = /^[A-Za-z]{3,4}$/;
 
 interface AirportComboboxProps {
   value: string | null | undefined;
@@ -31,24 +32,37 @@ const MAX_RESULTS = 50;
 
 type AirportMatch = {
   airport: Airport;
-  /** Código (IATA o ICAO) que coincidió con la búsqueda del usuario; es el que se guarda al seleccionar. */
+  /** Código (IATA, ICAO o nombre de pista) que se guarda al seleccionar. */
   matchedCode: string;
 };
 
-function matchAirport(airport: Airport, term: string): AirportMatch | null {
-  if (!term) return { airport, matchedCode: airport.iata };
+const normalizeSearch = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
-  if (airport.iata.toLowerCase().includes(term)) {
+const getPrimaryCode = (airport: Airport) => airport.iata || airport.icao;
+
+const getAirportKey = (airport: Airport) =>
+  `${airport.icao}-${airport.iata}-${airport.name}`;
+
+function matchAirport(airport: Airport, term: string): AirportMatch | null {
+  const primaryCode = getPrimaryCode(airport);
+  if (!primaryCode) return null;
+  if (!term) return { airport, matchedCode: primaryCode };
+
+  if (airport.iata && normalizeSearch(airport.iata).includes(term)) {
     return { airport, matchedCode: airport.iata };
   }
-  if (airport.icao.toLowerCase().includes(term)) {
+  if (airport.icao && normalizeSearch(airport.icao).includes(term)) {
     return { airport, matchedCode: airport.icao };
   }
   if (
-    airport.city.toLowerCase().includes(term) ||
-    airport.name.toLowerCase().includes(term)
+    normalizeSearch(airport.city).includes(term) ||
+    normalizeSearch(airport.name).includes(term)
   ) {
-    return { airport, matchedCode: airport.iata };
+    return { airport, matchedCode: primaryCode };
   }
   return null;
 }
@@ -66,7 +80,7 @@ export function AirportCombobox({
   const results = useMemo(() => {
     if (!airports) return [];
 
-    const term = search.trim().toLowerCase();
+    const term = normalizeSearch(search.trim());
     const matches: AirportMatch[] = [];
 
     for (const airport of airports) {
@@ -80,15 +94,15 @@ export function AirportCombobox({
       const aIsVE = a.airport.country === "VE" ? 0 : 1;
       const bIsVE = b.airport.country === "VE" ? 0 : 1;
       if (aIsVE !== bIsVE) return aIsVE - bIsVE;
-      return a.airport.iata.localeCompare(b.airport.iata);
+      return getPrimaryCode(a.airport).localeCompare(getPrimaryCode(b.airport));
     });
 
     return matches.slice(0, MAX_RESULTS);
   }, [airports, search]);
 
   const customCode = useMemo(() => {
-    const term = search.trim().toUpperCase();
-    if (!AIRPORT_CODE_REGEX.test(term)) return null;
+    const term = search.trim().replace(/\s+/g, " ").toUpperCase();
+    if (!term) return null;
     if (results.some((r) => r.matchedCode.toUpperCase() === term)) return null;
     return term;
   }, [search, results]);
@@ -112,10 +126,11 @@ export function AirportCombobox({
           type="button"
           variant="outline"
           role="combobox"
+          title={value || undefined}
           disabled={isLoading || isError || disabled}
           className={cn(
             "h-8 w-full justify-between px-2 text-sm font-normal",
-            !value && "text-muted-foreground"
+            !value && "text-muted-foreground",
           )}
         >
           {isLoading && <Loader2 className="size-3.5 shrink-0 animate-spin" />}
@@ -127,41 +142,47 @@ export function AirportCombobox({
       <PopoverContent className="w-[320px] p-0" align="start">
         <Command shouldFilter={false}>
           <CommandInput
-            placeholder="Buscar por código, ciudad o nombre..."
+            placeholder="Buscar por código, ciudad o pista..."
             value={search}
             onValueChange={setSearch}
           />
           <CommandList>
             <CommandEmpty className="p-2 text-center text-xs text-muted-foreground">
-              Ningún aeropuerto del catálogo coincide. Ingrese un código IATA
-              (3 letras) o ICAO (4 letras) para usarlo igualmente.
+              Ningún aeropuerto del catálogo coincide. Puede escribir el código
+              o nombre de la pista manualmente.
             </CommandEmpty>
             <CommandGroup>
-              {results.map(({ airport, matchedCode }) => (
-                <CommandItem
-                  key={airport.iata}
-                  value={airport.iata}
-                  onSelect={() => selectCode(matchedCode)}
-                >
-                  <Check
-                    className={cn(
-                      "mr-2 size-4 shrink-0",
-                      matchedCode === value ? "opacity-100" : "opacity-0"
-                    )}
-                  />
-                  <span className="flex flex-col">
-                    <span className="text-sm font-medium">
-                      {airport.iata !== airport.icao && matchedCode === airport.icao
-                        ? `${airport.icao} (${airport.iata})`
-                        : airport.iata}
-                      {airport.city ? ` — ${airport.city}` : ""}
+              {results.map(({ airport, matchedCode }) => {
+                const key = getAirportKey(airport);
+                return (
+                  <CommandItem
+                    key={key}
+                    value={key}
+                    onSelect={() => selectCode(matchedCode)}
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 size-4 shrink-0",
+                        matchedCode === value ? "opacity-100" : "opacity-0",
+                      )}
+                    />
+                    <span className="flex flex-col">
+                      <span className="text-sm font-medium">
+                        {airport.iata &&
+                        airport.icao &&
+                        airport.iata !== airport.icao &&
+                        matchedCode === airport.icao
+                          ? `${airport.icao} (${airport.iata})`
+                          : matchedCode}
+                        {airport.city ? ` — ${airport.city}` : ""}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {airport.name} ({airport.country})
+                      </span>
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {airport.name} ({airport.country})
-                    </span>
-                  </span>
-                </CommandItem>
-              ))}
+                  </CommandItem>
+                );
+              })}
             </CommandGroup>
 
             {customCode && (
@@ -171,8 +192,8 @@ export function AirportCombobox({
                   onSelect={() => selectCode(customCode)}
                 >
                   <Plus className="mr-2 size-4 shrink-0" />
-                  <span className="text-sm">
-                    Usar código <span className="font-medium">{customCode}</span>
+                  <span className="truncate text-sm">
+                    Usar <span className="font-medium">{customCode}</span>
                   </span>
                 </CommandItem>
               </CommandGroup>

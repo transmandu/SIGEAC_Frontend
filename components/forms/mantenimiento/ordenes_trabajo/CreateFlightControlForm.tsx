@@ -8,10 +8,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  AIRPORT_CODE_REGEX,
-  AirportCombobox,
-} from "@/components/selects/AirportCombobox";
+import { AirportCombobox } from "@/components/selects/AirportCombobox";
 import { useGetMaintenanceAircrafts } from "@/hooks/mantenimiento/planificacion/useGetMaintenanceAircrafts";
 import { zodResolver } from "@/lib/zod-resolver";
 import {
@@ -57,10 +54,9 @@ import { parseCalendarDate, toCalendarPayload, companyNow } from "@/lib/date";
 
 const airportCodeSchema = z
   .string()
-  .optional()
-  .refine((v) => !v || AIRPORT_CODE_REGEX.test(v), {
-    message: "Código IATA (3 letras) o ICAO (4 letras) inválido",
-  });
+  .trim()
+  .max(255, "Máximo 255 caracteres")
+  .optional();
 
 const flightEntrySchema = z.object({
   flight_number: z.string().optional(),
