@@ -68,12 +68,20 @@ export const getColumns = (): AppColumnDef<FlightControl>[] => [
     ),
     cell: ({ row }) => (
       <div className="flex items-center justify-center gap-2">
-        <MapPin className="h-4 w-4 text-muted-foreground" />
-        <Badge variant="outline" className="font-normal">
+        <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <Badge
+          variant="outline"
+          title={row.original.origin || undefined}
+          className="max-w-40 truncate font-normal"
+        >
           {row.original.origin || "N/D"}
         </Badge>
-        <ArrowRight className="h-4 w-4 text-muted-foreground" />
-        <Badge variant="outline" className="font-normal">
+        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <Badge
+          variant="outline"
+          title={row.original.destination || undefined}
+          className="max-w-40 truncate font-normal"
+        >
           {row.original.destination || "N/D"}
         </Badge>
       </div>
