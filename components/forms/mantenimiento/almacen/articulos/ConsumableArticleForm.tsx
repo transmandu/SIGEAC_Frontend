@@ -167,6 +167,7 @@ export default function ConsumableArticleForm({
   submitLabel,
   onStateChange,
   showPreview,
+  targetCategory,
 }: ArticleFormProps) {
   const { selectedCompany } = useCompanyStore();
   const { data: units, isLoading: unitsLoading } = useGetUnits(
@@ -215,7 +216,7 @@ export default function ConsumableArticleForm({
   // así que arrancar vacío y agregar una sola eliminaría el resto.
   const { data: existingConversions } = useGetArticleUnitConversions(
     "consumables",
-    isEditing ? (initialData?.id ?? null) : null,
+    isEditing && !targetCategory ? (initialData?.id ?? null) : null,
     selectedCompany?.slug,
   );
 
@@ -347,6 +348,7 @@ export default function ConsumableArticleForm({
     onEditSuccess,
     onStateChange,
     extraDirty: datesDirty,
+    targetCategory,
   });
 
   const busy = baseBusy || unitsLoading || conditionsLoading;

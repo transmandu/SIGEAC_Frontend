@@ -64,6 +64,8 @@ import {
   type ArticleFormProps,
 } from "./types";
 import { useArticleForm, useReportFormState } from "./useArticleForm";
+import { validateSplitSerials } from "./category-change";
+import { MultiSerialInput } from "./sections/MultiSerialInput";
 
 const formSchema = z
   .object({
@@ -170,6 +172,9 @@ export default function ToolArticleForm({
   submitLabel,
   onStateChange,
   showPreview,
+  targetCategory,
+  requiredSerialCount,
+  categoryChangeBlocked,
 }: ArticleFormProps) {
   // Al crear se precarga hoy: es la fecha correcta en la práctica —una
   // herramienta se registra cuando llega— y deja a la vista lo que se va a
@@ -263,6 +268,7 @@ export default function ToolArticleForm({
     onEditSuccess,
     onStateChange,
     extraDirty: datesDirty,
+    targetCategory,
   });
 
   // Atado al id y no al objeto: `initialData` llega de una query, así que un
@@ -294,11 +300,36 @@ export default function ToolArticleForm({
   const imageFile = useWatch({ control: form.control, name: "image" });
   const source = useWatch({ control: form.control, name: "source" });
 
-  const canSave = canSaveWith(
-    form.formState.isDirty,
-    !!partNumber && !!batchId && !!manufacturerId,
-  );
+  const isSplitting = (requiredSerialCount ?? 1) > 1;
+  const [splitSerials, setSplitSerials] = useState<string[]>(() => {
+    const first = initialData?.serial;
+    return typeof first === "string" && first.trim() ? [first.trim()] : [];
+  });
+
+  const canSave =
+    !categoryChangeBlocked &&
+    canSaveWith(
+      form.formState.isDirty || (isSplitting && splitSerials.length > 0),
+      !!partNumber && !!batchId && !!manufacturerId,
+    );
   useReportFormState(reportState, canSave);
+
+  const handleValidatedSubmit = (values: FormValues) => {
+    if (isSplitting && requiredSerialCount) {
+      const error = validateSplitSerials(splitSerials, requiredSerialCount);
+      if (error) {
+        form.setError("serial", { type: "manual", message: error });
+        return;
+      }
+      form.clearErrors("serial");
+    }
+
+    if (showPreview) {
+      setPreview(values);
+    } else {
+      void save(values);
+    }
+  };
 
   const save = async (values: FormValues) => {
     const {
@@ -320,6 +351,12 @@ export default function ToolArticleForm({
       payload: {
         ...rest,
         ...manualOrderNumber,
+        ...(isSplitting
+          ? {
+              serial: undefined,
+              serials: splitSerials.map((s) => s.trim()).filter(Boolean),
+            }
+          : {}),
         calibration_date: apiDate(values.calibration_date),
         reception_date: receptionApiDate(receptionDate),
       },
@@ -353,7 +390,10 @@ export default function ToolArticleForm({
             value: previewList(values.alternative_part_number),
           },
           { label: "Descripción", value: batchName },
-          { label: "Serial", value: values.serial },
+          {
+            label: isSplitting ? "Seriales" : "Serial",
+            value: isSplitting ? previewList(splitSerials) : values.serial,
+          },
           { label: "Modelo", value: values.model },
           { label: "Fabricante", value: manufacturerName },
           { label: "Ubicación interna", value: values.zone },
@@ -411,7 +451,15 @@ export default function ToolArticleForm({
         ],
       },
     ];
-  }, [batches, documents.length, manufacturers, preview, receptionDate]);
+  }, [
+    batches,
+    documents.length,
+    isSplitting,
+    manufacturers,
+    preview,
+    receptionDate,
+    splitSerials,
+  ]);
 
   return (
     <Form {...form}>
@@ -427,7 +475,7 @@ export default function ToolArticleForm({
         // alta y la edición formales del artículo la usan. Al crear se
         // confirma lo que va a nacer; al editar, cómo queda.
         onSubmit={form.handleSubmit(
-          (values) => (showPreview ? setPreview(values) : save(values)),
+          handleValidatedSubmit,
           invalidFormHandler(FIELD_LABELS),
         )}
       >
@@ -459,17 +507,38 @@ export default function ToolArticleForm({
               render={({ field }) => (
                 <FormItem className="w-full">
                   <FieldLabelRow>
-                    <FormLabel className={labelClass}>Serial</FormLabel>
+                    <FormLabel className={labelClass}>
+                      {isSplitting
+                        ? `Seriales requeridos (${requiredSerialCount})`
+                        : "Serial"}
+                    </FormLabel>
                   </FieldLabelRow>
                   <FormControl>
-                    <Input
-                      placeholder="Ej: S-000123"
-                      {...field}
-                      value={field.value ?? ""}
-                      disabled={busy}
-                      className={fieldClass}
-                    />
+                    {isSplitting ? (
+                      <MultiSerialInput
+                        values={splitSerials}
+                        onChange={(next) => {
+                          setSplitSerials(next);
+                          form.clearErrors("serial");
+                        }}
+                        disabled={busy}
+                      />
+                    ) : (
+                      <Input
+                        placeholder="Ej: S-000123"
+                        {...field}
+                        value={field.value ?? ""}
+                        disabled={busy}
+                        className={fieldClass}
+                      />
+                    )}
                   </FormControl>
+                  {isSplitting && (
+                    <FormDescription className={hintClass}>
+                      Ingrese exactamente {requiredSerialCount} seriales
+                      distintos (uno por cada unidad).
+                    </FormDescription>
+                  )}
                   <FormDescription className={hintClass}>
                     Serial de la herramienta.
                   </FormDescription>

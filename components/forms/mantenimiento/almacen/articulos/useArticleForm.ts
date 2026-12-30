@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -53,6 +53,8 @@ export const useArticleForm = ({
   onStateChange,
   /** Fechas y demás estado local que RHF no ve, para detectar cambios al editar. */
   extraDirty,
+  /** Nueva categoría cuando el usuario cambia el tipo del artículo en edición. */
+  targetCategory,
 }: {
   /** Categoría del lote: COMPONENT, PART, CONSUMABLE, TOOL. */
   category: string;
@@ -63,16 +65,35 @@ export const useArticleForm = ({
   onEditSuccess?: () => void;
   onStateChange?: (state: { busy: boolean; canSave: boolean }) => void;
   extraDirty?: boolean;
+  targetCategory?: string;
 }) => {
   const router = useRouter();
   const { selectedCompany } = useCompanyStore();
   const companySlug = selectedCompany?.slug;
 
   const {
-    data: batches,
+    data: fetchedBatches,
     isPending: batchesLoading,
     refetch: refetchBatches,
   } = useGetBatchesByCategory(category);
+
+  // Al cambiar de categoría en edición, conservamos el renglón actual en la
+  // lista aunque todavía pertenezca a la categoría anterior: el backend
+  // actualizará su categoría (si es exclusivo) o lo reutilizará/duplicará.
+  const batches = useMemo(() => {
+    const currentBatch = initialData?.batch ?? initialData?.batches;
+    if (!targetCategory || !currentBatch) return fetchedBatches;
+    if (!fetchedBatches) return [currentBatch];
+    if (fetchedBatches.some((b) => `${b.id}` === `${currentBatch.id}`)) {
+      return fetchedBatches;
+    }
+    return [currentBatch, ...fetchedBatches];
+  }, [
+    fetchedBatches,
+    initialData?.batch,
+    initialData?.batches,
+    targetCategory,
+  ]);
 
   const { data: manufacturers, isLoading: manufacturersLoading } =
     useGetManufacturers(companySlug);
@@ -145,11 +166,16 @@ export const useArticleForm = ({
       };
 
       if (isEditing && initialData) {
+        let updateResponse;
         try {
-          await updateArticle.mutateAsync({
+          updateResponse = await updateArticle.mutateAsync({
             id: initialData.id,
             company,
-            data: { ...payload, article_type: articleType },
+            data: {
+              ...payload,
+              article_type: articleType,
+              ...(targetCategory ? { target_category: targetCategory } : {}),
+            },
           });
         } catch (error) {
           if (rejectedByField(error)) return;
@@ -166,12 +192,39 @@ export const useArticleForm = ({
           existingRequirements: initialData.document_requirements ?? [],
         });
 
+        const splitIds: number[] = Array.isArray(
+          updateResponse?.data?.split_article_ids,
+        )
+          ? updateResponse.data.split_article_ids.filter(
+              (id: unknown): id is number => typeof id === "number",
+            )
+          : [];
+
         if (kept.length > 0) {
           await uploadArticleDocuments.mutateAsync({
             company,
             articleId: Number(initialData.id),
             documents: kept,
           });
+
+          // Si el consumible se dividió en N unidades y el usuario adjuntó
+          // documentación nueva en el mismo guardado, se replica también a
+          // las unidades recién creadas.
+          const newDocsForClones = kept.filter(
+            (doc) => doc.file || doc.isPhysical || doc.isUnavailable,
+          );
+          if (newDocsForClones.length > 0) {
+            for (const cloneId of splitIds) {
+              await uploadArticleDocuments.mutateAsync({
+                company,
+                articleId: cloneId,
+                documents: newDocsForClones.map(
+                  ({ requirementId: _r, replaceDocumentId: _d, ...rest }) =>
+                    rest,
+                ),
+              });
+            }
+          }
         }
 
         if (onEditSuccess) onEditSuccess();
@@ -222,6 +275,7 @@ export const useArticleForm = ({
       router,
       companySlug,
       syncArticleDocumentRequirements,
+      targetCategory,
       updateArticle,
       uploadArticleDocuments,
     ],
@@ -231,9 +285,13 @@ export const useArticleForm = ({
   const canSaveWith = useCallback(
     (formDirty: boolean, requiredFilled: boolean) =>
       isEditing
-        ? !!selectedCompany && (formDirty || documentsDirty || !!extraDirty)
+        ? !!selectedCompany &&
+          (formDirty ||
+            documentsDirty ||
+            !!extraDirty ||
+            Boolean(targetCategory))
         : !!selectedCompany && requiredFilled,
-    [documentsDirty, extraDirty, isEditing, selectedCompany],
+    [documentsDirty, extraDirty, isEditing, selectedCompany, targetCategory],
   );
 
   const reportState = useCallback(
