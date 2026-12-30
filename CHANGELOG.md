@@ -1,3 +1,7 @@
+## v4.170.1 — 2026-12-30
+
+- refactor: code structure for improved readability and maintainability (#504)
+
 ## v4.170.0 — 2026-12-30
 
 - feat: enhance article form functionality with category change handlin… (#503)
