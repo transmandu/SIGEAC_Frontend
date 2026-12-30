@@ -1,3 +1,7 @@
+## v4.171.0 — 2026-12-30
+
+- feat: add PMA and OEM part number handling in various components (#506)
+
 ## v4.170.1 — 2026-12-30
 
 - refactor: code structure for improved readability and maintainability (#504)
