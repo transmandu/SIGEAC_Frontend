@@ -602,6 +602,7 @@ const RequisitionPage = () => {
                               category={replacedEntry.batchCategory}
                               partNumber={orig.article_part_number}
                               altPartNumber={orig.article_alt_part_number}
+                              pmaPartNumber={orig.article_pma_part_number}
                               quantity={orig.quantity}
                               unitLabel={
                                 isUnitaryCategory(replacedEntry.batchCategory)

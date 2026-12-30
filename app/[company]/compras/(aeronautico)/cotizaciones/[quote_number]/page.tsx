@@ -224,6 +224,7 @@ const QuotePage = () => {
                         category={origReq.batch?.category}
                         partNumber={origReq.article_part_number}
                         altPartNumber={origReq.article_alt_part_number}
+                        pmaPartNumber={origReq.article_pma_part_number}
                         quantity={origReq.quantity}
                         unitLabel={origReq.unit?.label}
                         priority={origReq.priority}

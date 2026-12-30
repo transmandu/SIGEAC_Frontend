@@ -1,3 +1,4 @@
+import { partNumberListsEqual, toAltPartNumbers } from "@/lib/utils";
 import type { Quote, QuoteableRequisition } from "@/types/purchase";
 
 /** Días sin cambios tras los que el backend avisa y, al doble, descarta. */
@@ -56,8 +57,13 @@ type DraftFormLine = {
   vendor_id?: string;
   retailer_id?: string;
   brand_model?: string;
-  alt_part_number?: string;
-  original_alt_part_number?: string;
+  alt_part_number?: string[];
+  original_alt_part_number?: string[];
+  pma_part_number?: string[];
+  original_pma_part_number?: string[];
+  quoted_part_number?: string;
+  quoted_is_pma?: boolean;
+  is_pma?: boolean;
   is_proposal?: boolean;
 };
 
@@ -89,8 +95,16 @@ export function hasQuoteDraftContent(data: {
       !!line.vendor_id ||
       !!line.retailer_id ||
       !!line.brand_model?.trim() ||
-      (!!line.alt_part_number &&
-        line.alt_part_number !== line.original_alt_part_number),
+      !!line.quoted_part_number?.trim() ||
+      Boolean(line.quoted_is_pma) !== Boolean(line.is_pma) ||
+      !partNumberListsEqual(
+        line.alt_part_number,
+        line.original_alt_part_number,
+      ) ||
+      !partNumberListsEqual(
+        line.pma_part_number,
+        line.original_pma_part_number,
+      ),
   );
 }
 
@@ -114,7 +128,12 @@ export function quoteDraftDaysIdle(draft: Quote): number {
 export function requisitionFromDraft(draft: Quote): QuoteableRequisition {
   const byBatch = new Map<
     string,
-    { name: string; category?: string | null; batch_articles: any[] }
+    {
+      id?: number | null;
+      name: string;
+      category?: string | null;
+      batch_articles: any[];
+    }
   >();
 
   for (const line of draft.article_quote_order ?? []) {
@@ -126,6 +145,7 @@ export function requisitionFromDraft(draft: Quote): QuoteableRequisition {
 
     if (!byBatch.has(key)) {
       byBatch.set(key, {
+        id: batch?.id ?? null,
         name: batch?.name ?? "Sin lote",
         category: batch?.category ?? null,
         batch_articles: [],
@@ -135,7 +155,14 @@ export function requisitionFromDraft(draft: Quote): QuoteableRequisition {
     byBatch.get(key)!.batch_articles.push({
       id: article.id,
       article_part_number: article.article_part_number,
-      article_alt_part_number: article.article_alt_part_number ?? undefined,
+      article_alt_part_number: toAltPartNumbers(
+        article.article_alt_part_number,
+      ),
+      article_pma_part_number: toAltPartNumbers(
+        article.article_pma_part_number,
+      ),
+      is_pma: Boolean(article.is_pma),
+      oem_part_number: article.oem_part_number ?? null,
       quantity: article.quantity,
       unit: article.unit ? { id: article.unit.id } : null,
     });

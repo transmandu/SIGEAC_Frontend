@@ -30,6 +30,8 @@ export interface PurchaseOrderArticleQuoteOrder {
   lead_time?: string | null;
   justification?: string | null;
   is_not_quoted?: boolean;
+  quoted_part_number?: string | null;
+  quoted_is_pma?: boolean;
   quantity: string | number;
   unit_price: string | number;
   total: string | number;

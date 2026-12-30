@@ -20,7 +20,7 @@ import {
   isUnitaryCategory,
   UNITARY_UNIT_LABEL,
 } from "@/lib/purchases/requisition-measure";
-import { cn, formatRequestedDate } from "@/lib/utils";
+import { cn, formatRequestedDate, toAltPartNumbers } from "@/lib/utils";
 import type { ArticleLifecycleStage, MyRequisition } from "@/types/purchase";
 
 interface Props {
@@ -271,23 +271,43 @@ export default function RequisitionArticlesPopover({ requisition }: Props) {
                     ? article.aircraft
                     : article.aircraft?.acronym;
 
+                const altList = toAltPartNumbers(
+                  article.article_alt_part_number,
+                );
+                const pmaList = toAltPartNumbers(
+                  article.article_pma_part_number,
+                );
+
                 const isAeronauticalItem = Boolean(
                   batch.name ||
                   article.article_part_number ||
-                  article.article_alt_part_number,
+                  altList.length > 0 ||
+                  pmaList.length > 0,
                 );
 
                 const fields: MetaField[] = [];
                 if (article.article_part_number) {
                   fields.push({
-                    label: "P/N",
+                    label: article.is_pma ? "P/N (PMA)" : "P/N",
                     value: article.article_part_number,
                   });
                 }
-                if (article.article_alt_part_number) {
+                if (article.is_pma && article.oem_part_number) {
+                  fields.push({
+                    label: "OEM",
+                    value: article.oem_part_number,
+                  });
+                }
+                if (altList.length > 0) {
                   fields.push({
                     label: "P/N alterno",
-                    value: article.article_alt_part_number,
+                    value: altList.join(" / "),
+                  });
+                }
+                if (pmaList.length > 0) {
+                  fields.push({
+                    label: "P/N PMA",
+                    value: pmaList.join(" / "),
                   });
                 }
                 if (acronym) {

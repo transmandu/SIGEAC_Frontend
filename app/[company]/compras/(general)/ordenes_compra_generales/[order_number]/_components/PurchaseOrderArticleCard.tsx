@@ -6,6 +6,7 @@ import {
 } from "@/lib/purchases/requisition-measure";
 import { PurchaseLineTransitUpdates } from "@/app/[company]/compras/_components/PurchaseLineTransitUpdates";
 import { Badge } from "@/components/ui/badge";
+import { toAltPartNumbers } from "@/lib/utils";
 import type {
   PurchaseOrderArticle,
   PurchaseOrderStatus,
@@ -121,8 +122,10 @@ const PurchaseOrderArticleCard = ({
           />
           <Field
             label="P/N Alterno"
-            value={req?.article_alt_part_number}
-            mono
+            value={
+              toAltPartNumbers(req?.article_alt_part_number).join(" / ") ||
+              undefined
+            }
             completed={isCompleted}
           />
           <Field

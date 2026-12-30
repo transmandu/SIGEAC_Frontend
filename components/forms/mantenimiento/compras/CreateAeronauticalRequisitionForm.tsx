@@ -23,6 +23,7 @@ import {
   isUnitaryCategory,
 } from "@/lib/purchases/requisition-measure";
 import { useDebounce } from "@/lib/useDebounce";
+import { toAltPartNumbers } from "@/lib/utils";
 import type { RequisitionBatchForm } from "@/types/purchase";
 import { RequisitionHeader } from "./_components/RequisitionHeader";
 import { BatchArticlesSection } from "./_components/BatchArticlesSection";
@@ -64,7 +65,8 @@ const FormSchema = z
               part_number: z
                 .string()
                 .min(1, "El número de parte es obligatorio"),
-              alt_part_number: z.string().optional(),
+              alt_part_number: z.array(z.string()).optional(),
+              pma_part_number: z.array(z.string()).optional(),
               quantity: z.number().min(1, "Debe ingresar una cantidad válida"),
               unit: z.string().optional(),
               aircraft_id: z.string().optional(),
@@ -345,7 +347,15 @@ export function CreateAeronauticalRequisitionForm({ onClose }: FormProps) {
     article: BatchWithArticles["articles"][number],
   ) => {
     const batchId = batch.id.toString();
-    const altPartNumber = article.alternative_part_number?.[0] ?? "";
+    const selectedPartNumber =
+      article.is_pma && article.oem_part_number
+        ? article.oem_part_number
+        : article.part_number;
+    const altPartNumbers = toAltPartNumbers(article.alternative_part_number);
+    const pmaPartNumbers =
+      article.is_pma && article.oem_part_number
+        ? [article.part_number]
+        : toAltPartNumbers(article.pma_part_numbers);
 
     // Pre-selección: los documentos que el inventario ya espera para este
     // artículo se marcan como documentación a solicitar al vendedor.
@@ -367,8 +377,9 @@ export function CreateAeronauticalRequisitionForm({ onClose }: FormProps) {
             batch_category: batch.category,
             batch_articles: [
               {
-                part_number: article.part_number,
-                alt_part_number: altPartNumber,
+                part_number: selectedPartNumber,
+                alt_part_number: altPartNumbers,
+                pma_part_number: pmaPartNumbers,
                 quantity: 1,
                 priority: "MEDIUM",
                 aircraft_id: headerAircraftId,
@@ -396,8 +407,9 @@ export function CreateAeronauticalRequisitionForm({ onClose }: FormProps) {
             batch_articles: [
               ...b.batch_articles,
               {
-                part_number: article.part_number,
-                alt_part_number: altPartNumber,
+                part_number: selectedPartNumber,
+                alt_part_number: altPartNumbers,
+                pma_part_number: pmaPartNumbers,
                 quantity: 1,
                 priority: "MEDIUM",
                 aircraft_id: headerAircraftId,
@@ -412,8 +424,9 @@ export function CreateAeronauticalRequisitionForm({ onClose }: FormProps) {
             i === emptyIndex
               ? {
                   ...a,
-                  part_number: article.part_number,
-                  alt_part_number: altPartNumber,
+                  part_number: selectedPartNumber,
+                  alt_part_number: altPartNumbers,
+                  pma_part_number: pmaPartNumbers,
                   document_type_ids: documentTypeIds,
                 }
               : a,
@@ -427,7 +440,7 @@ export function CreateAeronauticalRequisitionForm({ onClose }: FormProps) {
     batchId: string,
     index: number,
     field: string,
-    value: string | number | number[] | File | undefined,
+    value: string | string[] | number | number[] | File | undefined,
   ) => {
     if (field === "priority") {
       escalateHeaderPriority(value as Priority);

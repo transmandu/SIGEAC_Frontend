@@ -23,6 +23,7 @@ import {
   textareaClass,
 } from "@/components/forms/mantenimiento/almacen/_components/form-theme";
 import { useState } from "react";
+import { toAltPartNumbers } from "@/lib/utils";
 import { fullName } from "@/lib/person-name";
 
 function transformApiData(apiData: any) {
@@ -48,7 +49,8 @@ function transformApiData(apiData: any) {
         batch_articles: batchArticles.map((article: any) => ({
           part_number:
             article.article_part_number ||
-            article.article_alt_part_number ||
+            toAltPartNumbers(article.article_alt_part_number)[0] ||
+            toAltPartNumbers(article.article_pma_part_number)[0] ||
             article.pma ||
             article.description ||
             "",

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { ImageIcon, Plane } from "lucide-react";
 import ArticleJourney from "@/components/misc/ArticleJourney";
-import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
+import { PartNumberSummaryStack } from "@/components/misc/PartNumberSummaryStack";
 import { Badge } from "@/components/ui/badge";
 import {
   isUnitaryCategory,
@@ -167,42 +167,17 @@ export const AeronauticalArticleCard = ({
               {/* IZQUIERDA: Part numbers */}
               <div className="min-w-0 space-y-2.5">
                 {article.article_part_number ? (
-                  <>
-                    <div className="space-y-1">
-                      <span className="text-xs leading-none text-muted-foreground select-none">
-                        Part number
-                      </span>
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="shrink-0 rounded border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary select-none">
-                          P/N
-                        </span>
-                        <div className="w-64 truncate rounded border border-border/40 bg-muted/40 px-2 py-1 text-sm lg:w-72">
-                          {article.article_part_number}
-                        </div>
-                        <CopyPartNumberButton
-                          value={article.article_part_number}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <span className="text-xs leading-none text-muted-foreground select-none">
-                        Part number alterno
-                      </span>
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="shrink-0 rounded border border-slate-500/20 bg-slate-500/10 px-1.5 py-0.5 text-xs font-medium text-slate-600 select-none dark:text-slate-300">
-                          ALT
-                        </span>
-                        <div className="w-64 truncate rounded border border-dashed border-border/40 px-2 py-1 text-xs text-muted-foreground lg:w-72">
-                          {article.article_alt_part_number || "—"}
-                        </div>
-                        <CopyPartNumberButton
-                          value={article.article_alt_part_number}
-                          label="P/N alterno"
-                        />
-                      </div>
-                    </div>
-                  </>
+                  <PartNumberSummaryStack
+                    partNumber={article.article_part_number}
+                    altPartNumber={article.article_alt_part_number}
+                    pmaPartNumber={article.article_pma_part_number}
+                    isPma={Boolean(article.is_pma)}
+                    oemPartNumber={article.oem_part_number}
+                    partNumberLabel="Part number"
+                    altLabel="Part number alterno"
+                    emptyAltLabel="—"
+                    boxClassName="w-64 lg:w-72"
+                  />
                 ) : (
                   <div className="space-y-1">
                     <span className="text-xs leading-none text-muted-foreground select-none">
@@ -311,42 +286,18 @@ export const AeronauticalArticleCard = ({
             <div className="space-y-4 xl:hidden">
               <div className="space-y-3">
                 {article.article_part_number ? (
-                  <>
-                    <div className="space-y-1">
-                      <span className="text-xs leading-none text-muted-foreground select-none">
-                        Part number
-                      </span>
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="shrink-0 rounded border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary select-none">
-                          P/N
-                        </span>
-                        <div className="flex-1 truncate rounded border border-border/40 bg-muted/40 px-2 py-1 text-sm">
-                          {article.article_part_number}
-                        </div>
-                        <CopyPartNumberButton
-                          value={article.article_part_number}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <span className="text-xs leading-none text-muted-foreground select-none">
-                        Part number alterno
-                      </span>
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="shrink-0 rounded border border-slate-500/20 bg-slate-500/10 px-1.5 py-0.5 text-xs font-medium text-slate-600 select-none dark:text-slate-300">
-                          ALT
-                        </span>
-                        <div className="flex-1 truncate rounded border border-dashed border-border/40 px-2 py-1 text-xs text-muted-foreground">
-                          {article.article_alt_part_number || "—"}
-                        </div>
-                        <CopyPartNumberButton
-                          value={article.article_alt_part_number}
-                          label="P/N alterno"
-                        />
-                      </div>
-                    </div>
-                  </>
+                  <PartNumberSummaryStack
+                    partNumber={article.article_part_number}
+                    altPartNumber={article.article_alt_part_number}
+                    pmaPartNumber={article.article_pma_part_number}
+                    isPma={Boolean(article.is_pma)}
+                    oemPartNumber={article.oem_part_number}
+                    partNumberLabel="Part number"
+                    altLabel="Part number alterno"
+                    emptyAltLabel="—"
+                    boxClassName="flex-1"
+                    className="space-y-3"
+                  />
                 ) : (
                   <div className="space-y-1">
                     <span className="text-xs leading-none text-muted-foreground select-none">

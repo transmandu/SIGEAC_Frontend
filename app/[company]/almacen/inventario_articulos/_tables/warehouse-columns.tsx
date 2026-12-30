@@ -52,6 +52,9 @@ export interface IArticleSimple {
   id: number;
   part_number: string;
   alternative_part_number?: string[];
+  is_pma?: boolean;
+  oem_part_number?: string | null;
+  pma_part_numbers?: string[];
   unit?: Unit;
   quantity: number;
   stock?: number;
@@ -173,6 +176,9 @@ export const flattenArticles = (
     id: article.id,
     part_number: article.part_number,
     alternative_part_number: article.alternative_part_number,
+    is_pma: Boolean(article.is_pma),
+    oem_part_number: article.oem_part_number ?? null,
+    pma_part_numbers: article.pma_part_numbers ?? [],
     serial: article.serial ?? undefined,
     lot_number: article.lot_number ?? undefined,
     zone: article.zone ?? "",
@@ -471,7 +477,12 @@ const buildBaseCols = (
       if (!raw) return true;
 
       const matches = (article: IArticleSimple) =>
-        [article.part_number, ...(article.alternative_part_number ?? [])]
+        [
+          article.part_number,
+          ...(article.alternative_part_number ?? []),
+          article.oem_part_number,
+          ...(article.pma_part_numbers ?? []),
+        ]
           .filter(Boolean)
           .some((pn) => String(pn).toLowerCase().includes(raw));
 
@@ -484,7 +495,26 @@ const buildBaseCols = (
     ),
     cell: ({ row }) => (
       <div className="flex flex-col items-center justify-center gap-1">
-        <span className="font-bold text-base">{row.original.part_number}</span>
+        <div className="flex items-center justify-center gap-1.5">
+          <span className="font-bold text-base">
+            {row.original.part_number}
+          </span>
+          {!row.original.__isGroup && row.original.is_pma && (
+            <Badge
+              variant="outline"
+              className="h-4 border-blue-500/30 bg-blue-500/10 px-1.5 text-[10px] font-semibold text-blue-700 dark:text-blue-300"
+            >
+              PMA
+            </Badge>
+          )}
+        </div>
+        {!row.original.__isGroup &&
+          row.original.is_pma &&
+          row.original.oem_part_number && (
+            <span className="text-[11px] text-muted-foreground">
+              OEM: {row.original.oem_part_number}
+            </span>
+          )}
         <InventoryTagPills
           tags={row.original.tags}
           inheritedTags={row.original.part_number_tags}

@@ -156,8 +156,8 @@ export function AeronauticalFichaSpecsTab({
   const partComp = data.partComponent;
   const hasHardTime = Boolean(
     partComp?.hard_time_hours ||
-      partComp?.hard_time_cycles ||
-      partComp?.hard_time_calendar,
+    partComp?.hard_time_cycles ||
+    partComp?.hard_time_calendar,
   );
 
   const shelfLifeText = (() => {
@@ -213,11 +213,7 @@ export function AeronauticalFichaSpecsTab({
             <FichaCell
               label="Código ATA"
               value={
-                ataCode ? (
-                  <span className="tabular-nums">{ataCode}</span>
-                ) : (
-                  "—"
-                )
+                ataCode ? <span className="tabular-nums">{ataCode}</span> : "—"
               }
               muted={!ataCode}
             />
@@ -281,6 +277,42 @@ export function AeronauticalFichaSpecsTab({
                   {altPartNumbers.map((alt) => (
                     <TagBadge key={alt} tone="slate" className="tabular-nums">
                       {alt}
+                    </TagBadge>
+                  ))}
+                </div>
+              }
+            />
+          )}
+
+          {data.is_pma && (
+            <FichaCell
+              label="Aprobación PMA"
+              className="sm:col-span-2 lg:col-span-3"
+              value={
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <TagBadge tone="blue">PMA</TagBadge>
+                  {data.oem_part_number && (
+                    <span className="text-xs text-muted-foreground">
+                      Reemplaza a OEM:{" "}
+                      <span className="font-medium text-foreground">
+                        {data.oem_part_number}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              }
+            />
+          )}
+
+          {!data.is_pma && (data.pma_part_numbers?.length ?? 0) > 0 && (
+            <FichaCell
+              label="Nros. de parte PMA equivalentes"
+              className="sm:col-span-2 lg:col-span-3"
+              value={
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {data.pma_part_numbers!.map((pma) => (
+                    <TagBadge key={pma} tone="blue" className="tabular-nums">
+                      {pma}
                     </TagBadge>
                   ))}
                 </div>
@@ -369,11 +401,7 @@ export function AeronauticalFichaSpecsTab({
       {/* Bloque 2B: Consumible — Cantidad/unidad base + Fechas del consumible */}
       {isConsumable && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <PanelSection
-            icon={Package}
-            title="Cantidad y unidad base"
-            compact
-          >
+          <PanelSection icon={Package} title="Cantidad y unidad base" compact>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <FichaCell
                 label="Cantidad disponible"
@@ -384,10 +412,7 @@ export function AeronauticalFichaSpecsTab({
                   </span>
                 }
               />
-              <FichaCell
-                label="Unidad base"
-                value={consumableUnit}
-              />
+              <FichaCell label="Unidad base" value={consumableUnit} />
               <FichaCell
                 label="Mercancía peligrosa"
                 className="sm:col-span-2"

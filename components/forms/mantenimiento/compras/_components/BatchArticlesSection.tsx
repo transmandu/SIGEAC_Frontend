@@ -13,6 +13,7 @@ import {
   PackagePlus,
   Package,
   Plus,
+  X,
 } from "lucide-react";
 import { useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
@@ -40,8 +41,10 @@ import type { RequisitionBatchForm } from "@/types/purchase";
 import type { BatchWithArticles } from "@/hooks/mantenimiento/almacen/renglones/useSearchBatchesWithArticles";
 import { CreateBatchForm } from "@/components/forms/mantenimiento/almacen/CreateBatchForm";
 import { ArticleDocumentTypesAttachment } from "./ArticleDocumentTypesAttachment";
+import { ArticleAltPmaFields } from "./ArticleAltPmaFields";
 import { ArticleImageAttachment } from "./ArticleImageAttachment";
 import { RequiredIndicator } from "@/components/misc/RequiredIndicator";
+import { TagBadge } from "@/components/misc/TagBadge";
 import { SearchableSelect } from "@/components/misc/SearchableSelect";
 import { useCanManageCatalog } from "@/hooks/helpers/useCanManageCatalog";
 import {
@@ -83,7 +86,7 @@ interface BatchArticlesSectionProps {
     batchId: string,
     index: number,
     field: string,
-    value: string | number | number[] | File | undefined,
+    value: string | string[] | number | number[] | File | undefined,
   ) => void;
   addBatchArticle: (batchId: string) => void;
   removeBatchArticle: (batchId: string, articleIndex: number) => void;
@@ -135,6 +138,7 @@ export function BatchArticlesSection({
   const [isCreateBatchOpen, setIsCreateBatchOpen] = useState(false);
   const [partNumberOpen, setPartNumberOpen] = useState(false);
   const [openAircraftKey, setOpenAircraftKey] = useState<string | null>(null);
+  const [openPmaKeys, setOpenPmaKeys] = useState<Record<string, boolean>>({});
   // Crear renglones es de almacén: sin ese rol no se ofrece, aunque el formulario lo habilite.
   const canCreateBatch = useCanManageCatalog("batches") && enableCreateBatch;
   const isLg = size === "lg";
@@ -328,9 +332,23 @@ export function BatchArticlesSection({
                                     }}
                                   >
                                     <div className="flex flex-col">
-                                      <span>{article.part_number}</span>
+                                      <span className="flex items-center gap-1.5">
+                                        <span>{article.part_number}</span>
+                                        {article.is_pma && (
+                                          <TagBadge
+                                            tone="blue"
+                                            className="h-4 px-1 text-[10px]"
+                                          >
+                                            PMA
+                                          </TagBadge>
+                                        )}
+                                      </span>
                                       <span className="text-xs text-muted-foreground">
                                         {result.batch.name}
+                                        {article.is_pma &&
+                                        article.oem_part_number
+                                          ? ` · OEM: ${article.oem_part_number}`
+                                          : ""}
                                         {/* alternative_part_number puede llegar como string suelto en
                                           registros antiguos de la BD (ver backfill de datos); el tipo
                                           declara string[] pero no está garantizado en runtime. */}
@@ -340,6 +358,13 @@ export function BatchArticlesSection({
                                         article.alternative_part_number.length >
                                           0
                                           ? ` · Alt: ${article.alternative_part_number.join(", ")}`
+                                          : ""}
+                                        {!article.is_pma &&
+                                        Array.isArray(
+                                          article.pma_part_numbers,
+                                        ) &&
+                                        article.pma_part_numbers.length > 0
+                                          ? ` · PMA: ${article.pma_part_numbers.join(", ")}`
                                           : ""}
                                       </span>
                                     </div>
@@ -429,7 +454,7 @@ export function BatchArticlesSection({
                                   Cant. + Aeronave / Prioridad bajo Cant. */}
                             <div
                               className={cn(
-                                "grid min-w-0 flex-1 grid-cols-2 gap-2 sm:items-end",
+                                "grid min-w-0 flex-1 grid-cols-2 gap-2 sm:items-start",
                                 isLg
                                   ? "sm:grid-cols-[minmax(0,1fr)_10rem_9rem]"
                                   : "sm:grid-cols-[minmax(0,1fr)_7rem_9rem]",
@@ -544,40 +569,49 @@ export function BatchArticlesSection({
                                 </div>
                               )}
 
-                              <div className="flex min-w-0 flex-col gap-1 max-sm:order-4 max-sm:col-span-2 sm:col-start-1 sm:row-start-2">
-                                <label
-                                  className={cn(
-                                    "flex items-center gap-1 font-medium select-none",
-                                    labelTextClass,
-                                  )}
-                                >
-                                  P/N alterno
-                                </label>
-                                <Input
-                                  placeholder="Ej: ABC-123-X Opcional..."
-                                  className={rowFieldClass}
-                                  value={article.alt_part_number || ""}
-                                  onChange={(e) =>
+                              <ArticleAltPmaFields
+                                altPartNumbers={article.alt_part_number ?? []}
+                                pmaPartNumbers={article.pma_part_number ?? []}
+                                showPma={
+                                  openPmaKeys[`${batch.batch}-${index}`] ??
+                                  (article.pma_part_number?.length ?? 0) > 0
+                                }
+                                labelClassName={labelTextClass}
+                                onTogglePma={(checked) => {
+                                  const rowKey = `${batch.batch}-${index}`;
+                                  setOpenPmaKeys((prev) => ({
+                                    ...prev,
+                                    [rowKey]: checked,
+                                  }));
+                                  if (
+                                    !checked &&
+                                    (article.pma_part_number?.length ?? 0) > 0
+                                  ) {
                                     handleBatchArticleChange(
                                       batch.batch,
                                       index,
-                                      "alt_part_number",
-                                      e.target.value,
-                                    )
+                                      "pma_part_number",
+                                      [],
+                                    );
                                   }
-                                  onBlur={(e) => {
-                                    const upper = e.target.value.toUpperCase();
-                                    if (upper !== e.target.value) {
-                                      handleBatchArticleChange(
-                                        batch.batch,
-                                        index,
-                                        "alt_part_number",
-                                        upper,
-                                      );
-                                    }
-                                  }}
-                                />
-                              </div>
+                                }}
+                                onChangeAlt={(next) =>
+                                  handleBatchArticleChange(
+                                    batch.batch,
+                                    index,
+                                    "alt_part_number",
+                                    next,
+                                  )
+                                }
+                                onChangePma={(next) =>
+                                  handleBatchArticleChange(
+                                    batch.batch,
+                                    index,
+                                    "pma_part_number",
+                                    next,
+                                  )
+                                }
+                              />
 
                               <div
                                 className={cn(
@@ -772,9 +806,29 @@ export function BatchArticlesSection({
                                     variant="ghost"
                                     type="button"
                                     size="icon"
-                                    onClick={() =>
-                                      removeBatchArticle(batch.batch, index)
-                                    }
+                                    onClick={() => {
+                                      setOpenPmaKeys((prev) => {
+                                        const prefix = `${batch.batch}-`;
+                                        const next: Record<string, boolean> =
+                                          {};
+                                        for (const [k, v] of Object.entries(
+                                          prev,
+                                        )) {
+                                          if (!k.startsWith(prefix)) {
+                                            next[k] = v;
+                                            continue;
+                                          }
+                                          const idx = Number(
+                                            k.slice(prefix.length),
+                                          );
+                                          if (idx < index) next[k] = v;
+                                          else if (idx > index)
+                                            next[`${prefix}${idx - 1}`] = v;
+                                        }
+                                        return next;
+                                      });
+                                      removeBatchArticle(batch.batch, index);
+                                    }}
                                     className="h-7 w-7 shrink-0 hover:text-destructive max-sm:size-9"
                                   >
                                     <MinusCircle className="size-3.5" />

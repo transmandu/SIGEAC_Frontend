@@ -109,6 +109,9 @@ export interface AeronauticalArticleFicha {
   id: number;
   part_number: string;
   alternative_part_number?: string[];
+  is_pma?: boolean;
+  oem_part_number?: string | null;
+  pma_part_numbers?: string[];
   serial: string | null;
   description: string | null;
   brand?: string | null;

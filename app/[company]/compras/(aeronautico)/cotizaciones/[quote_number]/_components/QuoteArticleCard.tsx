@@ -5,10 +5,10 @@ import {
   UNITARY_UNIT_LABEL,
 } from "@/lib/purchases/requisition-measure";
 import { Badge } from "@/components/ui/badge";
+import { PartNumberSummaryStack } from "@/components/misc/PartNumberSummaryStack";
 import { cn } from "@/lib/utils";
 import type { ArticleQuoteOrder } from "@/types/purchase/quote";
 import QuoteComparisonToggle from "@/components/misc/QuoteComparisonToggle";
-import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
 
 interface QuoteArticleCardProps {
   article: ArticleQuoteOrder;
@@ -33,9 +33,21 @@ const QuoteArticleCard = ({
     req?.batch?.name ?? proposal?.proposed_batch?.name ?? "Sin lote";
   const batchCategory =
     req?.batch?.category ?? proposal?.proposed_batch?.category;
-  const partNumber = req?.article_part_number ?? proposal?.proposed_part_number;
+  const basePartNumber =
+    req?.article_part_number ?? proposal?.proposed_part_number;
+  const partNumber = article.quoted_part_number || basePartNumber;
+  const isPma = Boolean(
+    article.quoted_is_pma || proposal?.is_pma || req?.is_pma,
+  );
+  const oemPartNumber = isPma
+    ? proposal?.oem_part_number ||
+      req?.oem_part_number ||
+      (article.quoted_part_number ? req?.article_part_number : null)
+    : null;
   const altPartNumber =
     req?.article_alt_part_number ?? proposal?.proposed_alt_part_number;
+  const pmaPartNumber =
+    req?.article_pma_part_number ?? proposal?.proposed_pma_part_number;
 
   const isProposalOrAdded = Boolean(proposal || req?.added_by_purchasing);
   const isSubstitute = Boolean(
@@ -108,42 +120,17 @@ const QuoteArticleCard = ({
       <div className="px-3 py-3">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-5">
           {/* IZQUIERDA */}
-          <div className="min-w-0 space-y-2.5">
-            {/* PART NUMBER */}
-            <div className="space-y-1">
-              <span className="text-xs leading-none text-muted-foreground select-none">
-                Part Number
-              </span>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="shrink-0 text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-medium select-none">
-                  P/N
-                </span>
-                <div className="w-full max-w-75 text-sm font-mono bg-muted/40 border border-border/40 rounded px-2 py-1 truncate">
-                  {partNumber || "N/A"}
-                </div>
-                <CopyPartNumberButton value={partNumber} />
-              </div>
-            </div>
-
-            {/* ALT PART */}
-            <div className="space-y-1">
-              <span className="text-xs leading-none text-muted-foreground select-none">
-                Alternative Part Number
-              </span>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="shrink-0 rounded border border-slate-500/20 bg-slate-500/10 px-1.5 py-0.5 text-xs font-medium text-slate-600 select-none dark:text-slate-300">
-                  ALT
-                </span>
-                <div className="w-full max-w-75 text-xs font-mono border border-dashed border-border/40 rounded px-2 py-1 truncate text-muted-foreground">
-                  {altPartNumber || "N/A"}
-                </div>
-                <CopyPartNumberButton
-                  value={altPartNumber}
-                  label="P/N alterno"
-                />
-              </div>
-            </div>
-          </div>
+          <PartNumberSummaryStack
+            partNumber={partNumber}
+            altPartNumber={altPartNumber}
+            pmaPartNumber={pmaPartNumber}
+            isPma={isPma}
+            oemPartNumber={oemPartNumber}
+            partNumberLabel="Part Number"
+            altLabel="Alternative Part Number"
+            emptyAltLabel="N/A"
+            boxClassName="w-full max-w-75"
+          />
 
           {/* DERECHA */}
           <div className="flex flex-col gap-4 lg:shrink-0 lg:flex-row lg:items-center lg:gap-6">

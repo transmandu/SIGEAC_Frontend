@@ -16,6 +16,9 @@ interface ArticleData {
   part_number: string;
   lot_number?: string;
   alternative_part_number?: string[];
+  is_pma?: boolean;
+  oem_part_number?: string | null;
+  pma_part_numbers?: string[];
   description?: string;
   batch_name?: string;
   zone?: string;
@@ -225,6 +228,14 @@ const appendArticleFormData = (
     }
 
     if (Array.isArray(value)) {
+      if (value.length === 0) {
+        // Permite limpiar arreglos de P/N en edición: sin este marcador
+        // FormData omitiría la clave y el backend conservaría el valor previo.
+        if (key === "alternative_part_number" || key === "pma_part_numbers") {
+          formData.append(key, "[]");
+        }
+        return;
+      }
       if (value.some((item) => typeof item === "object" && item !== null)) {
         formData.append(key, JSON.stringify(value));
       } else {

@@ -27,8 +27,25 @@ const baseCols: AppColumnDef<IArticleSimple>[] = [
       <DataTableColumnHeader column={column} title="Part Number" />
     ),
     cell: ({ row }) => (
-      <div className="font-bold text-center text-base">
-        {row.original.part_number}
+      <div className="flex flex-col items-center justify-center gap-0.5 text-center">
+        <div className="flex items-center justify-center gap-1.5">
+          <span className="font-bold text-base">
+            {row.original.part_number}
+          </span>
+          {row.original.is_pma && (
+            <Badge
+              variant="outline"
+              className="h-4 border-blue-500/30 bg-blue-500/10 px-1.5 text-[10px] font-semibold text-blue-700 dark:text-blue-300"
+            >
+              PMA
+            </Badge>
+          )}
+        </div>
+        {row.original.is_pma && row.original.oem_part_number && (
+          <span className="text-[11px] text-muted-foreground">
+            OEM: {row.original.oem_part_number}
+          </span>
+        )}
       </div>
     ),
   },

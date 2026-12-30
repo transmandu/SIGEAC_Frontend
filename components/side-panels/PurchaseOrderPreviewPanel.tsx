@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
 import PurchaseOrderDropdownActions from "@/components/dropdowns/mantenimiento/compras/PurchaseOrderDropdownActions";
-import { cn } from "@/lib/utils";
+import { cn, toAltPartNumbers } from "@/lib/utils";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { isAeronauticalPurchaseOrder } from "@/lib/purchases/purchase-order-scope";
 import type {
@@ -213,14 +213,25 @@ const BatchArticleRow = ({
           )}
 
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="shrink-0 text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-medium select-none">
-              P/N
+            <span
+              className={cn(
+                "shrink-0 text-xs px-1.5 py-0.5 rounded border font-medium select-none",
+                quoteArticle?.quoted_is_pma || req?.is_pma
+                  ? "bg-blue-500/12 text-blue-700 border-blue-500/30 dark:bg-blue-400/15 dark:text-blue-300 dark:border-blue-400/30"
+                  : "bg-primary/10 text-primary border-primary/20",
+              )}
+            >
+              {quoteArticle?.quoted_is_pma || req?.is_pma ? "PMA" : "P/N"}
             </span>
             <span className="text-[13px] font-medium text-foreground/90 wrap-break-word">
-              {req?.article_part_number ?? "N/A"}
+              {quoteArticle?.quoted_part_number ||
+                req?.article_part_number ||
+                "N/A"}
             </span>
             <CopyPartNumberButton
-              value={req?.article_part_number}
+              value={
+                quoteArticle?.quoted_part_number || req?.article_part_number
+              }
               className="pointer-events-auto"
             />
           </div>
@@ -272,13 +283,58 @@ const BatchArticleRow = ({
             <span className="inline-flex items-center gap-1 text-muted-foreground">
               P/N Alterno:{" "}
               <span className="text-foreground/80">
-                {emptyLabel(req?.article_alt_part_number)}
+                {emptyLabel(
+                  toAltPartNumbers(req?.article_alt_part_number).join(" / ") ||
+                    null,
+                )}
               </span>
               <CopyPartNumberButton
-                value={req?.article_alt_part_number}
+                value={
+                  toAltPartNumbers(req?.article_alt_part_number).join(" / ") ||
+                  null
+                }
                 label="P/N alterno"
               />
             </span>
+            {(quoteArticle?.quoted_is_pma || req?.is_pma) &&
+              (req?.oem_part_number ||
+                (quoteArticle?.quoted_part_number &&
+                  quoteArticle.quoted_part_number !==
+                    req?.article_part_number &&
+                  req?.article_part_number)) && (
+                <span className="inline-flex items-center gap-1 text-muted-foreground">
+                  OEM:{" "}
+                  <span className="text-foreground/80">
+                    {req?.oem_part_number || req?.article_part_number}
+                  </span>
+                </span>
+              )}
+            {!(quoteArticle?.quoted_is_pma || req?.is_pma) &&
+              quoteArticle?.quoted_part_number &&
+              req?.article_part_number &&
+              quoteArticle.quoted_part_number !== req.article_part_number && (
+                <span className="inline-flex items-center gap-1 text-muted-foreground">
+                  Solicitado:{" "}
+                  <span className="text-foreground/80">
+                    {req.article_part_number}
+                  </span>
+                </span>
+              )}
+            {!(quoteArticle?.quoted_is_pma || req?.is_pma) &&
+              toAltPartNumbers(req?.article_pma_part_number).length > 0 && (
+                <span className="inline-flex items-center gap-1 text-muted-foreground">
+                  P/N PMA:{" "}
+                  <span className="text-blue-700 dark:text-blue-300">
+                    {toAltPartNumbers(req?.article_pma_part_number).join(" / ")}
+                  </span>
+                  <CopyPartNumberButton
+                    value={toAltPartNumbers(req?.article_pma_part_number).join(
+                      " / ",
+                    )}
+                    label="P/N PMA"
+                  />
+                </span>
+              )}
             <span className="text-muted-foreground">
               Proveedor:{" "}
               <span className="text-foreground/80">

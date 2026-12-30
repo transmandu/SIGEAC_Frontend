@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
 import QuoteDropdownActions from "@/components/dropdowns/mantenimiento/compras/QuoteDropdownActions";
-import { cn } from "@/lib/utils";
+import { cn, toAltPartNumbers } from "@/lib/utils";
 import { useCompanyStore } from "@/stores/CompanyStore";
 import { useCompanyTimezone } from "@/hooks/general/useCompanyTimezone";
 import { formatInstant } from "@/lib/date";
@@ -162,30 +162,81 @@ const BatchArticleRow = ({ article }: { article: ArticleQuoteOrder }) => {
           )}
 
           {/* Protagonista 2: P/N — línea propia */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="shrink-0 text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-medium select-none">
-              P/N
-            </span>
-            <span className="text-[13px] font-medium text-foreground/90 wrap-break-word">
-              {req?.article_part_number ?? "N/A"}
-            </span>
-            <CopyPartNumberButton value={req?.article_part_number} />
-          </div>
+          {(() => {
+            const quotedPn =
+              article.quoted_part_number ||
+              req?.article_part_number ||
+              article.proposal?.proposed_part_number;
+            const isPma = Boolean(
+              article.quoted_is_pma || article.proposal?.is_pma || req?.is_pma,
+            );
+            const oemPn = isPma
+              ? article.proposal?.oem_part_number ||
+                req?.oem_part_number ||
+                (article.quoted_part_number ? req?.article_part_number : null)
+              : null;
+            const altDisplay = toAltPartNumbers(
+              req?.article_alt_part_number ??
+                article.proposal?.proposed_alt_part_number,
+            ).join(" / ");
+            const pmaDisplay = toAltPartNumbers(
+              req?.article_pma_part_number ??
+                article.proposal?.proposed_pma_part_number,
+            ).join(" / ");
 
-          {req?.article_alt_part_number && (
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="shrink-0 text-xs px-1.5 py-0.5 rounded bg-slate-500/10 text-slate-600 border border-slate-500/20 font-medium select-none">
-                ALT
-              </span>
-              <span className="text-xs text-muted-foreground wrap-break-word">
-                {req.article_alt_part_number}
-              </span>
-              <CopyPartNumberButton
-                value={req.article_alt_part_number}
-                label="P/N alterno"
-              />
-            </div>
-          )}
+            return (
+              <>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="shrink-0 text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-medium select-none">
+                    P/N
+                  </span>
+                  <span className="text-[13px] font-medium text-foreground/90 wrap-break-word">
+                    {quotedPn ?? "N/A"}
+                  </span>
+                  {isPma && (
+                    <span className="shrink-0 rounded border border-blue-500/25 bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 select-none dark:text-blue-300">
+                      PMA
+                    </span>
+                  )}
+                  <CopyPartNumberButton value={quotedPn} />
+                </div>
+
+                {isPma && oemPn && (
+                  <div className="flex items-center gap-1.5 flex-wrap text-xs text-muted-foreground">
+                    <span>OEM:</span>
+                    <span className="text-foreground/80">{oemPn}</span>
+                  </div>
+                )}
+
+                {altDisplay && (
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="shrink-0 text-xs px-1.5 py-0.5 rounded bg-slate-500/10 text-slate-600 dark:text-slate-300 border border-slate-500/20 font-medium select-none">
+                      ALT
+                    </span>
+                    <span className="text-xs text-muted-foreground wrap-break-word">
+                      {altDisplay}
+                    </span>
+                    <CopyPartNumberButton
+                      value={altDisplay}
+                      label="P/N alterno"
+                    />
+                  </div>
+                )}
+
+                {!isPma && pmaDisplay && (
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="shrink-0 text-xs px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-700 border border-blue-500/25 font-medium select-none dark:text-blue-300">
+                      PMA
+                    </span>
+                    <span className="text-xs text-blue-700 dark:text-blue-300 wrap-break-word">
+                      {pmaDisplay}
+                    </span>
+                    <CopyPartNumberButton value={pmaDisplay} label="P/N PMA" />
+                  </div>
+                )}
+              </>
+            );
+          })()}
 
           <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
             <span>
