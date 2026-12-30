@@ -1,3 +1,7 @@
+## v4.170.0 — 2026-12-30
+
+- feat: enhance article form functionality with category change handlin… (#503)
+
 ## v4.169.0 — 2026-12-29
 
 - feat: update engineering approval options to include 'WAITING_TO_LOCATE' (#502)
