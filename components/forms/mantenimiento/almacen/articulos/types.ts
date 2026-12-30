@@ -128,6 +128,14 @@ export interface EditingArticle extends Article {
   origin?: string | null;
   destination?: string | null;
   justification?: string | null;
+  /** Elegibilidad para cambiar el tipo/categoría del artículo en edición. */
+  category_change?: {
+    allowed: boolean;
+    can_manage: boolean;
+    blocked_reason: string | null;
+    split_blocked_reason?: string | null;
+    batch_other_articles_count: number;
+  } | null;
 }
 
 /**
@@ -167,6 +175,19 @@ export interface ArticleFormProps {
    * paso extra solo estorba.
    */
   showPreview?: boolean;
+  /**
+   * Nueva categoría destino cuando el usuario cambia el tipo de artículo en
+   * edición. Viaja como `target_category` en el update y habilita el guardado
+   * incluso si no se tocaron otros campos.
+   */
+  targetCategory?: string;
+  /**
+   * Cuando un consumible con cantidad entera N >= 2 cambia a un tipo unitario,
+   * exige capturar exactamente N seriales distintos para dividirlo en N unidades.
+   */
+  requiredSerialCount?: number;
+  /** Bloquea el guardado cuando la conversión elegida no es válida (p. ej. cantidad fraccionaria). */
+  categoryChangeBlocked?: boolean;
 }
 
 /**

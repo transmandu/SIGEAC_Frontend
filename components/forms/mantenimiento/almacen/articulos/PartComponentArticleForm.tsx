@@ -72,6 +72,7 @@ import {
   type ArticleFormProps,
 } from "./types";
 import { useArticleForm, useReportFormState } from "./useArticleForm";
+import { validateSplitSerials } from "./category-change";
 
 const numeric = z.coerce
   .number({ error: "Debe ingresar una cantidad numérica" })
@@ -169,6 +170,9 @@ export default function PartComponentArticleForm({
   submitLabel,
   onStateChange,
   showPreview,
+  targetCategory,
+  requiredSerialCount,
+  categoryChangeBlocked,
 }: ArticleFormProps & { category: "COMPONENT" | "PART" }) {
   const isComponent = category === "COMPONENT";
   const categoryLabel = isComponent ? "Componente" : "Parte";
@@ -338,6 +342,7 @@ export default function PartComponentArticleForm({
     onEditSuccess,
     onStateChange,
     extraDirty: datesDirty,
+    targetCategory,
   });
 
   const busy = baseBusy || conditionsLoading;
@@ -370,11 +375,31 @@ export default function PartComponentArticleForm({
     selectedCondition?.name?.toUpperCase() ?? "",
   );
 
-  const canSave = canSaveWith(
-    form.formState.isDirty,
-    !!partNumber && !!batchId,
-  );
+  const isSplitting = (requiredSerialCount ?? 1) > 1;
+
+  const canSave =
+    !categoryChangeBlocked &&
+    canSaveWith(form.formState.isDirty, !!partNumber && !!batchId);
   useReportFormState(reportState, canSave);
+
+  const handleValidatedSubmit = (values: FormValues) => {
+    if (isSplitting && requiredSerialCount) {
+      const error = validateSplitSerials(
+        values.serial ?? [],
+        requiredSerialCount,
+      );
+      if (error) {
+        form.setError("serial", { type: "manual", message: error });
+        return;
+      }
+    }
+
+    if (showPreview) {
+      setPreview(values);
+    } else {
+      void save(values);
+    }
+  };
 
   const save = async (values: FormValues) => {
     const {
@@ -399,11 +424,18 @@ export default function PartComponentArticleForm({
         // El backend crea un artículo por serial recibido; con uno solo
         // espera el valor plano, no una lista de un elemento.
         serial:
-          values.serial && values.serial.length > 0
+          !isSplitting && values.serial && values.serial.length > 0
             ? values.serial.length === 1
               ? values.serial[0]
               : values.serial
             : undefined,
+        ...(isSplitting
+          ? {
+              serials: (values.serial ?? [])
+                .map((s) => s.trim())
+                .filter(Boolean),
+            }
+          : {}),
         // Sin la condición que lo justifica, la aeronave no viaja.
         aircraft_id: needsAircraft ? values.aircraft_id : undefined,
         fabrication_date: apiDate(fabricationDate),
@@ -567,7 +599,7 @@ export default function PartComponentArticleForm({
         // alta y la edición formales del artículo la usan. Al crear se
         // confirma lo que va a nacer; al editar, cómo queda.
         onSubmit={form.handleSubmit(
-          (values) => (showPreview ? setPreview(values) : save(values)),
+          handleValidatedSubmit,
           invalidFormHandler(fieldLabels),
         )}
       >
@@ -599,7 +631,11 @@ export default function PartComponentArticleForm({
                 <FormItem className="w-full">
                   <FieldLabelRow>
                     <FormLabel className={labelClass}>
-                      {isEditing ? "Serial" : "Seriales a registrar"}
+                      {isSplitting
+                        ? `Seriales requeridos (${requiredSerialCount})`
+                        : isEditing
+                          ? "Serial"
+                          : "Seriales a registrar"}
                     </FormLabel>
                   </FieldLabelRow>
                   <FormControl>
@@ -607,15 +643,17 @@ export default function PartComponentArticleForm({
                       values={field.value ?? []}
                       onChange={field.onChange}
                       disabled={busy}
-                      single={isEditing}
+                      single={isEditing && !isSplitting}
                     />
                   </FormControl>
                   {/* Comparte fila con los números alternos, que llevan línea de
                       apoyo: sin ella las dos celdas no cuadran. */}
                   <FormDescription className={hintClass}>
-                    {isEditing
-                      ? "Identificador único de la pieza."
-                      : "Un serial por cada pieza que ingresa."}
+                    {isSplitting
+                      ? `Ingrese exactamente ${requiredSerialCount} seriales distintos (uno por cada unidad).`
+                      : isEditing
+                        ? "Identificador único de la pieza."
+                        : "Un serial por cada pieza que ingresa."}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
