@@ -12,7 +12,11 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Airport } from "@/types";
 import { useAirports } from "@/hooks/general/aeropuertos/useAirports";
 import { cn } from "@/lib/utils";
@@ -126,7 +130,7 @@ export function AirportCombobox({
           disabled={isLoading || isError || disabled}
           className={cn(
             "h-8 w-full justify-between px-2 text-sm font-normal",
-            !value && "text-muted-foreground"
+            !value && "text-muted-foreground",
           )}
         >
           {isLoading && <Loader2 className="size-3.5 shrink-0 animate-spin" />}
@@ -159,7 +163,7 @@ export function AirportCombobox({
                     <Check
                       className={cn(
                         "mr-2 size-4 shrink-0",
-                        matchedCode === value ? "opacity-100" : "opacity-0"
+                        matchedCode === value ? "opacity-100" : "opacity-0",
                       )}
                     />
                     <span className="flex flex-col">
