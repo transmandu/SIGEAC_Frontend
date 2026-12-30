@@ -60,17 +60,26 @@ const FlightControlPage = () => {
     isError: isErrorAverageStats,
   } = useGetAverageCyclesAndHours(selectedCompany?.slug, activeAircraftAcronym);
 
-  const columns = useMemo(() => getColumns(), []);
+  const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({});
+
+  const toggleExpandDay = (dayId: number) => {
+    setExpandedDays((prev) => ({ ...prev, [dayId]: !prev[dayId] }));
+  };
+
+  const columns = useMemo(
+    () => getColumns(expandedDays, toggleExpandDay),
+    [expandedDays],
+  );
 
   const activeFlights = useMemo(() => flights ?? [], [flights]);
 
   const stats = useMemo(() => {
     const totalHours = activeFlights.reduce(
-      (acc, f) => acc + Number(f.flight_hours ?? 0),
+      (acc, d) => acc + Number(d.total_hours ?? 0),
       0,
     );
     const totalCycles = activeFlights.reduce(
-      (acc, f) => acc + Number(f.flight_cycles ?? 0),
+      (acc, d) => acc + Number(d.total_cycles ?? 0),
       0,
     );
     return {
@@ -182,7 +191,11 @@ const FlightControlPage = () => {
                           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                         </div>
                       ) : isActive && activeFlights.length ? (
-                        <DataTable columns={columns} data={activeFlights} />
+                        <DataTable
+                          columns={columns}
+                          data={activeFlights}
+                          expandedDays={expandedDays}
+                        />
                       ) : (
                         <div className="flex min-h-60 flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-8 text-center">
                           <Plane className="h-5 w-5 text-muted-foreground" />

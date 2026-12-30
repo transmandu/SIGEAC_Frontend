@@ -10,7 +10,7 @@ import { useGetFlightsByDateRange } from "@/hooks/aerolinea/vuelos/useGetFlights
 
 import { DataTable } from "./data-table";
 import { columns } from "./columns";
-import { AircraftAcronym, FlightControl } from "@/types";
+import { AircraftAcronym, FlightDay } from "@/types";
 import PeriodFilter from "./_components/PeriodFilter";
 import AircraftFilter from "./_components/AircraftFilter";
 import { useFlightFilters } from "@/hooks/general/planificacion/useFlightFilters";
@@ -131,7 +131,7 @@ const HistorialVueloPage = () => {
                 No hay vuelos para el período seleccionado
               </div>
             ) : (
-              <DataTable<FlightControl> columns={columns} data={flights} />
+              <DataTable<FlightDay> columns={columns} data={flights} />
             )}
           </CardContent>
         </Card>

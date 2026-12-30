@@ -3,89 +3,60 @@
 import { type AppColumnDef } from "@/lib/table";
 import { formatNumber } from "@/lib/formatNumber";
 import { DataTableColumnHeader } from "@/components/tables/DataTableHeader";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { FlightControl } from "@/types";
+import { Button } from "@/components/ui/button";
+import { FlightDay } from "@/types";
 import FlightControlDropdownActions from "@/components/dropdowns/mantenimiento/FlightControlDropdownActions";
 import {
-  ArrowRight,
-  Hash,
-  MapPin,
-  Clock,
-  Repeat2,
   Calendar,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  MessageSquareText,
+  Plane,
+  Repeat2,
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 
-export const getColumns = (): AppColumnDef<FlightControl>[] => [
+const sumLegField = (day: FlightDay, key: "flight_hours" | "flight_cycles") => {
+  const milli = (day.flights ?? []).reduce(
+    (acc, f) => acc + Math.round(Number(f[key] ?? 0) * 1000),
+    0,
+  );
+  return Math.round(milli) / 1000;
+};
+
+export const getColumns = (
+  expandedDays: Record<number, boolean>,
+  toggleExpand: (dayId: number) => void,
+): AppColumnDef<FlightDay>[] => [
   {
-    id: "select",
-    header: ({ table }) => (
-      <div className="flex justify-center">
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Seleccionar todos"
-        />
-      </div>
-    ),
-    cell: ({ row }) => (
-      <div className="flex justify-center">
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Seleccionar fila"
-        />
-      </div>
-    ),
+    id: "expand",
+    header: () => null,
+    cell: ({ row }) => {
+      const count = row.original.flights?.length ?? 0;
+      if (count === 0) return <div className="w-7" />;
+      const isExpanded = !!expandedDays[row.original.id];
+      return (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7"
+          onClick={() => toggleExpand(row.original.id)}
+          aria-label={isExpanded ? "Ocultar vuelos" : "Mostrar vuelos"}
+        >
+          {isExpanded ? (
+            <ChevronDown className="h-4 w-4" />
+          ) : (
+            <ChevronRight className="h-4 w-4" />
+          )}
+        </Button>
+      );
+    },
     enableSorting: false,
     enableHiding: false,
-    size: 40,
-  },
-  {
-    accessorKey: "flight_number",
-    header: ({ column }) => (
-      <DataTableColumnHeader filter column={column} title="Vuelo" />
-    ),
-    // No hay pantalla de detalle de un vuelo: el número va como texto.
-    cell: ({ row }) => (
-      <div className="flex items-center justify-center gap-2">
-        <Hash className="h-4 w-4 text-muted-foreground" />
-        <span className="font-mono text-sm font-medium">
-          {row.original.flight_number || "-"}
-        </span>
-      </div>
-    ),
-  },
-  {
-    id: "route",
-    accessorFn: (row) => `${row.origin ?? ""} ${row.destination ?? ""}`,
-    header: ({ column }) => (
-      <DataTableColumnHeader filter column={column} title="Ruta" />
-    ),
-    cell: ({ row }) => (
-      <div className="flex items-center justify-center gap-2">
-        <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
-        <Badge
-          variant="outline"
-          title={row.original.origin || undefined}
-          className="max-w-40 truncate font-normal"
-        >
-          {row.original.origin || "N/D"}
-        </Badge>
-        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-        <Badge
-          variant="outline"
-          title={row.original.destination || undefined}
-          className="max-w-40 truncate font-normal"
-        >
-          {row.original.destination || "N/D"}
-        </Badge>
-      </div>
-    ),
+    size: 36,
   },
   {
     accessorKey: "flight_date",
@@ -93,70 +64,147 @@ export const getColumns = (): AppColumnDef<FlightControl>[] => [
       <DataTableColumnHeader column={column} title="Fecha" />
     ),
     cell: ({ row }) => (
-      <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-        <Calendar className="h-4 w-4" />
+      <div className="flex items-center justify-center gap-2 text-sm font-medium">
+        <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
         <span>{formatDate(row.original.flight_date)}</span>
-      </div>
-    ),
-  },
-  {
-    id: "flight_hours",
-    accessorFn: (row) => Number(row.flight_hours ?? 0),
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Horas" />
-    ),
-    cell: ({ row }) => (
-      <div className="flex items-center justify-center gap-2">
-        <Clock className="h-4 w-4 text-muted-foreground" />
-        <span className="font-medium tabular-nums">
-          {formatNumber(row.original.flight_hours ?? 0, {
-            minDecimals: 3,
-            maxDecimals: 3,
-          })}
-        </span>
-        <span className="text-xs text-muted-foreground">h</span>
-      </div>
-    ),
-  },
-  {
-    id: "flight_cycles",
-    accessorFn: (row) => Number(row.flight_cycles ?? 0),
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Ciclos" />
-    ),
-    cell: ({ row }) => (
-      <div className="flex items-center justify-center gap-2">
-        <Repeat2 className="h-4 w-4 text-muted-foreground" />
-        <span className="font-medium tabular-nums">
-          {formatNumber(row.original.flight_cycles ?? 0)}
-        </span>
-      </div>
-    ),
-  },
-  {
-    accessorKey: "aircraft_operator",
-    header: ({ column }) => (
-      <DataTableColumnHeader filter column={column} title="Operador" />
-    ),
-    cell: ({ row }) => (
-      <div className="flex justify-center">
-        {row.original.aircraft_operator ? (
-          <Badge variant="secondary" className="font-normal">
-            {row.original.aircraft_operator}
-          </Badge>
-        ) : (
-          <span className="text-sm text-muted-foreground">N/D</span>
+        {row.original.notes && (
+          <span
+            title={row.original.notes}
+            className="text-muted-foreground cursor-help"
+          >
+            <MessageSquareText className="h-3.5 w-3.5" />
+          </span>
         )}
       </div>
     ),
   },
   {
+    id: "flights",
+    accessorFn: (row) =>
+      (row.flights ?? [])
+        .map(
+          (f) =>
+            `${f.flight_number ?? ""} ${f.origin ?? ""} ${f.destination ?? ""} ${f.aircraft_operator ?? ""}`,
+        )
+        .join(" "),
+    header: ({ column }) => (
+      <DataTableColumnHeader filter column={column} title="Vuelos" />
+    ),
+    cell: ({ row }) => {
+      const legs = row.original.flights ?? [];
+      if (legs.length === 0) {
+        return (
+          <div className="flex justify-center">
+            <Badge variant="secondary" className="font-normal text-xs">
+              Solo total
+            </Badge>
+          </div>
+        );
+      }
+
+      const isExpanded = !!expandedDays[row.original.id];
+      return (
+        <div className="flex items-center justify-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 gap-1.5 text-xs font-normal"
+            onClick={() => toggleExpand(row.original.id)}
+          >
+            <Plane className="h-3.5 w-3.5 text-muted-foreground" />
+            <span>
+              {legs.length === 1 ? "1 vuelo" : `${legs.length} vuelos`}
+            </span>
+            {isExpanded ? (
+              <ChevronDown className="h-3 w-3 opacity-60" />
+            ) : (
+              <ChevronRight className="h-3 w-3 opacity-60" />
+            )}
+          </Button>
+        </div>
+      );
+    },
+  },
+  {
+    id: "total_hours",
+    accessorFn: (row) => Number(row.total_hours ?? 0),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Horas del Día" />
+    ),
+    cell: ({ row }) => {
+      const day = row.original;
+      const total = Number(day.total_hours ?? 0);
+      const legs = day.flights ?? [];
+      const sumHours =
+        legs.length > 0 ? sumLegField(day, "flight_hours") : null;
+      const isAdjusted =
+        day.is_manual_total &&
+        sumHours !== null &&
+        Math.round(total * 1000) !== Math.round(sumHours * 1000);
+
+      return (
+        <div className="flex flex-col items-center justify-center">
+          <div className="flex items-center gap-1.5">
+            <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
+            <span className="font-medium tabular-nums">
+              {formatNumber(total, { minDecimals: 3, maxDecimals: 3 })}
+            </span>
+            <span className="text-xs text-muted-foreground">h</span>
+          </div>
+          {isAdjusted && sumHours !== null && (
+            <span
+              className="text-[11px] text-muted-foreground tabular-nums"
+              title="Total diario ajustado manualmente respecto a la suma de vuelos individuales"
+            >
+              vuelos:{" "}
+              {formatNumber(sumHours, { minDecimals: 3, maxDecimals: 3 })} h
+            </span>
+          )}
+        </div>
+      );
+    },
+  },
+  {
+    id: "total_cycles",
+    accessorFn: (row) => Number(row.total_cycles ?? 0),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Ciclos del Día" />
+    ),
+    cell: ({ row }) => {
+      const day = row.original;
+      const total = Number(day.total_cycles ?? 0);
+      const legs = day.flights ?? [];
+      const sumCycles =
+        legs.length > 0 ? sumLegField(day, "flight_cycles") : null;
+      const isAdjusted =
+        day.is_manual_total &&
+        sumCycles !== null &&
+        Math.round(total * 1000) !== Math.round(sumCycles * 1000);
+
+      return (
+        <div className="flex flex-col items-center justify-center">
+          <div className="flex items-center gap-1.5">
+            <Repeat2 className="h-4 w-4 text-muted-foreground shrink-0" />
+            <span className="font-medium tabular-nums">
+              {formatNumber(total)}
+            </span>
+          </div>
+          {isAdjusted && sumCycles !== null && (
+            <span className="text-[11px] text-muted-foreground tabular-nums">
+              vuelos: {formatNumber(sumCycles)}
+            </span>
+          )}
+        </div>
+      );
+    },
+  },
+  {
     id: "actions",
     cell: ({ row }) => (
-      <div className="flex justify-end">
-        <FlightControlDropdownActions flightControl={row.original} />
+      <div className="flex justify-center">
+        <FlightControlDropdownActions flightDay={row.original} />
       </div>
     ),
-    size: 60,
   },
 ];

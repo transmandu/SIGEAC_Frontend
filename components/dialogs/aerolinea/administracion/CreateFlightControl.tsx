@@ -33,9 +33,10 @@ export function CreateFlightControlDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-150 md:max-w-225 max-h-[85vh] flex flex-col overflow-hidden">
         <DialogHeader className="shrink-0">
-          <DialogTitle>Creación de Vuelo</DialogTitle>
+          <DialogTitle>Registrar Día de Vuelo</DialogTitle>
           <DialogDescription>
-            Cree un vuelo rellenando la información necesaria.
+            Indique el total del día y, opcionalmente, el detalle de cada vuelo
+            individual.
           </DialogDescription>
         </DialogHeader>
         <div className="overflow-y-auto -mx-6 px-6">

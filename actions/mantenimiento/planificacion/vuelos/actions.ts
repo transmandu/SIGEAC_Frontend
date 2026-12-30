@@ -9,8 +9,8 @@ import { notifyError } from "@/lib/notify-error";
 import type { QueryClient } from "@tanstack/react-query";
 
 /**
- * Un vuelo suma o resta horas y ciclos a la aeronave y a sus partes: además de
- * la lista de vuelos, quedan viejos los totales de las aeronaves, los promedios
+ * Un día de vuelo suma o resta horas y ciclos a la aeronave y a sus partes: además de
+ * la lista de días, quedan viejos los totales de las aeronaves, los promedios
  * y el historial por rango.
  */
 export const invalidateFlightData = (queryClient: QueryClient) => {
@@ -22,16 +22,34 @@ export const invalidateFlightData = (queryClient: QueryClient) => {
   invalidatePlanificationAudit(queryClient);
 };
 
-interface CreateFlightControlData {
-  aircraft_id: string;
-  flight_cycles: number;
+export interface FlightLegInput {
+  id?: number;
+  flight_number?: string | null;
+  origin?: string | null;
+  destination?: string | null;
+  aircraft_operator?: string | null;
   flight_hours: number;
+  flight_cycles: number;
+}
+
+export interface CreateFlightDayPayload {
+  aircraft_id: string | number;
   /** Fecha de calendario `yyyy-MM-dd`, no un instante. */
   flight_date: string;
-  flight_number?: string;
-  origin?: string;
-  destination?: string;
-  aircraft_operator?: string;
+  total_hours: number;
+  total_cycles: number;
+  is_manual_total: boolean;
+  notes?: string | null;
+  flights?: FlightLegInput[];
+}
+
+export interface UpdateFlightDayPayload extends EditReasonValue {
+  flight_date: string;
+  total_hours: number;
+  total_cycles: number;
+  is_manual_total: boolean;
+  notes?: string | null;
+  flights?: FlightLegInput[];
 }
 
 export const useCreateFlightControl = () => {
@@ -42,21 +60,19 @@ export const useCreateFlightControl = () => {
       data,
       company,
     }: {
-      data: CreateFlightControlData | CreateFlightControlData[];
+      data: CreateFlightDayPayload;
       company: string;
     }) => {
-      const flights = Array.isArray(data) ? data : [data];
-      await axiosInstance.post(`/${company}/flight-control`, { flights });
+      await axiosInstance.post(`/${company}/flight-control`, data);
     },
     onSuccess: () => {
       invalidateFlightData(queryClient);
-      toast.success("¡Creado!", {
-        description: `El/los vuelo(s) ha(n) sido registrado(s) correctamente.`,
+      toast.success("¡Registrado!", {
+        description: "El día de vuelo ha sido registrado correctamente.",
       });
     },
     onError: (error) => {
-      notifyError(error, { action: "registrar el/los vuelo(s)" });
-      console.log(error);
+      notifyError(error, { action: "registrar el día de vuelo" });
     },
   });
   return {
@@ -73,8 +89,8 @@ export const useUpdateFlightControl = () => {
       data,
       company,
     }: {
-      id: string;
-      data: Partial<CreateFlightControlData> & EditReasonValue;
+      id: string | number;
+      data: UpdateFlightDayPayload;
       company: string;
     }) => {
       await axiosInstance.put(`/${company}/flight-control/${id}`, data);
@@ -82,12 +98,11 @@ export const useUpdateFlightControl = () => {
     onSuccess: () => {
       invalidateFlightData(queryClient);
       toast.success("¡Actualizado!", {
-        description: `El vuelo ha sido actualizado correctamente.`,
+        description: "El día de vuelo ha sido actualizado correctamente.",
       });
     },
     onError: (error) => {
-      notifyError(error, { action: "actualizar el vuelo" });
-      console.log(error);
+      notifyError(error, { action: "actualizar el día de vuelo" });
     },
   });
   return {
@@ -116,12 +131,83 @@ export const useDeleteFlightControl = () => {
     onSuccess: () => {
       invalidateFlightData(queryClient);
       toast.success("¡Eliminado!", {
-        description: `¡El vuelo ha sido eliminado correctamente!`,
+        description: "El día de vuelo ha sido eliminado correctamente.",
       });
+    },
+    onError: (error) => {
+      notifyError(error, { action: "eliminar el día de vuelo" });
     },
   });
 
   return {
     deleteFlightControl: deleteMutation,
+  };
+};
+
+export const useAddFlightLeg = () => {
+  const queryClient = useQueryClient();
+
+  const addLegMutation = useMutation({
+    mutationFn: async ({
+      company,
+      dayId,
+      data,
+    }: {
+      company: string;
+      dayId: string | number;
+      data: Omit<FlightLegInput, "id">;
+    }) => {
+      await axiosInstance.post(
+        `/${company}/flight-days/${dayId}/flights`,
+        data,
+      );
+    },
+    onSuccess: () => {
+      invalidateFlightData(queryClient);
+      toast.success("¡Vuelo agregado!", {
+        description:
+          "El vuelo individual ha sido agregado al día correctamente.",
+      });
+    },
+    onError: (error) => {
+      notifyError(error, { action: "agregar el vuelo al día" });
+    },
+  });
+
+  return {
+    addFlightLeg: addLegMutation,
+  };
+};
+
+export const useDeleteFlightLeg = () => {
+  const queryClient = useQueryClient();
+
+  const deleteLegMutation = useMutation({
+    mutationFn: async ({
+      company,
+      id,
+      reason,
+    }: {
+      company: string;
+      id: string | number;
+      reason: ConfirmedReason;
+    }) => {
+      await axiosInstance.delete(`/${company}/flight-legs/${id}`, {
+        data: reason,
+      });
+    },
+    onSuccess: () => {
+      invalidateFlightData(queryClient);
+      toast.success("¡Eliminado!", {
+        description: "El vuelo individual ha sido eliminado correctamente.",
+      });
+    },
+    onError: (error) => {
+      notifyError(error, { action: "eliminar el vuelo individual" });
+    },
+  });
+
+  return {
+    deleteFlightLeg: deleteLegMutation,
   };
 };
