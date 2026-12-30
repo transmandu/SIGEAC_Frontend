@@ -287,6 +287,42 @@ export function AeronauticalFichaSpecsTab({
               }
             />
           )}
+
+          {data.is_pma && (
+            <FichaCell
+              label="Aprobación PMA"
+              className="sm:col-span-2 lg:col-span-3"
+              value={
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <TagBadge tone="blue">PMA</TagBadge>
+                  {data.oem_part_number && (
+                    <span className="text-xs text-muted-foreground">
+                      Reemplaza a OEM:{" "}
+                      <span className="font-medium text-foreground">
+                        {data.oem_part_number}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              }
+            />
+          )}
+
+          {!data.is_pma && (data.pma_part_numbers?.length ?? 0) > 0 && (
+            <FichaCell
+              label="Nros. de parte PMA equivalentes"
+              className="sm:col-span-2 lg:col-span-3"
+              value={
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {data.pma_part_numbers!.map((pma) => (
+                    <TagBadge key={pma} tone="blue" className="tabular-nums">
+                      {pma}
+                    </TagBadge>
+                  ))}
+                </div>
+              }
+            />
+          )}
         </div>
       </PanelSection>
 

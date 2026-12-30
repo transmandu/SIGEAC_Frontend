@@ -92,6 +92,15 @@ const formSchema = z
           .min(2, "Cada número alterno debe tener al menos 2 caracteres."),
       )
       .optional(),
+    is_pma: z.boolean().optional(),
+    oem_part_number: z.string().optional(),
+    pma_part_numbers: z
+      .array(
+        z
+          .string()
+          .min(2, "Cada número PMA debe tener al menos 2 caracteres."),
+      )
+      .optional(),
     serial: z
       .array(z.string().min(1, "Un serial no puede estar vacío."))
       .optional(),
@@ -243,6 +252,9 @@ export default function PartComponentArticleForm({
     () => ({
       part_number: initialData?.part_number ?? "",
       alternative_part_number: initialData?.alternative_part_number ?? [],
+      is_pma: Boolean((initialData as any)?.is_pma),
+      oem_part_number: (initialData as any)?.oem_part_number ?? "",
+      pma_part_numbers: (initialData as any)?.pma_part_numbers ?? [],
       serial: initialData?.serial
         ? Array.isArray(initialData.serial)
           ? initialData.serial
@@ -483,6 +495,17 @@ export default function PartComponentArticleForm({
             label: "Nros. alternos",
             value: previewList(values.alternative_part_number),
           },
+          ...(values.is_pma
+            ? [
+                { label: "Aprobación", value: "PMA" },
+                { label: "P/N OEM al que reemplaza", value: values.oem_part_number },
+              ]
+            : [
+                {
+                  label: "P/N PMA equivalentes",
+                  value: previewList(values.pma_part_numbers),
+                },
+              ]),
           { label: "Descripción", value: batchName },
           { label: "Seriales", value: previewList(values.serial) },
           { label: "Condición", value: conditionName },

@@ -33,6 +33,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { quoteInputClass, quoteTriggerClass } from "./quote-field";
+import { QuoteAltPmaPopover } from "./QuoteAltPmaPopover";
+import { QuotePartNumberSelector } from "./QuotePartNumberSelector";
+import { QuoteProposalPmaControls } from "./QuoteProposalPmaControls";
 import { AmountInput } from "@/components/misc/AmountInput";
 import {
   Ban,
@@ -166,8 +169,14 @@ export function QuoteBatchArticlesSection({
           ? replaces.batch
           : { name: "", category: "" },
       part_number: "",
-      alt_part_number: "",
-      original_alt_part_number: "",
+      alt_part_number: [],
+      original_alt_part_number: [],
+      pma_part_number: [],
+      original_pma_part_number: [],
+      quoted_part_number: "",
+      quoted_is_pma: false,
+      is_pma: false,
+      oem_part_number: replaces?.partNumber ?? "",
       quantity: replaces?.quantity ?? "1",
       unit: undefined,
       unit_price: "",
@@ -490,7 +499,31 @@ export function QuoteBatchArticlesSection({
                             )}
                           />
                         </div>
+
+                        <div className="sm:col-span-2 pt-0.5">
+                          <QuoteProposalPmaControls
+                            form={form}
+                            control={control}
+                            index={index}
+                            isPma={Boolean(article.is_pma)}
+                            labelClassName={LABEL_CLS}
+                          />
+                        </div>
                       </div>
+                    )}
+
+                    {/* Franja «Cotizar como» (solo cuando la solicitud trae alternos o PMAs) */}
+                    {!isProposal && !isNotQuoted && (
+                      <QuotePartNumberSelector
+                        form={form}
+                        index={index}
+                        partNumber={article.part_number}
+                        altPartNumber={article.alt_part_number}
+                        pmaPartNumber={article.pma_part_number}
+                        quotedPartNumber={article.quoted_part_number}
+                        quotedIsPma={Boolean(article.quoted_is_pma)}
+                        articleIsPma={Boolean(article.is_pma)}
+                      />
                     )}
 
                     {/* BODY */}
@@ -520,37 +553,57 @@ export function QuoteBatchArticlesSection({
                             <RequiredIndicator />
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs px-1.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 shrink-0 select-none">
-                              P/N
+                            <span
+                              className={cn(
+                                "w-10 shrink-0 rounded-md border py-0.5 text-center text-xs font-medium select-none",
+                                article.quoted_is_pma || (isProposal && article.is_pma)
+                                  ? "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:border-blue-400/35 dark:bg-blue-400/12 dark:text-blue-300"
+                                  : "border-primary/20 bg-primary/10 text-primary",
+                              )}
+                            >
+                              {article.quoted_is_pma || (isProposal && article.is_pma)
+                                ? "PMA"
+                                : "P/N"}
                             </span>
-                            <FormField
-                              control={control}
-                              name={`articles.${index}.part_number`}
-                              render={({ field }) => (
-                                <Input
-                                  {...field}
-                                  readOnly={!isProposal}
-                                  disabled={isNotQuoted}
-                                  placeholder={
-                                    isProposal
-                                      ? isSubstitute
+                            {isProposal ? (
+                              <FormField
+                                control={control}
+                                name={`articles.${index}.part_number`}
+                                render={({ field }) => (
+                                  <Input
+                                    {...field}
+                                    disabled={isNotQuoted}
+                                    placeholder={
+                                      isSubstitute
                                         ? "P/N sustituto"
                                         : "P/N adicional"
-                                      : undefined
-                                  }
-                                  className={cn(
-                                    quoteInputClass,
-                                    "min-w-0 flex-1 font-mono font-medium text-foreground",
-                                    !isProposal && "bg-none bg-muted/40",
-                                    isProposal && "uppercase",
-                                    invalidCls(
-                                      !isNotQuoted &&
-                                        !article.part_number?.trim(),
-                                    ),
-                                  )}
-                                />
-                              )}
-                            />
+                                    }
+                                    className={cn(
+                                      quoteInputClass,
+                                      "min-w-0 flex-1 font-medium uppercase text-foreground",
+                                      invalidCls(
+                                        !isNotQuoted &&
+                                          !article.part_number?.trim(),
+                                      ),
+                                    )}
+                                  />
+                                )}
+                              />
+                            ) : (
+                              <Input
+                                readOnly
+                                disabled={isNotQuoted}
+                                value={
+                                  article.quoted_part_number ||
+                                  article.part_number ||
+                                  ""
+                                }
+                                className={cn(
+                                  quoteInputClass,
+                                  "min-w-0 flex-1 bg-none bg-muted/40 font-medium text-foreground",
+                                )}
+                              />
+                            )}
                           </div>
                         </div>
 
@@ -757,31 +810,21 @@ export function QuoteBatchArticlesSection({
                           />
                         </div>
 
-                        {/* Fila 2: ALT P/N · Unidad · Condición · Referencia · Ubicación */}
-                        <div className="space-y-0.5 max-sm:order-2 max-sm:col-span-2">
-                          <span className={LABEL_CLS}>
-                            Número de parte alterno
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs px-1.5 py-0.5 rounded-md bg-slate-500/10 text-slate-600 border border-slate-500/20 shrink-0 select-none">
-                              ALT
-                            </span>
-                            <FormField
-                              control={control}
-                              name={`articles.${index}.alt_part_number`}
-                              render={({ field }) => (
-                                <Input
-                                  {...field}
-                                  placeholder="N/A"
-                                  disabled={isNotQuoted}
-                                  className={cn(
-                                    quoteInputClass,
-                                    "min-w-0 flex-1 border-dashed text-muted-foreground",
-                                  )}
-                                />
-                              )}
-                            />
-                          </div>
+                        {/* Fila 2: ALT / PMA · Unidad · Condición · Referencia · Ubicación */}
+                        <div className="space-y-0.5 max-sm:order-2 max-sm:col-span-2 min-w-0">
+                          <QuoteAltPmaPopover
+                            form={form}
+                            control={control}
+                            index={index}
+                            altPartNumber={article.alt_part_number}
+                            pmaPartNumber={article.pma_part_number}
+                            quotedPartNumber={article.quoted_part_number}
+                            quotedIsPma={Boolean(article.quoted_is_pma)}
+                            articleIsPma={Boolean(article.is_pma)}
+                            isProposal={isProposal}
+                            disabled={isNotQuoted}
+                            labelClassName={LABEL_CLS}
+                          />
                         </div>
 
                         <div className="space-y-0.5 max-sm:order-4 min-w-0">

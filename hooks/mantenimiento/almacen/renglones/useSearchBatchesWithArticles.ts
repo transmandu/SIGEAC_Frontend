@@ -21,6 +21,9 @@ export interface BatchWithArticles {
     id: number;
     part_number: string;
     alternative_part_number: string[] | null;
+    is_pma?: boolean;
+    oem_part_number?: string | null;
+    pma_part_numbers?: string[] | null;
     description: string | null;
     serial: string | null;
     quantity: number;

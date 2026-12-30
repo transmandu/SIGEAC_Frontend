@@ -21,6 +21,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { hasQuoteDraftContent } from "@/lib/purchases/quote-draft";
+import { partNumberListsEqual, toAltPartNumbers } from "@/lib/utils";
 import type { Quote, QuoteableRequisition } from "@/types/purchase/quote";
 import type {
   ArticleQuoteOrder,
@@ -60,8 +61,14 @@ const FormSchema = z
         proposal_reason: z.string().optional(),
         batch_id: z.string().optional(),
         part_number: z.string(),
-        alt_part_number: z.string().optional(),
-        original_alt_part_number: z.string().optional(),
+        alt_part_number: z.array(z.string()).optional(),
+        original_alt_part_number: z.array(z.string()).optional(),
+        pma_part_number: z.array(z.string()).optional(),
+        original_pma_part_number: z.array(z.string()).optional(),
+        quoted_part_number: z.string().optional(),
+        quoted_is_pma: z.boolean().optional(),
+        is_pma: z.boolean().optional(),
+        oem_part_number: z.string().optional(),
         quantity: z.string().regex(/^\d+(\.\d{0,2})?$/),
         original_quantity: z.string().optional(),
         unit: z.string().optional(),
@@ -241,14 +248,20 @@ export type QuoteArticleFormValues = FormSchemaType["articles"][number];
 export type QuoteGeneralArticleFormValues =
   FormSchemaType["general_articles"][number];
 
-/** An article needs a justification when it's excluded, or its quantity/unit was changed from the requisition's original. */
+/** An article needs a justification when it's excluded, quoted under a different P/N (ALT/PMA), or its quantity/unit was changed from the requisition's original. */
 export function articleNeedsJustification(
   article: QuoteArticleFormValues | QuoteGeneralArticleFormValues,
 ): boolean {
   if (article.not_quoted) return true;
   if (
+    "quoted_part_number" in article &&
+    !article.is_proposal &&
+    !!article.quoted_part_number?.trim()
+  )
+    return true;
+  if (
     article.original_quantity !== undefined &&
-    article.quantity !== article.original_quantity
+    Number(article.quantity) !== Number(article.original_quantity)
   )
     return true;
   if (
@@ -361,15 +374,27 @@ export function CreateQuoteForm({
         : undefined;
       const lead = splitLeadTime(saved?.lead_time);
 
+      const savedAlts = toAltPartNumbers(saved?.deferred_alt_part_number);
+      const reqAlts = toAltPartNumbers(article.article_alt_part_number);
+      const savedPmas = toAltPartNumbers(saved?.deferred_pma_part_number);
+      const reqPmas = toAltPartNumbers(article.article_pma_part_number);
+
       return {
         article_requisition_order_id: article.id as number | undefined,
         batch_id: batch.id ? String(batch.id) : undefined,
         part_number: article.article_part_number,
-        alt_part_number:
-          saved?.deferred_alt_part_number ??
-          article.article_alt_part_number ??
-          "",
-        original_alt_part_number: article.article_alt_part_number ?? "",
+        alt_part_number: savedAlts.length > 0 ? savedAlts : reqAlts,
+        original_alt_part_number: reqAlts,
+        pma_part_number: savedPmas.length > 0 ? savedPmas : reqPmas,
+        original_pma_part_number: reqPmas,
+        quoted_part_number: saved?.quoted_part_number ?? "",
+        quoted_is_pma: Boolean(
+          saved?.quoted_part_number
+            ? saved.quoted_is_pma
+            : (saved?.quoted_is_pma || article.is_pma || false),
+        ),
+        is_pma: Boolean(article.is_pma ?? false),
+        oem_part_number: article.oem_part_number ?? "",
         quantity:
           saved && Number(saved.quantity) > 0
             ? String(Number(saved.quantity))
@@ -436,8 +461,14 @@ export function CreateQuoteForm({
           ? String(proposal.proposed_batch_id)
           : "",
         part_number: proposal.proposed_part_number ?? "",
-        alt_part_number: proposal.proposed_alt_part_number ?? "",
-        original_alt_part_number: "",
+        alt_part_number: toAltPartNumbers(proposal.proposed_alt_part_number),
+        original_alt_part_number: [],
+        pma_part_number: toAltPartNumbers(proposal.proposed_pma_part_number),
+        original_pma_part_number: [],
+        quoted_part_number: "",
+        quoted_is_pma: Boolean(proposal.is_pma ?? false),
+        is_pma: Boolean(proposal.is_pma ?? false),
+        oem_part_number: proposal.oem_part_number ?? "",
         quantity:
           Number(line.quantity) > 0 ? String(Number(line.quantity)) : "1",
         original_quantity: undefined,
@@ -640,15 +671,25 @@ export function CreateQuoteForm({
    * lleva a emitir una cotización con huecos sin darse cuenta.
    */
   const summaryLines = useMemo<IssueDraftSummaryLine[]>(() => {
-    const fromArticles = articles.map((a) => ({
-      label: a.part_number || "Artículo sin número de parte",
-      notQuoted: !!a.not_quoted,
-      total: a.not_quoted
-        ? 0
-        : Number(a.unit_price) > 0
-          ? (Number(a.quantity) || 0) * Number(a.unit_price)
-          : null,
-    }));
+    const fromArticles = articles.map((a) => {
+      const basePn = a.part_number || "Artículo sin número de parte";
+      const label =
+        !a.is_proposal && a.quoted_part_number?.trim()
+          ? `${a.quoted_part_number.trim()} (${a.quoted_is_pma ? "PMA" : "ALT"} de ${basePn})`
+          : a.is_proposal && a.is_pma
+            ? `${basePn} (PMA)`
+            : basePn;
+
+      return {
+        label,
+        notQuoted: !!a.not_quoted,
+        total: a.not_quoted
+          ? 0
+          : Number(a.unit_price) > 0
+            ? (Number(a.quantity) || 0) * Number(a.unit_price)
+            : null,
+      };
+    });
 
     const fromGeneral = generalArticles.map((a) => ({
       label: a.description || "Artículo general sin descripción",
@@ -743,7 +784,14 @@ export function CreateQuoteForm({
                   reason: a.proposal_reason ?? "",
                   proposed_batch_id: a.batch_id ? Number(a.batch_id) : null,
                   proposed_part_number: a.part_number || null,
-                  proposed_alt_part_number: a.alt_part_number || null,
+                  proposed_alt_part_number: a.alt_part_number?.length
+                    ? a.alt_part_number
+                    : null,
+                  proposed_pma_part_number: a.pma_part_number?.length
+                    ? a.pma_part_number
+                    : null,
+                  is_pma: !!a.is_pma,
+                  oem_part_number: a.is_pma ? a.oem_part_number || null : null,
                 },
               };
             }
@@ -785,11 +833,20 @@ export function CreateQuoteForm({
                 : null,
               quote_justification:
                 substituteReason || a.quote_justification || null,
-              alt_part_number:
-                a.alt_part_number &&
-                a.alt_part_number !== a.original_alt_part_number
-                  ? a.alt_part_number
-                  : null,
+              alt_part_number: !partNumberListsEqual(
+                a.alt_part_number,
+                a.original_alt_part_number,
+              )
+                ? (a.alt_part_number ?? [])
+                : null,
+              pma_part_number: !partNumberListsEqual(
+                a.pma_part_number,
+                a.original_pma_part_number,
+              )
+                ? (a.pma_part_number ?? [])
+                : null,
+              quoted_part_number: !a.not_quoted && a.quoted_part_number ? a.quoted_part_number : null,
+              quoted_is_pma: !a.not_quoted ? !!a.quoted_is_pma : false,
             };
           })
           .filter((line): line is SaveQuoteDraftArticleData => line !== null),
@@ -995,6 +1052,50 @@ export function CreateQuoteForm({
 
   const isSavingDraft = openQuoteDraft.isPending || saveQuoteDraft.isPending;
 
+  const hasMissingJustification = useCallback((data: FormSchemaType) => {
+    const hasAeroSubstitute = (reqId?: number) =>
+      !!reqId &&
+      data.articles.some(
+        (other) =>
+          other.is_proposal &&
+          Number(other.replaces_article_requisition_id) === Number(reqId),
+      );
+    const hasGeneralSubstitute = (reqId?: number) =>
+      !!reqId &&
+      data.general_articles.some(
+        (other) =>
+          other.is_proposal &&
+          Number(other.replaces_article_requisition_id) === Number(reqId),
+      );
+
+    return (
+      data.articles.some(
+        (a) =>
+          !a.is_proposal &&
+          !hasAeroSubstitute(a.article_requisition_order_id) &&
+          articleNeedsJustification(a) &&
+          !a.quote_justification?.trim(),
+      ) ||
+      data.general_articles.some(
+        (a) =>
+          !a.is_proposal &&
+          !hasGeneralSubstitute(a.general_article_requisition_order_id) &&
+          articleNeedsJustification(a) &&
+          !a.quote_justification?.trim(),
+      )
+    );
+  }, []);
+
+  const handleOpenIssueDialog = () => {
+    if (hasMissingJustification(form.getValues())) {
+      toast.error(
+        "¡Ops! Debe justificar los artículos no cotizados o con cambios en P/N, cantidad o unidad.",
+      );
+      return;
+    }
+    setIssueDialogOpen(true);
+  };
+
   const handleIssueDraft = async () => {
     if (!selectedCompany || !draftId) return;
 
@@ -1039,39 +1140,9 @@ export function CreateQuoteForm({
       return;
     }
 
-    const hasAeroSubstitute = (reqId?: number) =>
-      !!reqId &&
-      data.articles.some(
-        (other) =>
-          other.is_proposal &&
-          Number(other.replaces_article_requisition_id) === Number(reqId),
-      );
-    const hasGeneralSubstitute = (reqId?: number) =>
-      !!reqId &&
-      data.general_articles.some(
-        (other) =>
-          other.is_proposal &&
-          Number(other.replaces_article_requisition_id) === Number(reqId),
-      );
-
-    const missingJustification =
-      data.articles.some(
-        (a) =>
-          !a.is_proposal &&
-          !hasAeroSubstitute(a.article_requisition_order_id) &&
-          articleNeedsJustification(a) &&
-          !a.quote_justification?.trim(),
-      ) ||
-      data.general_articles.some(
-        (a) =>
-          !a.is_proposal &&
-          !hasGeneralSubstitute(a.general_article_requisition_order_id) &&
-          articleNeedsJustification(a) &&
-          !a.quote_justification?.trim(),
-      );
-    if (missingJustification) {
+    if (hasMissingJustification(data)) {
       toast.error(
-        "¡Ops! Debe justificar los artículos no cotizados o con cambios en cantidad/unidad.",
+        "¡Ops! Debe justificar los artículos no cotizados o con cambios en P/N, cantidad o unidad.",
       );
       return;
     }
@@ -1128,10 +1199,23 @@ export function CreateQuoteForm({
           : undefined,
         alt_part_number:
           !a.is_proposal &&
-          a.alt_part_number &&
-          a.alt_part_number !== a.original_alt_part_number
-            ? a.alt_part_number
+          !partNumberListsEqual(a.alt_part_number, a.original_alt_part_number)
+            ? (a.alt_part_number ?? [])
             : undefined,
+        pma_part_number:
+          !a.is_proposal &&
+          !partNumberListsEqual(a.pma_part_number, a.original_pma_part_number)
+            ? (a.pma_part_number ?? [])
+            : undefined,
+        quoted_part_number:
+          !a.is_proposal && !a.not_quoted && a.quoted_part_number
+            ? a.quoted_part_number
+            : undefined,
+        quoted_is_pma: a.not_quoted
+          ? false
+          : !a.is_proposal
+            ? !!a.quoted_is_pma
+            : !!a.is_pma,
         quote_justification:
           (a.not_quoted
             ? data.articles
@@ -1153,7 +1237,14 @@ export function CreateQuoteForm({
                 reason: a.proposal_reason ?? "",
                 proposed_batch_id: a.batch_id ? Number(a.batch_id) : null,
                 proposed_part_number: a.part_number,
-                proposed_alt_part_number: a.alt_part_number || null,
+                proposed_alt_part_number: a.alt_part_number?.length
+                  ? a.alt_part_number
+                  : null,
+                proposed_pma_part_number: a.pma_part_number?.length
+                  ? a.pma_part_number
+                  : null,
+                is_pma: !!a.is_pma,
+                oem_part_number: a.is_pma ? a.oem_part_number || null : null,
               },
             }
           : {}),
@@ -1310,7 +1401,7 @@ export function CreateQuoteForm({
           {draftId ? (
             <DialogButton
               busy={issueQuoteDraft.isPending}
-              onClick={() => setIssueDialogOpen(true)}
+              onClick={handleOpenIssueDialog}
               icon={<Send />}
               className="min-w-35"
             >

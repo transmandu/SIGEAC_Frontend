@@ -24,7 +24,10 @@ export interface ArticleQuoteProposal {
     category?: string | null;
   } | null;
   proposed_part_number?: string | null;
-  proposed_alt_part_number?: string | null;
+  proposed_alt_part_number?: string[] | string | null;
+  proposed_pma_part_number?: string[] | string | null;
+  is_pma?: boolean;
+  oem_part_number?: string | null;
   proposed_description?: string | null;
   proposed_variant_type?: string | null;
 }
@@ -33,7 +36,10 @@ export interface ArticleQuoteProposal {
 export interface ArticleRequisitionOrderRef {
   id: number;
   article_part_number: string | null;
-  article_alt_part_number?: string | null;
+  article_alt_part_number?: string[] | string | null;
+  article_pma_part_number?: string[] | string | null;
+  is_pma?: boolean;
+  oem_part_number?: string | null;
   quantity: number;
   approved_quantity?: number | null;
   status: RequisitionArticleStatus;
@@ -77,7 +83,10 @@ export interface ArticleQuoteOrder {
    * la requisición al emitir: un borrador descartado no debe dejar rastro.
    */
   deferred_justification?: string | null;
-  deferred_alt_part_number?: string | null;
+  deferred_alt_part_number?: string[] | string | null;
+  deferred_pma_part_number?: string[] | string | null;
+  quoted_part_number?: string | null;
+  quoted_is_pma?: boolean;
   quantity: number;
   unit_price: string | number;
   total: string | number;
@@ -199,7 +208,10 @@ export interface CreateQuoteArticleData {
   unit_id?: number | null;
   reference?: string | null;
   lead_time?: string | null;
-  alt_part_number?: string | null;
+  alt_part_number?: string[] | null;
+  pma_part_number?: string[] | null;
+  quoted_part_number?: string | null;
+  quoted_is_pma?: boolean;
   /** Explains a quantity discrepancy — written to the requisition article, not the quote article. */
   justification?: string | null;
   /** Reason for a quantity/unit change or exclusion made at quote time — stored on the quote article itself. */
@@ -273,7 +285,10 @@ export interface SaveQuoteDraftArticleData {
   lead_time?: string | null;
   quote_justification?: string | null;
   justification?: string | null;
-  alt_part_number?: string | null;
+  alt_part_number?: string[] | null;
+  pma_part_number?: string[] | null;
+  quoted_part_number?: string | null;
+  quoted_is_pma?: boolean;
   proposal?: ArticleQuoteProposal | null;
 }
 
@@ -344,7 +359,10 @@ export interface QuoteableRequisition {
     batch_articles: {
       id?: number;
       article_part_number: string;
-      article_alt_part_number?: string;
+      article_alt_part_number?: string[] | string | null;
+      article_pma_part_number?: string[] | string | null;
+      is_pma?: boolean;
+      oem_part_number?: string | null;
       quantity: number;
       unit?: { id: number } | null;
     }[];

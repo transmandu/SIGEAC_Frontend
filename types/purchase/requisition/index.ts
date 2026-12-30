@@ -55,7 +55,10 @@ export interface BatchArticleDocumentType {
 export interface BatchArticle {
   id?: number;
   article_part_number: string;
-  article_alt_part_number?: string;
+  article_alt_part_number?: string[] | string | null;
+  article_pma_part_number?: string[] | string | null;
+  is_pma?: boolean;
+  oem_part_number?: string | null;
   justification?: string | null;
   quantity: number;
   approved_quantity?: number;
@@ -409,7 +412,8 @@ export interface RequisitionByOrderNumber {
 /** Form payload for creating a batch article inside a requisition. */
 export interface BatchArticlePayload {
   part_number?: string;
-  alt_part_number?: string;
+  alt_part_number?: string[];
+  pma_part_number?: string[];
   quantity: number;
   unit?: string | number;
   aircraft_id?: string | number;
@@ -454,7 +458,8 @@ export interface GeneralArticlePayload {
 /** Form state for a batch article inside a requisition form. */
 export interface RequisitionBatchArticleForm {
   part_number: string;
-  alt_part_number?: string;
+  alt_part_number?: string[];
+  pma_part_number?: string[];
   quantity: number;
   unit?: string;
   aircraft_id?: string;

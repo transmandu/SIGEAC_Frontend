@@ -130,6 +130,11 @@ export function buildGeneralGroup({
         ),
         icon: ClipboardList,
         roles: [],
+        excludedRoles: [
+          "ANALISTA_COMPRAS",
+          "JEFE_COMPRAS",
+          "ASISTENTE_COMPRAS",
+        ],
         submenus: [],
       },
       {

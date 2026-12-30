@@ -32,6 +32,9 @@ export interface WarehouseInventoryArticle {
   id: number;
   part_number: string;
   alternative_part_number: string[];
+  is_pma?: boolean;
+  oem_part_number?: string | null;
+  pma_part_numbers?: string[];
   serial: string | null;
   lot_number: string | null;
   batch_id: number;
@@ -74,6 +77,9 @@ export interface CompanyInventoryArticle {
   id: number;
   part_number: string;
   alternative_part_number: string[];
+  is_pma?: boolean;
+  oem_part_number?: string | null;
+  pma_part_numbers?: string[];
   serial: string | null;
   lot_number: string | null;
   /** Unidades que resume la fila: más de una cuando se agrupa por número de parte. */
@@ -101,6 +107,9 @@ export interface CheckingArticle {
   id: number;
   part_number: string;
   alternative_part_number: string[];
+  is_pma?: boolean;
+  oem_part_number?: string | null;
+  pma_part_numbers?: string[];
   serial: string | null;
   lot_number: string | null;
   batch_id: number;

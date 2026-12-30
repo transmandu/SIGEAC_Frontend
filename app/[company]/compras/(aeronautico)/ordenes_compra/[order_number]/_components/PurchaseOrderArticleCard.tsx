@@ -7,6 +7,7 @@ import {
 import { PurchaseLineTransitUpdates } from "@/app/[company]/compras/_components/PurchaseLineTransitUpdates";
 import { Badge } from "@/components/ui/badge";
 import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
+import { cn, toAltPartNumbers } from "@/lib/utils";
 import type {
   PurchaseOrderArticle,
   PurchaseOrderStatus,
@@ -91,18 +92,40 @@ const PurchaseOrderArticleCard = ({
     article.total != null &&
     Math.round(Number(article.total) * 100) !== Math.round(quotedTotal * 100);
 
+  const isPma = Boolean(quoteArticle?.quoted_is_pma || req?.is_pma);
+  const displayPartNumber =
+    quoteArticle?.quoted_part_number || req?.article_part_number || "N/A";
+  const requestedPartNumber =
+    quoteArticle?.quoted_part_number &&
+    req?.article_part_number &&
+    quoteArticle.quoted_part_number !== req.article_part_number
+      ? req.article_part_number
+      : null;
+  const oemReference = isPma
+    ? req?.oem_part_number || requestedPartNumber
+    : null;
+  const altList = toAltPartNumbers(req?.article_alt_part_number);
+  const pmaList = toAltPartNumbers(req?.article_pma_part_number);
+
   return (
     <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-900/60 overflow-hidden flex flex-col">
       {/* HEADER */}
       <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/25 px-2.5 py-1">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="shrink-0 text-xs px-1 py-px rounded bg-primary/10 text-primary border border-primary/20 font-medium select-none">
-            P/N
+          <span
+            className={cn(
+              "shrink-0 text-xs px-1 py-px rounded border font-medium select-none",
+              isPma
+                ? "bg-blue-500/12 text-blue-700 border-blue-500/30 dark:bg-blue-400/15 dark:text-blue-300 dark:border-blue-400/30"
+                : "bg-primary/10 text-primary border-primary/20",
+            )}
+          >
+            {isPma ? "PMA" : "P/N"}
           </span>
           <span className="truncate text-xs font-medium text-foreground">
-            {req?.article_part_number || "N/A"}
+            {displayPartNumber}
           </span>
-          <CopyPartNumberButton value={req?.article_part_number} />
+          <CopyPartNumberButton value={displayPartNumber !== "N/A" ? displayPartNumber : undefined} />
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <PurchaseLineTransitUpdates
@@ -130,11 +153,34 @@ const PurchaseOrderArticleCard = ({
           />
           <Field
             label="P/N Alterno"
-            value={req?.article_alt_part_number}
-            mono
+            value={altList.join(" / ") || undefined}
             completed={isCompleted}
             copyLabel="P/N alterno"
           />
+          {isPma && oemReference && (
+            <Field
+              label="Reemplaza a OEM"
+              value={oemReference}
+              completed={isCompleted}
+              copyLabel="P/N OEM"
+            />
+          )}
+          {!isPma && requestedPartNumber && (
+            <Field
+              label="P/N solicitado"
+              value={requestedPartNumber}
+              completed={isCompleted}
+              copyLabel="P/N solicitado"
+            />
+          )}
+          {!isPma && pmaList.length > 0 && (
+            <Field
+              label="P/N PMA"
+              value={pmaList.join(" / ")}
+              completed={isCompleted}
+              copyLabel="P/N PMA"
+            />
+          )}
           <Field
             label="Cantidad"
             value={quoteArticle?.quantity}

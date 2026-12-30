@@ -79,6 +79,15 @@ const formSchema = z
           .min(2, "Cada número alterno debe tener al menos 2 caracteres."),
       )
       .optional(),
+    is_pma: z.boolean().optional(),
+    oem_part_number: z.string().optional(),
+    pma_part_numbers: z
+      .array(
+        z
+          .string()
+          .min(2, "Cada número PMA debe tener al menos 2 caracteres."),
+      )
+      .optional(),
     serial: z.string().optional(),
     model: z.string().optional(),
     description: z.string().optional(),
@@ -203,6 +212,9 @@ export default function ToolArticleForm({
     () => ({
       part_number: initialData?.part_number ?? "",
       alternative_part_number: initialData?.alternative_part_number ?? [],
+      is_pma: Boolean((initialData as any)?.is_pma),
+      oem_part_number: (initialData as any)?.oem_part_number ?? "",
+      pma_part_numbers: (initialData as any)?.pma_part_numbers ?? [],
       serial: initialData?.serial ?? "",
       model: initialData?.tool?.model ?? "",
       description: initialData?.description ?? "",
@@ -389,6 +401,17 @@ export default function ToolArticleForm({
             label: "Nros. alternos",
             value: previewList(values.alternative_part_number),
           },
+          ...(values.is_pma
+            ? [
+                { label: "Aprobación", value: "PMA" },
+                { label: "P/N OEM al que reemplaza", value: values.oem_part_number },
+              ]
+            : [
+                {
+                  label: "P/N PMA equivalentes",
+                  value: previewList(values.pma_part_numbers),
+                },
+              ]),
           { label: "Descripción", value: batchName },
           {
             label: isSplitting ? "Seriales" : "Serial",

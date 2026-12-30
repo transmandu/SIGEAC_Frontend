@@ -3,7 +3,7 @@ import { Repeat } from "lucide-react";
 
 import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { cn, toAltPartNumbers } from "@/lib/utils";
 
 const PRIORITY_LABELS: Record<string, string> = {
   HIGH: "Alta",
@@ -16,7 +16,8 @@ interface SubstitutionFlowItemProps {
   title: string;
   category?: string | null;
   partNumber?: string | null;
-  altPartNumber?: string | null;
+  altPartNumber?: string[] | string | null;
+  pmaPartNumber?: string[] | string | null;
   variant?: string | null;
   quantity: string | number;
   unitLabel?: string | null;
@@ -37,6 +38,7 @@ export function SubstitutionFlowItem({
   category,
   partNumber,
   altPartNumber,
+  pmaPartNumber,
   variant,
   quantity,
   unitLabel,
@@ -86,29 +88,48 @@ export function SubstitutionFlowItem({
               <span className="shrink-0 rounded border border-primary/20 bg-primary/10 px-1.5 py-0.5 font-medium text-primary select-none">
                 P/N
               </span>
-              <span className="font-mono font-medium text-foreground">
+              <span className="font-medium text-foreground">
                 {partNumber || "N/A"}
               </span>
               {partNumber && <CopyPartNumberButton value={partNumber} />}
             </div>
           )}
 
-          {altPartNumber !== undefined && (
-            <div className="flex items-center gap-1.5">
-              <span className="shrink-0 rounded border border-slate-500/20 bg-slate-500/10 px-1.5 py-0.5 font-medium text-slate-600 select-none dark:text-slate-300">
-                ALT
-              </span>
-              <span className="font-mono text-muted-foreground">
-                {altPartNumber || "N/A"}
-              </span>
-              {altPartNumber && (
-                <CopyPartNumberButton
-                  value={altPartNumber}
-                  label="P/N alterno"
-                />
-              )}
-            </div>
-          )}
+          {altPartNumber !== undefined && (() => {
+            const altDisplay = toAltPartNumbers(altPartNumber).join(" / ");
+            return (
+              <div className="flex items-center gap-1.5">
+                <span className="shrink-0 rounded border border-slate-500/20 bg-slate-500/10 px-1.5 py-0.5 font-medium text-slate-600 select-none dark:text-slate-300">
+                  ALT
+                </span>
+                <span className="text-muted-foreground">
+                  {altDisplay || "N/A"}
+                </span>
+                {altDisplay && (
+                  <CopyPartNumberButton
+                    value={altDisplay}
+                    label="P/N alterno"
+                  />
+                )}
+              </div>
+            );
+          })()}
+
+          {pmaPartNumber !== undefined && (() => {
+            const pmaDisplay = toAltPartNumbers(pmaPartNumber).join(" / ");
+            if (!pmaDisplay) return null;
+            return (
+              <div className="flex items-center gap-1.5">
+                <span className="shrink-0 rounded border border-blue-500/25 bg-blue-500/10 px-1.5 py-0.5 font-medium text-blue-700 select-none dark:text-blue-300">
+                  PMA
+                </span>
+                <span className="text-blue-700 dark:text-blue-300">
+                  {pmaDisplay}
+                </span>
+                <CopyPartNumberButton value={pmaDisplay} label="P/N PMA" />
+              </div>
+            );
+          })()}
 
           {variant !== undefined && (
             <div className="flex items-center gap-1.5">

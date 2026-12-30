@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import CopyPartNumberButton from "@/components/misc/CopyPartNumberButton";
 import { RequisitionObservationsTrigger } from "@/components/misc/RequisitionObservationsTrigger";
 import RequisitionDropdownActions from "@/components/dropdowns/mantenimiento/compras/RequisitionDropdownActions";
-import { cn, formatRequestedDate } from "@/lib/utils";
+import { cn, formatRequestedDate, toAltPartNumbers } from "@/lib/utils";
 import {
   isUnitaryCategory,
   UNITARY_UNIT_LABEL,
@@ -439,18 +439,41 @@ export default function RequisitionPreviewPanel({
                       ? article.aircraft
                       : article.aircraft?.acronym;
 
+                  const altDisplay = toAltPartNumbers(
+                    article.article_alt_part_number,
+                  ).join(" / ");
+                  const pmaDisplay = toAltPartNumbers(
+                    article.article_pma_part_number,
+                  ).join(" / ");
+
                   const details: DetailChipProps[] = [
                     {
-                      label: "P/N",
+                      label: article.is_pma ? "P/N (PMA)" : "P/N",
                       value: article.article_part_number ?? "N/A",
                       copyable: !!article.article_part_number,
                     },
                   ];
 
-                  if (article.article_alt_part_number) {
+                  if (article.is_pma && article.oem_part_number) {
+                    details.push({
+                      label: "OEM",
+                      value: article.oem_part_number,
+                      copyable: true,
+                    });
+                  }
+
+                  if (altDisplay) {
                     details.push({
                       label: "Alt. P/N",
-                      value: article.article_alt_part_number,
+                      value: altDisplay,
+                      copyable: true,
+                    });
+                  }
+
+                  if (pmaDisplay) {
+                    details.push({
+                      label: "PMA",
+                      value: pmaDisplay,
                       copyable: true,
                     });
                   }

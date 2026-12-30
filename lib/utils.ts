@@ -16,9 +16,24 @@ export function cn(...inputs: ClassValue[]) {
 // Registros viejos pueden traer alternative_part_number como string suelto o
 // null en vez de array; esto evita que un `.join` / `.some` tumbe la vista.
 export function toAltPartNumbers(value: unknown): string[] {
-  if (Array.isArray(value)) return value.filter(Boolean).map(String);
+  if (Array.isArray(value)) {
+    return Array.from(
+      new Set(
+        value
+          .map((item) => (typeof item === "string" ? item.trim() : String(item ?? "").trim()))
+          .filter(Boolean),
+      ),
+    );
+  }
   if (typeof value === "string" && value.trim() !== "") return [value.trim()];
   return [];
+}
+
+export function partNumberListsEqual(a: unknown, b: unknown): boolean {
+  const left = toAltPartNumbers(a).map((s) => s.toUpperCase());
+  const right = toAltPartNumbers(b).map((s) => s.toUpperCase());
+  if (left.length !== right.length) return false;
+  return left.every((val, idx) => val === right[idx]);
 }
 
 // El backend a veces devuelve URLs absolutas de assets (image_url, etc.) con un
